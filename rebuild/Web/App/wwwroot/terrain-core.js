@@ -1,11 +1,11 @@
 // The world-space terrain renderer's pixels: pure functions, no DOM, so the page and the node
-// preview tool (tools/terrain-preview.mjs) draw the same thing.
+// preview tool draw the same thing.
 //
 // The map is drawn per pixel from known terrain and world pixel coordinates. Tiles supply only
-// texture (scripts/build-terrain-layers.py writes them to icons/terrain/); everything that must
+// texture; everything that must
 // cross cells or must not repeat is computed here:
 //   - borders: terrain is looked up through a world-noise displacement, so edges are organic;
-//   - water: lake cells (in any wet 2x2) blend into round shores; river cells draw a channel to
+//   - water: lake cells in any wet 2x2 blend into round shores; river cells draw a channel to
 //     each wet side, as a quarter arc when they turn; the rest of a water cell is its nearest land;
 //   - mountains: ridged, domain-warped height scaled by how deep into the range a pixel is, lit
 //     from the top left, with snow above a snowline;
@@ -15,26 +15,26 @@
 //     of each the cell has; standing water that has frozen is ice;
 //   - ice, on water and on frozen standing water: tone, cracks, leads and clear windows from world noise;
 //   - sprites: trees, shrubs, boulders and reeds on a jittered world grid;
-//   - caves: tunnels cut through the mountain as dark passages (the river channel's geometry), the
+//   - caves: tunnels cut through the mountain as dark passages on the river channel's geometry, the
 //     mouth opening onto the ground beside it; the range stays whole over them;
-//   - ravines and cliffs, which lie between cells (map.edges): a dark cleft whose far wall catches the
+//   - ravines and cliffs, which lie between cells: a dark cleft whose far wall catches the
 //     light, and a one-sided rock face dropping toward the higher-numbered cell, with its shadow;
-//   - worn routes (map.trails): a line between cell centres, by tier, a trench in snow and trodden earth
-//     out of it; where most sides around are worn (grazing ground), trampled ground instead of lines;
-//   - used ground (the player's held signs of worked, grazed, felled and picked ground): pits and a
+//   - worn routes: a line between cell centres, by tier, a trench in snow and trodden earth
+//     out of it; where most sides around are worn, trampled ground instead of lines;
+//   - used ground, the player's held signs of how ground was used: pits and a
 //     forager's path, a grazed lawn, stumps and drag marks, a gatherer's round of scuffs;
-//   - footprints (printPixels): prints pressed into the ground along the Sim's heading, drawn over
+//   - footprints: prints pressed into the ground along the Sim's heading, drawn over
 //     the baked ground by the caller.
 // A pixel needs only its cell's 5x5 neighbourhood, so the map can be baked a cell at a time.
 // Unknown neighbours are read as the cell's own terrain: the renderer never shows what the
 // player has not seen.
 //
-// Ground state per cell (stateAt) and for the world (world) select what is drawn; ground-state.js
+// Ground state per cell and for the world select what is drawn; ground-state.js
 // derives both from the view:
-//   cell:  { dust: 0 | 1 (where patches are not), patches: 0..1 of the ground under patches, snow: 0..1 under full cover,
-//            laden: bool (plants carry snow), mud: 0..1 (wet ground),
-//            water: 0..1 (standing water's extent; frozen where ice is not 'none'), ice: 'none' | 'thin' | 'thick',
-//            trodden: 0..1 (packed by time spent on it, drawn trampled all over),
+//   cell:  { dust: 0 | 1 where patches are not, patches: 0..1 of the ground under patches, snow: 0..1 under full cover,
+//            laden: whether plants carry snow, mud: 0..1 of wet ground,
+//            water: 0..1 of standing water's extent, frozen where ice is not 'none', ice: 'none' | 'thin' | 'thick',
+//            trodden: 0..1 packed by time spent on it, drawn trampled all over,
 //            worked, grazed, felled, picked: 0..1 of the ground used that way, absent for none }
 //   world: { palette: 'winter' | 'summer' | 'autumn', snowline: 0..1 mountain height that holds snow }
 // The palette sets colour only; every snow, mud and ice layer follows the cell, except the mountains'
@@ -118,7 +118,7 @@ const C = Object.fromEntries(
     ti3: '#4f6a7a',
   }).map(([k, v]) => [k, hex(v)]),
 );
-/** A sprite's shadow on bare ground, by palette (the build script's `sh`; winter's bare ground is autumn's). */
+/** A sprite's shadow on bare ground, by palette, as the build script's `sh`. Winter's bare ground is autumn's. */
 const SHADOW = { summer: hex('#323d2b'), autumn: hex('#3a3126'), winter: hex('#3a3126') };
 const SNOW_LAYERS = ['dust', 'patches', 'snow'];
 const SNOW = ['s0', 's1', 's2', 's3', 's4', 's5'].map((k) => C[k]);
@@ -128,10 +128,10 @@ const THIN = ['ti0', 'ti1', 'ti2', 'ti3'].map((k) => C[k]);
 /** A cave floor: dry dust and grit, darker toward the walls. */
 const CAVE_FLOOR = ['#5a4d40', '#4a3f35', '#3d342c', '#302924', '#25201c', '#1b1815'].map(hex);
 const CLEFT = hex('#191c20');
-/** The Sim's trail tiers, faintest first; a line's half-width in cells for each (index = tier). */
+/** The Sim's trail tiers, faintest first; a line's half-width in cells for each, indexed by tier. */
 export const TRAIL_TIERS = ['trace', 'path', 'trail'];
 const TRAIL_WIDTH = [0, 0.05, 0.075, 0.115];
-/** Trodden earth, light to dark, by palette (winter's bare ground is autumn's). */
+/** Trodden earth, light to dark, by palette. Winter's bare ground is autumn's. */
 const EARTH = {
   summer: ['#8a7856', '#73644a', '#5e513c', '#4a4030', '#383024'].map(hex),
   autumn: ['#7f6c50', '#6a5942', '#564836', '#44392b', '#332b21'].map(hex),
@@ -176,7 +176,7 @@ function ramp(cols, v, px, py, salt) {
 /** The world mask snow lies by: where it is high, snow lies first and longest. */
 export const snowField = (px, py) =>
   vnoise(px, py, 60, 31) * 0.55 + vnoise(px, py, 22, 32) * 0.3 + vnoise(px, py, 7, 33) * 0.15;
-/** Which of `count` texture variants a 96px source square uses (same hash as the old TileRenderer). */
+/** Which of `count` texture variants a source square uses, by the old TileRenderer's hash. */
 export function variant(sx, sy, count) {
   let h = Math.imul(sx, 73856093) ^ Math.imul(sy, 19349663);
   h ^= h >> 13;
@@ -228,9 +228,9 @@ export function wantedArt(world) {
 export const textureNames = (world) => [...new Set(wantedArt(world).map((n) => resolveArt(n)))];
 const SPRITE_NAMES = ['spruce_l', 'spruce_m', 'spruce_s', 'shrub', 'boulder', 'reed_2', 'reed_3', 'reed_4'];
 /**
- * A bare plant draws its season's palette. Winter's palette is autumn's colours (dead needles and
- * grass), and the files named winter are painted carrying snow, so a bare winter plant draws the
- * autumn file. Snow on a plant follows the cell (laden), not the season.
+ * A bare plant draws its season's palette. Winter's palette is autumn's colours, dead needles and
+ * grass, and the files named winter are painted carrying snow, so a bare winter plant draws the
+ * autumn file. Snow on a plant follows the cell's laden, not the season.
  */
 const BARE_SPRITES = { winter: 'autumn', summer: 'summer', autumn: 'autumn' };
 const spriteArt = (name, palette, laden) => `terrain/sprites/${name}_${laden ? 'winter' : BARE_SPRITES[palette]}`;
@@ -261,11 +261,9 @@ const STUMPS = [['t'], ['c', 't']].map((rows) => pixelArt(rows, { t: '#3b2b20', 
 
 // ---------------------------------------------------------------- footprints
 /**
- * One print of each drawing (a species' TrackDto.print, Words.PrintOf), heading north (front = -y), in art
- * pixels, and how far apart a line of them falls. Bigger than life (a cell is 100 m), so a print reads as a print: a
- * boot's long stride either side of the line, a wolf's paws almost in one line, a hoof's split cleats, a hare's
- * bound (two long hind feet side by side ahead of two small fore feet one behind the other), a bird's three toes
- * forward and one back.
+ * One print of each drawing a species' TrackDto.print names, heading north with its front toward -y, in art
+ * pixels, and how far apart a line of them falls. Bigger than life, as a cell is far wider than a stride, so a print
+ * reads as a print.
  */
 const PRINTS = {
   boot: {
@@ -397,13 +395,13 @@ export const MARKS = {
   snow: { s: [[52, 66, 86], 0.72], d: [[52, 66, 86], 0.5], l: [[255, 255, 255], 0.75] },
   earth: { s: [[30, 24, 16], 0.62], d: [[30, 24, 16], 0.42], l: [[255, 244, 220], 0.16] },
 };
-/** Whether prints in a cell are pressed into snow (else into the ground under it). */
+/** Whether prints in a cell are pressed into snow, or else into the ground under it. */
 export const snowyCell = (state) => state.snow + state.patches * 0.5 >= 0.5;
 /**
  * The marks of a cell's prints: [[x, y, kind, strength]] in art pixels from the cell's top-left, kind
  * a key of MARKS.snow. track: { x, y, print: 'boot' | 'paw' | 'hoof' | 'hare' | 'bird', heading: 'north' | ..., pattern:
  * 'heading' | 'northsouth' | 'eastwest' | 'mixed', traffic: n, freshness: 0..1 }. Lines run along the
- * heading (both ways for a two-way pattern, across too for a mixed one), one per individual up to
+ * heading, both ways for a two-way pattern and across too for a mixed one, one per individual up to
  * three; old prints fill in and go missing.
  */
 export function trackMarks(t) {
@@ -459,9 +457,9 @@ export function trackMarks(t) {
 }
 /**
  * A track's print pixels as drawn over the baked ground: [[x, y, tint, alpha]] from the cell's
- * top-left, a tint laid over the ground at alpha (a mix toward it). Prints are pressed only into
+ * top-left, a tint mixed into the ground at alpha. Prints are pressed only into
  * open ground: none on water, rock, a cave, ravine or cliff, or under a tree. baker: the ground's
- * (classify, covered); snowy: snowyCell of the track's cell.
+ * classify and covered; snowy: snowyCell of the track's cell.
  */
 export function printPixels(t, baker, snowy) {
   const out = [];
@@ -478,11 +476,11 @@ export function printPixels(t, baker, snowy) {
 
 // ---------------------------------------------------------------- ravines and cliffs
 /**
- * Ravines and cliffs (map.edges: [{ ax, ay, bx, by, type }]) as straight pieces in cell coordinates.
- * The boundary segments of each kind are chained, and each chain is rounded (corner cutting), so a
+ * Ravines and cliffs, edges as createBaker's map holds them, as straight pieces in cell coordinates.
+ * The boundary segments of each kind are chained, and each chain is rounded by corner cutting, so a
  * ravine that steps from cell to cell reads as one curving line; an open chain's ends taper. A piece
  * depends on its whole chain, so the map's pieces are worked out once, and a cell baked on its own is
- * handed the pieces in its reach (piecesNear).
+ * handed the pieces in its reach by piecesNear.
  */
 export function edgePieces(edges) {
   const pieces = [];
@@ -528,8 +526,8 @@ export function edgePieces(edges) {
       if (list.length === 1 && !used.has(list[0])) chains.push({ pts: walk(k.split(',').map(Number)), open: true });
     for (const g of segs) if (!used.has(g)) chains.push({ pts: walk(g[0]), open: false });
     for (const { pts: raw, open } of chains) {
-      // A closed chain ends on its first point; corner cutting goes round it, so it is cut as a ring
-      // (each pass wrapping from the last point to the first) and closed again after.
+      // A closed chain ends on its first point; corner cutting goes round it, so it is cut as a ring,
+      // each pass wrapping from the last point to the first, and closed again after.
       let pts = open ? raw : raw.slice(0, -1);
       for (let it = 0; it < 3; it++) {
         const out = open ? [pts[0]] : [];
@@ -577,9 +575,9 @@ function pieceCells(p, fn) {
 }
 
 /**
- * The trails (map.trails) with an end within REACH of (cx, cy), in the map's order: all a cell's
- * pixels need (a trail's line reaches the cells beside its ends; trampled ground counts the worn
- * sides of the cells around a neighbour).
+ * The trails with an end within REACH of cell cx, cy, in the map's order: all a cell's pixels need,
+ * since a trail's line reaches the cells beside its ends and trampled ground counts the worn sides of
+ * the cells around a neighbour.
  */
 export function trailsNear(trails, cx, cy) {
   return trails.filter(
@@ -589,7 +587,7 @@ export function trailsNear(trails, cx, cy) {
   );
 }
 
-/** The pieces drawn from any cell within REACH of (cx, cy), in the map's order: all a cell's pixels need. */
+/** The pieces drawn from any cell within REACH of cell cx, cy, in the map's order: all a cell's pixels need. */
 export function piecesNear(pieces, cx, cy) {
   return pieces.filter((p) => {
     let near = false;
@@ -605,7 +603,7 @@ export function piecesNear(pieces, cx, cy) {
  * map: { width, height, terrainAt(x, y) -> terrain name, or null where unknown,
  *        edges?: [{ ax, ay, bx, by, type: 'ravine' | 'cliff' }] between 4-adjacent known cells, or
  *        pieces?: edgePieces of them, worked out already }.
- * stateAt(x, y) -> cell state; world -> world state; tex(name) -> { w, h, data } (RGBA).
+ * stateAt(x, y) -> cell state; world -> world state; tex(name) -> { w, h, data } in RGBA.
  */
 export function createBaker(map, stateAt, world, tex) {
   const { width: W, height: H } = map;
@@ -619,7 +617,7 @@ export function createBaker(map, stateAt, world, tex) {
       edgeIndex.get(k).add(piece);
     });
 
-  // Worn routes (map.trails) between neighbouring cell centres: each cell's worn sides, by tier.
+  // Worn routes between neighbouring cell centres: each cell's worn sides, by tier.
   const links = new Map();
   for (const t of map.trails ?? []) {
     const tier = TRAIL_TIERS.indexOf(t.tier) + 1;
@@ -637,8 +635,8 @@ export function createBaker(map, stateAt, world, tex) {
   }
   /**
    * Grazing ground, 0..1: where most sides of most cells around are worn, the ground is trampled all
-   * over and drawn without lines (lines there would draw the grid). A route, even where it forks, has
-   * few worn sides around it and keeps its line. A tile trodden by time spent on it (a bedding ground)
+   * over and drawn without lines, which there would draw the grid. A route, even where it forks, has
+   * few worn sides around it and keeps its line. A tile trodden by time spent on it
    * is trampled as much as the Sim says.
    */
   const churns = new Map();
@@ -749,7 +747,7 @@ export function createBaker(map, stateAt, world, tex) {
     if (!c.own) return null;
     const fxc = (px + 0.5) / CELL,
       fyc = (py + 0.5) / CELL;
-    // Borders: terrain through a smooth displacement (under half a cell) plus a fine jitter.
+    // Borders: terrain through a smooth displacement of under half a cell, plus a fine jitter.
     const dx =
       (vnoise(px, py, 26, 51) - 0.5) * 0.62 + (vnoise(px, py, 8, 52) - 0.5) * 0.16 + (hash01(px, py, 53) - 0.5) * 0.06;
     const dy =
@@ -1009,8 +1007,8 @@ export function createBaker(map, stateAt, world, tex) {
         } else if (cliff.side < 0 && cliff.side > -2.5 / CELL) feature = 'clifflip';
       }
     }
-    // Worn routes: a line from each cell's centre to each worn side, a quarter arc where it turns (the
-    // river channel's geometry), meandered in world space so it joins its neighbour's line at the border.
+    // Worn routes: a line from each cell's centre to each worn side, a quarter arc where it turns on the
+    // river channel's geometry, meandered in world space so it joins its neighbour's line at the border.
     let tr = 0,
       trAcross = 1,
       trLit = false,
@@ -1178,7 +1176,7 @@ export function createBaker(map, stateAt, world, tex) {
     // Mud, and standing water in the wettest of it: wet ground while liquid, ice where it has frozen.
     // One mask for both, so water lies in the lowest of the mud. Its noise lies almost wholly within
     // 0.15..0.85, so its threshold spans that range: the least wetness shows, and a soaked cell shows
-    // all of the (itself sparse) mud art.
+    // all of the mud art, itself sparse.
     const wet = vnoise(px, py, 34, 41) * 0.65 + vnoise(px, py, 11, 42) * 0.35;
     const shows = (level) => level > 0 && !lies && wet > 0.85 - level * 0.7;
     if (shows(s.mud)) col = sample(`terrain/mud_${n}_${pal}`, px, py) ?? col;
@@ -1256,7 +1254,7 @@ export function createBaker(map, stateAt, world, tex) {
   }
 
   // ---------------------------------------------------------------- used ground
-  /** Whether any used ground is near a pixel's cell (cell().used). */
+  /** Whether any used ground is near a pixel's cell. */
   const usedNear = (px, py) => cell(Math.floor(px / CELL), Math.floor(py / CELL)).used;
   /** One kind's used-ground level at a pixel, interpolated between cell centres like the snow. */
   function usedAt(px, py, key) {
@@ -1319,7 +1317,7 @@ export function createBaker(map, stateAt, world, tex) {
   /**
    * Used ground over the ground's own colour, under worn routes, lit from the top left like the rest,
    * in the order felled, worked, grazed, picked: a mark of one hides those after it.
-   *   felled: the ground scored where trunks were dragged out, on forest and clearing (stumps: spriteAt);
+   *   felled: the ground scored where trunks were dragged out, on forest and clearing, its stumps drawn by spriteAt;
    *   worked: small digging-stick pits, linked by the forager's wandering footpath;
    *   grazed: an even lawn cropped short with a crisp edge; in snow, trampled flat and grey all over;
    *   picked: round scuffs where pieces were lifted, joined by a wandering boot track.
@@ -1407,7 +1405,7 @@ export function createBaker(map, stateAt, world, tex) {
   const snowed = (px, py, cover) => cover >= 1 || (cover > 0 && snowField(px, py) > threshold(cover));
 
   /**
-   * Bakes the pixels of cells [x0, x1) x [y0, y1) into out (RGBA, (x1 - x0) * CELL wide), then the
+   * Bakes the pixels of cells x0 to x1 and y0 to y1, ends excluded, into out, RGBA and x1 - x0 cells wide, then the
    * sprites over them. Cells may be baked in any order and in separate calls; sprites last.
    */
   function bakeCell(out, x0, y0, x1, cx, cy) {
@@ -1431,8 +1429,8 @@ export function createBaker(map, stateAt, world, tex) {
 
   const solid = (p) => !p || p.water || p.mountain || p.tr || (p.feature && p.feature !== 'cliffshadow');
   /**
-   * The sprite standing at grid point (gx, gy) of the jittered world grid: { x, y, art, shadow, laden }
-   * with (x, y) its bottom-centre pixel, or null. One rule, for baking sprites and for what they cover.
+   * The sprite standing at grid point gx, gy of the jittered world grid: { x, y, art, shadow, laden }
+   * with x, y its bottom-centre pixel, or null. One rule, for baking sprites and for what they cover.
    */
   function spriteAt(gx, gy) {
     const ax = gx * STEP + Math.floor(lattice(gx, gy, 101) * STEP),
@@ -1519,7 +1517,7 @@ export function createBaker(map, stateAt, world, tex) {
     };
     const blocked = (x, y) => solid(classify(x, y));
     const found = [];
-    // Any anchor whose sprite (up to 12 rows tall, 9 wide, a 2-row shadow) can reach this area.
+    // Any anchor whose sprite, with its shadow, can reach this area.
     const gx0 = Math.max(0, Math.floor((X0 - 8) / STEP)),
       gx1 = Math.min(MW / STEP - 1, Math.floor((X1 + 8) / STEP));
     const gy0 = Math.max(0, Math.floor((Y0 - 4) / STEP)),
@@ -1575,7 +1573,7 @@ export const REACH = 3,
   GROUND_REACH = 2;
 const SIDE = 2 * REACH + 1;
 
-/** fn(x, y) for every cell within REACH of (cx, cy), row by row, clamped to the map as the baker clamps. */
+/** fn(x, y) for every cell within REACH of cell cx, cy, row by row, clamped to the map as the baker clamps. */
 export function around(width, height, cx, cy, fn) {
   const out = new Array(SIDE * SIDE);
   for (let oy = -REACH; oy <= REACH; oy++)
@@ -1588,9 +1586,9 @@ export function around(width, height, cx, cy, fn) {
 }
 
 /**
- * The finished pixels (ground and sprites, RGBA, CELL x CELL) of cell (cx, cy), from its
- * neighbourhood alone: the same pixels as baking the whole map, so a cell can be baked anywhere
- * (a worker) and kept until its neighbourhood changes.
+ * The finished ground and sprite pixels of cell cx, cy, RGBA and CELL square, from its
+ * neighbourhood alone: the same pixels as baking the whole map, so a cell can be baked anywhere,
+ * a worker included, and kept until its neighbourhood changes.
  * job: { width, height, cx, cy, world, terrain, states, pieces, trails } with terrain and states from
  * around(), pieces from piecesNear() and trails from trailsNear().
  */

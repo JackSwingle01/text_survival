@@ -1,7 +1,7 @@
 // Small shared pieces: icons, time and number formatting, escaping.
 
 const images = new Map();
-/** The loaded image for an icon path under icons/ (no extension), or null while it loads. A missing file is an error. */
+/** The loaded image for an icon path under icons/, without its extension, or null while it loads. A missing file is an error. */
 export function icon(name) {
   let e = images.get(name);
   if (!e) {
@@ -18,8 +18,8 @@ export function icon(name) {
 }
 export const src = (name) => `icons/${name}.png`;
 
-/** The old web game's icons (its modules/icons.js): Material Symbols glyphs for the interface's own icons. The map
- *  and what lives on it (species, the player) keep their pixel art, and so do the portraits of people and animals. */
+/** Material Symbols glyphs for the interface's own icons, as the old web game drew them. The map
+ *  and what lives on it keep their pixel art, and so do the portraits of people and animals. */
 export const SYMBOL = {
   'ui/back': 'arrow_back',
   'ui/backpack': 'backpack',
@@ -102,7 +102,7 @@ export const SYMBOL = {
   'tracks/paw': 'pets',
   'tracks/hoof': 'pets',
 };
-/** A verb's icon, by its kind (VerbDto.Kind: the Sim's page kind of its activity). */
+/** A verb's icon, by VerbDto.Kind. */
 export const KIND_ICON = {
   wait: 'ui/clock',
   rest: 'ui/energy',
@@ -146,7 +146,7 @@ export const KIND_ICON = {
   part: 'ui/part',
   other: 'ui/inspect',
 };
-/** The sky's word (Weather's condition) as the old weather strip drew it. */
+/** The sky's word as the old weather strip drew it. */
 export const SKY_SYMBOL = {
   clear: 'wb_sunny',
   cloudy: 'cloud',
@@ -160,7 +160,7 @@ export const SKY_SYMBOL = {
   stormy: 'thunderstorm',
 };
 export const skySymbol = (sky) => SKY_SYMBOL[String(sky).toLowerCase()] ?? 'partly_cloudy_day';
-/** The front's word (Weather's FrontType, as Names words it) by what it brings. */
+/** The front's word, as Names words it, by what it brings. */
 export const FRONT_SYMBOL = {
   'clear spell': 'clear_day',
   'storm system': 'thunderstorm',
@@ -174,10 +174,10 @@ export const frontSymbol = (front) => FRONT_SYMBOL[String(front).toLowerCase()] 
 /** A glyph by its Material Symbols name. */
 export const sym = (glyph, cls = 'ico') =>
   `<span class="ms material-symbols-outlined ${cls}" aria-hidden="true">${glyph}</span>`;
-/** A person's or animal's portrait, which the page draws as pixel art wherever it names one (the host's `animals/wolf`, `npc/male_0`). */
+/** A person's or animal's portrait, which the page draws as pixel art wherever it names one. */
 const PORTRAIT = /^(animals|npc)\//;
 /** An icon by its name: a portrait is pixel art, everything else a Material Symbols glyph from SYMBOL. A name with
- *  neither is a missing mapping: it says so in the console (the page checks fail on that) and shows a "?", never a file. */
+ *  neither is a missing mapping: it says so in the console, which fails the page checks, and shows a "?", never a file. */
 export function img(name, cls = 'ico') {
   if (SYMBOL[name]) return sym(SYMBOL[name], cls);
   if (PORTRAIT.test(name)) return `<img class="${cls}" src="${src(name)}" alt="">`;
@@ -206,13 +206,13 @@ export const deg = (f) => `${Math.round(f)}°F`;
 export const signed = (n, unit = '') => `${n > 0 ? '+' : n < 0 ? '−' : ''}${Math.abs(n)}${unit}`;
 export const cap = (s) => (s ? s[0].toUpperCase() + s.slice(1) : s);
 
-/** The latest minute an injury landed on the body (InjuryDto.dealt), or -1 when none did. */
+/** The latest minute an injury landed on the body, or -1 when none did. */
 export const lastHurt = (body) => Math.max(-1, ...body.injuries.map((i) => i.dealt ?? -1));
-/** An injury dealt since the body was last looked at (#773): marked until the Body tab is opened. */
+/** An injury dealt since the body was last looked at: marked until the Body tab is opened. */
 export const isFreshHurt = (injury, seen) => injury.dealt != null && injury.dealt > seen;
-/** What a view brings of new injuries: the flash it asks for, how hard the blow was (0 to 1), and the marks after it. The flash is
- *  null, 'red' for a blow, or 'cold' when all that landed is frostbite (#878): a blow beside it is the news. Marks are null on a run's
- *  first view (a new game, a load, a scenario), whose injuries are old news; otherwise { seen, flashed }: the latest injury the Body
+/** What a view brings of new injuries: the flash it asks for, how hard the blow was from 0 to 1, and the marks after it. The flash is
+ *  null, 'red' for a blow, or 'cold' when all that landed is frostbite: a blow beside it is the news. Marks are null on a run's
+ *  first view, whose injuries are old news; otherwise { seen, flashed }: the latest injury the Body
  *  tab has shown, and the latest flashed. A death screen does not flash. */
 export function hurtNews(marks, v) {
   const last = lastHurt(v.body);
@@ -227,14 +227,14 @@ export function hurtNews(marks, v) {
 }
 /** Below this share of vitality, a blow has left the body at the brink: it lands as hard as a blow can. */
 const BRINK_VITALITY_PCT = 0.2;
-/** How hard the new blows landed, 0 to 1: the worst new injury's severity (Region.SeverityOf), or 1 at the brink. */
+/** How hard the new blows landed, 0 to 1: the worst new injury's severity, or 1 at the brink. */
 function hitSeverity(flashed, v) {
   const worst = Math.max(0, ...v.body.injuries.filter((i) => (i.dealt ?? -1) > flashed).map((i) => i.severity ?? 0));
   const vitality = v.vitals?.find((x) => x.stat === 'vitality')?.pct ?? 1;
   return vitality < BRINK_VITALITY_PCT ? 1 : worst;
 }
 
-/** The death plate's rows, one fact each, grouped under headings (ui-rules): [heading, [[label, value], ...]], the
+/** The death plate's rows, one fact each, grouped under headings as ui-rules.md says: [heading, [[label, value], ...]], the
  *  first group unheaded. A group with nothing in it is left out. */
 export function deathFacts(d) {
   return [
@@ -258,10 +258,10 @@ export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ESC[c]);
 /** Text for the pixel face: it draws "fi" and "fl" as one glyph, so a zero-width non-joiner keeps them apart. */
 export const px = (s) => esc(s).replace(/f(?=[il])/g, 'f‌');
 
-/** A hover tip: title, then lines; a line may start g: (good), b: (bad) or m: (muted). */
+/** A hover tip: title, then lines; a line may start g: for good, b: for bad or m: for muted. */
 export const tip = (title, lines = []) => `data-tip="${esc([title, ...lines].join('|'))}"`;
 
-/** A URL that names a seed or a scenario (a test, a screenshot, a replay) starts that game at once; any other opens
+/** A URL that names a seed or a scenario starts that game at once; any other opens
  *  the start screen. */
 export const startsAtOnce = (params) => params.has('seed') || params.has('scenario');
 
@@ -302,8 +302,8 @@ export const settlingProgress = (p) => ({
 });
 
 /** What a key does while a popup covers the page. A receipt is news to read and go on from: Escape,
- * Space or Enter close it ('close'); an action key (a letter or an arrow) closes it and goes on to do
- * what it does ('pass'). Other keys (Shift, Tab) and the end of the run leave it be ('keep'). The question
+ * Space or Enter close it; a letter or an arrow closes it and goes on to do
+ * what it does. Other keys and the end of the run leave it be. The question
  * before a new game closes only on Escape, as Keep playing: no key answers it the other way. */
 export const veilKey = (kind, key) =>
   kind === 'confirm'
@@ -318,18 +318,17 @@ export const veilKey = (kind, key) =>
           ? 'pass'
           : 'keep';
 
-/** How long a job's minutes play on screen, in ms, as the old game paced them (Pacing): 0.3 s a game minute,
- *  1 to 30 s; a sleep four times faster; a crossing half a second to a second. */
+/** How long a job's minutes play on screen, in ms, as the old game's Pacing paced them. */
 export function paceMs(minutes, kind) {
   if (kind === 'walk') return Math.min(1200, Math.max(500, 500 + minutes * 30));
   return Math.min(30000, Math.max(1000, minutes * 300)) / (kind === 'sleep' ? 4 : 1);
 }
 
 const STEP = { north: [0, -1], east: [1, 0], south: [0, 1], west: [-1, 0] };
-/** Where the walker is drawn, in cells, `k` (0 to 1) of the way through playing one chunk of a walk on screen: from
- *  `doneFrom` minutes (where the chunk before left it) to the job's `doneMinutes`, so it glides a frame at a time and
- *  the camera follows a steady target. The last chunk carries it onto the tile it reached (`place`); null leaves it
- *  where it is (not a walk, or a walk that ended without crossing). */
+/** Where the walker is drawn, in cells, `k` of the way through playing one chunk of a walk on screen: from
+ *  `doneFrom` minutes, where the chunk before left it, to the job's `doneMinutes`, so it glides a frame at a time and
+ *  the camera follows a steady target. The last chunk carries it onto `place`, the tile it reached; null leaves it
+ *  where it is. */
 export function walkerAt(job, k, doneFrom, place) {
   if (job?.kind !== 'walk' || !job.dir || !job.totalMinutes) return null;
   const [dx, dy] = STEP[job.dir],
@@ -343,12 +342,12 @@ export function walkerAt(job, k, doneFrom, place) {
 }
 
 /** How many minutes of a walk to show done `ms` after asking the game for the next chunk, before it answers: on from
- *  `doneFrom` at `rate` game minutes a ms, never past `upTo` (where the chunk asked for ends), so the walker keeps moving
+ *  `doneFrom` at `rate` game minutes a ms, never past `upTo`, where the chunk asked for ends, so the walker keeps moving
  *  while the game works instead of standing still and then jumping. */
 export const walkedSoFar = (doneFrom, upTo, rate, ms) => Math.min(upTo, doneFrom + rate * ms);
 
 /** Where the map's camera looks, in cells. With no `view` it centres the player at `pos`; with the map's size
- *  in CSS px it moves off the player only as far as keeps the player's tile (and `marginCells` around it) clear of
+ *  in CSS px it moves off the player only as far as keeps the player's tile and `marginCells` around it clear of
  *  what covers the map, so opening a drawer leaves the map where it is unless the drawer would hide you.
  *  `coverPx` is how far in from the map's top, right and bottom edges the drawer and the status strip reach;
  *  `cellPx` is a cell's width. Where the uncovered part is too small for the margin, the player is centred in it. */
@@ -358,17 +357,16 @@ export function cameraTarget(pos, coverPx, cellPx, view = null, marginCells = 2)
     { top = 0, right = 0, bottom = 0, left = 0 } = coverPx;
   if (!view) return { x: cx + (right - left) / 2 / cellPx, y: cy + (bottom - top) / 2 / cellPx };
   const m = marginCells * cellPx;
-  // How far the camera moves (px) so the player, drawn at the middle less that, lies in [lo, hi].
+  // How far in px the camera moves so the player, drawn at the middle less that, lies in [lo, hi].
   const shift = (mid, lo, hi) => (lo > hi ? mid - (lo + hi) / 2 : mid - Math.min(hi, Math.max(lo, mid)));
   const dx = shift(view.w / 2, left + m, view.w - right - m);
   const dy = shift(view.h / 2, top + m, view.h - bottom - m);
   return { x: cx + dx / cellPx, y: cy + dy / cellPx };
 }
 
-/** Where the camera looks next, in cells: from `at`, where it looks now, moving only when one of `cells` (the picked tile,
- *  then the player's) is partly off a `view` of CSS px or under one of `coverPx.rects` (what covers the map, the status
- *  strip included, [left, top, right, bottom] px), and then into the clear part `coverPx`'s insets mark (as for
- *  cameraTarget, clearOf) as far as leaves `marginCells` around each, so it settles in one move rather than nudging. It never moves back when a cover
+/** Where the camera looks next, in cells: from `at`, where it looks now, moving only when one of `cells`, the picked tile
+ *  then the player's, is partly off a `view` of CSS px or under one of `coverPx.rects`, the [left, top, right, bottom] px
+ *  rects that cover the map, status strip included, and then into the clear part `coverPx`'s insets mark as far as leaves `marginCells` around each, so it settles in one move rather than nudging. It never moves back when a cover
  *  goes, so closing a drawer leaves the map where it is. Where the cells can't all be kept clear the first is; where
  *  there is too little room for the margin, the tile is centred in what is clear; and where what is clear could not
  *  show a tile with a cell of map either side, the camera stays put rather than push the player into a sliver. */
@@ -381,7 +379,7 @@ export function lazyCamera(at, cells, coverPx, cellPx, view, marginCells = 2) {
   };
   const both = (spans) => spans.reduce(([a, b], [c, d]) => [Math.max(a, c), Math.min(b, d)]);
   const { top = 0, right = 0, bottom = 0, left = 0, rects } = coverPx;
-  // Each tile whole in view and under nothing (with no rects given, inside the insets): the camera stays.
+  // Each tile whole in view and under nothing, or inside the insets when no rects are given: the camera stays.
   const drawn = (t) => {
     const x = view.w / 2 + (t.x - at.x) * cellPx,
       y = view.h / 2 + (t.y - at.y) * cellPx;
@@ -406,8 +404,8 @@ export function lazyCamera(at, cells, coverPx, cellPx, view, marginCells = 2) {
   return { x: axis(at.x, 'x', left, view.w - right, view.w), y: axis(at.y, 'y', top, view.h - bottom, view.h) };
 }
 
-/** What covers a map at `map` (a rect in CSS px, as getBoundingClientRect gives) when a panel is at `panel`, with a strip
- *  `top` px deep along the map's top, as insets from each edge (cameraTarget, lazyCamera): the largest part of the map
+/** What covers a map at `map`, a getBoundingClientRect in CSS px, when a panel is at `panel`, with a strip
+ *  `top` px deep along the map's top, as insets from each edge: the largest part of the map
  *  the panel leaves clear, above, left of, right of or below it, wherever the layout put it. */
 export function clearOf(map, panel, top = 0) {
   const t = map.top + top,
@@ -425,7 +423,7 @@ export function clearOf(map, panel, top = 0) {
 }
 
 /** The fight grid's cell size and top-left corner in a `w` by `h` px canvas for a `size` m square: the largest whole-px
- *  cell that fits clear of `coverPx` (top, right, bottom, left, as for cameraTarget) with 16 px around, centred in what is left. */
+ *  cell that fits clear of `coverPx`'s insets with 16 px around, centred in what is left. */
 export function gridFit(w, h, size, coverPx) {
   const { top = 0, right = 0, bottom = 0, left = 0 } = coverPx;
   const aw = w - right - left,
@@ -434,7 +432,7 @@ export function gridFit(w, h, size, coverPx) {
   return { cell, ox: Math.round(left + (aw - cell * size) / 2), oy: Math.round(top + (ah - cell * size) / 2) };
 }
 
-/** The words of an odds line (an Odds as one line under its buttons): the base, unless `base` is false,
+/** The words of an Odds as one line under its buttons: the base, unless `base` is false,
  *  then each factor that moves it by a whole percent or more as shown, in lower case. */
 export function oddsWhy(o, { base = true } = {}) {
   const terms = o.terms
@@ -443,17 +441,17 @@ export function oddsWhy(o, { base = true } = {}) {
   return base ? [`${o.base.toLowerCase()} ${Math.round(o.basePct * 100)}%`, ...terms] : terms;
 }
 
-/** A sleep's forecast for the length chosen (VerbDto.coreAfterDurationsF), as one line; null for a verb that has none. */
+/** A sleep's forecast for the length chosen, as one line; null for a verb that has none. */
 export function sleepForecast(coreF, vb, mins) {
   const i = vb.coreAfterDurationsF ? vb.durations.indexOf(mins) : -1;
   return i < 0 ? null : `Core ${coreF.toFixed(1)} → ${vb.coreAfterDurationsF[i].toFixed(1)}°F (est.)`;
 }
 
-/** Where a trip card goes (CSS px in the map), kept 8 px inside it, as { left, top, side }: next to its
- *  tile on the `prefer`red side ('below' or 'above', away from the player) or else the other, centred on
+/** Where a trip card goes in CSS px in the map, kept 8 px inside it, as { left, top, side }: next to its
+ *  tile on the `prefer`red side, away from the player, or else the other, centred on
  *  the tile; failing those, along the map's top or bottom edge; failing those, beside the tile. The first
- *  that fits and covers neither the player's tile (`me`) nor its own wins; if none, the first that fits.
- *  `area.top` is where the map stops being covered (the status strip's bottom). */
+ *  that fits and covers neither `me`, the player's tile, nor its own wins; if none, the first that fits.
+ *  `area.top` is the status strip's bottom, where the map stops being covered. */
 export function cardPlace(tile, card, area, prefer, me = null) {
   const lo = area.top + 8,
     hi = area.h - 8 - card.h,
@@ -479,7 +477,7 @@ export function cardPlace(tile, card, area, prefer, me = null) {
 
 /** Sets an element's contents to `html`, keeping every node that is already as wanted. A paced job re-renders
  *  the panels many times a second; rebuilding them with innerHTML made new <img>s each time, which some browsers
- *  show blank until decoded again (the icons flickered). An unchanged string costs nothing. Returns whether it changed. */
+ *  show blank until decoded again, so the icons flickered. An unchanged string costs nothing. Returns whether it changed. */
 export function setHtml(el, html) {
   if (el.__html === html) return false;
   el.__html = html;
@@ -508,7 +506,7 @@ function morphElement(have, w) {
   morphChildren(have, w);
 }
 
-/** The felt-air number in the top strip: a button, no hover tip, whose tap opens its shares (feelsShares). */
+/** The felt-air number in the top strip: a button, no hover tip, whose tap opens feelsShares. */
 export const feltButton = (
   f,
 ) => `<button class="feels-btn" data-open="feels" aria-label="Feels like ${deg(f.totalF)}: why">
@@ -556,8 +554,8 @@ export const feelsShares = (f) =>
  *  click, a double tap, a bounced key. */
 export const DOUBLE_MS = 400,
   DOUBLE_PX = 24;
-/** Whether each press counts, in the order they come: `{ at, x, y }` for a click or tap, `{ at, key }` for a key (`at`
- *  in ms). A press that doubles the last one that counted does not count, so pressing twice does what pressing once
+/** Whether each press counts, in the order they come: `{ at, x, y }` for a click or tap, `{ at, key }` for a key, `at`
+ *  in ms. A press that doubles the last one that counted does not count, so pressing twice does what pressing once
  *  does: the second never undoes the first, nor presses what the first brought up under the same point. */
 export function pressGate() {
   let last = null;
@@ -574,7 +572,7 @@ export function pressGate() {
 /** The drawer a tap on a plain data-open leaves open: that one, or none when it was already open. */
 export const drawerAfter = (drawer, open) => (drawer?.kind === open ? null : { kind: open });
 
-/** A stack's icon: its own when the resource has one (by the view's `resource` id), else its category's (the view's `kind`: fuel, tinder, food, water, medicine or material). */
+/** A stack's icon: its own when the view's `resource` has one, else that of its category, the view's `kind`. */
 const OWN_ICON = {
   Hide: 'ui/hide',
   ScrapedHide: 'ui/hide',
@@ -588,7 +586,7 @@ export const stackIcon = (category, resource) =>
   { fuel: 'ui/sticks', tinder: 'ui/tinder', food: 'ui/food', water: 'ui/water', medicine: 'ui/medicine' }[category] ??
   'ui/materials';
 
-/** The tile sheet (ViewDto.Sheet) as the drawer shows it (documentation/ui-rules.md): each group under its heading, a
+/** ViewDto.Sheet as the drawer shows it by documentation/ui-rules.md: each group under its heading, a
  *  closed group as an expander; each entry a row on a band striped in turn, its own facts beneath it on the same band;
  *  one fact to a line with its icon. now: the view's minute, for how long ago a fact was so. */
 export function sheetHtml(sheet, now) {
@@ -613,7 +611,7 @@ export function sheetHtml(sheet, now) {
   return `${stale}<div class="sheet">${sheet.groups.map(group).join('')}</div>`;
 }
 
-/** A person's opinion of the player (OpinionDto.value, -1 to 1) as a signed number to two places: "+0.42", "−0.30", "0.00". */
+/** OpinionDto.value as a signed number to two places: "+0.42", "−0.30", "0.00". */
 export const opinionWord = (v) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v).toFixed(2)}`;
 /** The opinion as a bar from its middle: right and green for a good one, left and red for a bad one. */
 export const opinionBar = (v) => {
@@ -623,7 +621,7 @@ export const opinionBar = (v) => {
 
 /** A remembered fire as the map draws it: lit, embers, or a cold pit. */
 export const fireIcon = (phase) => (phase === 'Cold' ? 'fire_pit_cold' : phase === 'Embers' ? 'embers' : 'fire');
-/** Each mark a remembered place carries (a view.map.places flag) and its icon, on the map and in the place's lines. */
+/** Each view.map.places flag and its icon, on the map and in the place's lines. */
 export const MARK_ICON = {
   shelter: 'shelter',
   rack: 'curing',
@@ -639,10 +637,10 @@ export const MARK_ICON = {
   carcass: 'carcass',
 };
 
-/** The icons a remembered place (a view.map.places entry) is drawn with, in the map's corner scheme: shelter, rack and
+/** The icons a view.map.places entry is drawn with, in the map's corner scheme: shelter, rack and
  *  station top left; den and discovery top right; pile, cache, bedding and snare bottom left; fire, body, bones and carcass bottom right.
  *  Those sharing a corner step in toward the middle; a corner with more than its room shrinks, never reaching the
- *  other corner of its row. Out of sight (vis false) they are dimmed, as last seen. Each: { name, x, y, size, alpha },
+ *  other corner of its row. Out of sight, when `vis` is false, they are dimmed, as last seen. Each: { name, x, y, size, alpha },
  *  x and y within the cell. */
 export function placeIcons(p, { cell = 48, sp = 32, vis = true } = {}) {
   const dim = (a) => (vis ? 1 : a),

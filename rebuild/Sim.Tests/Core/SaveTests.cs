@@ -2,9 +2,9 @@ using System.Text.Json;
 
 namespace Survival.Tests;
 
-/// The save format: every save says which format it is in (derived from the saved types), and a fixed sample world, committed under
+/// The save format: every save says which format it is in, and a fixed sample world, committed under
 /// Fixtures/, must load and save again byte for byte, so a change to the format is always deliberate
-/// (documentation/save-format.md).
+/// as documentation/save-format.md sets out.
 public class SaveTests
 {
     [Fact]
@@ -150,14 +150,14 @@ public class SaveTests
     }
 }
 
-/// The committed sample save (Fixtures/sample-save.json), in the current format. Loading it and saving again must give the
+/// The committed sample save, in the current format. Loading it and saving again must give the
 /// same bytes: a field added, renamed, dropped or written differently fails here, and the fix is a
-/// deliberate format change (documentation/save-format.md), never a quiet one.
+/// deliberate format change made as documentation/save-format.md says, never a quiet one.
 public class SaveFixtureTests
 {
     static readonly AgentId P = AgentId.Player;
 
-    /// Set to regenerate the fixture from SampleWorld (after a format change).
+    /// Set after a format change to regenerate the fixture from SampleWorld.
     const string UpdateVariable = "SURVIVAL_UPDATE_SAVE_FIXTURE";
 
     /// #349: Frostbite left the effects, and every later kind's number moved down one; a fixture saved before then would
@@ -180,7 +180,7 @@ public class SaveFixtureTests
     }
 
     /// A small world with a bit of most of what a save holds: a fire burning, a pile, a shelter and
-    /// bedding, a lean-to with its branches, a crossing made, an NPC, a wolf pack, the player's memory (the pack seen hunting), explored and remembered ground, rng
+    /// bedding, a lean-to with its branches, a crossing made, an NPC, a wolf pack, the player's memory of the pack, explored and remembered ground, rng
     /// streams, a journal, a made thing's parts and an unfinished one in the pack, a worn piece being mended, meat half cooked at the fire, meat spoiled in the pack and waiting on a carcass, a well-fed, dirty, cut, nauseous, sore player and an NPC asleep and stiff. Not World.New: its two dozen herds would make the fixture half a megabyte.
     internal static World SampleWorld()
     {
@@ -191,7 +191,7 @@ public class SaveFixtureTests
         var shelter = Shelters.Place(w, camp, Shelters.CampOverhang);
         (shelter.WorkingPiece, shelter.WorkingPieceStat, shelter.WorkingPieceLeftPct) = (Resource.Hide, ShelterStat.Insulation, 0.5); // a hide half worked in
         Shelters.PlaceBedding(w, camp, BeddingKind.Camp, new Cause(null, Items.StartingCampCause));
-        // A lean-to built beside camp, keeping its branches to give back if a hut goes up over it (#151).
+        // A lean-to built beside camp, keeping its branches to give back if a hut goes up over it.
         var leanTo = new Inventory();
         TestKit.GivePieces(leanTo, Resource.PineBranch, 6);
         Shelters.Place(w, new TileId(camp.X, camp.Y + 2), new ShelterDef("Lean-to", ShelterKind.LeanTo), null, new Cause(P, "built by the player"), materials: leanTo);
@@ -199,7 +199,7 @@ public class SaveFixtureTests
         var npc = Npc.Spawn(w, camp);
         Opinion.Set(w.Agent(npc), w.Agent(P), 0.8); // thinks well of the player, as a companion does
         Travelling.Agree(w, npc, P); // and travels with the player
-        // A plan under way: its steps (a source, the fire's site), a failed source, and where it last looked about from.
+        // A plan under way: its steps, a failed source, and where it last looked about from.
         var mind = w.Agent(npc).Mind;
         mind.Plan = new Plan(Stat.Warmth, Priority.Need, w.Minute, 120);
         var east = new TileId(camp.X + 1, camp.Y);
@@ -227,7 +227,7 @@ public class SaveFixtureTests
         Items.Add(Items.Pack(w, P), Resource.PlantFiber, 0.1);
         Sim.Step(w, new Make(P, "stone_club"), Verbs.UntilDoneMinutes);
         Sim.Step(w, new Make(P, "stone_club"), 8);
-        // Snow melting at the fire: a litre waiting and half of the next done (Stations.Ongoing).
+        // Snow melting at the fire: a litre waiting and half of the next done.
         Sim.Step(w, new PutOn(P, "melt_snow"), 1);
         Sim.Step(w, new Wait(P), 8);
         // Worn gloves taken off to be mended, begun without a minute passing: a repair's project and its piece.
@@ -238,55 +238,55 @@ public class SaveFixtureTests
         TestKit.GivePieces(Items.Pack(w, P), Resource.HideStrip, 1);
         TestKit.GivePieces(Items.Pack(w, P), Resource.Sinew, 1);
         Making.Begin(w, new Make(P, "mend", "hide_gloves"), []);
-        // A piece of meat half cooked at the fire (Stations), cut from a rotting carcass: it keeps its Spoiling (#350, #429);
-        // put on part frozen, it cooks slower (#434).
+        // A piece of meat half cooked at the fire, cut from a rotting carcass: it keeps its Spoiling;
+        // put on part frozen, it cooks slower.
         Items.AddPiece(Items.Pack(w, P), Resource.RawMeat, 0.4, [new(EffectKind.Spoiling, 0.5, false), new(EffectKind.Frozen, 0.4, false)]);
         Sim.Step(w, new PutOn(P, "cook_meat"), 1);
         Sim.Step(w, new Wait(P), 6);
-        // A curing rack with berries half dried and finished dried meat waiting on it (#187).
+        // A curing rack with berries half dried and finished dried meat waiting on it.
         var rack = Stations.Build(w, w.Agent(P).Tile);
         Items.Add(Items.Pack(w, P), Resource.Berries, 0.3);
         Sim.Step(w, new PutOn(P, "dry_berries", rack), 1);
         w.Racks[rack].Work.Ready.Pieces[Resource.DriedMeat] = [0.2];
-        // A good meal and a day without hunger behind it (Well fed), and the NPC asleep where it dropped.
+        // A good meal and a day without hunger behind it, and the NPC asleep where it dropped.
         Body.Eat(w.Agent(P).Body, 2500);
         w.Agent(P).Body.MinutesWithoutHunger = 24 * 60;
         w.Agent(npc).Body.SleepDebtMinutes = 48 * 60;
         Effects.Set(w.Agent(npc).Body, EffectKind.Asleep, 40 / 90.0);
         Effects.Set(w.Agent(P).Body, EffectKind.Dirty, 0.3);
-        // A day's chopping behind the player, and a night on bare ground in the NPC (#447).
+        // A day's chopping behind the player, and a night on bare ground in the NPC.
         Effects.Set(w.Agent(P).Body, EffectKind.Sore, 0.15);
         Effects.Set(w.Agent(npc).Body, EffectKind.Stiff, 0.45);
-        // A cut on the arm and a starving heart: a blow's injury with its site, and internal harm with none (#343).
+        // A cut on the arm and a starving heart: a blow's injury with its site, and internal harm with none.
         var hurt = Rng.ForSystem(3, "sample-injury");
-        // The cut dealt in the world: its cause and the minute it landed (#773).
+        // The cut dealt in the world: its cause and the minute it landed.
         var cut = new DamageInfo(0.8, DamageType.Sharp, BodyTarget.LeftArm, new Cause(npc, "a knife"), new WoundMaker(Species.Human, ToolType.Knife));
         Body.Damage(w.Agent(P).Body, cut, hurt).StampLanded(w.Minute, P, w.Agent(P).Tile, cut);
         Body.Damage(w.Agent(P).Body, new DamageInfo(0.01, DamageType.Internal, BodyTarget.Heart), hurt);
-        // The cut dressed with a moss bandage, and a sealed bandage carried: a remedy item and an injury's dressing (#346).
+        // The cut dressed with a moss bandage, and a sealed bandage carried: a remedy item and an injury's dressing.
         var arm = TestKit.RegionOf(w.Agent(P).Body, "Left Arm");
         arm.Dress(arm.Injuries[0], arm.Injuries[0].BleedingLevel * 0.4, new Dressed(Resource.MossBandage, 20 * 60));
         TestKit.GivePieces(Items.Pack(w, P), Resource.SealedBandage, 1);
-        // The cut festering, with a fever: an injury's infection and the Fever effect (#348).
+        // The cut festering, with a fever: an injury's infection and the Fever effect.
         arm.Dress(arm.Injuries[0], arm.Injuries[0].BleedingLevel, arm.Injuries[0].Dressed, infectionLevel: 0.6);
         Effects.Set(w.Agent(P).Body, EffectKind.Fever, 0.2);
         // Two pieces of meat carried, one fresh and one spoiled, the player sick from a bad meal, and a hare's cut meat
-        // waiting on its carcass with the decay it was cut at (#350).
+        // waiting on its carcass with the decay it was cut at.
         Items.AddPiece(Items.Pack(w, P), Resource.RawMeat, 0.3);
         Items.AddPiece(Items.Pack(w, P), Resource.RawMeat, 0.35, ItemEffects.SpoilingAt(0.6));
-        Items.Add(Items.Pack(w, P), Resource.Berries, 0.2, ItemEffects.SpoilingAt(0.3)); // an amount's Spoiling (#429)
-        Items.AddPiece(Items.Pack(w, P), Resource.RawFish, 0.5, [new(EffectKind.Frozen, 0.8, false)]); // a frozen fish (#434)
+        Items.Add(Items.Pack(w, P), Resource.Berries, 0.2, ItemEffects.SpoilingAt(0.3)); // an amount's Spoiling
+        Items.AddPiece(Items.Pack(w, P), Resource.RawFish, 0.5, [new(EffectKind.Frozen, 0.8, false)]); // a frozen fish
         Effects.Set(w.Agent(P).Body, EffectKind.Nauseous, 0.4);
-        // Willow bark tea drunk half a dose ago, and a cup of chaga tea carried: a draught's effect and a tea (#351).
+        // Willow bark tea drunk half a dose ago, and a cup of chaga tea carried: a draught's effect and a tea.
         Effects.Give(w.Agent(P).Body, EffectKind.Eased, 1, 3 * 60);
         TestKit.GivePieces(Items.Pack(w, P), Resource.ChagaTea, 1);
         var hare = Carcasses.Create(w, new TileId(camp.X - 1, camp.Y), "Hare", BodyState.Create(BodyKind.Quadruped, 2, 0.1, 0.5), w.Minute);
         hare.Pending[Resource.RawMeat] = 0.04;
         hare.Effects = [new(EffectKind.Spoiling, 0.25, false), new(EffectKind.Frozen, 0.6, false)];
-        hare.LooseMinute = w.Minute - 30; // broken free of the ground half an hour ago (#469)
+        hare.LooseMinute = w.Minute - 30; // broken free of the ground half an hour ago
         var hareGround = new TileId(camp.X - 1, camp.Y);
-        SmallGame.Take(w, hareGround, SmallGame.GroundAt(w, hareGround)!); // the hare taken from its ground's stock (#693)
-        hare.EatenBy = [Species.Fox]; // a fox's marks on it (#605)
+        SmallGame.Take(w, hareGround, SmallGame.GroundAt(w, hareGround)!); // the hare taken from its ground's stock
+        hare.EatenBy = [Species.Fox]; // a fox's marks on it
         (w.Agent(npc).Mind).Plan = new Plan(Stat.Warmth, Priority.Need, w.Minute, 90); // a committed plan, saved by name
         // A path trodden beside camp, and seen: a route in memory.
         w.Trails[new EdgeId(camp, new TileId(camp.X, camp.Y + 1))] = new EdgeTrodden(Tracks.PathAt + 0.05, w.Minute);
@@ -295,7 +295,7 @@ public class SaveFixtureTests
         Pools.SetGrazed(w, new PoolId(camp, forage.i), ((ForagePool)forage.def).Items[0].Resource, 0.5);
         Memories.Glance(w, w.Agent(P));
         Sim.Step(w, new Wait(P), 2);
-        // A caribou on its way to water, the wolf it sensed kept in mind (Fauna.Needs): a stored plan and a sighting.
+        // A caribou on its way to water, the wolf it sensed kept in mind: a stored plan and a sighting.
         var den = new TileId(camp.X + 12, camp.Y);
         var caribouAgent = w.Agent(Agents.Spawn(w, Species.Caribou, new TileId(camp.X + 15, camp.Y)));
         var caribou = caribouAgent.Mind;
@@ -306,32 +306,32 @@ public class SaveFixtureTests
         caribou.Route = [new TileId(camp.X + 16, camp.Y), new TileId(camp.X + 17, camp.Y)];
         var wolf = Fauna.AnimalsAt(w, den).First();
         caribou.Memory.Sighted([wolf.Id], new Sighting(den, Species.Wolf, 2, w.Minute) { Threat = true }, matters: true);
-        // The pack's wolf has the caribou in sight as quarry (Memories): a sighting of a herd, by species and count.
+        // The pack's wolf has the caribou in sight as quarry: a sighting of a herd, by species and count.
         // ... and the camp's pile, smelled: kept until it sees the pile gone.
         wolf.Mind.Memory.Sighted([caribouAgent.Id], new Sighting(new TileId(camp.X + 15, camp.Y), Species.Caribou, 1, w.Minute), matters: true);
         wolf.Mind.Memory.SawPile(camp, w.Minute);
-        // Meat buried in snow beside camp, torn open part way by a digger, and on the wolf's list too (#125).
+        // Meat buried in snow beside camp, torn open part way by a digger, and on the wolf's list too.
         var buried = Caches.Place(w, new TileId(camp.X + 1, camp.Y), CacheKind.BuriedInSnow, new Cause(P, "buried by the player"));
         TestKit.GivePieces(w.Caches[buried].Contents, Resource.RawMeat, 2);
         Caches.BreakIn(w.Caches[buried]);
         wolf.Mind.Memory.SawCache(buried, new TileId(camp.X + 1, camp.Y), w.Minute);
-        // A sinew snare set above camp, sprung on a hare it holds, and known to the player only as set (#698).
+        // A sinew snare set above camp, sprung on a hare it holds, and known to the player only as set.
         var snareTile = new TileId(camp.X, camp.Y - 1);
         var snared = Carcasses.Create(w, snareTile, "Hare", BodyState.Create(BodyKind.Quadruped, 2, 0.1, 0.5), w.Minute - 60);
         w.Snares[new SnareId(w.NextSnareId++)] = new SnareState { Tile = snareTile, Gear = Items.Make("sinew_snare", 9), SetBy = P, Held = snared.Id };
         Memory.Of(w.Agent(P)).KnowSnare(w, snareTile, new SnareSeen("sinew_snare", SnareFound.Set, w.Minute - 600));
-        // A simple snare beside it, broken by an animal too heavy for it, and one found broken before (#699).
+        // A simple snare beside it, broken by an animal too heavy for it, and one found broken before.
         var brokenTile = new TileId(camp.X + 1, camp.Y - 1);
         w.Snares[new SnareId(w.NextSnareId++)] = new SnareState { Tile = brokenTile, Gear = Items.Make("simple_snare"), SetBy = P, BrokenBy = Species.Hyena };
         Memory.Of(w.Agent(P)).KnowSnare(w, new TileId(camp.X - 1, camp.Y - 1), new SnareSeen("simple_snare", SnareFound.Broken, w.Minute - 900, Species.Hyena));
-        // A wet log on the fire and wet tinder carried: a fire's fuel wetness and an amount's Wet (#435).
+        // A wet log on the fire and wet tinder carried: a fire's fuel wetness and an amount's Wet.
         Fire.AddFuel(w.Fires[Fire.PitAt(w, camp)!.Value], Resource.PineBranch, 1, wetLevel: 0.6);
         Items.Add(Items.Pack(w, P), Resource.BirchBark, 0.05, [new(EffectKind.Wet, 0.4, false)]);
-        // Snow dug off a tile's placements (#467): the snow fallen then, kept on the tile.
+        // Snow dug off a tile's placements: the snow fallen then, kept on the tile.
         Ground.DigOut(w, new TileId(camp.X - 2, camp.Y));
-        // Snow melted from the camp (#664): the water taken and the snow fallen then, kept on the tile.
+        // Snow melted from the camp: the water taken and the snow fallen then, kept on the tile.
         Ground.TakeSnow(w, camp, 2);
-        // A flint axe begun with the oak branch and sinew the player chose, held between two steps: a Make with its Prefer, in Doing (#535).
+        // A flint axe begun with the oak branch and sinew the player chose, held between two steps: a Make with its Prefer, in Doing.
         TestKit.GivePieces(Items.Pack(w, P), Resource.Flint, 1);
         Items.Pack(w, P).Gear.Add(Items.Make("stone")); // to strike with
         TestKit.GivePieces(Items.Pack(w, P), Resource.OakBranch, 1);
@@ -340,12 +340,12 @@ public class SaveFixtureTests
         Making.Begin(w, axe, []);
         w.Agent(P).Doing = new Doing { Plain = axe, MinutesLeft = 30, Held = true };
         // A tile remembered with bones, a carcass read as found, a body, a rack and a cache on it: what the map draws and the
-        // tile sheet reads as last seen (#601, #605), a minute heard asleep there (#678), and its small game as last hunted (#694).
+        // tile sheet reads as last seen, a minute heard asleep there, and its small game as last hunted.
         Memory.Of(w.Agent(P)).Places[new TileId(camp.X + 3, camp.Y)] = new TileMemory
         {
             SeenMinute = w.Minute,
             VisitedMinute = w.Minute,
-            HeardMinute = w.Minute - 30, // heard the fire die there, asleep (#678)
+            HeardMinute = w.Minute - 30, // heard the fire die there, asleep
             Carcasses = [new SeenCarcass(7, "Caribou", w.Minute - 9000, Bones: true),
                 new SeenCarcass(8, "Caribou", w.Minute - 60, Read: new([new WoundMaker(Species.Wolf)], null, [Species.Wolf, Species.Raven]))],
             Bodies = [new SeenBody(w.Minute - 600, new([], DeathLook.Frozen, []))],
@@ -353,7 +353,7 @@ public class SaveFixtureTests
             Cache = true,
             SmallGame = new SmallGameSeen(0.45, w.Minute - 120),
         };
-        // The pack remembered as last seen waiting on its food: its plan's stat and step (#917).
+        // The pack remembered as last seen waiting on its food: its plan's stat and step.
         var pack = Fauna.AnimalsAt(w, den).Select(a => a.Id).ToList();
         Memory.Of(w.Agent(P)).Sightings[pack[0]] = new Sighting(den, Species.Wolf, pack.Count, w.Minute - 40) { Threat = true, Stat = Stat.Food, Step = StepVerb.Wait, Others = [.. pack.Skip(1)] };
         // The companion remembered walking home with fuel before it slept, by her activity's own name, and which way.

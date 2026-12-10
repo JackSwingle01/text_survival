@@ -1,9 +1,9 @@
-// The page. It knows the five host calls (client.js) and the plain-data view they return; every action
+// The page. It knows client.js's host calls and the plain-data view they return; every action
 // it offers is a verb id from that view, posted back as is. It decides nothing about the game.
 //
-// Information hierarchy (documentation/rebuild/2026-11-20-ui-design.md): always on are the clock, daylight, feels-like,
-// the four vitals and the place; alerts only past a line; everything else is in the drawer, at the
-// decision it affects (odds sheets, the trip preview) or one key away (body, pack, journal).
+// Information hierarchy as documentation/rebuild/2026-11-20-ui-design.md sets it: always on are the clock, daylight,
+// feels-like, the vitals and the place; alerts only past a line; everything else is in the drawer, at the
+// decision it affects or one key away.
 import { createClient } from './client.js';
 import { createMap } from './map.js';
 import { createGrid } from './combat.js';
@@ -62,7 +62,7 @@ import {
 
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
-// ?log: the playtest log (playtest.js) wraps the client, so every call is recorded; off otherwise.
+// ?log: playtest.js's log wraps the client, so every call is recorded; off otherwise.
 const logging = logOptions(params);
 const build = () =>
   fetch('build.txt', { cache: 'no-store' })
@@ -74,10 +74,10 @@ const { client, log } = logging
 
 const S = {
   view: null,
-  drawer: null, // { kind: 'here'|'feature'|'fire'|'camp'|'place'|'make'|'body'|'pack'|'log'|'save'|'job'|'forage'|'time', ... }; fire is the fire popup, feature a dock button's menu ({ of: featureKey })
+  drawer: null, // { kind: 'here'|'feature'|'fire'|'camp'|'place'|'make'|'body'|'pack'|'log'|'save'|'job'|'forage'|'time', ... }; fire is the fire popup, feature a dock button's menu, `{ of: featureKey }`
   trip: null, // the direction of the trip card open on the map, or null
-  forage: { focus: 'anything', mins: 30 }, // the forage screen's choices: the focus (anything is General), how long
-  mins: {}, // by verb kind, how long the 'time' drawer has chosen (sleep)
+  forage: { focus: 'anything', mins: 30 }, // the forage screen's choices: the focus, where anything is General, and how long
+  mins: {}, // by verb kind, how long the 'time' drawer has chosen
   sample: null, // the vitals as last read, and when: what the trends are measured from
   trend: {}, // by vital, its change an hour over the last stretch of time that passed
   busy: false,
@@ -86,7 +86,7 @@ const S = {
   walking: false,
   displayMinute: null, // the clock as shown while time is being played out
   selected: null,
-  dockStop: 0, // which place the phone's verb grid is scrolled to (dockDots)
+  dockStop: 0, // which place the phone's verb grid is scrolled to, for dockDots
   makeSel: null, // the entry selected in the make drawer: a recipe, or a repair's recipe:target
   openItem: null, // the pack row opened: its facts and its verbs
   improveWith: 0, // the material the camp drawer's improve buttons use, by its place in their choices
@@ -95,8 +95,8 @@ const S = {
   held: null, // while a strike's bar runs, the view that answers it: shown only when the bar ends, so nothing tells first
   lastLog: 0,
   run: null, // the job under way, which Esc stops: { label, startMinute, total }
-  pressed: null, // the verb under way, { kind, label }: its buttons show the press (markPressed)
-  notes: [], // what the page said in its own words (a refusal, an interruption), newest last, for the narrative pane
+  pressed: null, // the verb under way, { kind, label }: markPressed shows the press on its buttons
+  notes: [], // what the page said in its own words, newest last, for the narrative pane
   hurt: null, // hurtNews's marks: the latest injury the Body tab has shown and the latest flashed; null until a run's first view
   dying: null, // { from, timers }: a death being played, from the performance.now() the page first saw it
   idle: null, // the idle clock's minute in flight, idleTick's, which a press waits out before it starts
@@ -105,11 +105,11 @@ const S = {
   loading: true, // a game is being started or loaded: the clock waits for it
   savedMinute: null, // the minute of the last autosave: idling saves once an hour of game time, not each minute
 };
-// Every layout behaves alike (ui-rules.md, "A panel holds the page"): a menu, sheet or job is the drawer, which dims the
-// page and takes all input until it is put away; only where it sits depends on the room (style.css).
-window.ui = { S, ready: null, client, log }; // for the headless checks (tools/shots.mjs)
+// Every layout behaves alike, as ui-rules.md's "A panel holds the page" says: a menu, sheet or job is the drawer, which dims the
+// page and takes all input until it is put away; only where it sits depends on the room, in style.css.
+window.ui = { S, ready: null, client, log }; // for tools/shots.mjs's headless checks
 
-// Sound (sound.js): audio starts on the first press; every button press ticks unless the press asks for a sound of its own (cues.js).
+// Audio starts on the first press; every button press ticks unless cues.js gives the press a sound of its own.
 const ambience = createAmbience();
 /** The world as heard: while a death plays, it goes on under the fade until the facts show. */
 const dyingMsNow = () => (S.dying ? performance.now() - S.dying.from : null);
@@ -120,7 +120,7 @@ const hear = () => {
     heard ? ambienceOf(S.view, { walking: S.walking && dyingMs == null, firePopup: S.drawer?.kind === 'fire' }) : null,
   );
 };
-// A press that doubles the last (pressGate) goes no further, ahead of every other listener: a click's second half, a
+// A press pressGate finds doubling the last goes no further, ahead of every other listener: a click's second half, a
 // tap's, a bounced key. A held key's repeats pass as they come.
 const counts = pressGate();
 const drop = (e) => {
@@ -158,7 +158,7 @@ const fireFeature = (v) => v.locationFeatures.find((t) => t.kind === 'fire');
 const CAMP_KINDS = new Set(['shelter', 'rack', 'cache']),
   BODY_KINDS = new Set(['sleep', 'wash']);
 /** The camp's location features beside the fire, each a section of the camp drawer. */
-/** A location feature as a menu drawer holds on to it: its place in the list shifts as things come and go (a pile emptied). */
+/** A location feature as a menu drawer holds on to it: its place in the list shifts as things come and go. */
 const featureKey = (t) => `${t.kind}|${t.name}`;
 const campFeatures = (v) => v.locationFeatures.filter((t) => CAMP_KINDS.has(t.kind) && t.menu.length);
 /** The verb that lights a fire here: the tile's "Start a fire", or the cold pit's own "Light the fire". */
@@ -171,7 +171,7 @@ const walkVerb = (v, dir) => v.walk.find((w) => w.dir === dir);
 const DIRS = { north: [0, -1], east: [1, 0], south: [0, 1], west: [-1, 0] };
 const dirTo = (from, to) => Object.keys(DIRS).find((d) => from.x + DIRS[d][0] === to.x && from.y + DIRS[d][1] === to.y);
 
-/** A location feature's icon, by its kind (LocationFeatureKind). */
+/** A location feature's icon, by its LocationFeatureKind. */
 const FEATURE_ICON = {
   agent: 'ui/person',
   body: 'body',
@@ -200,7 +200,7 @@ const verbTime = (vb) =>
 const logKey = (l) => `${l.minute}|${l.text}`;
 const frameP = () => new Promise((r) => requestAnimationFrame(r));
 
-/** Plays the clock from one minute to another over ms, a frame at a time (the map's light and the top strip follow it). */
+/** Plays the clock from one minute to another over ms, a frame at a time, and the map's light and the top strip follow it. */
 async function playClock(from, to, ms, job, doneFrom) {
   const t0 = performance.now();
   for (;;) {
@@ -244,7 +244,7 @@ async function run(id, extra = {}, taken = null) {
     id = verb.id;
   }
   S.idleHeld = false; // the player has acted: the clock runs again once this ends
-  // A take or put ticks at the press and thuds by its weight when it lands (cues.js, kgMoved).
+  // A take or put ticks at the press and thuds by its weight when it lands.
   const own = cueForVerb(verb, { firePopup: S.drawer?.kind === 'fire' }),
     packBefore = S.view.pack;
   if (!taken) cue(pressCue(own));
@@ -255,7 +255,7 @@ async function run(id, extra = {}, taken = null) {
     return;
   }
   S.trip = null;
-  // A strike from the fire popup plays its bar (fire-fx.js) from the click: the sim's minute answers at once, and the
+  // A strike from the fire popup plays its bar from the click: the sim's minute answers at once, and the
   // bar runs on to where that answer lands it.
   const strikeShow = verb.kind === 'fire' && S.drawer?.kind === 'fire' && S.strikeMs > 0;
   const shown = strikeShow ? fireFx().strike(S.strikeMs) : null;
@@ -291,7 +291,7 @@ async function run(id, extra = {}, taken = null) {
       hear();
       let walked = 0; // the walk's minutes the walker has been drawn through: it sets off from its tile, wherever the game has got to
       while (!v.job.finished) {
-        // The host may hand over a job the player did not choose (dropped asleep): it is paced as its own,
+        // The host may hand over a job the player did not choose: it is paced as its own,
         // and only the host says when nothing is under way, so a stop it does not end runs on.
         if (v.job.label !== pacing) {
           rate = rateOf(v.job.totalMinutes ?? 60, v.job.kind);
@@ -336,7 +336,7 @@ async function run(id, extra = {}, taken = null) {
         }
         const jobBefore = v.job;
         v = await asked;
-        // The chunk shows as it comes (the fuel on the fire, the finds, each heard as it lands); its minutes then play out as its animation.
+        // The chunk shows as it comes, each thing heard as it lands; its minutes then play out as its animation.
         S.displayMinute = before;
         apply(v);
         hearFinds(jobBefore, v.job);
@@ -596,9 +596,9 @@ function renderTop() {
 
 /** Weather.LightPhaseAt, as the light chip says it. */
 const LIGHT_WORD = { dawn: 'Dawn', dusk: 'Dusk', lastlight: 'Dusk', night: 'Night' };
-/** A bar's class by how low it is (ui-design, Vitals): orange-red below 35%, pulsing red below 15%. */
+/** A bar's class by how low it is, as the UI design's Vitals section sets it. */
 const LOW = (pct) => (pct < 0.15 ? 'crit' : pct < 0.35 ? 'low' : '');
-/** A vital with nothing to say steps back, dimmed and greyed, so the one that is falling stands out (ui-rules.md). The
+/** A vital with nothing to say steps back, dimmed and greyed, so the one that is falling stands out, as ui-rules.md asks. The
  *  warmth bar idles near full, so only near full is it fine. */
 const FINE = (stat, pct) => (pct >= (stat === 'warmth' ? 0.9 : 0.75) ? 'fine' : '');
 const VITAL = {
@@ -611,7 +611,7 @@ const VITAL = {
 function renderStatus() {
   const v = S.view;
   const warming = v.feels.terms.some((t) => t.name === 'Fire');
-  // The old survival bars' colours (old-web.css): warmth orange by a fire, else the old body-temperature red.
+  // The old survival bars' colours: warmth orange by a fire, else the old body-temperature red.
   const color = {
     warmth: warming ? 'var(--fire-orange)' : 'var(--vital-red)',
     food: 'var(--fire-orange)',
@@ -645,7 +645,7 @@ function renderStatus() {
   );
 }
 
-// ---------------------------------------------------------------- the old web game's left panels (not on a phone)
+// ---------------------------------------------------------------- the old web game's left panels, off a phone
 
 const VITAL_BAR = {
   vitality: ['health', 'monitor_heart'],
@@ -760,8 +760,8 @@ function renderPanels() {
 
 // ---------------------------------------------------------------- the narrative pane
 
-/** What happened lately, newest first, in a fixed pane below the actions: the log's lines and the page's own notes
- *  (a refusal, an interruption), so nothing is said over the map. A phone shows the newest line. */
+/** What happened lately, newest first, in a fixed pane below the actions: the log's lines and the page's own notes,
+ *  so nothing is said over the map. A phone shows the newest line. */
 function renderNarrative() {
   const v = S.view;
   const lines = [...v.log.slice(-12).map((l) => ({ ...l, seq: -1 })), ...S.notes.map((n) => ({ ...n, kind: 'bad' }))]
@@ -995,7 +995,7 @@ document.addEventListener('click', (e) => {
     return render();
   }
   if (b?.dataset.act === 'close' && S.drawer?.striking) return fireFx().skip();
-  if (!b || (S.busy && !['stop', 'mark', 'logfile'].includes(b.dataset.act))) return; // while time runs, only Stop (and the playtest log's buttons)
+  if (!b || (S.busy && !['stop', 'mark', 'logfile'].includes(b.dataset.act))) return; // while time runs, only Stop and the playtest log's buttons
   if (b.dataset.verb)
     return run(
       b.dataset.verb,
@@ -1090,7 +1090,7 @@ function menuItem(vb, { name = vb.label, sub = verbTime(vb), lines = [], pressed
   const button = menuButton(vb, { name, sub, lines, pressed, open });
   return vb.variants && !open ? `<div class="mi-wrap">${button}${variantChips(vb)}</div>` : button;
 }
-/** A verb's variants (how much, which material, which ingredient) as chips; the button itself does the verb's own. */
+/** A verb's variants as chips; the button itself does the verb's own. */
 const variantChips = (vb) => {
   const timed = new Set(vb.variants.map((w) => w.minutes)).size > 1; // a time worth saying only where the ways differ in it
   return `<div class="chips vchips">${vb.variants.map((w, i) => `<button class="chip" data-verb="${vb.id}" data-choice="${i}" ${w.refused ? `disabled ${tip(w.label, [`b:${cap(w.refused)}`])}` : ''}>${esc(w.label)}${timed && w.minutes != null ? ` <span class="muted">${dur(w.minutes)}</span>` : ''}</button>`).join('')}</div>`;
@@ -1100,7 +1100,7 @@ function menuButton(vb, { name, sub, lines = [], pressed, open, choice = null })
     ${img(verbIcon(vb))}<span>${px(name)}${vb.refused ? `<small class="no">${esc(cap(vb.refused))}</small>` : ''}${vb.progress ? smalls(progressLines(vb.progress)) : ''}${vb.does && !vb.refused ? smalls(vb.does.map(cap)) : ''}${smalls(lines)}</span><span class="m">${esc(vb.refused ? '' : sub)}</span></button>`;
 }
 
-/** The odds sheet: a big total, the bar (base and additions solid, subtractions hatched), each factor. */
+/** The odds sheet: a big total, the bar with subtractions hatched, each factor. */
 function oddsSheet(o, { title = 'Chance' } = {}) {
   const pos = o.terms.filter((t) => t.deltaPct > 0),
     neg = o.terms.filter((t) => t.deltaPct < 0);
@@ -1169,7 +1169,7 @@ function campSection(t) {
 }
 
 /** Why the verbs that cannot be done now can't, as words, never a button: a line a reason, named by its verb where only one
- *  verb has it (a buried bone's "Dig it out"), bare where several share it (a carcass a pack occupies). */
+ *  verb has it, bare where several share it. */
 function refusals(verbs) {
   const why = new Map();
   for (const x of verbs) if (x.refused) why.set(cap(x.refused), [...(why.get(cap(x.refused)) ?? []), x]);
@@ -1182,8 +1182,8 @@ function refusals(verbs) {
 }
 const condChips = (t) => t.conditions.map((c) => `<span class="cond">${esc(c.name)}</span>`).join('');
 
-/** A thing on the tile, as a fact: what it is and its conditions. The pile's lines are what lies in it (its takes, less the
- *  verb); a forage ground's, how searched it is. What can be done with it is its dock button's. */
+/** A thing on the tile, as a fact: what it is and its conditions. The pile's lines are what lies in it, its takes less the
+ *  verb; a forage ground's, how searched it is. What can be done with it is its dock button's. */
 function hereFeature(v, t) {
   const pile = t.kind === 'pile',
     forage = isForage(v, t);
@@ -1196,7 +1196,7 @@ function hereFeature(v, t) {
   return `<div class="here-row"><div class="feature-h">${img(forage ? 'ui/foraging' : (FEATURE_ICON[t.kind] ?? 'ui/inspect'))}<b>${px(name)}</b>${condChips(t)}</div>${smalls(lines)}</div>`;
 }
 
-/** What is here, as information only: no button acts in it (ui-rules.md, "Here is for looking"). Each thing's actions are
+/** What is here, as information only: no button acts in it, by ui-rules.md's "Here is for looking". Each thing's actions are
  *  its dock button's own menu, and the fire's the popup's. */
 function renderHere(_d, v) {
   const p = v.place,
@@ -1252,8 +1252,8 @@ function renderCamp(_d, v) {
 }
 
 // ---------------------------------------------------------------- the fire popup
-// The old web game's FireOverlay: what goes into the fire on the left, an arrow, the fire itself on the right
-// (fire-fx.js draws it, tinted by its heat). Before it is lit the left is what a strike uses and the right its odds;
+// The old web game's FireOverlay: what goes into the fire on the left, an arrow, the fire itself on the right,
+// tinted by its heat. Before it is lit the left is what a strike uses and the right its odds;
 // once lit, the left is the fuel and the right how it burns.
 
 let fx = null;
@@ -1358,8 +1358,8 @@ function renderFirePop(d, v) {
 }
 
 // ---------------------------------------------------------------- the trip card
-// A neighbouring tile's trip is a card on the map under (or over) that tile, not a sheet: where it goes, how
-// long and why (one bar, a segment a part), the fall risk, and Go and what you know of the tile. Arrow keys walk without it.
+// A neighbouring tile's trip is a card on the map by that tile, not a sheet: where it goes, how
+// long and why in one bar, a segment a part, the fall risk, and Go and what you know of the tile. Arrow keys walk without it.
 
 function openTrip(dir) {
   const v = S.view,
@@ -1452,7 +1452,7 @@ document.addEventListener('click', (e) => {
     const at = S.drawer?.kind === 'here' ? S.view.place : S.selected;
     return openSheet(at.x, at.y);
   }
-  // A tap anywhere but the card and the map puts the card away (the map's own tap picks another tile).
+  // A tap anywhere but the card and the map puts the card away; the map's own tap picks another tile.
   if (S.trip && !e.target.closest('#tcard, #world')) {
     S.trip = null;
     S.selected = null;
@@ -1460,7 +1460,7 @@ document.addEventListener('click', (e) => {
   }
 });
 
-/** A known tile's sheet, as the host built it for the tile looked at (openSheet); a tile never seen has none. */
+/** A known tile's sheet, as the host built it for the tile openSheet looked at; a tile never seen has none. */
 function renderPlace(d, v) {
   const { x, y } = d,
     m = v.map,
@@ -1558,7 +1558,7 @@ function renderMake(_d, v) {
   );
 }
 
-/** ' fresh' on the Body tab's buttons while an injury is new to it (isFreshHurt). */
+/** ' fresh' on the Body tab's buttons while isFreshHurt holds for an injury. */
 const bodyFresh = () =>
   S.drawer?.kind !== 'body' && S.hurt && S.view.body.injuries.some((i) => isFreshHurt(i, S.hurt.seen)) ? ' fresh' : '';
 /** An injury as the body lists it: what and where, then what dealt it on a line of its own. */
@@ -1717,7 +1717,7 @@ async function renderSave(d) {
 /** The forage ground's feature: the one whose menu holds the forage screen's Keep Walking. */
 const isForage = (v, t) => v.forage && t.menu.some((x) => x.id === v.forage.walkVerb);
 
-// The forage screen (old ForageOverlay, in the prototype's style), in two: choose what to look for and how long;
+// The forage screen, the old ForageOverlay in the prototype's style, in two: choose what to look for and how long;
 // then the search, its bar and finds as they turn up, what you notice and the ground, until Done brings back the choice.
 function renderForage(d, v) {
   const f = v.forage;
@@ -1839,7 +1839,7 @@ document.addEventListener('click', (e) => {
   renderDrawer();
 });
 
-/** How long a tile verb with durations (sleep) has chosen: its own length until one is picked. */
+/** How long a tile verb with durations has chosen: its own length until one is picked. */
 const timeMins = (vb) => (vb.durations.includes(S.mins[vb.kind]) ? S.mins[vb.kind] : vb.minutes);
 // A verb whose length is the player's choice: the lengths, then Go.
 function renderTime(d, v) {
@@ -2003,7 +2003,7 @@ function renderEnd() {
   veil.classList.remove('dying');
   veil.classList.toggle('washed', died);
   const days = v.clock.day;
-  // A death is its facts, striped one to a row (ui-rules), and nothing about what to have done.
+  // A death is its facts, striped one to a row as ui-rules.md says, and nothing about what to have done.
   const rows = (rs) =>
     rs
       .map(([l, val]) =>
@@ -2041,8 +2041,8 @@ function toast(ic, text) {
   clearTimeout(noteT);
   noteT = setTimeout(() => S.view && renderNarrative(), NOTE_MS);
 }
-/** An injury landing (#773): the screen's edge flashes and the map shakes, both as hard as the blow (0 a graze, 1
- *  nearly dying: hurtNews), and the hurt sound plays; for frostbite (kind 'cold'), white-blue and thinner (#878). */
+/** An injury landing: the screen's edge flashes and the map shakes, both as hard as hurtNews says the blow was, and the
+ *  hurt sound plays; for frostbite, kind 'cold', white-blue and thinner. */
 function hurtFlash(kind, severity) {
   const f = $('hurt');
   f.style.setProperty('--hurt-peak', String(0.35 + 0.65 * severity));
@@ -2066,8 +2066,8 @@ function shake(id) {
 
 // ---------------------------------------------------------------- tips
 
-// A mouse shows a tip on hover. A finger has no hover: a tap on something that only has a tip (the clock,
-// the light, the vitals) pins it, and the next tap anywhere only puts it away, so it never walks or acts.
+// A mouse shows a tip on hover. A finger has no hover: a tap on something that only has a tip
+// pins it, and the next tap anywhere only puts it away, so it never walks or acts.
 const ftip = $('ftip');
 let pinned = false,
   swallow = false;
@@ -2098,8 +2098,8 @@ document.addEventListener('pointerover', (e) => {
   if (el) showTip(el);
   else hideTip();
 });
-// Each touch decides afresh whether it only puts a tip away, so a swipe (a pan ends in pointercancel,
-// with no click to swallow) never leaves the next tap swallowed.
+// Each touch decides afresh whether it only puts a tip away, so a swipe, whose pan ends in pointercancel
+// with no click to swallow, never leaves the next tap swallowed.
 document.addEventListener(
   'pointerdown',
   (e) => {
@@ -2184,7 +2184,7 @@ function clickTile(t) {
   if (dir) return openTrip(dir);
   openSheet(t.x, t.y);
 }
-/** How far in from each of the map's edges what covers it reaches, in CSS px (cameraTarget, lazyCamera): a status strip
+/** How far in from each of the map's edges what covers it reaches, in CSS px: a status strip
  *  along its top, and an open drawer, wherever the layout put it, as the largest part of the map it leaves clear. */
 function mapCoverPx() {
   const m = $('mapArea').getBoundingClientRect(),
@@ -2199,7 +2199,7 @@ function mapCoverPx() {
     rects: [...strip, [r.left - m.left, r.top - m.top, r.right - m.left, r.bottom - m.top]],
   };
 }
-// The body heard (body-sound.js), on the map's clock: the heart beats with the red at the map's edge.
+// The body heard, on the map's clock: the heart beats with the red at the map's edge.
 const bodySound = createBodySound(),
   listener = createListener();
 // A death holds what was last heard of the body, its breath fading with the world and the heart only its last beats.
@@ -2363,7 +2363,7 @@ async function loadBytes(bytes, note) {
   }
 }
 
-// ---------------------------------------------------------------- the playtest log (?log)
+// ---------------------------------------------------------------- the playtest log, ?log
 
 /** A mark in the log, its wall-clock time shown on the chip a while, to say into the voice memo. */
 let markedAt = null,
@@ -2464,7 +2464,7 @@ async function autosave(v) {
   }
 }
 
-/** Continue: the newest save, then the other if that one will not load (a save from an older build). */
+/** Continue: the newest save, then the other if that one will not load, as a save from an older build may not. */
 async function resume() {
   const saves = await savesNewestFirst();
   for (const s of saves) {
