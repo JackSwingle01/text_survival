@@ -1,8 +1,6 @@
 namespace Survival;
 
-/// An effect that grows on a thing by itself (Spoiling): Curve is its rate per hour from each severity up, AirBands the
-/// factor on it for air at or below each temperature (the last, with no BelowF, for any warmer air). HeldBy: an effect on the
-/// same thing that holds it, its rate times (1 − that effect's severity) over the step.
+/// AirBands: the last band, with no BelowF, covers any warmer air. HeldBy: the rate times (1 − that effect's severity).
 public sealed record GrowthDef(IReadOnlyList<GrowthStep> Curve, IReadOnlyList<AirBand> AirBands, EffectKind? HeldBy = null);
 
 /// Frozen only: effects.json's comment says what each number does.

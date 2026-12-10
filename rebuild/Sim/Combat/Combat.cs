@@ -182,10 +182,10 @@ public static partial class Combat
     {
         Awareness.Unaware => FighterState.Unaware,
         Awareness.Alert => FighterState.Wary,
-        _ => FighterState.Standoff,
+        Awareness.Engaged => FighterState.Standoff,
     };
 
-    static double OpeningAlertnessLevel(Awareness a) => a switch { Awareness.Unaware => 0, Awareness.Alert => NoticeAlertnessDelta, _ => 1 };
+    static double OpeningAlertnessLevel(Awareness a) => a switch { Awareness.Unaware => 0, Awareness.Alert => NoticeAlertnessDelta, Awareness.Engaged => 1 };
 
     public static CombatUnit Join(World world, Encounter enc, Fighter f, int team)
     {
@@ -350,7 +350,7 @@ public static partial class Combat
                 Formation.BroadFront => Spread(i, teamB.Count, Math.PI / 2),
                 Formation.Pincer => (i % 2) * Math.PI * 0.8 + (i / 2) * 0.12,
                 Formation.Surround => i * Math.Tau / teamB.Count + (rng.NextDouble() - 0.5) * 0.25,
-                _ => Spread(i, teamB.Count, 0.2),
+                Formation.Cluster => Spread(i, teamB.Count, 0.2),
             };
             double dx = Math.Cos(angle), dy = Math.Sin(angle);
             int inset = 2 + rng.NextInt(4);
@@ -522,7 +522,9 @@ public static partial class Combat
             CombatAction.ThrowStone when StonesHeldKg(world, unit) <= 0 => new("No stones to throw.", new MissingResource([Resource.Stone], StoneKg, 1)),
             CombatAction.Throw when distance > Items.Def(unit.Weapon!).Weapon!.Thrown!.RangeM => new("Beyond weapon range."),
             CombatAction.ThrowStone when distance > Stone.Thrown!.RangeM => new("Beyond weapon range."),
-            _ => null,
+            CombatAction.Wait or CombatAction.Move or CombatAction.Advance or CombatAction.Retreat or CombatAction.Attack or CombatAction.Throw
+                or CombatAction.ThrowStone or CombatAction.Shove or CombatAction.Intimidate or CombatAction.Flee or CombatAction.CallHelp
+                or CombatAction.CallRetreat or CombatAction.PickUp or CombatAction.Turn or CombatAction.Chase => null,
         };
     }
 
@@ -976,7 +978,7 @@ public static partial class Combat
     public static double DetectionChance(double distanceM, Awareness awareness, int huntingSkill = 0, int failedAttempts = 0)
     {
         double chance = Math.Pow(1.0 - distanceM / 100.0, 0.7);
-        chance *= awareness switch { Awareness.Alert => 1.5, Awareness.Engaged => 2.0, _ => 1.0 };
+        chance *= awareness switch { Awareness.Alert => 1.5, Awareness.Engaged => 2.0, Awareness.Unaware => 1.0 };
         chance -= huntingSkill * 0.05;
         chance += failedAttempts * 0.10;
         return Math.Clamp(chance, 0.05, 0.95);
