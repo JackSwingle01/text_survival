@@ -123,6 +123,7 @@ public class NpcKitTests(ITestOutputHelper output)
     public void Thirsty_AwayFromCamp_ItWalksBackForTheWaterOnTheCampPile()
     {
         var (w, npc, camp) = Alone(Sticks);
+        Give(npc, "waterskin"); // the pile's water is drunk from the skin
         TestKit.Give(Items.PileAt(w, camp), Resource.Water, 2);
         Memory.Of(npc).Places[camp] = new TileMemory { SeenMinute = w.Minute, VisitedMinute = w.Minute, Pile = new() { [Resource.Water] = 2 } };
         npc.Tile = new TileId(camp.X + 4, camp.Y);

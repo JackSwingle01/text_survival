@@ -34,8 +34,8 @@ public class ItemsTests
         // made them 60 of 60, whole. Their 0.45 clo is 0.27 at 60%, and their 1 kg is 0.9.
         Assert.Equal(1.33 - 0.18, player.Body.ClothingClo, 9);        // old Inventory.ClothingClo
         Assert.Equal(3.05 - 0.1, player.Body.ClothingWeightKg, 9);    // old TotalEquipmentWeightKg
-        Assert.Equal(4.43 - 0.2 - 0.1, Items.CarriedKg(player), 9);   // old CurrentWeightKg, less the 0.2 kg the hand drill lost to its lightest inputs (#142)
-        Assert.Equal(4.13 / (15 + Items.ClothingAllowanceKg), Items.EncumbrancePct(player), 9); // clothes count against their allowance, not the pack (#717)
+        Assert.Equal(4.43 - 0.2 - 0.1 + 0.2, Items.CarriedKg(player), 9);   // old CurrentWeightKg, less the 0.2 kg the hand drill lost to its lightest inputs (#142), plus a waterskin
+        Assert.Equal(4.33 / (15 + Items.ClothingAllowanceKg), Items.EncumbrancePct(player), 9); // clothes count against their allowance, not the pack (#717)
     }
 
     [Fact]
@@ -93,8 +93,8 @@ public class ItemsTests
         pack.Gear.Add(Items.Make("rope_belt"));
         Assert.Equal(28, Items.CapacityKg(pack), 12);                // old: max 28
         // old: carried 5.63, less the hand drill's 0.2 kg (#142), the bag's 0.29 and the belt's 0.2 (#150: no heavier than their inputs),
-        // and the 0.1 kg the leg wraps lose for being worn (#265)
-        Assert.Equal(5.63 - 0.2 - 0.29 - 0.2 - 0.1, Items.CarriedKg(w.Agent(P)), 9);
+        // and the 0.1 kg the leg wraps lose for being worn (#265); plus the waterskin
+        Assert.Equal(5.63 - 0.2 - 0.29 - 0.2 - 0.1 + 0.2, Items.CarriedKg(w.Agent(P)), 9);
     }
 
     /// Each made carrying thing adds what the spec says it does, and all of them together add up (#150).

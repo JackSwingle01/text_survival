@@ -87,7 +87,8 @@ public class NpcStockTests(ITestOutputHelper output)
         var pools = Pools.At(w, water);
         for (int i = 0; i < pools.Count; i++) Memory.Of(npc).Discovered.Add(new PoolId(water, i));
         Memory.Of(npc).Places[water] = new TileMemory { SeenMinute = w.Minute, VisitedMinute = w.Minute, Water = true };
-        TestKit.Give(Items.PileAt(w, camp), Resource.Berries, Npc.FoodStockKcal / Items.Resources[Resource.Berries].KcalPerKg + 1);
+        // Food over the stock: a skin carries 4 L, so the water takes two trips, and what is eaten meanwhile leaves food met.
+        TestKit.Give(Items.PileAt(w, camp), Resource.Berries, Npc.FoodStockKcal / Items.Resources[Resource.Berries].KcalPerKg + 5);
         var log = LiveUntil(w, npc, 480, () => Items.Have(Items.PileAt(w, camp), Resource.Water) >= Npc.WaterStockL);
         output.WriteLine(string.Join("\n", log.Where(e => e is Moved or Gathered or PickedUp or PutOnPile or Drank).Take(60)));
         Assert.True(Items.Have(Items.PileAt(w, camp), Resource.Water) >= Npc.WaterStockL, $"camp holds {Items.Have(Items.PileAt(w, camp), Resource.Water):0.0} L");
@@ -229,6 +230,7 @@ public class NpcStockTests(ITestOutputHelper output)
         var (w, npc) = Met();
         var old = MindOf(npc).Camp!.Value;
         var oldPile = Items.PileAt(w, old);
+        MindOf(npc).Pack.Gear.Add(Items.Make("waterskin")); // two skins hold the camp's water in one trip
         TestKit.Give(oldPile, Resource.Water, Npc.WaterStockL);
         TestKit.Give(oldPile, Resource.Berries, Npc.FoodStockKcal / Items.Resources[Resource.Berries].KcalPerKg + 1);
         var camp = East(w, old, 1);
