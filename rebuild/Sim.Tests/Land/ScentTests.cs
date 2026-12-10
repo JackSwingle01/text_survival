@@ -1,8 +1,8 @@
 namespace Survival.Tests;
 
-/// Scent (spec "Scent"): a source's scent level x the animal's sense of smell x the wind sets how many
+/// Scent: a source's scent level x the animal's sense of smell x the wind sets how many
 /// tiles it is smelled from: Scent.FullReachTiles in calm air for a full-strength source to a nose of 1,
-/// about twice that straight downwind and half straight upwind. Who smells what is Noticing's (NoticingTests).
+/// about twice that straight downwind and half straight upwind. Who smells what is Noticing's.
 public class ScentTests
 {
     static readonly TileId Source = new(20, 20);
@@ -34,7 +34,7 @@ public class ScentTests
         Assert.True(Smells(4, -4));
     }
 
-    /// A north wind comes from the north and carries scent south (North is up, y - 1).
+    /// A north wind comes from the north and carries scent south.
     [Fact]
     public void Downwind_ItReachesTwiceAsFar_AndUpwindHalfAsFar()
     {
@@ -71,7 +71,7 @@ public class ScentTests
         Assert.False(Smells(1, 0, scentLevel: 0));
     }
 
-    /// A person's scent: their body's, then blood and the food they carry, as root-sum-square (spec "Scent").
+    /// A person's scent: their body's, then blood and the food they carry, as root-sum-square.
     [Fact]
     public void APerson_SmellsOfTheirBase_TheirBlood_AndTheFoodTheyCarry()
     {
@@ -81,7 +81,7 @@ public class ScentTests
         Effects.Set(me.Body, EffectKind.Dirty, 0);
         double clean = Scent.Of(me);
         Assert.Equal(Scent.OfBody(me.Body.WeightKg, Species.Human), clean, 6);
-        Assert.InRange(clean, 0.3, 0.45); // people smell strongly (decision "Scent from body mass")
+        Assert.InRange(clean, 0.3, 0.45); // people smell strongly, by the decision "Scent from body mass"
 
         Items.AddPiece(Items.Pack(w, me.Id), Resource.CookedMeat, 1);
         Assert.Equal(Math.Sqrt(clean * clean + Math.Pow(Scent.OfFood(Resource.CookedMeat), 2)), Scent.Of(me), 6);
@@ -93,7 +93,7 @@ public class ScentTests
         Assert.True(Scent.Of(me) >= 0.9, "bleeding is among the strongest");
     }
 
-    /// An animal's scent reads its body as a person's does (decision "One noticing model for every agent"):
+    /// An animal's scent reads its body as a person's does, by the decision "One noticing model for every agent":
     /// bleeding, blood on it and Dirty combine with its body's as root-sum-square, with no cap.
     [Fact]
     public void AnAnimal_SmellsOfItsBlood_AndDirt_AsAPersonDoes()
@@ -117,8 +117,8 @@ public class ScentTests
         Assert.True(soaked > Scent.FullLevel, "nothing caps a scent");
     }
 
-    /// Each species' unhurt body at its weightKg: 0.46 x (kg / 400)^0.375 x baseScent (a 400 kg moose's 0.46,
-    /// Mech 1966, R), uncapped.
+    /// Each species' unhurt body at its weightKg, scaled from Scent's reference moose by its weight and
+    /// baseScent, uncapped.
     [Theory]
     [InlineData(Species.Raven, 0.016)]
     [InlineData(Species.Hare, 0.05)]
@@ -148,7 +148,7 @@ public class ScentTests
         Assert.True(Unhurt(Species.Human) >= 5 * Unhurt(Species.Hare));
     }
 
-    /// A herd's scent is its members' amounts added (GLOSSARY "Herd"): N identical caribou on a tile read √N x one.
+    /// A herd's scent is its members' amounts added: N identical caribou on a tile read √N x one.
     [Theory]
     [InlineData(1)]
     [InlineData(4)]
@@ -199,7 +199,7 @@ public class ScentTests
         Assert.Equal(expected, Scent.OfBleeding(body), 6);
     }
 
-    /// The same bleed in a bison pumps out more blood than in a hare (rate goes with weight), so it smells farther.
+    /// The same bleed in a bison pumps out more blood than in a hare, so it smells farther.
     [Fact]
     public void ABison_BleedingAsAHareDoes_SmellsFarther()
     {
@@ -237,9 +237,9 @@ public class ScentTests
         Assert.Equal(0, Of(Resource.Stone));
     }
 
-    // ---- through the world (seam 1) ----
+    // ---- through the world ----
 
-    /// 22:00 (world minute 0 is 09:00): on the pack's stalking clock, a wolf's active dusk long gone.
+    /// 22:00, counted from the start hour Weather's calendar sets: on the pack's stalking clock, a wolf's active dusk long gone.
     const long Night = 13 * 60;
 
     /// The strip's middle row, the person a test is about in the middle of it.
@@ -283,8 +283,8 @@ public class ScentTests
         return person;
     }
 
-    /// Fourteen tiles off, past a wolf's eleven of sight: downwind of a bleeding person it smells them (6 x 0.97 x 2.5 x 2 = 29
-    /// tiles) and heads for them; upwind it smells them only 7.5 tiles off, and does not.
+    /// Fourteen tiles off, past a wolf's eleven of sight: downwind of a bleeding person it smells them 29
+    /// tiles off and heads for them; upwind it smells them only 7.5 tiles off, and does not.
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
@@ -304,7 +304,7 @@ public class ScentTests
     /// Its first step makes for the tile: a hungry pack with nothing sensed roams, whichever way that lies.
     static bool MakesFor(Agent pack, TileId tile) => pack.Mind.Steps is [{ At: var at }, ..] && at == tile;
 
-    /// In calm air the same bleeding person is smelled fourteen tiles off from either side (15 tiles).
+    /// In calm air the same bleeding person is smelled fourteen tiles off from either side, just inside its reach.
     [Theory]
     [InlineData(34)]
     [InlineData(6)]
@@ -318,10 +318,9 @@ public class ScentTests
         Assert.True(activity is Travel t && t.Dir == (packAt > 20 ? Direction.West : Direction.East), $"it chose {activity}");
     }
 
-    /// Fourteen tiles downwind (an east wind carries scent west), past a wolf's sight: an unhurt caribou (0.28) reaches it
-    /// 8.4 tiles (6 x 0.28 x 2.5 x 2), so the pack does not know of it; the same caribou bleeding at 0.5 (its 110 kg bleed
-    /// faster than a person: 0.9 x √((110/68)^0.75) = 1.08 of blood, √(0.28² + 1.08²) = 1.11) reaches it 33 tiles, and the
-    /// pack comes for it.
+    /// Fourteen tiles downwind, past a wolf's sight: an unhurt caribou reaches it 8.4 tiles, so the pack does not know of
+    /// it; the same caribou bleeding at 0.5, its 110 kg bleeding faster than a person, reaches it 33 tiles, and the pack
+    /// comes for it.
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
@@ -338,8 +337,8 @@ public class ScentTests
         if (bleeding) Assert.True(activity is Travel t && t.Dir == Direction.East, $"it chose {activity}");
     }
 
-    /// Thirty-three tiles downwind, past the reach of a full scent (6 x 1 x 2.5 x 2 = 30 tiles): a caribou bleeding at 1 and
-    /// soaked in blood (√(0.28² + 1.52² + 0.8²) = 1.74) reaches a wolf 52 tiles, so the pack's scan goes as far as the strongest
+    /// Thirty-three tiles downwind, past the reach of a full scent: a caribou bleeding at 1 and
+    /// soaked in blood reaches a wolf 52 tiles, so the pack's scan goes as far as the strongest
     /// scent in the world and the pack has it. Unhurt, it is not sensed.
     [Theory]
     [InlineData(true)]
@@ -359,8 +358,8 @@ public class ScentTests
         Assert.Equal(soaked, TestKit.Knows(pack, Species.Caribou, T(35)));
     }
 
-    /// A caribou eight tiles across and seven down (10.6 tiles in a straight line, 15 steps) is in a wolf's eleven
-    /// tiles of sight on open ground in calm air, so the pack's scan for quarry reaches it and the pack has it.
+    /// A caribou eight tiles across and seven down is fifteen steps off but within a wolf's eleven tiles of sight in a
+    /// straight line, on open ground in calm air, so the pack's scan for quarry reaches it and the pack has it.
     [Fact]
     public void APack_HasAQuarryHerdInStraightLineSight_ThoughManySteps_Away()
     {
@@ -388,8 +387,8 @@ public class ScentTests
         Assert.Equal(1, pack.Mind.Memory.Sightings.Count(s => s.Value.Species == Species.Caribou && s.Value.Tile == T(20)));
     }
 
-    /// Fourteen tiles downwind: a person with a kilo of cooked meat reaches a wolf (6 x 0.6 x 2.5 x 2 = 18 tiles), one
-    /// carrying nothing only 3 tiles.
+    /// Fourteen tiles downwind: a person with a kilo of cooked meat reaches a wolf 18 tiles off, one
+    /// carrying nothing only 3.
     [Fact]
     public void APersonCarryingCookedMeat_IsSmelledFromFurther_ThanOneCarryingNothing()
     {
@@ -403,10 +402,9 @@ public class ScentTests
         Assert.True(Noticing.Of(w, pack).Notices(person));
     }
 
-    /// In a whiteout among trees a caribou cannot see the next tile (11 x 0.1 = 1.1 tiles of budget, the half of its own
-    /// forest tile a ray crosses to leave it costs 2), so it has only its nose: a person upwind it smells 6.4 tiles off
-    /// (6 x 0.36 x 1.5 x 2), one downwind only 1.6 (x 0.5). With nothing to eat anywhere it has no plan holding it, so it
-    /// gives way from a threat it senses beside it (Fauna.Flight), from either side.
+    /// In a whiteout among trees a caribou cannot see the next tile, its sight cut to less than it costs to see out
+    /// of its own forest tile, so it has only its nose: a person upwind it smells 6.4 tiles off, one downwind only
+    /// 1.6. With nothing to eat anywhere it has no plan holding it, so it gives way from a threat it senses beside it, from either side.
     [Theory]
     [InlineData(true, 3, true)]
     [InlineData(false, 2, false)]
@@ -425,9 +423,8 @@ public class ScentTests
         if (tiles == 1) Assert.True(activity is Travel, $"it chose {activity} with a person beside it");
     }
 
-    /// Fourteen tiles downwind (an east wind carries scent west), past a wolf's sight: one unhurt caribou (0.28) reaches it
-    /// 8.4 tiles (6 x 0.28 x 2.5 x 2), so the pack does not know of it; a herd of ten (√10 x 0.28 = 0.89) reaches it 27
-    /// tiles, and the pack has every one of them and comes for it.
+    /// Fourteen tiles downwind, past a wolf's sight: one unhurt caribou reaches it 8.4 tiles, so the pack does not know of
+    /// it; a herd of ten reaches it 27 tiles, and the pack has every one of them and comes for it.
     [Theory]
     [InlineData(10)]
     [InlineData(1)]
@@ -445,8 +442,8 @@ public class ScentTests
         if (herd) Assert.True(activity is Travel t && t.Dir == Direction.East, $"it chose {activity}");
     }
 
-    /// In the whiteout below, by day, a caribou smells one person upwind 6.5 tiles off (6 x 0.36 x 1.5 x 2); two on one
-    /// tile (√2 x 0.36 = 0.51) 9.2 tiles. Eight tiles upwind, it has two and not one.
+    /// In the whiteout below, by day, a caribou smells one person upwind 6.5 tiles off; two on one
+    /// tile 9.2 tiles. Eight tiles upwind, it has two and not one.
     [Theory]
     [InlineData(2, true)]
     [InlineData(1, false)]

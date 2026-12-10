@@ -2,7 +2,7 @@ using System.Text.Json.Serialization;
 
 namespace Survival;
 
-/// Something on a tile that work draws from. Generated from (seed, tile), never saved: only what has
+/// Something on a tile that work draws from. Generated from the seed and the tile, never saved: only what has
 /// been drawn from is a delta, in TileState.Pools.
 public abstract record PoolDef(string Name);
 
@@ -17,8 +17,8 @@ public sealed record StockPool(
     string Name, string Verb, StockKind Kind, int MinutesPerUnit, IReadOnlyList<StockItem> Items, double RevealAtHours,
     double PlacementHeightM = 0.6, IReadOnlyList<Gear>? Gear = null, IReadOnlyList<string>? Found = null, StockLook? Frozen = null) : PoolDef(Name);
 public sealed record StockLook(string Name, string Verb, IReadOnlyList<string>? Found);
-/// PieceKgs: a salvage's or a pile's pieces as rolled, one unit of them all; null for a harvest (a unit is a piece).
-/// RequiresTool: only someone carrying it works this item (a wood find's firewood needs an axe); the rest come by hand.
+/// PieceKgs: a salvage's or a pile's pieces as rolled, one unit of them all; null for a harvest, whose unit is a piece.
+/// RequiresTool: only someone carrying it works this item; the rest come by hand.
 public sealed record StockItem(Resource Resource, int Units, double KgPerUnit, double RespawnHoursPerUnit = 0, IReadOnlyList<double>? PieceKgs = null,
     ToolType? RequiresTool = null)
 {
@@ -28,26 +28,26 @@ public sealed record StockItem(Resource Resource, int Units, double KgPerUnit, d
     public override int GetHashCode() => HashCode.Combine(Resource, Units, KgPerUnit, RespawnHoursPerUnit, RequiresTool);
 }
 
-/// A natural shelter, nothing to gather: finding it puts the shelter on the tile (Pools.Search).
+/// A natural shelter, nothing to gather: finding it puts the shelter on the tile.
 public sealed record ShelterFind(ShelterDef Shelter, double RevealAtHours, double PlacementHeightM = 2.0, IReadOnlyList<string>? Found = null) : PoolDef(Shelter.Name);
 
-/// A dead animal, nothing to gather from the pool itself: finding it lays the carcass on the tile (Pools.Search).
+/// A dead animal, nothing to gather from the pool itself: finding it lays the carcass on the tile.
 public sealed record CarcassFind(string Name, Species Animal, double HarvestedPct, double RevealAtHours, IReadOnlyList<string>? Found = null,
     double PlacementHeightM = 0.4, bool Frozen = false) : PoolDef(Name);
 
-/// Something somebody hid: finding it puts what it holds on the tile as a pile (Pools.Search).
+/// Something somebody hid: finding it puts what it holds on the tile as a pile.
 public sealed record PileFind(string Name, IReadOnlyList<StockItem> Items, IReadOnlyList<Gear> Gear, double RevealAtHours, IReadOnlyList<string>? Found = null,
     double PlacementHeightM = 0.3) : PoolDef(Name);
 
-/// A small-game hotspot, nothing to gather: its tile's small game is DensityFactor as dense, found or not (SmallGame.GroundAt).
+/// A small-game hotspot, nothing to gather: its tile's small game is DensityFactor as dense, found or not.
 public sealed record SmallGameFind(string Name, double DensityFactor, double RevealAtHours, IReadOnlyList<string>? Found = null,
     double PlacementHeightM = 0.2) : PoolDef(Name);
 
-/// How a stock is worked: harvest (no impairment check), salvage (slowed by bad legs), detail (a light look).
+/// How a stock is worked. A harvest takes no impairment check, bad legs slow a salvage, and a detail is a light look.
 public enum StockKind { Harvest, Salvage, Detail }
 
-/// What a discovery or detail makes (Content/discoveries.json): a stock, a natural shelter, a carcass, a pile or a small-game hotspot.
-/// Loot: a salvage's or a pile's contents as a loot table (loot.json), in place of Items. Found: the lines read on finding it.
+/// What a discovery or detail makes, as read from Content/discoveries.json.
+/// Loot: a salvage's or a pile's contents as a loot table, in place of Items. Found: the lines read on finding it.
 /// Outcomes: what a salvage or a pile may turn out to hold, one drawn by weight, in place of Loot.
 public sealed record FindDef(string Name, StockKind? Work = null, int Minutes = 0, IReadOnlyList<FindItem>? Items = null,
     ShelterKind? Shelter = null, double? Insulation = null, double InsulationSpread = 0, double? Overhead = null, double OverheadSpread = 0,
@@ -55,21 +55,22 @@ public sealed record FindDef(string Name, StockKind? Work = null, int Minutes = 
     string? Loot = null, CarcassRow? Carcass = null, bool Pile = false, IReadOnlyList<string>? Found = null,
     IReadOnlyList<FindOutcome>? Outcomes = null, double? SmallGameFactor = null, string? Verb = null, StockLook? Frozen = null);
 
-/// One way a find can turn out: its loot tables rolled together (none: nothing there), each scaled by Scale (kilos and
-/// how many it picks), told by Line after the find's found line.
+/// One way a find can turn out: its loot tables rolled together, none meaning nothing there, each scaled by Scale in
+/// kilos and in how many it picks, told by Line after the find's found line.
 public sealed record FindOutcome(double Weight, string Line, IReadOnlyList<string> Loot, double Scale = 1);
 
 public sealed record CarcassRow(IReadOnlyList<double> HarvestedPct, IReadOnlyList<AnimalWeight>? Animals = null, bool Frozen = false, bool SmallGame = false);
 public sealed record AnimalWeight(Species Animal, double Weight);
 
-/// One item of a find, rolled in order. Only a harvest's items state RespawnHoursPerUnit (0 never regrows).
-/// Exactly one of Resource, AnyOf (one draw for every AnyOf of the find, after every count), Gear or Shuffle (Take to TakeMax, shuffled first).
+/// One item of a find, rolled in order. Only a harvest's items state RespawnHoursPerUnit; 0 never regrows.
+/// Exactly one of Resource, AnyOf, Gear or Shuffle. Every AnyOf of the find shares one draw, made after every count;
+/// a Shuffle takes Take to TakeMax of its items, shuffled first.
 public sealed record FindItem(Resource? Resource = null, IReadOnlyList<Resource>? AnyOf = null, string? Gear = null,
     IReadOnlyList<FindItem>? Shuffle = null, int Take = 0, int? TakeMax = null, double Chance = 1,
     int Units = 1, int? UnitsMax = null, double KgPerUnit = 0, double? KgPerUnitMax = null, double? RespawnHoursPerUnit = null,
     ToolType? RequiresTool = null);
 
-/// One entry of a discovery draw: a find, or a place held for a system not built yet (WaitsFor).
+/// One entry of a discovery draw: a find, or a place WaitsFor holds for a system not built yet.
 public sealed record DiscoveryDraw(double SpawnChance, double ExpectedHours, string? Find = null, string? WaitsFor = null);
 
 /// A find no map has fewer than AtLeast of: what the cave draws left short is dealt onto bare cave floors, found after about ExpectedHours of searching.
@@ -91,9 +92,9 @@ public sealed class ForageState : PoolState
 {
     public double HoursForaged { get; set; }
     public long LastForagedMinute { get; set; }
-    /// Which draw of clues the ground shows now (Clues.At): a search or a walk about moves it on.
+    /// Which draw of clues the ground shows now: a search or a walk about moves it on.
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int ClueDraw { get; set; }
-    /// Grazing per resource: level 0-1 as of Minute, regrowing linearly after. Sorted, as records are dropped (DropRegrown).
+    /// Grazing per resource: level 0-1 as of Minute, regrowing linearly after. Sorted, as DropRegrown drops records.
     public SortedList<Resource, Grazing> Grazed { get; init; } = [];
 }
 public readonly record struct Grazing(double Level, long Minute);
@@ -103,9 +104,9 @@ public sealed class TreeState : PoolState
 {
     public double MinutesWorked { get; set; }
     public int Felled { get; set; }
-    /// When the stand was last cut to nothing (limited stands only).
+    /// When a limited stand was last cut to nothing.
     public long ClearedMinute { get; set; }
-    /// The felled tree's firewood still to cut, piece by piece, and how many pieces it held (which times each cut).
+    /// The felled tree's firewood still to cut, piece by piece, and how many pieces it held, which times each cut.
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public List<double>? Trunk { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public Resource? TrunkWood { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int TrunkPieces { get; set; }
@@ -116,7 +117,7 @@ public sealed class LaidState : PoolState;
 
 public sealed class StockState : PoolState
 {
-    /// Units left per item as of LastTakenMinute, and when each was last taken (regrowth counts from it).
+    /// Units left per item as of LastTakenMinute, and when each was last taken, which regrowth counts from.
     public required int[] Units { get; init; }
     public required long[] LastTakenMinute { get; init; }
     public double MinutesWorked { get; set; }
@@ -128,7 +129,7 @@ public static class Pools
     public const double ForageRespawnHours = 672;
     const double MaxRevealFactor = 10.0;
 
-    /// Generation is a pure function of (seed, tile). In index order; cached, never saved.
+    /// Generation is a pure function of the seed and the tile. In index order; cached, never saved.
     public static IReadOnlyList<PoolDef> At(World world, TileId tile)
     {
         world.PoolCache ??= [];
@@ -225,8 +226,8 @@ public static class Pools
         return new ForagePool("forage", Math.Clamp(Normal(rng, forage.Density, 0.32), 0.1, 2.0), ForageTables[forage.Table]);
     }
 
-    /// A named site's features as pools, in order. Frozen water is hazard (Map.TravelHazardLevel); shelters
-    /// (Map.PlaceSiteShelters), small game, caches and event triggers are not pools.
+    /// A named site's features as pools, in order. Frozen water is a travel hazard, and a feature with no case below
+    /// lays no pool.
     static IEnumerable<PoolDef> SitePools(IReadOnlyList<SiteFeature> features, Rng rng)
     {
         foreach (var f in features)
@@ -274,7 +275,7 @@ public static class Pools
             else if (r.Gear != null)
             {
                 var g = Items.Make(r.Gear[rng.NextInt(r.Gear.Count)]);
-                // An unlimited (-1) maximum stays whole: a share of it would come out 0.
+                // An unlimited maximum stays whole: a share of it would come out 0.
                 if (r.DurabilityPct is [var d0, var d1] && g.MaxDurability > 0)
                     g.Durability = Math.Max(1, Between(rng, (int)(g.MaxDurability * d0), (int)(g.MaxDurability * d1) + 1));
                 gear.Add(g);
@@ -300,7 +301,7 @@ public static class Pools
     static readonly IReadOnlyDictionary<string, IReadOnlyList<ForageItem>> ForageTables = Content.Tables.Forage;
     internal static readonly IReadOnlyList<ForageItem> MixedForest = ForageTables["MixedForest"];
 
-    /// Exponential around the expected hours (so finds vary), capped at ten times.
+    /// Exponential around the expected hours, so finds vary, capped at MaxRevealFactor times.
     static double RevealAt(Rng rng, double expectedHours)
     {
         double u = rng.NextDouble();
@@ -451,8 +452,8 @@ public static class Pools
         return ([.. kg.Select(x => All(x.Key, x.Value))], gear, [.. d.Found!.Select(f => $"{f} {outcome.Line}")]);
     }
 
-    /// A cap left out is the kind's. A find's caps are at least its own levels (rolls can run past the kind's caps), so work on
-    /// it never clamps a good one down.
+    /// A cap left out is the kind's. A find's caps are at least its own levels, which rolls can run past the kind's
+    /// caps, so work on it never clamps a good one down.
     static ShelterDef ShelterOf(FindDef d, ShelterKind kind, Rng rng)
     {
         var k = Shelters.Kinds[kind];
@@ -488,7 +489,8 @@ public static class Pools
         return (T)s;
     }
 
-    /// Worked ground thins as 1/(1 + 2h) and regrows linearly to its base over four weeks from the last search.
+    /// Worked ground thins with the hours foraged and regrows linearly to its base over ForageRespawnHours from the
+    /// last search.
     public static double ForageDensity(World world, PoolId id)
     {
         var def = (ForagePool)Def(world, id);
@@ -506,7 +508,7 @@ public static class Pools
         StateFor(world, id, () => new ForageState()).Grazed[r] = new Grazing(Math.Clamp(level, 0, 1), world.Minute);
 
     /// Drops grazing regrown to zero, then a forage state with nothing searched or grazed, then the tile's empty
-    /// pools: each reads the same gone as kept, so the save holds only what differs (Tracks.Sweep, hourly).
+    /// pools: each reads the same gone as kept, so the save holds only what differs.
     internal static void DropRegrown(World world, TileState tile)
     {
         if (tile.Pools is not { } pools) return;
@@ -565,7 +567,7 @@ public static class Pools
         return s.Frozen is { } ice && WaterIsIce(world, id.Tile) ? ice : new(s.Name, s.Verb, s.Found);
     }
 
-    /// The map's test (cellState): the lake's ice or the ground's standing water's. Where no water stands, the lake's season.
+    /// The map's test: the lake's ice or the ground's standing water's. Where no water stands, the lake's season.
     static bool WaterIsIce(World world, TileId tile)
     {
         var m = Map.Of(world);
@@ -611,7 +613,7 @@ public static class Pools
     }
 
     /// A forecast of the kg each resource searching here is expected to find, before the searcher's eyes and
-    /// tools (Work.ExpectedGather), each minute worth effectivePct of one. rememberedDensity: the ground as a
+    /// tools, each minute worth effectivePct of one. rememberedDensity: the ground as a
     /// person remembers it, for a place out of sight, read with no grazing they could not see.
     public static IReadOnlyDictionary<Resource, double> ExpectedForage(World world, PoolId id, int minutes, double effectivePct = 1, double? rememberedDensity = null,
         ForageFocus focus = ForageFocus.General)
@@ -625,7 +627,7 @@ public static class Pools
         return new SortedDictionary<Resource, double>(Enumerable.Range(0, resources.Length).ToDictionary(r => resources[r], r => kg[r]));
     }
 
-    /// ExpectedForage after each minute, on ground of the density given (ungrazed null: none grazed). One
+    /// ExpectedForage after each minute, on ground of the density given, none grazed where ungrazed is null. One
     /// dictionary, updated in place and never ending.
     public static IEnumerable<IReadOnlyDictionary<Resource, double>> ExpectedForageByMinute(ForagePool def, double density, double[]? ungrazed = null, double effectivePct = 1,
         ForageFocus focus = ForageFocus.General)
@@ -696,8 +698,8 @@ public static class Pools
         return kg;
     }
 
-    /// luckFactor: the search's (WorkSession.LuckFactor); left out, this call rolls one. Depletes only when something
-    /// turned up, and a focus thins the ground as fast as it gives (Work.FocusAbundanceFactor).
+    /// luckFactor: the search's; left out, this call rolls one. Depletes only when something
+    /// turned up, and a focus thins the ground as fast as it gives.
     public static List<(Resource Resource, double Kg)> Forage(World world, PoolId id, double hours, Rng rng, double? luckFactor = null,
         ForageFocus focus = ForageFocus.General)
     {
@@ -834,7 +836,7 @@ public static class Pools
         else if (++s.Felled >= stand) s.ClearedMinute = world.Minute;
     }
 
-    /// Units of each item now, regrowth included (derived).
+    /// Units of each item now, regrowth included.
     public static int[] UnitsNow(World world, PoolId id)
     {
         var def = (StockPool)Def(world, id);
@@ -912,10 +914,10 @@ public static class Pools
     }
 
     /// Discovery is the agent's memory, not the tile's. Forage, timber and a named site's stock in
-    /// plain sight (RevealAtHours 0) are not hidden; every other stock and every other find is.
+    /// plain sight are not hidden; every other stock and every other find is.
     public static bool IsHidden(PoolDef def) => def is StockPool { RevealAtHours: > 0 } or ShelterFind or CarcassFind or PileFind or SmallGameFind;
 
-    /// What finding this pool lays on the tile in its place (a carcass, a pile): once found, it is that location feature, not a pool.
+    /// Whether finding this pool lays a feature on the tile in its place: once found, it is that location feature, not a pool.
     public static bool LaysItsOwnFeature(PoolDef def) => def is CarcassFind or PileFind;
 
     static (double RevealAtHours, double PlacementHeightM) Hiding(PoolDef def) => def switch
@@ -935,8 +937,8 @@ public static class Pools
     public static void Search(World world, Agent agent, double perceptionWeightedHours, List<WorldEvent> events) =>
         Search(world, agent, agent.Tile, perceptionWeightedHours, events);
 
-    /// Effort reaches every hidden pool on the tile searched (the agent's own, or one it is walking onto), slowed per pool by
-    /// how far snow covers it, and is remembered (SearchEffort).
+    /// Effort reaches every hidden pool on the tile searched, the agent's own or one it is walking onto, slowed per
+    /// pool by how far snow covers it, and is remembered.
     public static void Search(World world, Agent agent, TileId tile, double perceptionWeightedHours, List<WorldEvent> events)
     {
         if (agent.Mind.Memory is not Memory memory) return;
