@@ -93,7 +93,7 @@ same folder under `Sim.Tests/`.
 | `Land` | The map and what is on it: terrain, weather, exposure, shelter, tracks and signs, travel, location features, conditions and the report |
 | `Fire` | `Fire` and the work fires and racks do |
 | `Things` | Items and the work done with them |
-| `Animals` | The animal mind and its populations; `Company` keeps who goes with whom |
+| `Animals` | The animal mind and its populations: whom an animal flees and when a pack splits. Who keeps with whom is `Company`'s, in `Minds` |
 | `Combat` | `Combat` and the files that split from it |
 | `Minds` | What every agent decides from: the plan runner, the shared planner, the company an agent keeps, the NPC's own mind, memory and noticing, and the settling pass before the game |
 | `Text` | Words for the player |
