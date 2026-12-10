@@ -46,6 +46,7 @@ public class CommentHygieneTests
     {
         ["EffectDef.cs"] = 24,
         ["Fitness.cs"] = 14,
+        ["Injury.cs"] = 13,
         ["Report.cs"] = 11,
         ["Rng.cs"] = 15,
         ["Shelter.cs"] = 12,
