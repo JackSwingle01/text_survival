@@ -234,10 +234,11 @@
 1 rebuild/Sim/Body/Feeding/MouthFeeding.cs
 1 rebuild/Sim/Body/Frostbite.cs
 1 rebuild/Sim/Body/Infection.cs
-7 rebuild/Sim/Body/Injuries.cs
+1 rebuild/Sim/Body/Injuries.cs
+6 rebuild/Sim/Body/Injury.cs
 1 rebuild/Sim/Body/Nausea.cs
 3 rebuild/Sim/Body/Region.cs
-1 rebuild/Sim/Body/Remedies.cs
+1 rebuild/Sim/Body/Remedies/Remedies.cs
 1 rebuild/Sim/Body/SleepDebt.cs
 1 rebuild/Sim/Body/SurvivalContext.cs
 3 rebuild/Sim/Body/Tissue.cs
