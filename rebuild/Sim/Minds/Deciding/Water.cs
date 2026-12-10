@@ -93,7 +93,7 @@ internal sealed partial class Deciding
                 double kg = Math.Min(Items.Have(pile, r), shortUnits / req.PerKg(r));
                 if (Pick<PickUp>(p => p.Resource == r && p.From == null, p => p with { Kg = kg }) is not var (take, refused)) continue;
                 if (refused == null && RoomFor(r) > DustKg) return new(take, 1, 1);
-                if (refused != null && refused.Missing is not MissingState { Lack: Lack.PackRoomKg }) continue;
+                if ((refused != null && refused.Missing is not MissingState { Lack: Lack.PackRoomKg }) || Items.InContainers(r)) continue;
                 int rung = Array.IndexOf(Ladder, stat);
                 var lower = Items.KgByResource(pack).Where(x => SpareKg(x.Key) > DustKg && !Fire.IsStrikeMaking(x.Key) && RungOf(x.Key) > rung)
                     .OrderByDescending(x => RungOf(x.Key)).ThenByDescending(x => x.Value).ThenBy(x => x.Key).Select(x => x.Key).Cast<Resource?>().FirstOrDefault();
