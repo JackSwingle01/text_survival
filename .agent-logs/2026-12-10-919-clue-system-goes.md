@@ -13,3 +13,6 @@ Revised: `TheFirstClueTutorial_ShowsOnce_AndRemembersAcrossASave` tested a tutor
 Revised: `Clues_AreTheSameOnEveryLook_UntilASearchOrAWalkMovesThemOn` → kept its Keep Walking half as `KeepWalking_EndsOnItsOwn_AfterItsFiveMinutes`; the clue draw, clue payoff, negative clue and water/forest clue tests are deleted with what they tested.
 Revised: GameHostTests' forage-ground test asserted clues → renamed, clue asserts dropped; the quality word stays asserted by the next test.
 Revised: the NPC bench's default run is 30 days on random seeds, not the baseline's 20 seeds and 60 days → compared main and the branch on the same 10 fixed seeds over 30 days instead; same deaths, same causes.
+Revised: StoneToolsTests' table sweep read clue resources as a source → that line goes with the clue table.
+Revised (review): the parity audit's FOR-2, FOR-5 and FOR-16 still said clues were restored; main.js's forage comment named "what you notice"; ForagingTables' doc line said only the forage screen reads it → superseded notes added after #914's precedent, both comments corrected.
+Revised (review): standards review suggested LuckTier belongs in Pools.cs → kept beside the table that keys its lines by it.

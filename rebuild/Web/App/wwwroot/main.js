@@ -1718,7 +1718,7 @@ async function renderSave(d) {
 const isForage = (v, t) => v.forage && t.menu.some((x) => x.id === v.forage.walkVerb);
 
 // The forage screen, the old ForageOverlay in the prototype's style, in two: choose what to look for and how long;
-// then the search, its bar and finds as they turn up, what you notice and the ground, until Done brings back the choice.
+// then the search, its bar and finds as they turn up and the ground, until Done brings back the choice.
 function renderForage(d, v) {
   const f = v.forage;
   if (!f) {
