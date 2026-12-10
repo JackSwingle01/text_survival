@@ -2,16 +2,15 @@ using System.Text.Json.Serialization;
 
 namespace Survival;
 
-/// How a step ended. Finished: the activity ran its course (the minutes given ran out, or it stopped
-/// itself having done what it set out to: arrived, ate, made, woke fully rested). Refused: it could
-/// not start, and no time passed (or a fight round's action the fight had moved past). Interrupted:
-/// something stopped it short (the fire went out, too dark, exhausted, died).
+/// How a step ended. Finished: the activity ran its course, its minutes run out or its aim met.
+/// Refused: it could not start, or a fight round's action the fight had moved past, and no time
+/// passed. Interrupted: something stopped it short.
 public enum StepOutcome { Finished, Refused, Interrupted }
 
 /// What one Sim.Step did. Reason is the stop in the system's own words, for display, whatever the
 /// outcome: null only for a step that finished by running the minutes it was given.
-/// Work: the step's work session, ended or held, for a screen that shows what it turned up (a forage's finds).
-/// Stop: why the activity stopped, when it ran (null for a refusal).
+/// Work: the step's work session, ended or held, for a screen that shows what it turned up.
+/// Stop: why the activity stopped, when it ran; a refusal has none.
 public sealed record StepResult(List<WorldEvent> Events, int MinutesElapsed, StepOutcome Outcome, string? Reason, WorkSession? Work = null, StopReason? Stop = null)
 {
     /// Alias of Reason, whatever the outcome. Read Outcome to tell an arrival from an interruption.
@@ -20,7 +19,7 @@ public sealed record StepResult(List<WorldEvent> Events, int MinutesElapsed, Ste
 
 /// An activity under way: what an NPC or animal is doing between its mind's decisions. Saved on the
 /// agent, so a load resumes it mid-way. The player's lives inside one Sim.Step, or across the steps of one
-/// job when it is held between them (Sim.Step with more).
+/// job when it is held between them.
 public sealed class Doing
 {
     /// The activity, when it is not work: a work session carries its own, and one record held in
@@ -31,7 +30,7 @@ public sealed class Doing
     public required int MinutesLeft { get; set; }
     /// Why a fire activity's act stops the agent after its first minute, if it does.
     public StopReason? Acted { get; init; }
-    /// Work left between two steps of one job (Sim.Step with more): the next step of the same activity carries it on.
+    /// Work left between two steps of one job: the next step of the same activity carries it on.
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool Held { get; set; }
     /// The activity's declaration, looked up once: Live reads it every minute.
     [JsonIgnore] internal ActivityDef Def => _def ??= Activities.Of(Activity);
@@ -58,7 +57,7 @@ public static class Sim
 {
     /// Runs an activity minute by minute until done or interrupted. A refused activity returns at
     /// once: no time passes. Every minute it lives, every other agent with a mind of its own lives
-    /// that minute too (Scheduler), so the world moves with the clock however the caller chunks its steps.
+    /// that minute too, so the world moves with the clock however the caller chunks its steps.
     /// more: the caller will step this same activity again, so work is held at the end of the minutes rather than
     /// ended: one search, one luck roll and one tally however many steps the job is cut into. Finish ends it.
     public static StepResult Step(World world, Activity activity, int minutes, bool more = false)
@@ -67,7 +66,7 @@ public static class Sim
         var agent = world.Agent(activity.Who);
         if (!IsAlive(agent)) throw new InvalidOperationException($"{agent.Id} is dead and cannot act");
         var events = new List<WorldEvent>();
-        int filed = 0; // how far into events the tile journals have read (Journal.File)
+        int filed = 0; // how far into events the tile journals have read
         WorkSession? work = null;
         StepResult Result(int elapsed, StepOutcome outcome, string? reason)
         {
@@ -85,7 +84,7 @@ public static class Sim
         if (!def.IsRound && Held(world, agent.Id))
             return new StepResult(events, 0, StepOutcome.Refused, InAnEncounter);
         Doing doing;
-        // The same work held from this job's last step (and nothing refusing it now) is carried on, not begun again.
+        // The same work held from this job's last step, with nothing refusing it now, is carried on, not begun again.
         if (agent.Doing is { Held: true } held && held.Activity == activity && ActivityRefusal(world, activity) == null)
         {
             (doing, held.Held, held.MinutesLeft, agent.Doing) = (held, false, minutes, null); // the same work, carried on
@@ -106,7 +105,7 @@ public static class Sim
         {
             for (int elapsed = 1; elapsed <= minutes; elapsed++)
             {
-                // A round: the action at the start of its minute (refused once the fight moved on), the rest after.
+                // A round: the action at the start of its minute, refused once the fight moved on, the rest after.
                 if (def.IsRound && def.StartsRound(world, activity, events) is string stale)
                 {
                     Stop(world, agent, doing, events);
@@ -137,7 +136,7 @@ public static class Sim
         finally { agent.Stepping = null; }
     }
 
-    /// Ends work held between steps (Step with more): what it gathered is reported, as if its last step had ended it.
+    /// Ends work held between steps: what it gathered is reported, as if its last step had ended it.
     public static List<WorldEvent> Finish(World world, AgentId who)
     {
         var events = new List<WorldEvent>();
@@ -153,14 +152,14 @@ public static class Sim
     /// The work under way for this person, held between steps, or null: what the forage screen reads its finds from.
     public static WorkSession? WorkUnderWay(World world, AgentId who) => world.Agent(who).Doing is { Held: true, Work: { } w } ? w : null;
 
-    /// The close of every minute the world lives: the person stepping, awake, looks about (asleep, the
-    /// player hears what happens where they lie), and the minute's events go into the tile journals. True when they saw a predator come into sight or nearer.
+    /// The close of every minute the world lives: the person stepping looks about if awake, or if asleep
+    /// hears what happens where they lie, and the minute's events go into the tile journals. True when they saw a predator come into sight or nearer.
     static bool EndMinute(World world, Agent? person, Activity activity, List<WorldEvent> events, ref int filed)
     {
         bool nearer = false;
         if (person != null && world.Agents.ContainsKey(person.Id))
         {
-            // An animal is not stopped: it decides again at its step's end and reads what it saw then (Fauna.Looked).
+            // An animal is not stopped: it decides again at its step's end and reads what it saw then.
             if (Looks(person, activity))
                 nearer = (person.Mind.FromInput ? Memories.Witness(world, person, events, ref filed) : Memories.Watch(world, person))
                     && !KeepsWatchLyingUp(person.Species);
@@ -170,21 +169,21 @@ public static class Sim
         return nearer;
     }
 
-    /// A person looks while awake; an animal keeps watch lying up too, its attention by what it does (Noticing).
+    /// A person looks while awake; an animal keeps watch lying up too, its attention by what it does.
     public static bool Looks(Agent agent, Activity? activity) => KeepsWatchLyingUp(agent.Species) || Awake(agent, activity);
 
-    /// A wild animal lies up with an eye open, its attention by what it does (Noticing); a person asleep sees nothing.
+    /// A wild animal lies up with an eye open; a person asleep sees nothing.
     public static bool KeepsWatchLyingUp(Species species) => SpeciesTable.Of(species).IsAnimal;
 
-    /// The full survival model (cold, thirst, wounds by organ, sleep) runs on a human body; any other lives by Fauna.Tick.
+    /// The full survival model runs on a human body; any other lives by Fauna.Tick.
     public static bool LivesTheFullBody(Species species) => SpeciesTable.Of(species).Body == BodyKind.Human;
 
     /// Not sleeping, by its activity or its body: an agent is awake while any of its living is.
     static bool Awake(Agent agent, Activity? activity) =>
         (activity == null || Activities.Of(activity).Holds is not { Sleeping: true }) && agent.Members.Any(b => Body.IsAlive(b) && !Body.IsAsleep(b));
 
-    /// The one test of who saw what happened, for the player's Witnessed event and every agent's opinion
-    /// (OpinionWriters): on its tile and awake, as the minute closes.
+    /// The one test of who saw what happened, for the player's Witnessed event and every agent's opinion:
+    /// on its tile and awake, as the minute closes.
     public static bool Witnesses(World world, Agent agent, WorldEvent e) =>
         e.Tile == agent.Tile && InTheWorld(world, agent) && Awake(agent, ActivityOf(agent));
 
@@ -194,7 +193,7 @@ public static class Sim
 
     /// The long-action rule: a predator seen coming into sight or nearer stops anything but a fight round.
     public static readonly StopReason PredatorInSight = StopReason.Interrupted("a predator in sight");
-    /// One the person travels with set out from its tile (Npc.StopsForCompany).
+    /// One the person travels with set out from its tile.
     public static readonly StopReason CompanySettingOut = StopReason.Interrupted("company setting out");
     /// A fight took hold of the person this minute.
     public static readonly StopReason SetUpon = StopReason.Interrupted("set upon");
@@ -217,15 +216,14 @@ public static class Sim
     /// Why a player who has crossed the pass can do nothing more.
     public const string RunOver = "the run is over: you crossed the pass";
 
-    /// The player has stood on the far side: the run is won and over (Map.Outcome). From then on the
+    /// The player has stood on the far side: the run is won and over. From then on the
     /// player is out of the world: Step refuses them and Advance runs the valley without them, so
     /// nothing can walk them back or let them die after the win.
     static bool Crossed(World world) => Map.Outcome(world) == RunOutcome.Crossed;
 
     /// Lets the world's clock run with nobody acting for the player: NPCs and animals live these
-    /// minutes on their own minds, and a living player lives them waiting where they stand (a
-    /// headless simulation, or a player who has stepped away). The world lives either way. A player
-    /// in a fight waits it out round by round (Fight Wait): the fight goes on around them. A fight
+    /// minutes on their own minds, and a living player lives them waiting where they stand. The world
+    /// lives either way. A player in a fight waits it out round by round: the fight goes on around them. A fight
     /// whose player died outside a round ends here, before the minute. A player who has crossed the
     /// pass lives no more minutes here: the valley goes on without them.
     public static List<WorldEvent> Advance(World world, int minutes)
@@ -280,8 +278,8 @@ public static class Sim
 
     // ---- one activity, whoever does it: start, a minute lived, stop ----
 
-    /// Checks and begins an activity at this instant; refusal or null. Instant parts (lighting,
-    /// eating, putting down) happen here, before the first minute is lived.
+    /// Checks and begins an activity at this instant; refusal or null. Instant parts happen here,
+    /// before the first minute is lived.
     internal static Refusal? Start(World world, Activity activity, int minutes, List<WorldEvent> events, out Doing doing)
     {
         var agent = world.Agent(activity.Who);
@@ -309,7 +307,7 @@ public static class Sim
 
     public const string Asleep = "You are asleep.";
 
-    /// The owning system's refusal for this activity (its declaration's), after the one every activity shares: a
+    /// The owning system's refusal for this activity, after the one every activity shares: a
     /// person asleep does only what may be done asleep.
     static Refusal? ActivityRefusal(World world, Activity activity)
     {
@@ -362,8 +360,8 @@ public static class Sim
         return interrupt;
     }
 
-    /// Across the whole minute (Live), so a meal or a drink that meets a need is told the minute it does,
-    /// or across the body's minute alone (LiveBodies). Endings first, as effects are.
+    /// Across the whole minute, so a meal or a drink that meets a need is told the minute it does,
+    /// or across the body's minute alone. Endings first, as effects are.
     static void TellDeprivations(World world, Agent agent, int feltBefore, List<WorldEvent> events)
     {
         if (!Body.IsAlive(agent.Body)) return;
@@ -376,7 +374,7 @@ public static class Sim
     }
 
     /// The agent's bodies live this minute, and nothing else: hunger, cold, wounds. Every body lives
-    /// every minute exactly once, through here or a headless fight's rounds (WoundsLivedThroughMinute).
+    /// every minute exactly once, through here or a headless fight's rounds.
     /// A fight holds its fighters' activities, never their bodies.
     internal static StopReason? LiveBodies(World world, Agent agent, Activity activity, List<WorldEvent> events)
     {
@@ -402,13 +400,13 @@ public static class Sim
         d.Def.Ends(world, agent, d, events);
     }
 
-    /// The metabolic factor an activity holds the body at (HoldOf).
+    /// The metabolic factor an activity holds the body at.
     internal static double ActivityFactor(World world, TileId tile, Activity activity) => HoldOf(world, tile, activity).ActivityFactor;
 
     static Hold HoldOf(World world, TileId tile, Activity activity) => Activities.Of(activity).HoldAt(world, tile, activity);
 
     /// The radiant heat the activity takes from fires: the pit's by how close it keeps you, plus the
-    /// heat a shelter holds, which rides with it (withheld as you warm to a sweat, by the body).
+    /// heat a shelter holds, which rides with it so the body withholds it as you warm to a sweat.
     static double FireBonusF(Fire.Warmth warmth, Hold hold) => warmth.PitHeatF * hold.FireProximityFactor + warmth.ShelterHeatF;
 
     static double BeddingF(BeddingProps? bedding, Hold hold) => hold.Sleeping ? bedding?.WarmthBonusF ?? 0 : 0;
@@ -428,7 +426,6 @@ public static class Sim
         return new SurvivalContext
         {
             AirTempF = exposure.AirF + BeddingF(bedding, hold),
-            // The one wind at the body (Exposure.WindAt).
             WindLevel = exposure.WindLevel,
             FireDryingWindLevel = exposure.FireDryingWindLevel,
             Precipitation = exposure.Precipitation,
@@ -446,27 +443,25 @@ public static class Sim
             IsSleeping = hold.Sleeping,
             IsRestingByFire = hold.Resting && Fire.PitAt(world, agent.Tile) is FireId pit && Fire.IsActive(world.Fires[pit]),
             GroundWettingPctPerMinute = exposure.GroundWettingPctPerMinute,
-            // Bedding keeps the ground off only while slept on, as its warmth warms only a sleeper (BeddingF).
+            // Bedding keeps the ground off only while slept on, as its warmth warms only a sleeper.
             GroundProtectionLevel = hold.Sleeping ? Shelters.GroundProtectionLevel(bedding) : 0,
             BeddingQualityPct = bedding?.QualityPct ?? SurvivalContext.NoBeddingQualityPct,
         };
     }
 
-    /// What the person feels doing this here, now: the air their body lives by this minute (Surroundings'
-    /// air, the fire heat it takes, torch heat) as still air, as its shares in this order: the sky's air, the place's own
-    /// cold, the wind, the sun, rain or snow (named by what falls), the shelter (when the activity keeps them
-    /// still in it), the fire, a torch, bedding asleep. The wind's share is this body's (Body.WindFeltF): its
-    /// clothes and skin, not an index. Each is an exact difference: shares that change nothing are left out
-    /// and the rest add up to FeltF. Reads only: the shelter is looked at (Shelters.CoverNow), and every air
-    /// comes from Exposure.At. Fires around the person must be caught up (they are after any step).
+    /// What the person feels doing this here, now: the air their body lives by this minute, as still air,
+    /// split into its shares. The wind's share is this body's: its clothes and skin, not an index. Each
+    /// is an exact difference: shares that change nothing are left out and the rest add up to FeltF.
+    /// Reads only: the shelter is looked at, not caught up. Fires around the person must be caught up,
+    /// as they are after any step.
     public static Feeling Feels(World world, AgentId who, Activity activity)
     {
         var agent = world.Agent(who);
         activity = AsLived(agent, activity);
         var hold = HoldOf(world, agent.Tile, activity);
         var cover = Shelters.CoverNow(world, agent.Tile, hold.Stationary);
-        // No body on the ground: how wet the ground makes you is not felt air, and reading it would observe
-        // (catch up and store) the tile's ground.
+        // No body on the ground: how wet the ground makes you is not felt air, and reading it would catch up
+        // and store the tile's ground.
         var e = Exposure.At(world, agent.Tile, Cover.In(cover, who));
         double openBeforeFireF = e.SurfaceAirF + e.SunF + e.FallingF;
         var all = new (string Factor, double DeltaF)[]
@@ -485,7 +480,7 @@ public static class Sim
         return new Feeling(felt, [.. all.Where((t, i) => i == 0 || t.DeltaF != 0)], e);
     }
 
-    /// What falls, by its phase; a damp sky that is neither rain nor snow (cloud, a whiteout's drift) by the air.
+    /// What falls, by its phase; a damp sky that is neither rain nor snow by the air.
     static string FallingName(WeatherSample sky) => sky.Precipitation switch
     {
         Precipitation.Rain => "Rain",
@@ -493,7 +488,7 @@ public static class Sim
         _ => sky.TemperatureC > Weather.RainAboveC ? "Rain" : "Snow",
     };
 
-    /// A forecast: the core after living these legs in turn, each held as an activity holds the body (Activities.HoldOf) on
+    /// A forecast: the core after living these legs in turn, each held as an activity holds the body on
     /// a tile for some minutes, if the sky, the fires and how wet the person is stay as they are now. Reads only, as Feels
     /// does; the ground's wetting is left out, since reading it would observe the ground.
     public static double CoreAfterF(World world, AgentId who, IEnumerable<(Hold Hold, TileId Tile, int Minutes)> legs)
@@ -545,20 +540,20 @@ public static class Sim
     }
 }
 
-/// The air a person feels, and what makes it (Sim.Feels). Terms: "Air" first, then each term that
+/// The air a person feels, and what makes it. Terms: "Air" first, then each term that
 /// moves it; they add up to FeltF.
 public sealed record Feeling(double FeltF, IReadOnlyList<(string Factor, double DeltaF)> Terms, Exposure Exposure);
 
-/// Moves every agent that has a mind of its own (NPCs, animals) through the world's minutes. Runs once
+/// Moves every agent that has a mind of its own through the world's minutes. Runs once
 /// for each minute the world lives, after the clock moves, whoever's step is living it, so one long
 /// player step and many short ones, or a save and load between them, give the same world.
 /// Each agent runs its current activity through the same Start/Live/Stop the player's step uses.
-// Every agent steps every minute. Distant ones could step hourly (at hour-aligned world minutes,
-// never by when the player looked) if a populated month gets slow.
+// Every agent steps every minute. Distant ones could step hourly if a populated month gets slow, at
+// hour-aligned world minutes and never by when the player looked.
 public static class Scheduler
 {
     /// One minute for every scheduled agent but the one whose step is living it, in id order.
-    /// An agent made this minute (a wounded animal splitting off) starts on the next one.
+    /// An agent made this minute starts on the next one.
     public static void Minute(World world, AgentId? actor, List<WorldEvent> events)
     {
         // What lies dead goes on rotting, snow shelters melt, fires burn, and herds renew toward what their land
@@ -580,19 +575,19 @@ public static class Scheduler
         foreach (var id in world.Agents.Keys.ToList())
         {
             if (id == actor || !world.Agents.TryGetValue(id, out var agent) || agent.Mind.FromInput) continue;
-            // An animal's dead leave it as they fall (Fauna.Tick, the fight's aftermath): no body to examine.
+            // An animal's dead leave it as they fall: no body to examine.
             if (Sim.LivesTheFullBody(agent.Species) && !Sim.IsAlive(agent)) continue;
-            // A fight holds its fighters' activities (the player's rounds move them), not their bodies:
+            // A fight holds its fighters' activities, not their bodies:
             // they live the minute where they stand. A fled fighter is out of it and lives on its own mind.
             // Dead to the last, off the field of a fight it has not left: Fauna.Tick keeps its dead for
-            // that fight's aftermath (the units name members by index), so until then it plans nothing.
+            // that fight's aftermath, whose units name members by index, so until then it plans nothing.
             if (!Sim.LivesTheFullBody(agent.Species) && !Sim.IsAlive(agent) && Combat.EncounterOf(world, id) != null) continue;
             if (Sim.Held(world, id)) { Sim.LiveBodies(world, agent, new Fight(id, CombatAction.Wait), events); continue; }
             if (agent.Doing == null && !Plan(world, agent, events)) continue;
             var doing = agent.Doing!;
             var stop = Sim.Live(world, agent, doing, events);
             // It looks as it goes, whether or not the activity ended this minute: arriving on a tile is a look about. An animal
-            // decides again at each step's end and reads what it saw then (Fauna.Looked); a person stops for a predator.
+            // decides again at each step's end and reads what it saw then; a person stops for a predator.
             bool nearer = Sim.IsAlive(agent) && Sim.Looks(agent, doing.Activity) && Memories.Watch(world, agent);
             if (stop == null && nearer && !Sim.KeepsWatchLyingUp(agent.Species)) stop = Sim.PredatorInSight;
             if (stop == null && Sim.IsAlive(agent) && Npc.StopsForCompany(world, agent, doing.Activity)) stop = Sim.CompanySettingOut;
@@ -603,19 +598,19 @@ public static class Scheduler
         }
     }
 
-    /// A whole body dies at once; the members of any other leave the agent as they die (Fauna.Tick), so it is gone when none are left.
+    /// A whole body dies at once; the members of any other leave the agent as they die, so it is gone when none are left.
     static bool Gone(Agent agent) => Sim.LivesTheFullBody(agent.Species) ? !Sim.IsAlive(agent) : agent.Members.Count == 0;
 
-    /// The mind's next activity, started now. An agent whose choice is refused is told (PlanRefused), waits out this
+    /// The mind's next activity, started now. An agent whose choice is refused is told, waits out this
     /// minute and chooses again.
     static bool Plan(World world, Agent agent, List<WorldEvent> events)
     {
-        // A body asleep where it dropped sleeps a minute at a time, its mind not asked (it could start a
-        // hunt in deciding); once awake, slept out or woken by a blow, the mind decides again.
+        // A body asleep where it dropped sleeps a minute at a time, its mind not asked, since deciding could
+        // start a hunt; once awake, slept out or woken by a blow, the mind decides again.
         var (activity, minutes) = agent.Members is [var body] && Body.IsAsleep(body)
             ? (new Sleep(agent.Id), 1)
             : Minds.Decide(world, agent, events);
-        // Deciding may have been a fight the agent started (an NPC's hunt): it may not have survived it.
+        // Deciding may have started a fight: the agent may not have survived it.
         if (!world.Agents.ContainsKey(agent.Id) || Gone(agent)) return false;
         if (activity.Who != agent.Id) throw new InvalidOperationException($"{agent.Id}'s mind chose an activity for {activity.Who}");
         if (Sim.Start(world, activity, minutes, events, out var doing) is { } refused)
