@@ -31,16 +31,26 @@ service. Jack pastes the internal URL into the service's environment once.
 
 ## Checks
 
-- `node --test tools/*.test.mjs`: 233 pass, among them the new posting tests in
+- `node --test tools/*.test.mjs`: 245 pass, among them the new posting tests in
   `playtest.test.mjs` and `collector.test.mjs`.
 - The collector against a local Postgres 16: a resent chunk stored once, the build filled in on a
   later post.
 - The published page in headless Chrome against that collector: chunk 0 at New game with the press
   and the load time, chunk 1 at the 10 s flush, chunks 2 and 3 by beacon on hide and close. No
   console errors.
-- `shots.mjs --run --replay`: the same world. `shots.mjs --steady`: see the PR.
+- `shots.mjs --run --replay`: the same world. `shots.mjs --steady` ran 25 minutes with no failure
+  and hit the timeout before playing every screen; the nightly run plays it whole.
+- Seven scripted players in headless Chrome against the local collector; the dashboard built from
+  their rows in light and dark, looked at.
 
-Follow-up: the analyzer, #943's third child: replay a session's chunks at its build and print the
-metrics.
+Revised: Jack asked for a local dashboard of the metrics mid-build, so the analyzer is in this PR too.
+It reads the log's words and replays nothing: what only a replay shows, such as vitals at a quit or
+distance from camp, is left out. The page logs three more things for it: how long each call took, a
+drawer closing, and the fire burning and the cause of a death in each entry.
+
+Revised: the idle clock's one-minute waits look like a job finishing. Counted as one, every quit read
+"Wait" and every pause lasted under a second; the metrics leave them out.
+
+Follow-up: the metrics that need a replay: vitals and distance from camp at a quit.
 Follow-up: input-to-paint latency per command is in #943's log list and not recorded yet.
 Follow-up: the free database expires 2027-01-10; upgrade it or lose the data.

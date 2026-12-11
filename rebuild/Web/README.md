@@ -138,6 +138,19 @@ cd Collector && npm ci && DATABASE_URL=postgres://… ALLOWED_ORIGINS=http://127
 To read what was collected, a session's chunks in order are its log: `select entries from chunks where
 session = $1 order by seq`. A gap in `seq` is a chunk that never arrived.
 
+**The dashboard** shows #943's eight metrics, computed by `tools/playlog-metrics.mjs` from the log's words
+alone, replaying nothing, and drawn by `tools/playlog-dashboard.mjs` on your own machine:
+
+```bash
+cd Collector && npm ci && cd ..                                         # once: the Postgres client
+node tools/playlog-dashboard.mjs --db 'postgres://…'                    # http://127.0.0.1:8190/, fresh on each reload
+node tools/playlog-dashboard.mjs --db 'postgres://…' --dump dump.json   # keep a copy, then
+node tools/playlog-dashboard.mjs --file dump.json --out dashboard.html  # a page to open or share
+```
+
+The URL is the database's External Database URL from its page on Render. Render answers it only from
+addresses on the database's access control list, which starts empty: add your own address there first.
+
 ## The map's ground
 
 `wwwroot/terrain-core.js` draws the ground per pixel from known terrain and world pixel coordinates;

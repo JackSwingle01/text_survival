@@ -15,8 +15,8 @@
 // unconfirmed chunk and the queue are kept in localStorage, so a crash loses nothing that the next load in
 // this browser does not send. The collector stores a chunk once by its session and number.
 //
-// An entry: { t, op, arg?, minute, clock?, place?, job?, lines?, save?, error? }, where t is Date.now()
-// at the call and clock is the game's ("Day 1 09:16"). A mark is { t, op: 'mark', minute, shown }, shown
+// An entry: { t, ms, op, arg?, minute, clock?, place?, job?, lines?, fire?, outcome?, death?, save?, error? },
+// where t is Date.now() at the call, ms how long the game took to answer, and clock is the game's ("Day 1 09:16"). A mark is { t, op: 'mark', minute, shown }, shown
 // being the wall-clock time the chip displayed ("22:31:05", the player's own clock), to read into a
 // voice memo; tools/playtest-align.mjs finds it again in the transcript. What the page showed is
 // { t, op: 'ui', minute, arg }: arg is { drawer }, { click }, { visible } or { ready }.
@@ -284,7 +284,9 @@ export function withLog(
       place: v.place.name,
       ...(job && { job }),
       ...(lines.length && { lines }),
+      ...(v.fire?.burning && { fire: true }),
       ...(v.outcome !== 'surviving' && { outcome: v.outcome }),
+      ...(v.death && { death: { cause: v.death.cause, by: v.death.by } }),
     }; // the end of the run: died or won
   }
 
@@ -316,6 +318,7 @@ export function withLog(
       entry.minute = minute;
       throw e;
     } finally {
+      entry.ms = now() - t;
       push(entry);
     }
   };

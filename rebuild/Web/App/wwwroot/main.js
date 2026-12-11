@@ -1076,6 +1076,7 @@ function openDrawer(d) {
 function closeDrawer() {
   if ((S.drawer?.kind === 'job' || S.drawer?.kind === 'forage') && S.busy) return;
   cue(drawerCue(S.drawer, null));
+  if (S.drawer) log?.ui({ drawer: null });
   S.drawer = null;
   S.selected = null;
   render();
