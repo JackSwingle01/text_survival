@@ -1,6 +1,6 @@
-Cohesion gate: main at a905cabe65ccfa478f1b5f906ea7fb7a2c08dafa, 2026-12-10, Release
-CohesionGateSeed123Tests.SixtyDays_PassesTheCohesionGate: Passed
-seed 123: 1752 MB a day allocated
+Cohesion gate: main at a905cabe65ccfa478f1b5f906ea7fb7a2c08dafa, 2026-12-11, Release
+CohesionGateSeed123Tests.SixtyDays_PassesTheCohesionGate: Failed
+seed 123: 1775 MB a day allocated
 seed 123 Wolf: 3.0 living on average; alone 0.2 %; biggest herd 0 % (day 0, 0 tiles, water False; over 60 % at 0.0 % of looks); regroups 0.07/animal-day; moves 3.86/animal-day; busiest water tile 38.5 %; hunger and thirst deaths 0 (0.00 a head); herds at the end [3]
 seed 123 Bear: 3.1 living on average; alone 100.0 %; biggest herd 0 % (day 0, 0 tiles, water False; over 60 % at 0.0 % of looks); regroups 0.00/animal-day; moves 2.81/animal-day; busiest water tile 30.5 %; hunger and thirst deaths 0 (0.00 a head); herds at the end [1 1 1 1]
 seed 123 CaveBear: 5.0 living on average; alone 79.2 %; biggest herd 0 % (day 0, 0 tiles, water False; over 60 % at 0.0 % of looks); regroups 0.57/animal-day; moves 4.11/animal-day; busiest water tile 21.0 %; hunger and thirst deaths 0 (0.00 a head); herds at the end [2 1 1 1]
@@ -18,12 +18,12 @@ seed 123 Wolf: 0.6 kills a week; longest without prey in reach while hungry 0.4 
 seed 123 Wolf: packs 1 at first, 1-1 over the run; rival packs within a tile at 0.00 % of looks
 seed 123 Hyena: 0.7 kills a week; longest without prey in reach while hungry 8.8 days
 seed 123 Hyena: packs 1 at first, 1-1 over the run; rival packs within a tile at 0.00 % of looks
-seed 123 outside its band: 1752 MB a day allocated, over 877
+seed 123 outside its band: 1775 MB a day allocated, over 877
 seed 123 outside its band: Hyena 50.7 % on its busiest water tile
 seed 123 outside its band: Mammoth moved 55.7 tiles an animal-day
 seed 123 outside its band: Fox 71.3 % on its busiest water tile
 CohesionGateSeed17Tests.SixtyDays_PassesTheCohesionGate: Passed
-seed 17: 1200 MB a day allocated
+seed 17: 1209 MB a day allocated
 seed 17 Wolf: 6.0 living on average; alone 0.0 %; biggest herd 0 % (day 0, 0 tiles, water False; over 60 % at 0.0 % of looks); regroups 0.28/animal-day; moves 7.98/animal-day; busiest water tile 28.8 %; hunger and thirst deaths 0 (0.00 a head); herds at the end [6]
 seed 17 Bear: 2.1 living on average; alone 100.0 %; biggest herd 0 % (day 0, 0 tiles, water False; over 60 % at 0.0 % of looks); regroups 0.00/animal-day; moves 4.57/animal-day; busiest water tile 33.6 %; hunger and thirst deaths 0 (0.00 a head); herds at the end [1 1 1]
 seed 17 CaveBear: 3.0 living on average; alone 98.1 %; biggest herd 0 % (day 0, 0 tiles, water False; over 60 % at 0.0 % of looks); regroups 0.08/animal-day; moves 3.07/animal-day; busiest water tile 31.6 %; hunger and thirst deaths 0 (0.00 a head); herds at the end [2 1]
@@ -41,13 +41,13 @@ seed 17 Wolf: 0.5 kills a week; longest without prey in reach while hungry 0.2 d
 seed 17 Wolf: packs 1 at first, 1-1 over the run; rival packs within a tile at 0.00 % of looks
 seed 17 Hyena: 2.5 kills a week; longest without prey in reach while hungry 3.2 days
 seed 17 Hyena: packs 2 at first, 2-2 over the run; rival packs within a tile at 0.27 % of looks
-seed 17 outside its band: 1200 MB a day allocated, over 877
+seed 17 outside its band: 1209 MB a day allocated, over 877
 seed 17 outside its band: Fox moved 0.0 tiles an animal-day
 seed 17 outside its band: Raven lost 8 to hunger and thirst, 5.5 living on average
 seed 17 outside its band: Raven 85.7 % on its busiest water tile
 seed 17 outside its band: Wolf made 0.5 kills a week
 CohesionGateSeed23Tests.SixtyDays_PassesTheCohesionGate: Passed
-seed 23: 1329 MB a day allocated
+seed 23: 1343 MB a day allocated
 seed 23 Wolf: 7.8 living on average; alone 0.8 %; biggest herd 0 % (day 0, 0 tiles, water False; over 60 % at 0.0 % of looks); regroups 0.89/animal-day; moves 9.93/animal-day; busiest water tile 24.3 %; hunger and thirst deaths 0 (0.00 a head); herds at the end [5 2]
 seed 23 Bear: 4.0 living on average; alone 75.6 %; biggest herd 0 % (day 0, 0 tiles, water False; over 60 % at 0.0 % of looks); regroups 0.42/animal-day; moves 4.13/animal-day; busiest water tile 25.7 %; hunger and thirst deaths 0 (0.00 a head); herds at the end [1 1 1 1]
 seed 23 CaveBear: 2.0 living on average; alone 100.0 %; biggest herd 0 % (day 0, 0 tiles, water False; over 60 % at 0.0 % of looks); regroups 0.00/animal-day; moves 4.82/animal-day; busiest water tile 30.3 %; hunger and thirst deaths 0 (0.00 a head); herds at the end [1 1]
@@ -65,9 +65,9 @@ seed 23 Wolf: 1.2 kills a week; longest without prey in reach while hungry 1.3 d
 seed 23 Wolf: packs 2 at first, 2-2 over the run; rival packs within a tile at 0.00 % of looks
 seed 23 Hyena: 2.0 kills a week; longest without prey in reach while hungry 6.1 days
 seed 23 Hyena: packs 1 at first, 1-1 over the run; rival packs within a tile at 0.00 % of looks
-seed 23 outside its band: 1329 MB a day allocated, over 877
+seed 23 outside its band: 1343 MB a day allocated, over 877
 CohesionGateSeed42Tests.SixtyDays_PassesTheCohesionGate: Passed
-seed 42: 1614 MB a day allocated
+seed 42: 1631 MB a day allocated
 seed 42 Wolf: 8.0 living on average; alone 3.6 %; biggest herd 0 % (day 0, 0 tiles, water False; over 60 % at 0.0 % of looks); regroups 0.37/animal-day; moves 12.34/animal-day; busiest water tile 38.0 %; hunger and thirst deaths 0 (0.00 a head); herds at the end [7 1]
 seed 42 Bear: 3.0 living on average; alone 72.6 %; biggest herd 0 % (day 0, 0 tiles, water False; over 60 % at 0.0 % of looks); regroups 0.14/animal-day; moves 3.35/animal-day; busiest water tile 34.9 %; hunger and thirst deaths 0 (0.00 a head); herds at the end [1 1 1]
 seed 42 CaveBear: 6.0 living on average; alone 91.3 %; biggest herd 0 % (day 0, 0 tiles, water False; over 60 % at 0.0 % of looks); regroups 0.33/animal-day; moves 3.46/animal-day; busiest water tile 17.3 %; hunger and thirst deaths 0 (0.00 a head); herds at the end [1 1 1 1 1 1]
@@ -85,6 +85,6 @@ seed 42 Wolf: 1.4 kills a week; longest without prey in reach while hungry 12.8 
 seed 42 Wolf: packs 1 at first, 1-1 over the run; rival packs within a tile at 0.00 % of looks
 seed 42 Hyena: 2.7 kills a week; longest without prey in reach while hungry 4.4 days
 seed 42 Hyena: packs 2 at first, 1-2 over the run; rival packs within a tile at 0.00 % of looks
-seed 42 outside its band: 1614 MB a day allocated, over 877
+seed 42 outside its band: 1631 MB a day allocated, over 877
 seed 42 outside its band: Hyena lost 3 to hunger and thirst, 2.1 living on average
 seed 42 outside its band: Raven lost 13 to hunger and thirst, 9.5 living on average

@@ -1,4 +1,4 @@
-Food bench: main at a905cabe65ccfa478f1b5f906ea7fb7a2c08dafa, 2026-12-10, 60 days, Release
+Food bench: main at a905cabe65ccfa478f1b5f906ea7fb7a2c08dafa, 2026-12-11, 60 days, Release
 seeds 20, days 60. A cell is the mean over seeds (min-max of a seed's own mean); week 1 is shown by day. Burned (net) is intake less the change in held store, so mending and wasting count in it; burned (metabolic) is the kcal spent at the animal's rate.
 Hunted: carcasses killed by its own species (not told apart from another pack's); Scavenged: any other kill, or none.
 
