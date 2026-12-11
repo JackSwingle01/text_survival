@@ -203,8 +203,8 @@ not fade on its own; washing removes it, with Bloody.
 _Avoid_: sweaty, grimy, unwashed
 
 **Sore**:
-An effect on a person that builds with any activity above idle, fades slowly awake and fast
-asleep, and costs a little moving and manipulation.
+An effect on a person that builds with hard work, anything harder than busy hands, fades slowly
+awake and fast asleep, and costs a little moving and manipulation.
 _Avoid_: aching, tired muscles
 
 **Stiff**:
