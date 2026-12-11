@@ -849,7 +849,7 @@ public static partial class Combat
     {
         WeaponClass.Blade => DamageType.Sharp,
         WeaponClass.Pierce => DamageType.Pierce,
-        _ => DamageType.Blunt,
+        WeaponClass.Blunt or WeaponClass.Claw or WeaponClass.Unarmed => DamageType.Blunt,
     };
 
     /// Read as the blow lands, so a thrown weapon is named before it leaves the hand.
