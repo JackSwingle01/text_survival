@@ -429,3 +429,6 @@ imgui.ini
 
 # SonarAnalyzer's findings, written on request (AGENTS.md, "Build and Test")
 sonar.sarif
+
+# The web page as tools/web-build.sh publishes it
+web-out/

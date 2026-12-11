@@ -57,7 +57,10 @@ For the clean-room rebuild (`rebuild/`):
   `[Trait("Category", TestCategories.LongRun)]`: it still runs on every PR, in its own check. A test that
   steps `World.New(seed)` pays for every animal on the map each minute.
 - CI has three test checks, each under two minutes: `rebuild quick`, `rebuild long-run` and `old game`.
-  When one nears two minutes, make its tests cheaper; do not add a check.
+  When one nears two minutes, make its tests cheaper; do not add a check. Beside them, `web build`
+  publishes the page's interpreter build when a change reaches it; it builds and tests nothing else.
+- The web page deploys from GitHub: `.github/workflows/deploy-web.yml` publishes it and Render serves the
+  `web-dist` branch, as "Deployed" in `rebuild/Web/README.md` describes.
 - Run long simulations, sweeps and probes in Release (`-c Release`), and split independent seeds
   across parallel processes.
 - Changing what a save holds: follow `documentation/save-format.md`. The format is derived from the

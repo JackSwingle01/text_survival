@@ -384,7 +384,7 @@
 7 rebuild/Web/Host/TileSheet.cs
 11 rebuild/Web/Host/ViewBuilder.cs
 6 rebuild/Web/Host/Words.cs
-64 rebuild/Web/README.md
+62 rebuild/Web/README.md
 1 rebuild/Web/tools/ambience.test.mjs
 1 rebuild/Web/tools/body.test.mjs
 1 rebuild/Web/tools/finds.test.mjs
