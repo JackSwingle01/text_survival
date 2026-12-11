@@ -346,7 +346,7 @@ public static class CohesionGate
     const double MaxWaterTilePct = 0.5;
     /// Deaths of hunger and thirst, renewal's thinning over capacity included, per head living on average, over the 60 days.
     const double MaxHungerAndThirstDeathsPerHead = 0.5;
-    /// Allocation a day: AnimalTests.ThirtyPopulatedDays_StayCheap's cap for thirty populated days, a day's share.
+    /// Allocation a day: a fixed day's share of a thirty-day cap. It no longer follows AnimalTests.ThirtyPopulatedDays_StayCheap's cap, which has since risen.
     const double MaxAllocatedMbPerDay = 26_300.0 / 30;
     static readonly Species[] GregariousSpecies = [Species.Caribou, Species.Bison, Species.Megaloceros, Species.Mammoth];
     /// The gregarious species the alone limits read. A lone giant deer is ordinary, not a broken herd, so
