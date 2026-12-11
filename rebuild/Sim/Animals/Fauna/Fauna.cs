@@ -1,6 +1,6 @@
 namespace Survival;
 
-/// An opportunist (ravens, foxes) neither hunts nor holds a carcass, and eats what it finds (Scavenging.cs). A forager (people)
+/// An opportunist neither hunts nor holds a carcass, and eats what it finds, by Scavenging.cs. A forager
 /// lives from a camp and carries food home.
 public enum SpeciesBehavior { Prey, Pack, Solitary, Scavenger, Opportunist, Forager }
 
@@ -27,19 +27,19 @@ public static partial class Fauna
 
     public static IReadOnlyList<Resource> Grazes(Species s) => SpeciesTable.Of(s).Grazes;
 
-    /// What it eats from piles and carcasses: its diet's foods (species.json "diets"), richest first.
+    /// What it eats from piles and carcasses: its diet's foods, richest first.
     public static IReadOnlyList<Resource> Eats(Species s) => EatsByDiet[DietOf(s)];
 
     static readonly IReadOnlyDictionary<Diet, IReadOnlyList<Resource>> EatsByDiet = Content.Tables.Diets
         .ToDictionary(d => d.Key, d => (IReadOnlyList<Resource>)[.. d.Value.OrderByDescending(r => Items.Resources[r].KcalPerKg).ThenBy(r => r)]);
 
     public const double FearDecayPerMinute = 0.015;
-    /// Field metabolism over basal: 1.6-3 times (research §1; Nagy 1999), the low end, since fights and flight charge their own.
+    /// Field metabolism over basal, at the low end of the range documentation/rebuild/2026-11-21-species-stats-research.md gives, since fights and flight charge their own.
     const double FieldMetabolismFactor = 1.6;
-    /// Grazed level a kcal eaten takes off a resource (0.0001 a kg-hour at 110 kg and 13 kcal a minute): by intake, not bulk.
+    /// Grazed level a kcal eaten takes off a resource, by intake, not bulk: 0.0001 a kg-hour at 110 kg and 13 kcal a minute.
     const double GrazedLevelPerKcal = 0.0001 / 60 * 110 / 13;
 
-    /// A predator dens (its camp) where it is put unless given a den; nothing else has one. It knows the land (NativeMemory).
+    /// A predator's camp is its den, where it is put unless given one; nothing else has one. It knows the land.
     public static Mind NewMind(World world, Species species, TileId tile, TileId? den = null) =>
         new() { Camp = IsPredator(species) ? den ?? tile : null, LastFedMinute = world.Minute, Memory = new NativeMemory() };
 
@@ -99,7 +99,7 @@ public static partial class Fauna
     /// Days a full-depth injury takes to heal unless its species says otherwise: the old mending, 0.0002 of condition a minute.
     public const double DefaultHealDays = 1 / MendPctPerMinute / 1440;
 
-    /// Asleep while it sleeps (Sleep). In a fight the dead stay listed (units name members by index) for the aftermath.
+    /// Asleep while it sleeps. In a fight the dead stay listed for the aftermath, because units name members by index.
     public static StopReason? Tick(World world, Agent animal, List<WorldEvent> events, Activity? doing = null)
     {
         var mind = animal.Mind;
@@ -177,12 +177,12 @@ public static partial class Fauna
 
     public static bool HasHands(Species s) => SpeciesTable.Of(s).Abilities.HasFlag(Ability.Hands);
 
-    /// By the hunter's body: hands stalk the weakest of a herd with a weapon (Stalk); a body without them hunts as its side does.
+    /// By the hunter's body: hands stalk the weakest of a herd with a weapon; a body without them hunts as its side does.
     static int Begin(World world, Hunt h, List<WorldEvent> events) => HasHands(world.Agent(h.Who))
         ? StalkWithAWeapon(world, h, events)
         : PackHunt(world, world.Agent(h.Who), world.Agent(h.Prey), events);
 
-    /// The player's stalk lasts this minute of setting out (their Fight rounds are the stalk); anyone else's is fought headless.
+    /// The player's stalk lasts this minute of setting out, and their Fight rounds are the stalk; anyone else's is fought headless.
     static int StalkWithAWeapon(World world, Hunt h, List<WorldEvent> events)
     {
         var hunter = world.Agent(h.Who);
@@ -192,11 +192,11 @@ public static partial class Fauna
         return Math.Max(1, enc.Rounds);
     }
 
-    /// The least fit of this one's herd and kind (the hunt was weighed on its kind), the lower id on a tie.
+    /// The least fit of this one's herd of its kind, since the hunt was weighed on its kind, the lower id on a tie.
     internal static Agent Weakest(World world, Agent prey) => Combat.Side(world, prey).Where(a => a.Species == prey.Species)
         .OrderBy(a => Body.Fitness(a.Body, a.Species)).ThenBy(a => a.Id).First();
 
-    /// A minute's eating where food lies (MouthFeeding), from the one thing it eats at.
+    /// A minute's eating where food lies, from the one thing it eats at.
     internal static void FeedMinute(World world, Agent animal, LocationFeature from, List<WorldEvent> events)
     {
         Action feed = from.Kind switch
@@ -212,7 +212,7 @@ public static partial class Fauna
         feed();
     }
 
-    /// Nothing on it its body eats, people or a fire it will not come at, or the thing's own conditions (occupied, shut).
+    /// Nothing on it its body eats, people or a fire it will not come at, or the thing's own conditions.
     internal static Refusal? FeedRefusal(World world, Agent animal, LocationFeature from) => from.Kind switch
     {
         LocationFeatureKind.Pool => GrazeRefusal(world, animal),
@@ -233,7 +233,7 @@ public static partial class Fauna
         return KeptOff(world, animal) ?? Conditions.Refusal(world, animal.Id, from);
     }
 
-    /// What it takes, and the pool grazed down by what it took (GrazedLevelPerKcal, GrazeAt).
+    /// What it takes, and the pool grazed down by what it took.
     static void GrazeMinute(World world, Agent animal)
     {
         if (GrazeHere(world, animal) is not { } graze) return;
@@ -252,7 +252,7 @@ public static partial class Fauna
         }
     }
 
-    /// A forecast: the kcal a minute's grazing pays it where it stands (GrazeAt).
+    /// A forecast: the kcal a minute's grazing pays it where it stands.
     public static Source? GrazeHere(World world, Agent animal) => GrazeAt(world, animal, animal.Tile);
 
     /// Its full rate by what is left of the forage it grazes, times min(1, capacity / load); null where nothing it eats grows.
@@ -261,7 +261,7 @@ public static partial class Fauna
         double rate = SpeciesTable.Of(animal.Species).GrazeKcalPerMinute;
         var eats = Grazes(animal.Species);
         if (rate <= 0 || eats.Count == 0 || ForageHere(world, tile) is not (PoolId id, ForagePool pool)) return null;
-        // Read on every tile a food plan weighs, so counted, not listed, and indexed (an interface's enumerator is boxed).
+        // Read on every tile a food plan weighs, so counted, not listed, and indexed, since an interface's enumerator is boxed.
         double sum = 0;
         int count = 0;
         for (int i = 0; i < eats.Count; i++)
@@ -283,7 +283,7 @@ public static partial class Fauna
         return false;
     }
 
-    /// The intake a tile of average forage holds: twenty caribou's (20 x 13 kcal a minute), about three mammoths'.
+    /// The intake a tile of average forage holds: twenty caribou's at 13 kcal a minute, about three mammoths'.
     const double AverageTileKcalPerMinute = 260;
 
     /// The intake a tile holds: its richness against the valley's mean, times what is left of what this grazer eats there.
@@ -378,7 +378,7 @@ public static partial class Fauna
 
     public const double AfraidLevel = 0.5;
 
-    /// As much as a flame on its tile deters it (Combat.FireDeterrence); a fight weighs the fire its own way.
+    /// As much as a flame on its tile deters it; a fight weighs the fire its own way.
     static void FearOfFlame(World world, Agent animal, Mind mind)
     {
         if (world.Fires.Count == 0 || !IsPredator(animal.Species) || Combat.EncounterOf(world, animal.Id) != null) return;
@@ -390,7 +390,7 @@ public static partial class Fauna
     internal static bool Attending(World world, Agent a, Mind mind) =>
         mind.Fear <= AfraidLevel && !Fleeing(mind) && Combat.EncounterOf(world, a.Id) == null;
 
-    /// None over what the viewer made (a kill is not made), or a living one (met in an encounter); fire works through fear.
+    /// None over what the viewer made, which a kill is not, or a living one, which is met in an encounter; fire works through fear.
     internal static HashSet<AgentId> Occupants(World world, LocationFeature t, AgentId viewer)
     {
         if (t.Kind == LocationFeatureKind.Agent || MadeBy(world, t) == viewer) return [];
@@ -524,7 +524,7 @@ public static partial class Fauna
         (world.Tiles.GetValueOrDefault(animal.Tile)?.Carcasses ?? []).Where(c => Remains.MeatKg(world, animal.Tile, c) > 0
             && Conditions.Refusal(world, animal.Id, new LocationFeature(LocationFeatureKind.Carcass, animal.Tile, c.Id)) == null);
 
-    /// A body lying with flesh on it, never the player's (the run's end shows it whole).
+    /// A body lying with flesh on it, never the player's, which the run's end shows whole.
     internal static bool Pickable(World world, Agent d) => d.Id != AgentId.Player && Remains.LiesAsBody(d) && Remains.StageOf(world, d) == RemainsStage.Flesh;
 
     static IEnumerable<AgentId> PickableBodies(World world, Agent animal) =>
@@ -537,7 +537,7 @@ public static partial class Fauna
         && Combat.WouldFeedOn(world, animal, animal.Tile);
 
 
-    /// The hunters against the quarry's lead and a few of its herd (Combat.SendSide); noticed prey start alert at range.
+    /// The hunters against the quarry's lead and a few of its herd; noticed prey start alert at range.
     internal static int PackHunt(World world, Agent pack, Agent prey, List<WorldEvent> events)
     {
         if (HasHands(prey)) return ComeFor(world, pack, prey, events);
@@ -566,7 +566,7 @@ public static partial class Fauna
     public const int MaxHunters = 6;
     const double OffHoursVigilanceFactor = 0.7;
 
-    /// While at least half its kind is about by the sky and the sun (shares D), in a den too: it wakes to the day outside.
+    /// While at least half its kind is about by the sky and the sun, in a den too: it wakes to the day outside.
     public static bool ActiveNow(World world, Species s) => ActivityPct(world, s, world.Minute) >= 0.5;
 
     const double OffHoursActivityPct = 0.25, MiddayLullLevel = 0.4;
@@ -599,7 +599,7 @@ public static partial class Fauna
         Sim.Looks(person, Sim.ActivityOf(person))
         && Memories.LastSeenMinute(person, animal.Id) is long seen && world.Minute - seen <= Memories.GlanceMinutes;
 
-    /// More eyes in its herd notice more; a bigger pack is harder to hide (both Combat.Side).
+    /// More eyes in its herd notice more; a bigger pack is harder to hide.
     public static bool PreyNotices(World world, Agent predator, Agent prey)
     {
         var preyMind = prey.Mind;
@@ -653,7 +653,7 @@ public static partial class Fauna
 
     public const int HuntStartDistanceM = 34;
 
-    /// The hunter Engaged, the animal and a few of its herd Unaware (Alert if already running).
+    /// The hunter Engaged, the animal and a few of its herd Unaware, or Alert if already running.
     public static Encounter BeginHunt(World world, AgentId hunter, AgentId animal, Gear? weapon = null, List<WorldEvent>? events = null)
     {
         var prey = world.Agent(animal);

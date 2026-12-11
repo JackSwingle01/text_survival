@@ -2,8 +2,8 @@ using Survival;
 using Xunit;
 using Xunit.Abstractions;
 
-/// Every animal is its own agent; a herd is the animals of one species on one tile (decision record
-/// "Animals are individuals; a herd is derived"). Driven through the world: spawn, advance, read.
+/// Every animal is its own agent; a herd is the animals of one species on one tile, as the decision record
+/// "Animals are individuals; a herd is derived" has it. Driven through the world: spawn, advance, read.
 public class IndividualsTests(ITestOutputHelper output)
 {
     static IEnumerable<Agent> Animals(World w) => w.Agents.Values.Where(a => TestKit.IsAnimal(a));
@@ -21,7 +21,7 @@ public class IndividualsTests(ITestOutputHelper output)
 
     static TileId Beyond(TileId t) => Map.Step(Map.Step(t, Direction.East), Direction.East);
 
-    /// The lead sets out east for the tile beyond the next: kin within a tile of where it goes are with it (a herd spreads), so a
+    /// The lead sets out east for the tile beyond the next: kin within a tile of where it goes are with it, so a
     /// crossing they follow goes further than one tile.
     static void SetsOutEast(World w, AgentId lead, TileId from)
     {
@@ -104,10 +104,8 @@ public class IndividualsTests(ITestOutputHelper output)
         Assert.True(hunts >= 2, $"only {hunts} of 12 packs hunted the caribou beside them");
     }
 
-    /// A hungry pack that senses a caribou down a run of open plain goes to it and kills it (the quarry as a food source,
-    /// valued by the kill-chance forecast); a valley emptied of animals, so the pack has only the one caribou to go after.
-    /// (Was: a pack keeps on to where it last smelled prey, the old stalk's scent; a quarry sighting now stays until the
-    /// pack sees its tile empty.)
+    /// A hungry pack that senses a caribou down a run of open plain goes to it and kills it; a valley emptied of animals,
+    /// so the pack has only the one caribou to go after.
     [Theory]
     [InlineData(1)]
     [InlineData(2)]
@@ -196,7 +194,7 @@ public class IndividualsTests(ITestOutputHelper output)
         Assert.Equal(Tracks.TroddenAt(once, from, to), trodden, 2);
     }
 
-    /// A hungry grazer with kin within one tile is with them (as Company.CompanyAt): it grazes where it stands rather than walk
+    /// A hungry grazer with kin within one tile is with them: it grazes where it stands rather than walk
     /// onto their tile, so a herd spread over a few tiles stays spread. Kin farther off, it still goes to them.
     /// A valley emptied of animals; the kin are fed, so only the one is hungry.
     [Theory]
@@ -213,7 +211,7 @@ public class IndividualsTests(ITestOutputHelper output)
                 && (i == 0 || Map.Blocked(m, new TileId(t.X + i - 1, t.Y), new TileId(t.X + i, t.Y)) == null)));
         var kin = Agents.SpawnGroup(w, Species.Mammoth, new TileId(tile.X + apartTiles, tile.Y), 4);
         var lone = Agents.Spawn(w, Species.Mammoth, tile);
-        // A stranger of its own kind is company to a caribou (its line under the start), so the four are the lone one's kin without having met it.
+        // A mammoth's company line sits under where its opinion of a stranger starts, so the four are the lone one's kin without having met it.
         foreach (var k in kin.Select(w.Agent)) TestKit.SetHunger(k, 0);
         TestKit.SetHunger(w.Agent(lone), 0.8);
         var body = w.Agent(lone).Body;
@@ -248,8 +246,8 @@ public class IndividualsTests(ITestOutputHelper output)
     /// A pup born into a pack knows its mother and whom she knows, and they know it: it is of their pack,
     /// and not of the strangers denning beside it. A valley emptied of animals: two packs on neighbouring
     /// dens in the whelping season, fed so they never hunt, and bison pinned to one tile in range, beyond
-    /// scent, so the land carries far more wolves than there are and a pup comes within the season
-    /// (eight wolves at 0.02 a day each, times the land's room, (51.6 - 11) / 51.6: no pup in its 41 days about 1 in 250).
+    /// scent, so the land carries far more wolves than there are and a pup comes within the season: no pup in its 41
+    /// days is about 1 in 250.
     [Fact]
     public void AWolfBornIntoAPack_IsOfThePack()
     {
@@ -312,15 +310,14 @@ public class IndividualsTests(ITestOutputHelper output)
     }
 }
 
-/// The cohesion gate (spec "Testing Decisions"): 60 days, several seeds, in Release, every metric per species. A herd
-/// here is the animals of a species on a connected group of occupied tiles (8 neighbours), so a herd spread over
-/// several tiles while it grazes counts as one (#83, Jack 2026-11-24). Bands were set from a first run (work log,
-/// 2026-11-23-83). Packs are the wolves (or hyenas) that count each other as company (#84): those at the first look after the
-/// warm-up must neither merge nor dissolve unless killed off, and rival packs should keep apart. One class per seed, so they run side by side. A look every
-/// seven minutes, which no cycle fitting the hour can keep landing on the same phase of, as a look every hour could (#96).
-/// It measures after a warm-up, so the populated start isn't counted. It fails only on what means something is broken
-/// (allocation past twice the ceiling, a gregarious species mostly alone); every other limit is reported, and one
-/// outside its band is a follow-up to tune, not a failure (#83, Jack 2026-11-24).
+/// The cohesion gate: 60 days, several seeds, in Release, every metric per species. A herd here is the animals of a
+/// species on a connected group of occupied tiles, diagonals included, so a herd spread over several tiles while it
+/// grazes counts as one. Packs are the animals of a pack species that count each other as company: those at the first
+/// look after the warm-up must neither merge nor dissolve unless killed off, and rival packs should keep apart. One
+/// class per seed, so they run side by side. A look every seven minutes, which no cycle fitting the hour can keep
+/// landing on the same phase of, as a look every hour could. It measures after a warm-up, so the populated start isn't
+/// counted. It fails only on what means something is broken, the Broken constants; every other limit is reported, and
+/// one outside its band is a follow-up to tune, not a failure.
 public static class CohesionGate
 {
     const int Days = 60, WarmUpDays = 3, LookEveryMinutes = 7;
@@ -329,33 +326,30 @@ public static class CohesionGate
     const double MaxBlobLooksPct = 0.5;
     /// What fails the gate: allocation past twice its ceiling, or a gregarious species alone this much.
     const double BrokenAllocationFactor = 2, BrokenAlonePct = 0.25;
-    /// No species' hunger is a stand-in now (the hunt is #84, the ravens' food #85), so the deaths band skips none.
+    /// No species' hunger is a stand-in now, so the deaths band skips none.
     static readonly Species[] StandIns = [];
     static readonly Species[] PackSpecies = [Species.Wolf, Species.Hyena];
-    /// Kills a week by a pack species, a band set from the runs with the hunt on the planner (work log 2026-11-24-84,
-    /// final run: wolves 0.1-2.9, hyenas 1.2-3.3 on the four seeds).
+    /// Kills a week by a pack species, a band set from the runs with the hunt on the planner.
     const double MinKillsPerWeek = 0.5, MaxKillsPerWeek = 10;
-    /// The longest a pack animal whose food is due goes with no quarry within its sight's reach, in days (final run: 4.9-27.6).
+    /// The longest a pack animal whose food is due goes with no quarry within its sight's reach, in days.
     const double MaxDaysWithoutPrey = 25;
     /// The share of looks two rival packs are within a tile of each other.
     const double MaxRivalsNearPct = 0.05;
     /// The most the count of packs may move from the first look's.
     const int MaxPackCountDrift = 2;
     const int BlobFloor = 20;
-    /// Splits and joins an animal-day (a look at which its herd's members had changed) at least: a frozen lockstep has none.
+    /// Splits and joins an animal-day at least, each a look at which its herd's members had changed: a frozen lockstep has none.
     const double MinRegroupsPerAnimalDay = 0.5;
     /// Tile changes an animal-day: a herd that never moves, or one that oscillates.
     const double MinMovesPerAnimalDay = 0.5, MaxMovesPerAnimalDay = 40;
     /// The share of a species on its single busiest water tile, on average over the looks.
     const double MaxWaterTilePct = 0.5;
-    /// Deaths of hunger and thirst (bodies, and renewal's thinning over capacity) per head living on average, over the 60 days.
+    /// Deaths of hunger and thirst, renewal's thinning over capacity included, per head living on average, over the 60 days.
     const double MaxHungerAndThirstDeathsPerHead = 0.5;
-    /// Allocation a day: 3x the herd baseline (#81: 4,064 MB for 30 populated days on seed 17), kept after #133 (Jack).
-    /// Rebased 2026-12-03 on Jack's #415 cap for that month (AnimalTests.ThirtyPopulatedDays_StayCheap, 26,300 MB), which
-    /// went past the old ceiling on purpose: main allocated 926 to 1,160 MB a day here (#441), over twice the old 406.
+    /// Allocation a day: AnimalTests.ThirtyPopulatedDays_StayCheap's cap for thirty populated days, a day's share.
     const double MaxAllocatedMbPerDay = 26_300.0 / 30;
     static readonly Species[] GregariousSpecies = [Species.Caribou, Species.Bison, Species.Megaloceros, Species.Mammoth];
-    /// The gregarious species the alone limits read. A lone giant deer is ordinary, not a broken herd (#292), so
+    /// The gregarious species the alone limits read. A lone giant deer is ordinary, not a broken herd, so
     /// megaloceros are left out; their alone share is still printed, as for bears and foxes.
     static readonly Species[] AloneLimited = [.. GregariousSpecies.Except([Species.Megaloceros])];
 
@@ -372,7 +366,7 @@ public static class CohesionGate
         public double LongestWithoutPreyDays;
     }
 
-    /// The packs of a species that shuns strangers: its living animals linked by mutual company (Fauna.IsKin), two or more.
+    /// The packs of a species that shuns strangers: its living animals linked by mutual company, two or more.
     internal static List<HashSet<AgentId>> Packs(List<Agent> ofOneSpecies)
     {
         var packs = new List<HashSet<AgentId>>();
@@ -390,8 +384,8 @@ public static class CohesionGate
         return packs;
     }
 
-    /// A predator's look while its food is due: the stretch it has gone with no quarry within its roam's reach (its
-    /// species' clear sight), the longest kept.
+    /// A predator's look while its food is due: the stretch it has gone with no quarry within its species' clear sight, the
+    /// longest kept.
     static void Hungry(World w, List<Agent> predators, Tally t, Dictionary<AgentId, int> withoutPrey, double looksPerDay)
     {
         foreach (var p in predators)
@@ -556,7 +550,7 @@ public static class CohesionGate
         foreach (var (s, t) in tallies)
         {
             double weeks = (Days - WarmUpDays) / 7.0;
-            // The saber-tooth lives on its small game (the stand-in grazing) and hunts only when that pays less: no band.
+            // The saber-tooth lives on its small game and hunts only when that pays less: no band.
             if (PackSpecies.Contains(s))
             {
                 output.WriteLine($"seed {seed} {s}: {t.Kills / weeks:F1} kills a week; longest without prey in reach while hungry {t.LongestWithoutPreyDays:F1} days");
@@ -570,7 +564,7 @@ public static class CohesionGate
         }
         foreach (var o in outside) output.WriteLine($"seed {seed} outside its band: {o}");
         foreach (var m in merges.Take(5).Concat(dissolved)) output.WriteLine($"seed {seed} BROKEN: {m}");
-        // The ticket's own (#84): rival packs never merge, and a pack lasts the run unless killed off.
+        // Rival packs never merge, and a pack lasts the run unless killed off.
         Assert.True(merges.Count == 0, $"seed {seed}: {merges.FirstOrDefault()}");
         Assert.True(dissolved.Count == 0, $"seed {seed}: {dissolved.FirstOrDefault()}");
         // Broken: these fail.

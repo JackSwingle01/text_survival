@@ -2,19 +2,18 @@
 // screenshots each step into rebuild/Web/shots/, and fails on any console error or uncaught exception.
 //
 //   node shots.mjs <wwwroot> --run                 the scripted run: walk, fire, forage, make a staff, save, load
-//   node shots.mjs <wwwroot> --shot fire [--shot make ...] [--phone]   one state each (see STATES)
+//   node shots.mjs <wwwroot> --shot fire [--shot make ...] [--phone]   one state each, named in STATES
 //   node shots.mjs <wwwroot> --all [--phone]        every state
-//   node shots.mjs <wwwroot> --run --replay         the scripted run with the playtest log on (?log), then
+//   node shots.mjs <wwwroot> --run --replay         the scripted run with the playtest log on, then
 //                                                   its log replayed on a fresh page: the same world, or fail
 //   node shots.mjs <wwwroot> --steady [--twice] [--report <dir>]   the everyday moves by real input, on the desktop and
 //                                                   every other screen, each step measured for layout shift, the main boxes, the
-//                                                   camera and (--twice) what a double press does
+//                                                   camera and, with --twice, what a double press does
 //   node shots.mjs <wwwroot> --idle                 the idle clock: a minute a second, still under the Save drawer
 //                                                   only, a press starts at once and once, no layout shift, a predator stops it
 // Every mode but --idle loads the page with ?idle=off: they compare minutes across runs, and the idle clock is wall time.
-// --phone also shoots each state on every other screen (SCREENS: phones and a tablet upright and on their side, the
-// desktop at 200% zoom) and fails when the layout does not fit the screen there (PHONE_LAYOUT).
-// Options: --out <dir> (default rebuild/Web/shots), --seed <n>, --chrome <path>, --still (reduced motion).
+// --phone also shoots each state on every other screen in SCREENS and fails when the layout does not fit the screen there.
+// Options: --out <dir>, --seed <n>, --chrome <path>, --still.
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -38,21 +37,21 @@ const out = path.resolve(opt('--out', path.join(here, '..', 'shots')));
 const seed = +opt('--seed', 1);
 const chrome = opt('--chrome', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome');
 const phone = args.includes('--phone');
-// --still: reduced motion, so the page's animations settle sooner. Shots still differ run to run (the snow
-// falls from random places), so .github/scripts/cleanup_proof.py compares complaints, not pixels.
+// --still: reduced motion, so the page's animations settle sooner. Shots still differ run to run, as the snow
+// falls from random places, so .github/scripts/cleanup_proof.py compares complaints, not pixels.
 const still = args.includes('--still');
 const replaying = args.includes('--replay');
 fs.mkdirSync(out, { recursive: true });
 
 // ---- the page, from outside ----
 
-/** The general forage, as a predicate over VerbDto: its label gains the ground's word once searched ("Forage (scarce)"). */
+/** The general forage, as a predicate over VerbDto: its label gains the ground's word once searched. */
 const FORAGE = `/^Forage( \\(|$)/.test(v.label) && !v.refused`;
 
 const page = {
   ready: `window.ui.ready.then(() => true)`,
   idle: `(async () => { const S = window.ui.S; for (let i = 0; i < 600 && (S.busy || S.pressing); i++) await new Promise(r => setTimeout(r, 50)); await new Promise(r => setTimeout(r, 250)); return !S.busy; })()`,
-  /** Runs the first verb matching a predicate over VerbDto (a JS expression of v). */
+  /** Runs the first verb matching a predicate over VerbDto, a JS expression of v. */
   run: (pred) =>
     `(() => { const v = window.ui.allVerbs().find(v => ${pred}) ?? window.ui.S.view.combat?.actions.find(v => ${pred}); if (!v) throw new Error('no verb: ${pred.replace(/'/g, '"')}'); window.ui.run(v.id); return v.label; })()`,
   open: (kind, extra = '') => `(window.ui.openDrawer({ kind: '${kind}'${extra} }), true)`,
@@ -88,7 +87,7 @@ const PHONE_LAYOUT = `(() => {
   const inside = r => r.left >= -1 && r.top >= -1 && r.right <= W + 1 && r.bottom <= H + 1;
   const name = b => b.querySelector('.vn')?.textContent.trim() || b.dataset.open || b.textContent.trim().slice(0, 20);
   const scroller = e => { for (let p = e.parentElement; p && p !== document.body; p = p.parentElement) { const s = getComputedStyle(p); if (/auto|scroll/.test(s.overflowX + s.overflowY)) return p; } return null; };
-  // An open panel holds the page: the drawer, its backdrop (over #app), a dialog or the fire popup covers the dock until
+  // An open panel holds the page: the drawer, its backdrop, a dialog or the fire popup covers the dock until
   // it is put away, so a button under one is not covered by mistake.
   const reached = b => { const r = b.getBoundingClientRect(); if (!inside(r)) return 'out of reach'; const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return hit && (b.contains(hit) || hit.id === 'app' || hit.closest('#drawer, #veil, #firepop')) ? null : 'covered'; };
   const doc = document.scrollingElement;
@@ -715,7 +714,7 @@ async function swipe(cdp, [x0, y0], [x1, y1]) {
   await new Promise((r) => setTimeout(r, 400));
 }
 
-/** On a phone, a tap shows what a mouse would hover (#315): the clock's tap shows the day and the weather;
+/** On a phone, a tap shows what a mouse would hover: the clock's tap shows the day and the weather;
  *  the next tap only puts it away, so a tap on the map walks nowhere; a tap on a verb leaves no tip up. */
 async function phoneTaps(cdp) {
   await size(cdp, 390, 664, true);
@@ -860,20 +859,20 @@ async function idleCheck(cdp) {
   return problems;
 }
 
-// ---- steadiness (documentation/ui-rules.md: things stay where they were, nothing moves on its own, a lazy camera) ----
-// --steady plays SCENES by real input (CDP Input, so Chrome's 500 ms grace for layout shift applies as it would to a
-// player) on the desktop and each phone; tools/steady.mjs measures every step by every check. It fails on a red step,
+// ---- steadiness, as documentation/ui-rules.md defines it ----
+// --steady plays SCENES by real input, so Chrome's 500 ms grace for layout shift applies as it would to a
+// player, on the desktop and each phone; tools/steady.mjs measures every step by every check. It fails on a red step,
 // and on an action the page offered that no step pressed: a new verb or drawer needs a step. --report <dir> also writes
-// each step's screenshot, settled, and index.html beside them. --twice plays each scene again with every press doubled
-// (a double click or tap), and fails a step that then leaves the page otherwise than once. --viewport 390x664 and
+// each step's screenshot, settled, and index.html beside them. --twice plays each scene again with every press doubled,
+// and fails a step that then leaves the page otherwise than once. --viewport 390x664 and
 // --scene start run one of each.
 
 const X = '#sideHead .xbtn';
 /** The everyday moves, by scenario. A step is [label, ...moves]. A move: ['tile', n] taps the tile n east of the player
- *  (west where east is shut; a tile north lies under its own trip card), n = 0 the player's own; ['press', sel, text?]
- *  the first shown element `sel` finds (whose text matches `text`); 'press?' the same, skipped where there is none;
- *  ['grid'] taps the fight grid; ['tip', sel] hovers it (a tap on a phone) and ['untip'] puts the tip away; ['key', k]; ['drag', dx, dy] drags
- *  the map (a finger's swipe on a phone); ['zoom', ±1] steps its zoom (the wheel, or a pinch); ['pause', ms]; ['set', js] a page setting that is
+ *  or west where east is shut, a tile north lying under its own trip card; n = 0 the player's own; ['press', sel, text?]
+ *  the first shown element `sel` finds whose text matches `text`; 'press?' the same, skipped where there is none;
+ *  ['grid'] taps the fight grid; ['tip', sel] hovers it and ['untip'] puts the tip away; ['key', k]; ['drag', dx, dy] drags
+ *  the map; ['zoom', ±1] steps its zoom; ['pause', ms]; ['set', js] a page setting that is
  *  not play; ['until', js] waits until it holds; ['timed'] marks a step ended by a stop the wall clock times. Step names
  *  differ within a scene. A scene's `scenario` is the one it loads, if not its name; `desktop: true` scenes need a keyboard. */
 const SCENES = [
@@ -1094,7 +1093,7 @@ const SCENES = [
 ];
 
 /** The first shown element `sel` finds whose text matches `text`, scrolled into its scroller's view: its centre and what
- *  covers it there (null when a tap there reaches it), or null. */
+ *  covers it there, null when a tap there reaches it; or null when there is none. */
 const findAt = (
   sel,
   text,
@@ -1109,7 +1108,7 @@ const TILE = (
   const d = w ? { east: 1, west: -1 }[w.dir] : 0, a = window.ui.map.screenOf(v.place.x + d * ${n}, v.place.y), m = document.getElementById('world').getBoundingClientRect();
   return [m.left + a.x + a.size / 2, m.top + a.y + a.size / 2]; })()`;
 /** What the page offers now, as unpressed() counts it and RECORDER names a press: each verb kind not refused, each drawer
- *  a button opens, each other control shown and enabled (an act, a choice of minutes or focus, the vitals, a tip), a tap,
+ *  a button opens, each other control shown and enabled, a tap,
  *  a drag and a zoom of the map while nothing holds the page, and with a keyboard each key that does something now. */
 const OFFERED = `(() => { const S = window.ui.S, v = S.view, shown = e => e && e.getClientRects().length > 0 && !e.disabled && !e.hidden;
   const all = sel => [...document.querySelectorAll(sel)].filter(shown), some = (sel, what) => all(sel).length ? [what] : [];
@@ -1137,7 +1136,7 @@ const stamps = () => {
   return (n) => ({ timestamp: (n === 1 ? Date.now() : t0 + DOUBLE_GAP_MS) / 1000 });
 };
 
-/** A click (desktop) or a finger's tap (phone) at a point in the window: real input, as the layout shift standard needs.
+/** A click, or a finger's tap on a phone, at a point in the window: real input, as the layout shift standard needs.
  *  `twice` presses again at the same point 120 ms later, as a double click or a double tap does. */
 async function press(cdp, x, y, touch, twice = false) {
   const at = stamps();
@@ -1243,7 +1242,7 @@ async function move(cdp, m, touch, twice = false) {
         clickCount: 1,
       });
     } else {
-      // a finger, or two apart and moving apart (in) or together (out)
+      // a finger, or two apart: moving apart zooms in, together zooms out
       const at = (i) =>
         kind === 'drag'
           ? [{ x: cx + (a * i) / steps, y: cy + (b * i) / steps, id: 1 }]
@@ -1487,7 +1486,7 @@ try {
     if (after.minute !== before.minute || JSON.stringify(after.gear) !== JSON.stringify(before.gear))
       throw new Error(`load did not restore the save: ${JSON.stringify(before)} vs ${JSON.stringify(after)}`);
     console.log(`  staff made: ${before.gear.includes('staff')}, save restored at minute ${after.minute}`);
-    // What a call costs through the worker, as the page pays it (view JSON and messaging included).
+    // What a call costs through the worker, view JSON and messaging and all, as the page pays it.
     const ms = await cdp.evaluate(`(async () => {
       const c = window.ui.client, t = () => performance.now();
       let t0 = t(); let v = await c.view(); const view = t() - t0;
@@ -1518,7 +1517,7 @@ try {
     }
   }
   if (args.includes('--observe')) {
-    // Observer mode (observe.html): no player, the whole map, time at a rate, spawn and inspect.
+    // Observer mode: no player, the whole map, time at a rate, spawn and inspect.
     await size(cdp, 1280, 860);
     console.log('observer');
     await cdp.send('Page.navigate', { url: `${url}observe.html?seed=${seed}&npcs=3` });
@@ -1563,7 +1562,7 @@ try {
     if (spawned.npcs !== 1 || !spawned.inspected)
       throw new Error(`spawn or inspect failed: ${JSON.stringify(spawned)}`);
     await shot(cdp, 'observe-03-spawned');
-    // Inspect a person who has been living a while (not the one just spawned, who has not yet decided): the priorities panel.
+    // Inspect a person who has been living a while, since the one just spawned has not yet decided: the priorities panel.
     const looked = await cdp.evaluate(`(async () => {
       const S = ${O}, a = S.view.actors.find(a => a.kind === 'npc' && a.id !== S.inspected?.actors[0]?.id) ?? S.view.actors.find(a => a.kind === 'npc');
       S.cam = { x: a.x + 0.5, y: a.y + 0.5, scale: 64 };
@@ -1581,7 +1580,7 @@ try {
     if (looked.rows.length < 4 || looked.rows.some((t) => /: undecided\b/.test(t)))
       throw new Error(`the priorities panel shows no priorities: ${JSON.stringify(looked.rows)}`);
     await shot(cdp, 'observe-04-priorities');
-    // What a call costs through the worker, as the page pays it (view JSON and messaging included).
+    // What a call costs through the worker, view JSON and messaging and all, as the page pays it.
     const ms = await cdp.evaluate(`(async () => {
       const c = window.obs.client, t = () => performance.now();
       let t0 = t(); await c.advance(1); const minute = t() - t0;
@@ -1594,7 +1593,7 @@ try {
     console.log(
       `  worker round trip: a minute ${ms.minute} ms, an hour ${ms.hour} ms, inspect ${ms.inspect} ms, the map ${ms.map} ms (${ms.kb} KB)`,
     );
-    // The map is the player's MapDto (MapView.Truth): its ravines and cliffs draw here as on the player's page.
+    // The map is the player's: its ravines and cliffs draw here as on the player's page.
     const edge = await cdp.evaluate(`${O}.map.edges[0] ?? null`);
     if (!edge) throw new Error('the observer map has no ravines or cliffs');
     await cdp.evaluate(
