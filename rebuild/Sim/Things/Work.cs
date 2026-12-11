@@ -20,9 +20,6 @@ public sealed class WorkSession
     /// A forage's luck, rolled once when it begins; 0 for other work.
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public double LuckFactor { get; init; }
-    /// The clues a forage began with, by their index in the clue table.
-    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
-    public List<int>? Clues { get; init; }
     /// Every find as it turned up, after focus and yield, for the forage screen; not saved, as the host saves no job part-way.
     [System.Text.Json.Serialization.JsonIgnore] public List<Find> Finds { get; } = [];
 }
@@ -135,7 +132,7 @@ public static class Work
             Page = _ => page,
             Offer = offer,
         };
-    /// Keep Walking: five minutes walking the ground to notice new clues.
+    /// Keep Walking: five minutes walking the ground, searching it for what lies hidden there.
     public const int WalkAboutMinutes = 5;
 
     // ---- light and ability ----
@@ -183,8 +180,7 @@ public static class Work
         if (Refusal(world, g) != null) return new SortedDictionary<Resource, double>();
         var id = new PoolId(agent.Tile, g.Pool);
         if (NeedsLight(Pools.Def(world, id))) minutes = Math.Min(minutes, MinutesUntilTooDark(world, agent));
-        var clues = Pools.Def(world, id) is ForagePool ? [.. Survival.Clues.At(world, agent.Id).Select(c => c.Index)] : new List<int>();
-        return Expected(world, agent, id, g, minutes, ForageYield(world, agent).TotalPct, rememberedDensity: null, clues);
+        return Expected(world, agent, id, g, minutes, ForageYield(world, agent).TotalPct, rememberedDensity: null);
     }
 
     /// A forecast: minutes until a stock's every unit this agent can take is taken, or null for other work; dark or pack may stop it sooner.
@@ -216,11 +212,10 @@ public static class Work
             return new SortedDictionary<Resource, double>();
         if (NeedsLight(def)) minutes = Math.Min(minutes, MinutesUntilTooDarkAt(world, agent, id.Tile, startInMinutes));
         double perception = Body.Perception(agent.Body, new AbilityContext(Items.EncumbrancePct(agent), 1 - Weather.SeeingPct(Weather.SkyLightLevel(world, id.Tile, world.Minute + startInMinutes))));
-        return Expected(world, agent, id, g, minutes, ForageYield(agent, pack, perception).TotalPct, rememberedDensity, []); // a place out of sight shows no clues
+        return Expected(world, agent, id, g, minutes, ForageYield(agent, pack, perception).TotalPct, rememberedDensity);
     }
 
-    static SortedDictionary<Resource, double> Expected(World world, Agent agent, PoolId id, Gather g, int minutes, double yieldPct, double? rememberedDensity,
-        IReadOnlyList<int> clues)
+    static SortedDictionary<Resource, double> Expected(World world, Agent agent, PoolId id, Gather g, int minutes, double yieldPct, double? rememberedDensity)
     {
         var kg = new SortedDictionary<Resource, double>();
         double effectivePct = 1 / ImpairmentFactor(world, agent, id.Tile, g), workMinutes = minutes * effectivePct;
@@ -228,7 +223,7 @@ public static class Work
         {
             case ForagePool:
                 foreach (var (r, found) in Pools.ExpectedForage(world, id, minutes, effectivePct, rememberedDensity, g.Focus))
-                    kg[r] = found * yieldPct * FocusFactor(r, g.Focus) * Survival.Clues.YieldFactor(clues, g.Focus, r);
+                    kg[r] = found * yieldPct * FocusFactor(r, g.Focus);
                 break;
             case TreePool:
                 // The axe felling would pick up, at its rate.
@@ -619,17 +614,12 @@ public static class Work
         switch (activity)
         {
             case Gather g when Pools.Def(world, new PoolId(agent.Tile, g.Pool)) is ForagePool:
+                return new WorkSession
                 {
-                    var clues = Survival.Clues.At(world, agent.Id);
-                    if (agent.Id == AgentId.Player && clues.Count > 0) Tutorials.Show(world, agent, Tutorial.FirstClue, events);
-                    return new WorkSession
-                    {
-                        Activity = activity,
-                        Pool = new PoolId(agent.Tile, g.Pool),
-                        LuckFactor = Pools.RollLuck(world.Rng("work", agent.Id)),
-                        Clues = [.. clues.Select(c => c.Index)],
-                    };
-                }
+                    Activity = activity,
+                    Pool = new PoolId(agent.Tile, g.Pool),
+                    LuckFactor = Pools.RollLuck(world.Rng("work", agent.Id)),
+                };
             case Gather g:
                 return new WorkSession { Activity = activity, Pool = new PoolId(agent.Tile, g.Pool) };
             case WalkAbout:
@@ -782,15 +772,14 @@ public static class Work
                                 var pieceRng = world.Rng("yield", agent.Id);
                                 foreach (var (r, kg) in Focus(finds, g.Focus, world.Rng("focus", agent.Id)))
                                 {
-                                    double factor = yieldFactor * Survival.Clues.YieldFactor(s.Clues ?? [], g.Focus, r);
                                     if (!Items.IsDiscrete(r))
                                     {
-                                        Items.Add(got, r, kg * factor);
-                                        s.Finds.Add(new Find(world.Minute, r, kg * factor));
+                                        Items.Add(got, r, kg * yieldFactor);
+                                        s.Finds.Add(new Find(world.Minute, r, kg * yieldFactor));
                                         continue;
                                     }
-                                    int pieces = (int)Math.Floor(factor); // the factor counts pieces, never sizes them
-                                    if (pieceRng.NextDouble() < factor - pieces) pieces++;
+                                    int pieces = (int)Math.Floor(yieldFactor); // the factor counts pieces, never sizes them
+                                    if (pieceRng.NextDouble() < yieldFactor - pieces) pieces++;
                                     for (int i = 0; i < pieces; i++)
                                     {
                                         Items.AddPiece(got, r, kg);
@@ -882,7 +871,6 @@ public static class Work
         if (s.Activity is Butcher b) EndButcher(world, agent, b, s, events);
         bool foraged = s.Minutes > 0 && s.Pool is PoolId searched && Pools.Def(world, searched) is ForagePool;
         if (foraged) EndForage(world, agent, s, events);
-        if (s.Activity is WalkAbout && s.Minutes > 0) Survival.Clues.Redraw(world, agent.Tile);
         LuckTier? luck = foraged ? Pools.TierOf(s.LuckFactor) : null;
         double? density = foraged ? Pools.ForageDensity(world, s.Pool!.Value) : null;
         if (!Items.IsEmpty(s.Got))
@@ -959,10 +947,9 @@ public static class Work
         return kept;
     }
 
-    /// A forage's end: the clues move on, tutorials come up.
+    /// A forage's end: tutorials come up.
     static void EndForage(World world, Agent agent, WorkSession s, List<WorldEvent> events)
     {
-        Survival.Clues.Redraw(world, agent.Tile);
         if (agent.Id != AgentId.Player || Items.PackOf(agent) is not { } pack) return;
         if (Items.Tool(pack, ToolType.Axe) != null) Tutorials.Show(world, agent, Tutorial.Axe, events);
         if (Items.Tool(pack, ToolType.Shovel) != null) Tutorials.Show(world, agent, Tutorial.Shovel, events);
@@ -980,6 +967,6 @@ public static class Work
         if (s.LuckFactor <= 0) return null;
         var tier = Pools.TierOf(s.LuckFactor);
         bool shows = tier == LuckTier.Lean || (tier != LuckTier.Normal && (Items.HasResources(s.Got) || Items.HasResources(s.Dropped)));
-        return shows ? Survival.Clues.Table.Luck[tier] : null;
+        return shows ? Content.Tables.Foraging.Luck[tier] : null;
     }
 }

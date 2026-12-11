@@ -399,12 +399,9 @@ sealed class ViewBuilder(World world, int gen)
             string VerbOf(Func<Activity, bool> which) => menu[f.Menu.ToList().FindIndex(v => which(v.Activity))].Id;
             var foci = Pools.Foci(def).Select(x => new FocusDto(Names.Of(x.Focus), x.Hint,
                 VerbOf(a => a is Gather g && g.Focus == x.Focus))).ToList();
-            var offered = Pools.Foci(def).Select(x => x.Focus).ToHashSet();
-            var clues = Clues.At(world, AgentId.Player).Select(c => new ClueDto(c.Def.Text, Words.Code(c.Def.Kind),
-                Clues.Suggests(c.Def) is ForageFocus s && offered.Contains(s) ? Names.Of(s) : null)).ToList();
             bool foraged = Memory.Of(_player).Places.GetValueOrDefault(id.Tile)?.Foraged == true;
             return new ForageDto(foraged ? Pools.QualityWord(Pools.ForageDensity(world, id)) : null, Pools.SearchEffort(world, AgentId.Player, id.Tile),
-                foci, clues, VerbOf(a => a is WalkAbout), OddsOf(Work.ForageYield(world, _player)));
+                foci, VerbOf(a => a is WalkAbout), OddsOf(Work.ForageYield(world, _player)));
         }
         return null;
     }
