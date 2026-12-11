@@ -95,25 +95,25 @@ internal static class Faculties
 
         double muscleDelta = (body.MusclePct - SpeedReferenceMusclePct) / 1.5 + body.MuscleKg / 20 / 100;
 
-        double fatPenalty = fatPct < 0.10 ? -0.01
+        double fatDelta = fatPct < 0.10 ? -0.01
             : fatPct <= SpeedReferenceFatPct ? (fatPct - 0.10) * 0.20 - 0.01
             : (fatPct - SpeedReferenceFatPct) * 1.5;
-        fatPenalty += body.FatKg / 10 / 100;
+        fatDelta += body.FatKg / 10 / 100;
 
-        double structuralRatio = body.StructuralKg / body.WeightKg / 0.45;
-        double weightEffect = -(Math.Pow(structuralRatio, 0.7) - 1.0);
+        double structuralFactor = body.StructuralKg / body.WeightKg / 0.45;
+        double weightDelta = -(Math.Pow(structuralFactor, 0.7) - 1.0);
         double sizeFactor = 1 - 0.03 * Math.Log2(body.WeightKg / SpeedReferenceWeightKg);
 
         // Each term held at zero: two below it would make a body faster under its pack.
-        return (Math.Max(0, 1 + muscleDelta - fatPenalty + weightEffect), Math.Max(0, sizeFactor));
+        return (Math.Max(0, 1 + muscleDelta - fatDelta + weightDelta), Math.Max(0, sizeFactor));
     }
 
     /// Strength modulates load: a strong person feels 30kg less than a weak one.
     static double LoadPct(BodyState body, in Capacities c, AbilityContext context)
     {
         double effectiveLoad = context.EncumbrancePct / (0.5 + Strength(body, c) * 0.5);
-        double loadPenalty = Math.Max(0, (effectiveLoad - 0.5) * 0.8);
-        return Math.Max(0, 1 - loadPenalty);
+        double loadLevel = Math.Max(0, (effectiveLoad - 0.5) * 0.8);
+        return Math.Max(0, 1 - loadLevel);
     }
 
     /// Empty exactly when Speed, these terms multiplied, is above zero.
@@ -188,9 +188,9 @@ internal static class Faculties
     /// Fine motor control: a foggy head fumbles, you can't see your hands in the dark, wet hands slip.
     static double Dexterity(in Capacities c, AbilityContext context, double wetSeverity)
     {
-        double darknessPenalty = context.DarknessLevel * 0.5;
-        double wetnessPenalty = Math.Max(0, (wetSeverity - 0.3) * 0.3);
-        return c.Manipulation * (0.5 + 0.5 * c.Consciousness) * (1 - darknessPenalty) * (1 - wetnessPenalty);
+        double darkFumbleLevel = context.DarknessLevel * 0.5;
+        double wetSlipLevel = Math.Max(0, (wetSeverity - 0.3) * 0.3);
+        return c.Manipulation * (0.5 + 0.5 * c.Consciousness) * (1 - darkFumbleLevel) * (1 - wetSlipLevel);
     }
 
     internal static IReadOnlyList<string> DexterityCosts(BodyState body, AbilityContext context = default)
