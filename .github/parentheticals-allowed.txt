@@ -1,6 +1,5 @@
 # How many parentheticals each file may hold: .github/scripts/parentheticals.py. Only goes down.
 56 AGENTS.md
-109 GLOSSARY.md
 5 README.md
 10 documentation/porting.md
 25 documentation/ratchets.md
