@@ -215,8 +215,8 @@ that issue. It skips drafts, `needs-user` PRs, branches with a run going, and ha
 
 Every issue and PR an agent workflow opens carries `agent:<name>`, naming the agent that opened it:
 `agent:build` and `agent:build-light` (the issue build's two lanes), `agent:cleanup`,
-`agent:blocker`, `agent:loose-ends`, `agent:nightly`, `agent:playtest`, `agent:ratchet` and `agent:ci`
-(the `main-red` issue). They only say who opened it: no workflow reads them, and the labels workflows do read
+`agent:blocker`, `agent:loose-ends`, `agent:nightly`, `agent:playtest`, `agent:ratchet`, `agent:ci`
+(the `main-red` issue) and `agent:deploy`, which opens the `deploy-red` issue. They only say who opened it: no workflow reads them, and the labels workflows do read
 (`cleanup`, `ratchet`, `main-red`, `needs-user`...) stay as they are. Triage and the conflict resolver
 open nothing, so they have none. A new workflow that opens issues or PRs adds its own.
 

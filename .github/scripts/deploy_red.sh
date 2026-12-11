@@ -30,9 +30,9 @@ if [ -n "$open" ]; then
 fi
 gh label create deploy-red --repo "$GITHUB_REPOSITORY" --color D93F0B \
   --description "The web page is not deploying; the build queue goes on" 2>/dev/null || true
-gh label create agent:ci --repo "$GITHUB_REPOSITORY" --color 5A5A5A \
-  --description "Opened by CI's red-main watch" 2>/dev/null || true
-labels=(--label deploy-red --label agent:ci)
+gh label create agent:deploy --repo "$GITHUB_REPOSITORY" --color 5A5A5A \
+  --description "Opened by the web page's deploy" 2>/dev/null || true
+labels=(--label deploy-red --label agent:deploy)
 if [ "$kind" = publish ]; then
   body="$line
 
