@@ -869,7 +869,7 @@ async function idleCheck(cdp) {
 
 const X = '#sideHead .xbtn';
 /** The everyday moves, by scenario. A step is [label, ...moves]. A move: ['tile', n] taps the tile n east of the player
- *  or west where east is shut, a tile north lying under its own trip card; n = 0 the player's own; ['press', sel, text?]
+ *  or west where east is shut, never north, whose tile lies under its own trip card; n = 0 the player's own; ['press', sel, text?]
  *  the first shown element `sel` finds whose text matches `text`; 'press?' the same, skipped where there is none;
  *  ['grid'] taps the fight grid; ['tip', sel] hovers it and ['untip'] puts the tip away; ['key', k]; ['drag', dx, dy] drags
  *  the map; ['zoom', ±1] steps its zoom; ['pause', ms]; ['set', js] a page setting that is
@@ -1486,7 +1486,7 @@ try {
     if (after.minute !== before.minute || JSON.stringify(after.gear) !== JSON.stringify(before.gear))
       throw new Error(`load did not restore the save: ${JSON.stringify(before)} vs ${JSON.stringify(after)}`);
     console.log(`  staff made: ${before.gear.includes('staff')}, save restored at minute ${after.minute}`);
-    // What a call costs through the worker, view JSON and messaging and all, as the page pays it.
+    // What a call costs through the worker, as the page pays it, with the view's JSON and the messaging.
     const ms = await cdp.evaluate(`(async () => {
       const c = window.ui.client, t = () => performance.now();
       let t0 = t(); let v = await c.view(); const view = t() - t0;
@@ -1580,7 +1580,7 @@ try {
     if (looked.rows.length < 4 || looked.rows.some((t) => /: undecided\b/.test(t)))
       throw new Error(`the priorities panel shows no priorities: ${JSON.stringify(looked.rows)}`);
     await shot(cdp, 'observe-04-priorities');
-    // What a call costs through the worker, view JSON and messaging and all, as the page pays it.
+    // What a call costs through the worker, as the page pays it, with the view's JSON and the messaging.
     const ms = await cdp.evaluate(`(async () => {
       const c = window.obs.client, t = () => performance.now();
       let t0 = t(); await c.advance(1); const minute = t() - t0;

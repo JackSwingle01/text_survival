@@ -644,7 +644,7 @@ public class ShelterTests
 
     /// A find placed under a half-built frame must not strand it: the frame is finished, even when someone
     /// else finds the find mid-build. The find waits while the frame is being built, and once the frame stands
-    /// for good it is only discovered, as a waiting entry behind a shelter that never comes down waits forever.
+    /// for good it is only discovered, because a waiting entry behind a shelter that never comes down waits forever.
     [Fact]
     public void Find_UnderAHalfBuiltFrame_Waits_AndTheFrameIsFinished()
     {
@@ -705,7 +705,7 @@ public class ShelterTests
     }
 
     /// A second person finding a find that already stands adds no waiting entry for it, which would
-    /// stand it again once the tile came free. A find knows itself by its pool, not its name.
+    /// stand it again once the tile comes free. A find knows itself by its pool, not its name.
     [Fact]
     public void Find_FoundAgainByASecondPerson_AddsNothing()
     {

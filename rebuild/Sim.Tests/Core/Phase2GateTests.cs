@@ -86,7 +86,7 @@ public class Phase2GateTests(ITestOutputHelper output)
         foreach (var food in Items.KgByResource(pack).Keys.Where(r => Items.Resources[r].Category == ResourceCategory.Food).ToList())
             gathered += S(w, new Eat(P, food, 99), Work.EatMinutes).Events.OfType<Ate>().Sum(a => a.Kcal);
         t.GatheredKcal += gathered;
-        // Topped up to a full store, not past it: Body.Eat turns surplus into fat, and this camper is
+        // Topped up to a full store, not past it: eating turns surplus into fat, and this camper is
         // fed to live, not to fatten.
         double handFed = Math.Clamp(DailyKcal - gathered, 0, Math.Max(0, Body.MaxCaloriesKcal - w.Agent(P).Body.CaloriesKcal));
         t.HandFedKcal += handFed;

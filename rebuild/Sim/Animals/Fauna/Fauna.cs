@@ -1,6 +1,6 @@
 namespace Survival;
 
-/// An opportunist neither hunts nor holds a carcass, and eats what it finds, by Scavenging.cs. A forager
+/// An opportunist neither hunts nor holds a carcass, and eats what it finds. A forager
 /// lives from a camp and carries food home.
 public enum SpeciesBehavior { Prey, Pack, Solitary, Scavenger, Opportunist, Forager }
 
@@ -36,7 +36,7 @@ public static partial class Fauna
     public const double FearDecayPerMinute = 0.015;
     /// Field metabolism over basal, at the low end of the range documentation/rebuild/2026-11-21-species-stats-research.md gives, since fights and flight charge their own.
     const double FieldMetabolismFactor = 1.6;
-    /// Grazed level a kcal eaten takes off a resource, by intake, not bulk: 0.0001 a kg-hour at 110 kg and 13 kcal a minute.
+    /// Grazed level a kcal eaten takes off a resource, by intake, not bulk.
     const double GrazedLevelPerKcal = 0.0001 / 60 * 110 / 13;
 
     /// A predator's camp is its den, where it is put unless given one; nothing else has one. It knows the land.
@@ -283,7 +283,7 @@ public static partial class Fauna
         return false;
     }
 
-    /// The intake a tile of average forage holds: twenty caribou's at 13 kcal a minute, about three mammoths'.
+    /// The intake a tile of average forage holds: twenty caribou's intake, about three mammoths'.
     const double AverageTileKcalPerMinute = 260;
 
     /// The intake a tile holds: its richness against the valley's mean, times what is left of what this grazer eats there.

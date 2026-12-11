@@ -41,3 +41,11 @@ takes building over"; Made() has no separate structures list, so it now says wha
 IndividualsTests said "company to a caribou" over a test that spawns mammoths; it says mammoth.
 Fauna's FieldMetabolismFactor cites the species-stats research doc in place of "(research §1;
 Nagy 1999)".
+
+Revised: the code review found asides moved behind a comma that still copied what the code holds
+(Fauna's 0.0001 / 110 kg / 13 kcal, Scavenging.cs, Body.Eat), and four sentences that read badly
+(Verbs' MissingFaculty, two ShelterTests tenses and connectives, the SCENES tile move, the worker
+cost line). The second commit fixes them; the proof again gives identical assemblies and
+fingerprint, and shots.mjs passes `same_syntax.mjs` but for the one PHONE_LAYOUT line.
+Revised: the WeatherTests dead decision link is left to that file's own batch of this ratchet,
+where it is listed in `remaining code`; no issue filed.

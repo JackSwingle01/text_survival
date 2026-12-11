@@ -29,7 +29,7 @@ public sealed record MissingState(Lack Lack, double? Need = null, double? Have =
 
 public enum Lack { Light, BurningFire, FireHeatF, FireRoomKg, PackRoomKg, FrostF, Shelter, Dry, StationRoom, MoundPit, Trees, DryMaterial, SnowM, WaterRoomKg }
 
-/// GLOSSARY: Crippled. Because is what would have to mend or be put down.
+/// A faculty at zero, as GLOSSARY's Crippled. Because holds what would have to mend or be put down.
 public sealed record MissingFaculty(Faculty Faculty, IReadOnlyList<CrippledBy> Because) : Missing;
 
 /// One thing a person can do now, ready to run; one that stops itself gets a budget it never reaches, and a
