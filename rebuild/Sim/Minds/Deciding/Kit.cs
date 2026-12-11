@@ -45,7 +45,7 @@ internal sealed partial class Deciding
         .SelectMany(l => Pools.Def(world, new PoolId(l.Tile, l.Index)) switch
         {
             TreePool => [ToolType.Axe],
-            StockPool stock => stock.Items.Where(x => l.For.AnyOf.Contains(x.Resource) && x.RequiresTool != null).Select(x => x.RequiresTool!.Value),
+            StockPool stock => stock.Items.Where(x => l.For.AnyOf.Contains(x.Resource)).Select(Pools.ToolOf).OfType<ToolType>(),
             _ => [],
         }).Distinct();
 

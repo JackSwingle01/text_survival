@@ -761,6 +761,7 @@ public static partial class Content
                 if (v is < 0 or > 1) yield return $"{at}: {name} {v} is not in 0-1";
             if (g.CapacityBonusKg < 0) yield return $"{at}: capacityBonusKg {g.CapacityBonusKg}";
             if ((g.Tool == ToolType.Torch) != (g.BurnMinutes > 0) || g.BurnMinutes < 0) yield return $"{at}: a torch, and only a torch, burns (burnMinutes)";
+            if ((g.Tool == ToolType.WaterContainer) != (g.WaterLiters > 0) || g.WaterLiters < 0) yield return $"{at}: a water container, and only one, holds water (waterLiters)";
             if (g.Weapon is { } w && (w.Damage <= 0 || w.BlockChance is < 0 or > 1 || w.ReachM <= 0))
                 yield return $"{at}: weapon damage {w.Damage} (above 0), blockChance {w.BlockChance}, reachM {w.ReachM}";
             if (g.Weapon?.Thrown is { } t && (t.RangeM <= 0 || t.Accuracy is <= 0 or > 1 || t.Damage <= 0))

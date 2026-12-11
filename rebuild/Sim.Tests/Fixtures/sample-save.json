@@ -70,11 +70,11 @@
         }
       },
       "Pools": {
-        "0": {
-          "kind": "forage",
-          "HoursForaged": 0.1826141905830047,
-          "LastForagedMinute": 164,
-          "Grazed": {}
+        "1": {
+          "kind": "trees",
+          "MinutesWorked": 39.84809709078131,
+          "Felled": 0,
+          "ClearedMinute": 0
         }
       },
       "Carcasses": [
@@ -793,17 +793,6 @@
               "Signs": [
                 {
                   "LocationFeature": {
-                    "Kind": "Pool",
-                    "Tile": "7,41",
-                    "Index": 0,
-                    "TrailDirection": null
-                  },
-                  "Kind": "WorkedGround",
-                  "MadeMinute": 164,
-                  "Level": 0.27
-                },
-                {
-                  "LocationFeature": {
                     "Kind": "Track",
                     "Tile": "7,41",
                     "Index": 0,
@@ -1281,6 +1270,11 @@
               "MaxDurability": -1
             },
             {
+              "Kind": "waterskin",
+              "Durability": -1,
+              "MaxDurability": -1
+            },
+            {
               "Kind": "fire_striker",
               "Durability": -1,
               "MaxDurability": -1
@@ -1734,35 +1728,35 @@
           "StructuralKg": 34,
           "FatKg": 11.449394004618185,
           "MuscleKg": 25.84,
-          "CoreTempF": 99.17866065546339,
+          "CoreTempF": 99.75432746842829,
           "WetTold": true,
-          "CaloriesKcal": 875.5069099999973,
+          "CaloriesKcal": 806.2342433333315,
           "SleepDebtMinutes": 2840.1875,
-          "HydrationMl": 2602.988661976864,
+          "HydrationMl": 2535.2218550751036,
           "MinutesWithoutHunger": 167,
-          "ClothingHeatBufferPct": 0.703714738995579,
+          "ClothingHeatBufferPct": 0.8744752760770802,
           "Effects": [
             {
               "Kind": "Sore",
-              "Severity": 0.008900000000000002,
+              "Severity": 0.014899999999999972,
               "RequiresTreatment": false,
               "MinutesLeft": null
             },
             {
               "Kind": "Wet",
-              "Severity": 0.1279650643479368,
+              "Severity": 0.1322686700304923,
               "RequiresTreatment": false,
               "MinutesLeft": null
             },
             {
               "Kind": "Dirty",
-              "Severity": 0.021945578246757594,
+              "Severity": 0.028722258936933434,
               "RequiresTreatment": false,
               "MinutesLeft": null
             },
             {
               "Kind": "Sweating",
-              "Severity": 0.05649456874808223,
+              "Severity": 0.2058547545422904,
               "RequiresTreatment": false,
               "MinutesLeft": null
             },
@@ -1832,9 +1826,59 @@
         },
         "Steps": [
           {
+            "Verb": "Gather",
+            "At": "7,41",
+            "DueMinute": 360,
+            "Index": 1,
+            "Focus": "Fuel",
+            "Kg": 13.2,
+            "WorkMinutes": 42,
+            "CarryKg": 13.45,
+            "Fetches": [
+              "Tinder",
+              "BirchBark",
+              "Amadou",
+              "Usnea",
+              "Chaga",
+              "Stick",
+              "PineBranch",
+              "BirchBranch",
+              "OakBranch",
+              "PineFirewood",
+              "BirchFirewood",
+              "OakFirewood",
+              "Bone",
+              "Peat",
+              "Charcoal",
+              "ResinTinder"
+            ],
+            "Keep": [
+              "Tinder",
+              "BirchBark",
+              "Amadou",
+              "Usnea",
+              "Chaga",
+              "Stick",
+              "PineBranch",
+              "BirchBranch",
+              "OakBranch",
+              "PineFirewood",
+              "BirchFirewood",
+              "OakFirewood",
+              "Bone",
+              "Peat",
+              "Charcoal",
+              "ResinTinder"
+            ],
+            "From": null,
+            "PerMinute": 0,
+            "Begun": false,
+            "Follows": null
+          },
+          {
             "Verb": "Fire",
             "At": "7,42",
-            "DueMinute": 244,
+            "DueMinute": 370,
             "Index": 0,
             "Focus": "General",
             "Kg": 0,
@@ -1849,7 +1893,7 @@
           }
         ],
         "Route": [
-          "7,42"
+          "7,41"
         ],
         "FailedSources": [
           {
@@ -1869,7 +1913,7 @@
           "kind": "full",
           "Discovered": [],
           "SearchHours": {
-            "7,41#2": 0.6082293502764882
+            "7,41#2": 0.009607066539874238
           },
           "Places": {
             "3,42": {
@@ -1945,24 +1989,12 @@
               "Trees": true
             },
             "7,41": {
-              "SeenMinute": 165,
-              "VisitedMinute": 165,
+              "SeenMinute": 156,
+              "VisitedMinute": 156,
               "Trees": true,
-              "ForageDensity": 0.7424534420497471,
-              "SearchedHours": 0.6625000000000004,
-              "Foraged": true,
+              "ForageDensity": 1.013609329260508,
+              "SearchedHours": 0.010416666666666666,
               "Signs": [
-                {
-                  "LocationFeature": {
-                    "Kind": "Pool",
-                    "Tile": "7,41",
-                    "Index": 0,
-                    "TrailDirection": null
-                  },
-                  "Kind": "WorkedGround",
-                  "MadeMinute": 164,
-                  "Level": 0.27
-                },
                 {
                   "LocationFeature": {
                     "Kind": "Track",
@@ -1971,15 +2003,15 @@
                     "TrailDirection": null
                   },
                   "Kind": "Prints",
-                  "MadeMinute": 165,
+                  "MadeMinute": 150,
                   "Prints": {
                     "Maker": "Human",
-                    "FreshnessPct": 1,
-                    "Traffic": 2,
+                    "FreshnessPct": 0.9982563435446178,
+                    "Traffic": 1,
                     "Pattern": "Heading",
                     "Heading": "North",
-                    "AgeMinutes": 0,
-                    "Depth": 1.1084935655326713,
+                    "AgeMinutes": 6,
+                    "Depth": 1.0761996571853747,
                     "NorthSouthTraffic": 1,
                     "EastWestTraffic": 0
                   }
@@ -2007,7 +2039,7 @@
               },
               "Shelter": "Overhang",
               "Bedding": "Sleeping area",
-              "SearchedHours": 0.5333333333333332,
+              "SearchedHours": 0.5312499999999999,
               "Foraged": true,
               "Signs": [
                 {
@@ -2239,35 +2271,11 @@
         },
         "Pack": {
           "Amounts": {
-            "Tinder": 0.35802614152978807,
-            "BirchBark": 0.4466518064868005,
-            "Usnea": 0.0848073483212186,
-            "Berries": 0.760412768900878,
-            "Water": 1,
-            "PlantFiber": 0.1468738784335245
+            "Tinder": 0.06897781485931453,
+            "BirchBark": 0.1810221851406855,
+            "Water": 1
           },
-          "Pieces": {
-            "Stick": [
-              0.2637336259640629,
-              0.2637336259640629,
-              0.2814475388121268,
-              0.2814475388121268,
-              0.2998433577141489,
-              0.2998433577141489,
-              0.4048119722782774,
-              0.4048119722782774
-            ]
-          },
-          "AmountEffects": {
-            "Berries": [
-              {
-                "Kind": "Spoiling",
-                "Severity": 0.0017708333333333335,
-                "RequiresTreatment": false,
-                "MinutesLeft": null
-              }
-            ]
-          },
+          "Pieces": {},
           "Gear": [
             {
               "Kind": "hand_drill",
@@ -2275,9 +2283,15 @@
               "MaxDurability": -1
             },
             {
-              "Kind": "ground_stone_axe",
+              "Kind": "waterskin",
               "Durability": -1,
               "MaxDurability": -1
+            },
+            {
+              "Kind": "ground_stone_axe",
+              "Durability": -1,
+              "MaxDurability": -1,
+              "UseMinutes": 40
             },
             {
               "Kind": "flint_knife",
@@ -2289,7 +2303,7 @@
         "Skills": {
           "Foraging": {
             "Level": 0,
-            "Xp": 2.1499999999999972
+            "Xp": 1.4999999999999996
           }
         },
         "Camp": "7,42",
@@ -2298,8 +2312,9 @@
         ],
         "TargetFatKg": 8.554727280554182,
         "Choice": {
-          "kind": "travel",
-          "Dir": "South",
+          "kind": "gather",
+          "Pool": 1,
+          "Focus": "General",
           "Who": 1
         },
         "Asked": {
@@ -3295,7 +3310,7 @@
       "State": 12312604483156130127
     },
     "focus:1": {
-      "State": 1431269897847158497
+      "State": 6813957276746174051
     },
     "make:0": {
       "State": 11656051548387474417
@@ -3307,10 +3322,10 @@
       "State": 5138320455032156723
     },
     "work:1": {
-      "State": 12239720905853848113
+      "State": 4694811034641049256
     },
     "yield:1": {
-      "State": 14785511194780257215
+      "State": 6076140064906566507
     }
   },
   "Fires": {

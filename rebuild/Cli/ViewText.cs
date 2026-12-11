@@ -172,7 +172,8 @@ static class ViewText
         foreach (var x in p.Projects) yield return $"  unfinished: {x.Name}, {Pct(x.ProgressPct)}";
     }
 
-    static string Gear(GearDto g) => $"{g.Name}{(g.Slot is { } slot ? $" ({slot})" : "")}, {Pct(g.ConditionPct)}, {g.Kg:0.00} kg{Facts(g.Facts)}";
+    static string Gear(GearDto g) =>
+        $"{g.Name}{(g.Slot is { } slot ? $" ({slot})" : "")}{(g.Holds is { } holds ? $", {holds}" : "")}, {Pct(g.ConditionPct)}, {g.Kg:0.00} kg{Facts(g.Facts)}";
 
     static string Facts(IReadOnlyList<FactDto> facts) => facts.Count == 0 ? "" : $" [{string.Join(", ", facts.Select(f => $"{f.Label} {f.Value}"))}]";
 

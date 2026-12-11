@@ -771,7 +771,7 @@ public class MakeTests
             .Concat(Content.Loot.Values.SelectMany(Rolled))
             .Append(Resource.Water) // snow melted at the fire (melt_snow, a station recipe with no input)
             .ToHashSet();
-        // Gear no recipe makes comes from the loot: the waterskin a tea is brewed in.
+        // Gear no recipe makes comes from the loot.
         var lootGear = Content.Loot.Values.SelectMany(RolledGear).ToHashSet();
         static IEnumerable<string> RolledGear(IEnumerable<LootRoll> rolls) => rolls.SelectMany(l => (l.Gear ?? []).Concat(RolledGear(l.Of ?? [])));
         static IEnumerable<Resource> Rolled(IEnumerable<LootRoll> rolls) =>

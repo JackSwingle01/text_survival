@@ -33,23 +33,24 @@ public class PackOverflowTellsTests
     }
 
     [Fact]
-    public void AStationTakeThatOverflows_GathersOnlyWhatWentIn_AndLeavesTheRest()
+    public void AStationTakeThatOverflows_GathersOnlyWhatWentIn_AndLeavesTheRestAtTheFire()
     {
-        var w = MakeTests.Noon(out _);
+        var w = MakeTests.Noon(out var pack);
         MakeTests.Burning(w);
         var pit = Fire.PitAt(w, Map.Of(w).Camp)!.Value;
         var ready = new Inventory();
         Items.Add(ready, Resource.Water, 4);
-        w.Stations[pit] = new StationState { Ready = ready, ReadyAmounts = 1 };
-        LeaveRoom(w, 3);
+        w.Stations[pit] = new StationState { Ready = ready };
+        pack.Gear.Add(Items.Make("waterskin"));
+        Items.Add(pack, Resource.Water, 1); // room in the skin for 3 L
         var events = Sim.Step(w, new TakeFinished(P), Stations.HandlingMinutes).Events;
 
         var gathered = Assert.Single(events.OfType<Gathered>());
-        var dropped = Assert.Single(events.OfType<Dropped>());
         Assert.Equal("3 L water", gathered.What);
-        Assert.Equal("1 L water", dropped.What);
-        Assert.Equal(4, Items.Have(Items.Pack(w, P), Resource.Water) + Items.Have(w.Tiles[Map.Of(w).Camp].Pile!, Resource.Water), 9);
-        Assert.True(events.IndexOf(gathered) < events.IndexOf(dropped), "what went in is told first");
+        Assert.Empty(events.OfType<Dropped>());
+        Assert.Equal(4, Items.Have(pack, Resource.Water), 9);
+        Assert.Equal(1, Items.Have(w.Stations[pit].Ready, Resource.Water), 9);
+        Assert.Equal("your waterskin is full", Sim.Refusal(w, new TakeFinished(P))?.Reason);
     }
 
     [Fact]

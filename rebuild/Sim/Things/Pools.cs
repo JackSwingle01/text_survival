@@ -488,8 +488,7 @@ public static class Pools
         return (T)s;
     }
 
-    /// Worked ground thins with the hours foraged and regrows linearly to its base over ForageRespawnHours from the
-    /// last search.
+    /// Worked ground thins with the hours foraged and regrows linearly to its base over ForageRespawnHours from the last search.
     public static double ForageDensity(World world, PoolId id)
     {
         var def = (ForagePool)Def(world, id);
@@ -858,14 +857,20 @@ public static class Pools
     /// Units left that this worker can take: an item needing no tool, or one whose tool is in the pack.
     public static bool HasStock(World world, PoolId id, Inventory pack) => ItemsLeft(world, id).Any(i => CanWork(i, pack));
 
-    public static bool CanWork(StockItem item, Inventory? pack) => item.RequiresTool is not ToolType t || pack != null && Items.Tool(pack, t) != null;
+    public static bool CanWork(StockItem item, Inventory? pack) => ToolOf(item) is not ToolType t || pack != null && Items.Tool(pack, t) != null;
+
+    /// Water is carried off only in a water container; drinking where it lies needs none.
+    public static ToolType? ToolOf(StockItem item) => item.RequiresTool ?? (Items.InContainers(item.Resource) ? ToolType.WaterContainer : null);
+
+    public static bool WaterFull(World world, PoolId id, Inventory pack) =>
+        Items.WaterIsFull(pack) && ItemsLeft(world, id).Where(i => CanWork(i, pack)).All(i => Items.InContainers(i.Resource));
 
     /// The tool this worker lacks, when only items needing it are left.
     public static ToolType? MissingTool(World world, PoolId id, Inventory pack) =>
-        HasStock(world, id, pack) ? null : ItemsLeft(world, id).Select(i => i.RequiresTool).FirstOrDefault(t => t != null);
+        HasStock(world, id, pack) ? null : ItemsLeft(world, id).Select(ToolOf).FirstOrDefault(t => t != null);
 
     public static bool WorksWith(World world, PoolId id, Inventory pack, ToolType tool) =>
-        ItemsLeft(world, id).Any(i => i.RequiresTool == tool && CanWork(i, pack));
+        ItemsLeft(world, id).Any(i => ToolOf(i) == tool && CanWork(i, pack));
 
     static IEnumerable<StockItem> ItemsLeft(World world, PoolId id)
     {

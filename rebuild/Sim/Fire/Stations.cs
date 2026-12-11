@@ -333,7 +333,8 @@ public static class Stations
                     return null;
                 }
             case TakeFinished:
-                return Items.HasResources(s.Ready) ? null : new($"nothing at the {word} is done");
+                if (!Items.HasResources(s.Ready)) return new($"nothing at the {word} is done");
+                return Items.KgByResource(s.Ready).Keys.All(Items.InContainers) && Items.WaterIsFull(pack) ? Survival.Work.WaterFull(pack) : null;
             case TakeBack a:
                 return Piece(s, a) != null ? null : new("nothing there to take back");
             case StopWork a:
@@ -376,6 +377,9 @@ public static class Stations
                     var taken = s.Ready;
                     s.Ready = new Inventory();
                     s.ReadyAmounts = 0;
+                    // Water the containers can't take stays at the fire; melted snow takes none of its places.
+                    double water = Math.Min(Items.Have(taken, Resource.Water), Math.Max(0, Items.WaterRoomKg(pack)));
+                    Items.Move(taken, s.Ready, Resource.Water, Items.Have(taken, Resource.Water) - water);
                     Items.ReceiveAndTell(world, agent, taken, events);
                     break;
                 }
@@ -423,6 +427,21 @@ public static class Stations
             if (world.Fires[id].Tile == tile) yield return (new(LocationFeatureKind.Fire, tile, id.Value), s);
         foreach (var (id, rack) in world.Racks)
             if (rack.Tile == tile && !Empty(rack.Work)) yield return (new(LocationFeatureKind.Rack, tile, id.Value), rack.Work);
+    }
+
+    /// Water waiting at the stations here that this person may take: drunk from where it stands, with no container.
+    public static double WaterHereKg(World world, Agent agent) =>
+        On(world, agent.Tile).Where(x => Conditions.Refusal(world, agent.Id, x.Feature) == null).Sum(x => Items.Have(x.State.Ready, Resource.Water));
+
+    internal static double DrinkWater(World world, Agent agent, double kg)
+    {
+        double drunk = 0;
+        foreach (var (feature, s) in On(world, agent.Tile).Where(x => Conditions.Refusal(world, agent.Id, x.Feature) == null).ToList())
+        {
+            drunk += Items.Take(s.Ready, Resource.Water, Math.Min(kg - drunk, Items.Have(s.Ready, Resource.Water)));
+            if (feature.Kind == LocationFeatureKind.Fire && Empty(s)) world.Stations.Remove(new FireId(feature.Index));
+        }
+        return drunk;
     }
 
     /// GLOSSARY: Exposed. The tile's pile and what sits at its stations, an input as itself. Only read: it may be the pile.

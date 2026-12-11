@@ -91,6 +91,7 @@ internal sealed partial class Deciding(World world, Agent agent, List<WorldEvent
     TileId Camp => mind.Camp ?? Here;
     bool AtCamp => Here == Camp;
     double RoomKg => Items.PackRoomKg(pack);
+    double RoomFor(Resource r) => Items.RoomKg(pack, r);
     Inventory? PileHere => world.Tiles.GetValueOrDefault(Here)?.Pile;
     FireState? PitHere => Fire.CurrentPitAt(world, Here);
     bool BurningHere => PitHere is { } p && Fire.IsActive(p);
