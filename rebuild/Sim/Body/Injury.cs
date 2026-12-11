@@ -5,7 +5,6 @@ namespace Survival;
 [JsonConverter(typeof(JsonStringEnumConverter<InjuryKind>))]
 public enum InjuryKind { Cut, Puncture, Burn, Bruise, Fracture, Internal, Frostbite }
 
-/// Where on its region an injury is; Whole is the region itself (head, chest, abdomen, a torso).
 [JsonConverter(typeof(JsonStringEnumConverter<InjurySite>))]
 public enum InjurySite { Whole, Hand, Forearm, UpperArm, Foot, Shin, Thigh }
 
@@ -20,7 +19,6 @@ public sealed class Injury
     public WoundMaker? Maker { get; init; }
     [JsonInclude, JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Cause? By { get; internal set; }
-    /// The minute its latest blow landed (DamageResult.StampLanded) or frostbite broke the skin (Body.Tick); else null.
     [JsonInclude, JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public long? Dealt { get; internal set; }
     readonly Dictionary<string, double> damage = [];
@@ -33,7 +31,6 @@ public sealed class Injury
     [JsonInclude, JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public double InfectionLevel { get; internal set; }
 
-    /// Skin broken by a cut, a puncture, a burn or frostbite, until its skin damage falls to OpenSkinLevel.
     [JsonIgnore]
     public bool IsOpen => Kind is InjuryKind.Cut or InjuryKind.Puncture or InjuryKind.Burn or InjuryKind.Frostbite
         && damage.TryGetValue("Skin", out double skin) && skin > OpenSkinLevel;
@@ -59,7 +56,6 @@ public sealed class Injury
 
     internal void Add(string tissue, double lost) => damage[tissue] = damage.GetValueOrDefault(tissue) + lost;
 
-    /// Lowers its damage to one tissue by up to conditionDelta and returns how much; a tissue left whole is dropped. Not while it festers.
     internal double Lower(string tissue, double conditionDelta)
     {
         if (Festers || !damage.TryGetValue(tissue, out double d)) return 0;
