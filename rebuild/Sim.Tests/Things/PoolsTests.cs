@@ -262,8 +262,8 @@ public class PoolsTests
         Assert.False(w.Tiles.ContainsKey(camp));
     }
 
-    /// Ground a person has searched keeps its state through the sweep, grazed or not: its thinning and
-    /// its clue draw are still to be read.
+    /// Ground a person has searched keeps its state through the sweep, grazed or not: its thinning is still
+    /// to be read.
     [Fact]
     public void SearchedGround_KeepsItsState_WhenItsGrazingHasGrownBack()
     {

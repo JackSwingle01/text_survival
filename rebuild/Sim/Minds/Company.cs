@@ -61,7 +61,7 @@ public static class Company
                     var k = standing[i];
                     if (k.Id == me.Id || !KeepsWith(me, k)) continue;
                     var at = k.Crossing is { } c ? Map.Step(c.From, c.Dir) : k.Tile;
-                    if (Math.Abs(at.X - tile.X) <= 1 && Math.Abs(at.Y - tile.Y) <= 1) return true;
+                    if (MapGen.Chebyshev(at, tile) <= 1) return true;
                 }
             }
         return false;
