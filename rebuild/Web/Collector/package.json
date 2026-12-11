@@ -1,0 +1,15 @@
+{
+  "name": "text-survival-collector",
+  "private": true,
+  "type": "module",
+  "description": "Takes the play log the web page posts and stores it in Postgres (README.md).",
+  "scripts": {
+    "start": "node server.mjs"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "pg": "^8.16.3"
+  }
+}

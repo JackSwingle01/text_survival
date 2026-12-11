@@ -8,7 +8,7 @@ import { createClient } from './client.js';
 import { createMap } from './map.js';
 import { createGrid } from './combat.js';
 import { putSave, getSave, putAutosave, clearAutosave, savesNewestFirst, download, upload } from './saves.js';
-import { logOptions, withLog } from './playtest.js';
+import { logOptions, withLog, browserStore, playerId, playLogOff, setPlayLogOff, collectorUrl } from './playtest.js';
 import { createFireFx, heatK, fireRGB, FIRE_GRADIENT, fuelSize } from './fire-fx.js';
 import { isMuted, setMuted, unlock, fadeWorld } from './sound.js';
 import { cue, play, cueForVerb, drawerCue, pressCue, isWeighed, kgMoved, hearFinds } from './cues.js';
@@ -62,15 +62,27 @@ import {
 
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
-// ?log: playtest.js's log wraps the client, so every call is recorded; off otherwise.
+// playtest.js's play log wraps the client, so every call is recorded: with ?log as the playtest log, its
+// chip on the map; otherwise posting to the build's collector, unless the player has turned it off.
 const logging = logOptions(params);
+const store = browserStore();
 const build = () =>
   fetch('build.txt', { cache: 'no-store' })
     .then((r) => (r.ok ? r.text() : 'unknown'))
     .then((s) => s.trim());
-const { client, log } = logging
-  ? withLog(createClient(), { ...logging, build: build() })
-  : { client: createClient(), log: null };
+const collector = logging || playLogOff(store) ? Promise.resolve(null) : collectorUrl().catch(() => null);
+const { client, log } =
+  logging || !playLogOff(store)
+    ? withLog(createClient(), {
+        endpoint: logging ? logging.endpoint : collector,
+        build: build(),
+        player: playerId(store),
+        snapshots: Boolean(logging),
+        store,
+      })
+    : { client: createClient(), log: null };
+/** The log as the playtest chip shows it, with ?log only. */
+const playtest = logging ? log : null;
 
 const S = {
   view: null,
@@ -1045,7 +1057,8 @@ document.addEventListener('click', (e) => {
   else if (act === 'newsure') newGame(Math.floor(Math.random() * 1e6));
   else if (act === 'resume') resume();
   else if (act === 'mark') markLog();
-  else if (act === 'logfile') download(JSON.stringify(log.toJSON()), log.fileName());
+  else if (act === 'logfile') download(JSON.stringify(playtest.toJSON()), playtest.fileName());
+  else if (act === 'playlog') togglePlayLog();
 });
 
 // ---------------------------------------------------------------- the drawer
@@ -1711,6 +1724,7 @@ async function renderSave(d) {
     )}
     ${section('As a file', `<div class="row"><button class="act quiet" data-act="download">${sym('download')}Download</button><button class="act quiet" data-act="upload">${sym('upload')}Upload</button></div>`)}
     ${section('Sound', `<div class="row"><button class="act quiet" data-act="sound" aria-pressed="${isMuted()}">${sym(isMuted() ? 'volume_off' : 'volume_up')}${isMuted() ? 'Sound off' : 'Sound on'}</button></div>`)}
+    ${collectorAt || playLogOff(store) ? section('Play logs', `<p class="note">${PLAY_LOG_NOTE}</p><div class="row"><button class="act quiet" data-act="playlog" aria-pressed="${!playLogOff(store)}">${sym(playLogOff(store) ? 'cloud_off' : 'cloud_upload')}${playLogOff(store) ? 'Logs off' : 'Logs on'}</button></div>`) : ''}
     ${section('Start again', `<div class="row again"><button class="act quiet" data-act="new">${sym('restart_alt')}New game</button></div>`)}
     ${d.note ? `<p class="note" id="saveNote">${esc(d.note)}</p>` : ''}`,
   );
@@ -2250,7 +2264,7 @@ document.addEventListener('keydown', (e) => {
       return;
     }
   }
-  if (log && k.toLowerCase() === 'n' && !e.repeat) {
+  if (playtest && k.toLowerCase() === 'n' && !e.repeat) {
     markLog();
     return;
   }
@@ -2371,7 +2385,7 @@ async function loadBytes(bytes, note) {
 let markedAt = null,
   markT = 0;
 function markLog() {
-  markedAt = log.mark();
+  markedAt = playtest.mark();
   clearTimeout(markT);
   markT = setTimeout(() => {
     markedAt = null;
@@ -2382,18 +2396,60 @@ function markLog() {
 
 /** The recording chip: how many calls are logged, a mark, and the log as a file. */
 function renderLogChip() {
-  if (!log) return;
+  if (!playtest) return;
   let chip = $('logChip');
   if (!chip) {
     chip = Object.assign(document.createElement('div'), { id: 'logChip', className: 'plate logchip' });
     $('mapArea').append(chip);
   }
-  const s = log.sink,
+  const s = playtest.sink,
     posting = logging.endpoint
-      ? [`${s.failures && s.sent < log.entries.length ? 'Not posting' : 'Posted'} ${s.sent}`]
+      ? [`${s.failures && s.sent < playtest.entries.length ? 'Not posting' : 'Posted'} ${s.sent}`]
       : [];
-  chip.innerHTML = `<span class="rec${markedAt ? ' marked' : ''}" ${tip('Playtest log', [`${log.entries.length} entries`, ...posting, s.lastError ?? 'N marks the moment'])}>${markedAt ? `Marked ${markedAt}` : `REC ${log.entries.length}`}</span>
+  chip.innerHTML = `<span class="rec${markedAt ? ' marked' : ''}" ${tip('Playtest log', [`${playtest.entries.length} entries`, ...posting, s.lastError ?? 'N marks the moment'])}>${markedAt ? `Marked ${markedAt}` : `REC ${playtest.entries.length}`}</span>
     <button class="act quiet" data-act="mark">Mark <span class="key">N</span></button><button class="act quiet" data-act="logfile">Log file</button>`;
+}
+
+// ---------------------------------------------------------------- the play log, posting
+
+/** Where this build posts the play log, or null: read once, for the notice and the switch in Save. */
+let collectorAt = null;
+collector.then((u) => {
+  collectorAt = u;
+});
+
+/** Turns posting off now, or back on from the next load: a page that stopped has forgotten what it had. */
+function togglePlayLog() {
+  const off = !playLogOff(store);
+  setPlayLogOff(store, off);
+  if (off) log?.stopPosting();
+  S.drawer.note = off ? 'Play logs are off in this browser.' : 'Play logs go out again from the next load.';
+  renderDrawer();
+}
+
+/** The press, for the play log: a control by what it does, else the map or the box it fell in. */
+function pressedWhat(el) {
+  const b = el.closest?.('[data-verb],[data-open],[data-act],[data-focus],[data-mins]');
+  if (b) {
+    const d = b.dataset;
+    if (d.act) return `act:${d.act}`;
+    if (d.open) return `open:${d.open}`;
+    if (d.verb) return `verb:${d.verb}`;
+    return d.focus ? `focus:${d.focus}` : `mins:${d.mins}`;
+  }
+  if (el.id === 'world' || el.id === 'grid') return 'map';
+  const box = el.closest?.('[id]');
+  return box ? `in:${box.id}` : 'page';
+}
+document.addEventListener('pointerdown', (e) => log?.ui({ click: pressedWhat(e.target) }), { capture: true });
+
+const PLAY_LOG_NOTE = 'Anonymous logs of play go to the developer, to make the game better.';
+let readyNoted = false;
+/** The first moment the page takes input, in ms since the page was asked for. */
+function noteReady(at) {
+  if (readyNoted) return;
+  readyNoted = true;
+  log?.ui({ ready: Math.round(performance.now()), at });
 }
 
 // ---------------------------------------------------------------- render and start
@@ -2502,11 +2558,13 @@ async function showStart(note = '') {
     `<div class="plate end start" role="dialog" aria-label="Text Survival"><header>${img('fire', 'ico x2')}<h3>Text Survival</h3>
     <div class="span muted">Separated from the tribe in the crossing. Your goal is to cross the dangerous mountain pass in the east.</div></header>
     <div class="lines">${s ? `<div class="line"><span class="t"></span>${img('ui/storage', 'who')}<span>Day ${s.meta.day}, ${esc(s.meta.time)}<br>${esc(s.meta.place)}<br><span class="muted">saved ${new Date(s.savedAt).toLocaleString()}</span></span><span></span></div>` : ''}
-      ${note ? `<p class="note">${esc(note)}</p>` : ''}</div>
+      ${note ? `<p class="note">${esc(note)}</p>` : ''}
+      ${(await collector) ? `<p class="note muted">${PLAY_LOG_NOTE} Turn them off under Save.</p>` : ''}</div>
     <footer>${s && !note ? '<button class="act" data-act="resume">Continue</button>' : ''}<button class="act ${s && !note ? 'quiet' : ''}" data-act="new">New game</button>
       ${note && s ? '<button class="act quiet" data-act="downloadsave">Download the save</button>' : ''}</footer></div>`;
   $('veil').hidden = false;
   $('veil').dataset.kind = 'start';
+  noteReady('start');
 }
 
 async function start() {
@@ -2525,6 +2583,7 @@ async function start() {
     S.loading = false;
     $('loading').hidden = true;
     console.log(`ready in ${Math.round(performance.now() - t0)} ms`);
+    noteReady('game');
   } catch (e) {
     $('loading').classList.add('err');
     $('loadingNote').textContent = String(e.message ?? e);

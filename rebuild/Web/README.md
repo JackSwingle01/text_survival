@@ -102,10 +102,8 @@ to see it. Marks further apart in the log than in the recording are reported (a 
 transcriber spelled the time out in words, it lists the lines that mention a mark: give one by hand with
 `--anchor 00:05=22:31:05` (the transcript time, then the mark as shown).
 
-The log stays in memory. `?log=<url>` (`http(s)://…` or a path such as `/playtest`) also posts it there in
-batches every few seconds as `{ session, entries }`, the first batch with the whole session header and the
-rest with its id only; a failed post keeps the batch for the next try, and the download stays whole.
-There is no collector yet.
+The log stays in memory, and the chip's Log file downloads it whole. `?log=<url>` (`http(s)://…` or a path
+such as `/playtest`) also posts it there, as the play log below does.
 
 Sim is deterministic from the seed, so the calls are the game: `replay(record, client)` runs a log's
 calls again on a **fresh** client (verb ids count views from the host's first, so a client that has
@@ -113,6 +111,32 @@ already started a game refuses them) and throws where the game has changed under
 `node tools/shots.mjs <wwwroot> --run --replay` plays the scripted run with the log on, replays it on a
 fresh client and fails unless the saves match byte for byte. `node --test tools/playtest.test.mjs
 tools/playtest-align.test.mjs` checks the log against a stand-in game, and the timeline.
+
+## The play log
+
+Without `?log` the same log runs for every player whenever the build names a collector, and only posts:
+no chip, no saves. `publish.sh` writes `PLAYLOG_URL` into `wwwroot/playlog.txt`, empty when it is unset, so
+only the Render build posts. A player turns it off under Save, and the start screen says so in one line.
+Besides the game calls it records each press by the control, the map or the box it fell in, the page
+hidden and shown, and how long the page took to take input.
+
+How it is sent, and why, is at the top of `wwwroot/playtest.js`: numbered chunks, a command at once, the
+rest within ten seconds, a beacon when the page is hidden, a heartbeat while it is visible, and every
+unconfirmed chunk kept in `localStorage` until a post confirms it. A quit has no event: it is a session
+whose last chunk is old and that never died or won.
+
+**The collector** is `Collector/`, a Node service: `collector.mjs` reads and checks a post, `store.mjs`
+writes a row per session and per chunk to Postgres, `server.mjs` runs it, reading its settings from
+the environment as its header says. It runs on Render as the free web service `text-survival-collector`, with the
+Postgres `text-survival-playlogs`; the static site's `PLAYLOG_URL` points at its `/chunks`.
+
+```bash
+node --test tools/collector.test.mjs tools/playtest.test.mjs   # the collector over HTTP, the log's posting
+cd Collector && npm ci && DATABASE_URL=postgres://… ALLOWED_ORIGINS=http://127.0.0.1:8183 npm start
+```
+
+To read what was collected, a session's chunks in order are its log: `select entries from chunks where
+session = $1 order by seq`. A gap in `seq` is a chunk that never arrived.
 
 ## The map's ground
 
