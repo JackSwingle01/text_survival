@@ -1,4 +1,4 @@
-Last modified: 2026-12-08
+Last modified: 2026-12-11
 
 # Ratchets
 
@@ -75,7 +75,7 @@ ends `_ => action == CombatAction.Wait`, and `FighterState` has `Gone` and `Down
 catch-all becomes `FighterState.Gone or FighterState.Down => action == CombatAction.Wait`. Where the
 result used the variable a `var x =>` arm declared, use the switch's governing expression in its place.
 Where every named value already has an arm without `when` (the catch-all only throws for values outside
-the enum's names, as in `Clues.cs:Holds`), delete the catch-all. Change no other arm. Behaviour is
+the enum's names), delete the catch-all. Change no other arm. Behaviour is
 unchanged for every named value; the only difference is that a value outside the enum's names now
 throws `SwitchExpressionException`, which is accepted (`rebuild/Sim/Sim.csproj` keeps CS8524 quiet for
 this reason). The build proves every named value is covered (CS8509 is an error in Sim; CS8510 flags a

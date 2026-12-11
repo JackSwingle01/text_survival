@@ -125,7 +125,6 @@
           "kind": "forage",
           "HoursForaged": 0.08313260853107952,
           "LastForagedMinute": 24,
-          "ClueDraw": 1,
           "Grazed": {
             "PineBranch": {
               "Level": 0.5,
@@ -136,8 +135,8 @@
       },
       "Pile": {
         "Amounts": {
-          "Tinder": 0.39917509585944727,
-          "PlantFiber": 0.6923291622610374,
+          "Tinder": 0.42377304466263466,
+          "PlantFiber": 0.7334223580394946,
           "PineResin": 0.0316493548602222
         },
         "Pieces": {
@@ -153,6 +152,7 @@
             0.3546071537683909,
             0.360274388820839,
             0.45139456164821073,
+            0.478604545207478,
             0.49371800764648927,
             0.49951985016514866,
             0.5188202920787794,
@@ -224,7 +224,6 @@
           "kind": "forage",
           "HoursForaged": 0.3818457006341705,
           "LastForagedMinute": 109,
-          "ClueDraw": 2,
           "Grazed": {}
         }
       },
@@ -825,7 +824,7 @@
               "Rack": true,
               "Pile": {
                 "Tinder": 0.4,
-                "Stick": 7.300000000000001,
+                "Stick": 7.800000000000001,
                 "PineBranch": 3.3000000000000003,
                 "OakBranch": 2.4000000000000004,
                 "PlantFiber": 0.7000000000000001
@@ -2028,7 +2027,7 @@
               "Station": "Ready",
               "Pile": {
                 "Tinder": 0.4,
-                "Stick": 7.300000000000001,
+                "Stick": 7.800000000000001,
                 "PineBranch": 3.3000000000000003,
                 "OakBranch": 2.4000000000000004,
                 "PlantFiber": 0.7000000000000001
@@ -3623,8 +3622,8 @@
         "kind": "putonpile",
         "Who": 1,
         "Resource": "Stick",
-        "Kg": 1.815697244261816,
-        "Pieces": 5,
+        "Kg": 2.2943017894692943,
+        "Pieces": 6,
         "Minute": 31,
         "Tile": "7,42"
       },
@@ -3641,7 +3640,7 @@
         "kind": "putonpile",
         "Who": 1,
         "Resource": "PlantFiber",
-        "Kg": 0.16437278311382908,
+        "Kg": 0.20546597889228635,
         "Pieces": 0,
         "Minute": 33,
         "Tile": "7,42"
@@ -3650,7 +3649,7 @@
         "kind": "putonpile",
         "Who": 1,
         "Resource": "Tinder",
-        "Kg": 0.02839179521274965,
+        "Kg": 0.052989744015937035,
         "Pieces": 0,
         "Minute": 34,
         "Tile": "7,42"
