@@ -2,19 +2,18 @@
 // screenshots each step into rebuild/Web/shots/, and fails on any console error or uncaught exception.
 //
 //   node shots.mjs <wwwroot> --run                 the scripted run: walk, fire, forage, make a staff, save, load
-//   node shots.mjs <wwwroot> --shot fire [--shot make ...] [--phone]   one state each (see STATES)
+//   node shots.mjs <wwwroot> --shot fire [--shot make ...] [--phone]   one state each, named in STATES
 //   node shots.mjs <wwwroot> --all [--phone]        every state
-//   node shots.mjs <wwwroot> --run --replay         the scripted run with the playtest log on (?log), then
+//   node shots.mjs <wwwroot> --run --replay         the scripted run with the playtest log on, then
 //                                                   its log replayed on a fresh page: the same world, or fail
 //   node shots.mjs <wwwroot> --steady [--twice] [--report <dir>]   the everyday moves by real input, on the desktop and
 //                                                   every other screen, each step measured for layout shift, the main boxes, the
-//                                                   camera and (--twice) what a double press does
+//                                                   camera and, with --twice, what a double press does
 //   node shots.mjs <wwwroot> --idle                 the idle clock: a minute a second, still under the Save drawer
 //                                                   only, a press starts at once and once, no layout shift, a predator stops it
 // Every mode but --idle loads the page with ?idle=off: they compare minutes across runs, and the idle clock is wall time.
-// --phone also shoots each state on every other screen (SCREENS: phones and a tablet upright and on their side, the
-// desktop at 200% zoom) and fails when the layout does not fit the screen there (PHONE_LAYOUT).
-// Options: --out <dir> (default rebuild/Web/shots), --seed <n>, --chrome <path>, --still (reduced motion).
+// --phone also shoots each state on every other screen in SCREENS and fails when the layout does not fit the screen there.
+// Options: --out <dir>, --seed <n>, --chrome <path>, --still.
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -38,25 +37,25 @@ const out = path.resolve(opt('--out', path.join(here, '..', 'shots')));
 const seed = +opt('--seed', 1);
 const chrome = opt('--chrome', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome');
 const phone = args.includes('--phone');
-// --still: reduced motion, so the page's animations settle sooner. Shots still differ run to run (the snow
-// falls from random places), so .github/scripts/cleanup_proof.py compares complaints, not pixels.
+// --still: reduced motion, so the page's animations settle sooner. Shots still differ run to run, as the snow
+// falls from random places, so .github/scripts/cleanup_proof.py compares complaints, not pixels.
 const still = args.includes('--still');
 const replaying = args.includes('--replay');
 fs.mkdirSync(out, { recursive: true });
 
 // ---- the page, from outside ----
 
-/** The general forage, as a predicate over VerbDto: its label gains the ground's word once searched ("Forage (scarce)"). */
+/** The general forage, as a predicate over VerbDto: its label gains the ground's word once searched. */
 const FORAGE = `/^Forage( \\(|$)/.test(v.label) && !v.refused`;
 
 const page = {
   ready: `window.ui.ready.then(() => true)`,
   idle: `(async () => { const S = window.ui.S; for (let i = 0; i < 600 && (S.busy || S.pressing); i++) await new Promise(r => setTimeout(r, 50)); await new Promise(r => setTimeout(r, 250)); return !S.busy; })()`,
-  /** Runs the first verb matching a predicate over VerbDto (a JS expression of v). */
+  /** Runs the first verb matching a predicate over VerbDto, a JS expression of v. */
   run: (pred) =>
     `(() => { const v = window.ui.allVerbs().find(v => ${pred}) ?? window.ui.S.view.combat?.actions.find(v => ${pred}); if (!v) throw new Error('no verb: ${pred.replace(/'/g, '"')}'); window.ui.run(v.id); return v.label; })()`,
   open: (kind, extra = '') => `(window.ui.openDrawer({ kind: '${kind}'${extra} }), true)`,
-  /** The dock button's menu of the first location feature of this kind (a person is 'agent'). */
+  /** The dock button's menu of the first location feature of this kind; a person's kind is 'agent'. */
   feature: (kind) =>
     `(() => { const i = window.ui.S.view.locationFeatures.findIndex(t => t.kind === '${kind}'); document.querySelector('[data-open="feature:' + i + '"]').click(); return true; })()`,
   key: (k) => `(document.dispatchEvent(new KeyboardEvent('keydown', { key: '${k}', bubbles: true })), true)`,
@@ -79,7 +78,7 @@ const ASLEEP_DARK = `(async () => {
   return true;
 })()`;
 
-/** On a phone, the page fits the screen (#315): it never scrolls; every verb is in the window or in a
+/** On a phone, the page fits the screen: it never scrolls; every verb is in the window or in a
  *  scroller of its own that brings it there; the sheet buttons are in the window with no scrolling; and an
  *  open drawer leaves a third of the map uncovered by it and the status strip. Returns the problems. */
 const PHONE_LAYOUT = `(() => {
@@ -88,7 +87,7 @@ const PHONE_LAYOUT = `(() => {
   const inside = r => r.left >= -1 && r.top >= -1 && r.right <= W + 1 && r.bottom <= H + 1;
   const name = b => b.querySelector('.vn')?.textContent.trim() || b.dataset.open || b.textContent.trim().slice(0, 20);
   const scroller = e => { for (let p = e.parentElement; p && p !== document.body; p = p.parentElement) { const s = getComputedStyle(p); if (/auto|scroll/.test(s.overflowX + s.overflowY)) return p; } return null; };
-  // An open panel holds the page: the drawer, its backdrop (over #app), a dialog or the fire popup covers the dock until
+  // An open panel holds the page: the drawer, its backdrop, a dialog or the fire popup covers the dock until
   // it is put away, so a button under one is not covered by mistake.
   const reached = b => { const r = b.getBoundingClientRect(); if (!inside(r)) return 'out of reach'; const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return hit && (b.contains(hit) || hit.id === 'app' || hit.closest('#drawer, #veil, #firepop')) ? null : 'covered'; };
   const doc = document.scrollingElement;
@@ -124,8 +123,8 @@ const PHONE_LAYOUT = `(() => {
 })()`;
 
 // The screens besides the desktop's 1280 × 860, as [width, height, suffix, touch]: an iPhone 13 and an iPhone 18
-// (402 × 714: Safari's page between its bars) upright, phones on their side, an iPad Air upright and on its side, and
-// the desktop at 200% zoom (its window seen as 640 × 430 CSS px, with a mouse). The page behaves alike on each.
+// upright, phones on their side, an iPad Air upright and on its side, and the desktop at 200% zoom with a mouse.
+// A phone's height is Safari's page between its bars. The page behaves alike on each.
 const DESKTOP = [1280, 860, '', false];
 const SCREENS = [
   [390, 664, '-phone', true],
@@ -137,9 +136,9 @@ const SCREENS = [
   [640, 430, '-zoom200', false],
 ];
 
-/** Waits for a death to play out (death.js) to its facts, their buttons awake. */
+/** Waits for death.js to play a death out to its facts, their buttons awake. */
 const ENDED = `new Promise(r => { const t = setInterval(() => { if (document.querySelector('#veil .plate.end.died button:not([disabled])')) { clearInterval(t); r(true); } }, 100); })`;
-/** Each state: a URL scenario (Host Scenarios) and the steps that drive the page there. */
+/** Each state: a URL scenario from Host's Scenarios and the steps that drive the page there. */
 const MEAT_OPEN = `(window.ui.S.openItem = 'r:RawMeat', window.ui.openDrawer({ kind: 'pack' }), true)`;
 const placeSheet = (which) =>
   `(() => { const q = window.ui.S.view.map.places.find(q => ${which}); return window.ui.openSheet(q.x, q.y).then(() => true); })()`;
@@ -147,9 +146,9 @@ const SHEET_CAMP = placeSheet("q.shelter === 'Lean-to'");
 /** The map at its closest zoom: two wheel steps in, then a moment for the redraw. */
 const ZOOM_IN = `(() => { const c = document.getElementById('world'); for (let i = 0; i < 2; i++) c.dispatchEvent(new WheelEvent('wheel', { deltaY: -100, cancelable: true }));
   return new Promise(r => setTimeout(() => r(true), 1500)); })()`;
-/** Walks to a neighbour, reading where the walker is drawn (S.drawPos) every frame. Mid: returns once it is between
+/** Walks to a neighbour, reading S.drawPos, where the walker is drawn, every frame. Mid: returns once it is between
  *  a third and two thirds of the way. Otherwise: walks the whole tile and fails on a frame that moves it more than
- *  0.15 of a tile (a chunk of a short walk is 0.2, so a walker that hops chunk to chunk fails), or a walk that never
+ *  0.15 of a tile, less than a short walk's 0.2 chunk so a walker that hops chunk to chunk fails, or a walk that never
  *  shows it between the tiles. */
 const WALK_FRAMES = (mid) => `(async () => {
   const S = window.ui.S, go = S.view.walk.find(w => !w.refused);
@@ -172,8 +171,8 @@ const WALK_FRAMES = (mid) => `(async () => {
 })()`;
 
 /** Puts the first fuel on the lit fire from its popup, a frame at a time: fails unless the fire shows it while the clock
- *  is still playing its minute (the 1 s pace is its animation, not a wait before it; the worker's calls come first,
- *  however slow), the button shows the press, and the popup's box is the same in every frame and after. */
+ *  is still playing its minute, the button shows the press, and the popup's box is the same in every frame and after.
+ *  The 1 s pace is the minute's animation, not a wait before it, and the worker's calls come first however slow. */
 const FUEL_STEADY = `(async () => {
   const S = window.ui.S, frame = () => new Promise(r => requestAnimationFrame(r));
   window.ui.openDrawer({ kind: 'fire' });
@@ -205,7 +204,7 @@ const FUEL_STEADY = `(async () => {
 
 const STATES = {
   start: { steps: [] },
-  // The Here drawer, facts only (#776, #866): on the camp tile (the pile's items, the shelter named); with the fire lit, its state; one tile into the wild.
+  // The Here drawer, facts only: on the camp tile, the pile's items and the shelter named; with the fire lit, its state; one tile into the wild.
   here: { steps: [page.open('here')] },
   'here-fire': { scenario: 'nightfire', steps: [page.open('here')] },
   'here-wild': { steps: [page.run(`v.kind === 'walk' && !v.refused`), page.idle, page.open('here')] },
@@ -215,11 +214,11 @@ const STATES = {
   'trip-west': { steps: [`(window.ui.openTrip('west'), true)`] },
   'trip-east': { steps: [`(window.ui.openTrip('east'), true)`] },
   walk: { steps: [page.run(`v.kind === 'walk' && !v.refused`), page.idle] },
-  // A walk caught halfway (#770): the walker between the tiles; then a whole walk, frame by frame, with no jump.
+  // A walk caught halfway: the walker between the tiles; then a whole walk, frame by frame, with no jump.
   'walk-mid': { steps: [WALK_FRAMES(true)] },
   'walk-smooth': { steps: [WALK_FRAMES(false)] },
   fire: { scenario: 'supplied', steps: [page.open('fire')] },
-  // Fuel put on a lit fire (#770): it shows at once, the press shows on its button, and the popup keeps its box.
+  // Fuel put on a lit fire: it shows at once, the press shows on its button, and the popup keeps its box.
   'fuel-steady': { scenario: 'supplied', steps: ['strike', FUEL_STEADY] },
   lit: { scenario: 'supplied', steps: ['strike'] },
   // The fire popup mid-strike: the bar part way, the icon smouldering.
@@ -235,7 +234,7 @@ const STATES = {
   'fire-fed': { scenario: 'supplied', steps: ['strike', page.run(`v.kind === 'fuel' && !v.refused`), page.idle] },
   camp: { scenario: 'supplied', steps: [page.open('camp')] },
   forage: { steps: [page.run(FORAGE), page.idle] },
-  // The forage drawer's two screens (#774): the choice; a search under way; its results; the choice again after Done.
+  // The forage drawer's two screens: the choice; a search under way; its results; the choice again after Done.
   'forage-open': { steps: [page.open('forage')] },
   'forage-running': {
     steps: [
@@ -257,7 +256,7 @@ const STATES = {
   'forage-walked': { steps: [page.open('forage'), page.key('k'), page.idle] },
   // Berries and water carried: Drink says where the water comes from, and the pack's Eat what a portion gives.
   fed: { scenario: 'fed', steps: [] },
-  // the body felt on the map (body-fx.js): cold closing in blue, a spent body's dark edges
+  // body-fx.js, the body felt on the map: cold closing in blue, a spent body's dark edges
   cold: { scenario: 'cold', steps: [] },
   spent: { scenario: 'spent', steps: [] },
   'fed-pack': { scenario: 'fed', steps: [page.open('pack')] },
@@ -295,7 +294,7 @@ const STATES = {
   body: { steps: [page.open('body')] },
   feels: { steps: [`(document.querySelector('[data-open="feels"]').click(), true)`] },
   frostbite: { scenario: 'frostbite', steps: [page.open('body')] },
-  // A fall on the way east (#773): the screen's edge flashes red as it lands; then the Body tab's button marked, and the
+  // A fall on the way east: the screen's edge flashes red as it lands; then the Body tab's button marked, and the
   // tab itself with the new injury marked and its cause under it.
   hurt: {
     scenario: 'fall',
@@ -307,7 +306,7 @@ const STATES = {
     await new Promise(r => setTimeout(r, 100)); return true; })()`,
     ],
   },
-  // Frostbite landing flashes white-blue (#878): the scenario's frostbite, its marks forgotten, lands with the next view.
+  // Frostbite landing flashes white-blue: the scenario's frostbite, its marks forgotten, lands with the next view.
   'hurt-cold': {
     scenario: 'frostbite',
     steps: [
@@ -354,7 +353,7 @@ const STATES = {
   asleep: { steps: [page.run(`v.kind === 'sleep'`), ASLEEP_DARK] },
   // waking eases out of the sleep's dark: the shot waits it out, to read the body as it is
   sleep: { steps: [page.run(`v.kind === 'sleep'`), page.idle, `new Promise(r => setTimeout(() => r(true), 1500))`] },
-  // The sleep picker in winter (#681): the core forecast after the length chosen, with no fire and then by one.
+  // The sleep picker in winter: the core forecast after the length chosen, with no fire and then by one.
   'sleep-picker': { scenario: 'winter', steps: [page.open('time', ", verbKind: 'sleep'")] },
   'sleep-picker-fire': { scenario: 'nightfire', steps: [page.open('time', ", verbKind: 'sleep'")] },
   fight: { scenario: 'fight', steps: [] },
@@ -362,7 +361,7 @@ const STATES = {
     scenario: 'fight',
     steps: [page.run(`v.label === 'Advance'`), page.idle, page.run(`v.label === 'Advance'`), page.idle],
   },
-  // The death played out (death.js): the map washed in the cause's colour, then the facts over it.
+  // The death played out: the map washed in the cause's colour, then the facts over it.
   dead: { scenario: 'dead', steps: [ENDED] },
   // The other washes, the cause swapped on the page before the wash comes: white-blue for the cold, grey for hunger.
   'dead-cold': { scenario: 'dead', steps: [`(window.ui.S.view.death.cause = 'The cold', true)`, ENDED] },
@@ -377,7 +376,7 @@ const STATES = {
     ],
   },
   'nauseous-body': { scenario: 'nauseous', steps: [page.open('body')] },
-  // Wet tinder, sticks and a hide carried (#435): each line says how wet.
+  // Wet tinder, sticks and a hide carried: each line says how wet.
   'wet-pack': {
     scenario: 'wet',
     steps: [
@@ -385,7 +384,7 @@ const STATES = {
       `(document.querySelectorAll('.side-body').forEach(e => e.scrollTop = e.scrollHeight), true)`,
     ],
   },
-  // Three cuts of meat, the meat's row opened: Eat and each move offer each cut by how spoiled it is (#436), then the 60% cut eaten.
+  // Three cuts of meat, the meat's row opened: Eat and each move offer each cut by how spoiled it is, then the 60% cut eaten.
   'cuts-pack': { scenario: 'cuts', steps: [MEAT_OPEN] },
   'cuts-eaten': {
     scenario: 'cuts',
@@ -396,7 +395,7 @@ const STATES = {
       MEAT_OPEN,
     ],
   },
-  // In pain and feverish with teas and willow bark carried (#351): what each would do, then the body eased by a tea.
+  // In pain and feverish with teas and willow bark carried: what each would do, then the body eased by a tea.
   'teas-pack': { scenario: 'teas', steps: [page.open('pack')] },
   'teas-body': {
     scenario: 'teas',
@@ -406,7 +405,7 @@ const STATES = {
       page.open('body'),
     ],
   },
-  // Two bleeding cuts, a moss bandage and sphagnum carried (#346): the alert chip and ", bleeding inside" on the body,
+  // Two bleeding cuts, a moss bandage and sphagnum carried: the alert chip and ", bleeding inside" on the body,
   // the dressings on offer in the pack, then a cut dressed with the bandage.
   'bleeding-body': {
     scenario: 'bleeding',
@@ -429,22 +428,22 @@ const STATES = {
     ],
   },
   'sore-body': { scenario: 'sore', steps: [page.open('body')] },
-  // Coughing after a long chill, with pine needle tea and pine needles carried (#352), then the body soothed by the tea.
+  // Coughing after a long chill, with pine needle tea and pine needles carried, then the body soothed by the tea.
   'cough-pack': { scenario: 'cough', steps: [page.open('pack')] },
   'cough-body': {
     scenario: 'cough',
     steps: [page.run(`v.kind === 'remedy' && v.label.startsWith('Drink a cup of pine')`), page.idle, page.open('body')],
   },
-  // The tile sheet (#602): the old camp two tiles off, in sight; then with Ground and Shelter opened; then a tile out of sight.
+  // The tile sheet: the old camp two tiles off, in sight; then with Ground and Shelter opened; then a tile out of sight.
   sheet: { scenario: 'sheet', steps: [SHEET_CAMP] },
-  // The old camp's snare on the map, as last checked (#698).
+  // The old camp's snare on the map, as last checked.
   'sheet-map': { scenario: 'sheet', steps: [] },
-  // A snare a bear broke, checked (#915): "Broken by a bear" on the camp's sheet.
+  // A snare a bear broke, checked: "Broken by a bear" on the camp's sheet.
   'snare-broken': {
     scenario: 'snare-broken',
     steps: [`window.ui.openSheet(window.ui.S.view.place.x, window.ui.S.view.place.y).then(() => true)`],
   },
-  // The companion's opinion of you on the camp's sheet (#759): the number, the bar and the two things she saw you do.
+  // The companion's opinion of you on the camp's sheet: the number, the bar and the two things she saw you do.
   'sheet-opinion': {
     scenario: 'opinion',
     steps: [
@@ -452,7 +451,7 @@ const STATES = {
       `(document.querySelector('#drawer .opbar').scrollIntoView({ block: 'center' }), true)`,
     ],
   },
-  // The companion asks for water (#761): its line in the log and "Give Sura water" heading its menu.
+  // The companion asks for water: its line in the log and "Give Sura water" heading its menu.
   asked: { scenario: 'asked', steps: [] },
   'asked-menu': { scenario: 'asked', steps: [page.feature('agent')] },
   'sheet-open': {
@@ -466,14 +465,14 @@ const STATES = {
     const i = [...m.known].findIndex((c, i) => c !== '.' && !vis.has(i) && 'FCPHM'.includes(c)); return window.ui.openSheet(i % m.width, Math.floor(i / m.width)).then(() => true); })()`,
     ],
   },
-  // Four wolves' prints in sight (#606): their sheet gives the count as a number, the heading and when made, as noticed.
+  // Four wolves' prints in sight: their sheet gives the count as a number, the heading and when made, as noticed.
   'sheet-prints': {
     scenario: 'sheet',
     steps: [
       `(() => { const t = window.ui.S.view.map.tracks.find(t => t.maker === 'wolf'); return window.ui.openSheet(t.x, t.y).then(() => true); })()`,
     ],
   },
-  // A caribou herd in sight (#604): its sheet gives count, activity and when seen, each a line; the map's hover names what it is doing.
+  // A caribou herd in sight: its sheet gives count, activity and when seen, each a line; the map's hover names what it is doing.
   'sheet-herd': {
     scenario: 'sheet',
     steps: [
@@ -487,7 +486,7 @@ const STATES = {
     window.ui.hoverTile(h, { clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 }); return true; })()`,
     ],
   },
-  // The companion walking back to camp with firewood (#775): the map's hover over her, and her sheet, say what she is doing.
+  // The companion walking back to camp with firewood: the map's hover over her, and her sheet, say what she is doing.
   'hover-person': {
     scenario: 'working',
     steps: [
@@ -501,16 +500,16 @@ const STATES = {
       `(() => { const h = window.ui.S.view.map.sightings.find(s => s.name); return window.ui.openSheet(h.x, h.y).then(() => true); })()`,
     ],
   },
-  // A hare dead eight hours beside the player (#430): the carcass's line reads "35% spoiled".
+  // A hare dead eight hours beside the player: the carcass's line reads "35% spoiled".
   carcass: { scenario: 'carcass', steps: [page.open('here')] },
-  // Mid-January (#434): the hare's line reads "60% frozen", and the pack's meat "30–100% frozen", with Eat taking longer.
+  // Mid-January: the hare's line reads "60% frozen", and the pack's meat "30–100% frozen", with Eat taking longer.
   'frozen-here': { scenario: 'frozen', steps: [page.open('here')] },
   'frozen-pack': { scenario: 'frozen', steps: [MEAT_OPEN] },
-  // A found stock under the January snow (#467): "buried" in Here; Dig it out, refused for want of a digging tool, is the dock's.
+  // A found stock under the January snow: "buried" in Here; Dig it out, refused for want of a digging tool, is the dock's.
   buried: { scenario: 'buried', steps: [page.open('here')] },
-  // A caribou frozen to the January ground (#469): "frozen in" in Here; Break it free, refused for want of a stone or a blade, is the dock's.
+  // A caribou frozen to the January ground: "frozen in" in Here; Break it free, refused for want of a stone or a blade, is the dock's.
   frozenin: { scenario: 'frozenin', steps: [page.open('here')] },
-  // A wolf pack on a caribou carcass (#468): "occupied" in Here; the dock's verb refused with "a wolf pack occupies it".
+  // A wolf pack on a caribou carcass: "occupied" in Here; the dock's verb refused with "a wolf pack occupies it".
   occupied: { scenario: 'occupied', steps: [page.open('here')] },
   won: { scenario: 'won', steps: [] },
   winter: { scenario: 'winter', steps: [] },
@@ -519,15 +518,15 @@ const STATES = {
   'nightfire-open': { scenario: 'nightfire', steps: [page.open('fire')] },
   // Winter beside routes worn out of camp and grazing ground, with fresh prints around the player.
   trails: { scenario: 'trails', steps: [] },
-  // One of each mark around camp (#601): a cold pit and a rack, meat and bones, a body, a cache and a pile, a find, far bones dimmed.
+  // One of each mark around camp: a cold pit and a rack, meat and bones, a body, a cache and a pile, a find, far bones dimmed.
   remains: { scenario: 'remains', steps: [] },
-  // Found remains read (#605): the wolf's kill a fox has been at, beside old bones; the person dead of the cold; bones far off.
+  // Found remains read: the wolf's kill a fox has been at, beside old bones; the person dead of the cold; bones far off.
   'remains-kill': { scenario: 'remains', steps: [placeSheet('q.carcass')] },
   'remains-body': { scenario: 'remains', steps: [placeSheet('q.body')] },
   'remains-bones': { scenario: 'remains', steps: [placeSheet('q.bones && !q.carcass')] },
-  // A discovery's carcass dead of something (#914): a frozen hare a wolf killed and ate from, on the tile sheet.
+  // A discovery's carcass dead of something: a frozen hare a wolf killed and ate from, on the tile sheet.
   'found-kill': { scenario: 'found', steps: [placeSheet('q.carcass')] },
-  // Used ground (#607): worked, grazed, felled and picked ground, alone and together, on forest, plain, marsh and hills,
+  // Used ground: worked, grazed, felled and picked ground, alone and together, on forest, plain, marsh and hills,
   // in July and under January's snow.
   used: { scenario: 'used', steps: [] },
   'used-winter': { scenario: 'used-winter', steps: [] },
@@ -572,7 +571,7 @@ const REMEMBERED = `(() => {
   return n;
 })()`;
 
-// Strike until the fire catches (each failed strike is a minute; the odds sheet says how likely). The page's
+// Strike until the fire catches; each failed strike is a minute. The page's
 // 20-second strike bar is skipped: the sim's answer is the same either way.
 const STRIKE = `(async () => {
   window.ui.S.strikeMs = 0;
@@ -715,7 +714,7 @@ async function swipe(cdp, [x0, y0], [x1, y1]) {
   await new Promise((r) => setTimeout(r, 400));
 }
 
-/** On a phone, a tap shows what a mouse would hover (#315): the clock's tap shows the day and the weather;
+/** On a phone, a tap shows what a mouse would hover: the clock's tap shows the day and the weather;
  *  the next tap only puts it away, so a tap on the map walks nowhere; a tap on a verb leaves no tip up. */
 async function phoneTaps(cdp) {
   await size(cdp, 390, 664, true);
@@ -860,20 +859,20 @@ async function idleCheck(cdp) {
   return problems;
 }
 
-// ---- steadiness (documentation/ui-rules.md: things stay where they were, nothing moves on its own, a lazy camera) ----
-// --steady plays SCENES by real input (CDP Input, so Chrome's 500 ms grace for layout shift applies as it would to a
-// player) on the desktop and each phone; tools/steady.mjs measures every step by every check. It fails on a red step,
+// ---- steadiness, as documentation/ui-rules.md defines it ----
+// --steady plays SCENES by real input, so Chrome's 500 ms grace for layout shift applies as it would to a
+// player, on the desktop and each phone; tools/steady.mjs measures every step by every check. It fails on a red step,
 // and on an action the page offered that no step pressed: a new verb or drawer needs a step. --report <dir> also writes
-// each step's screenshot, settled, and index.html beside them. --twice plays each scene again with every press doubled
-// (a double click or tap), and fails a step that then leaves the page otherwise than once. --viewport 390x664 and
+// each step's screenshot, settled, and index.html beside them. --twice plays each scene again with every press doubled,
+// and fails a step that then leaves the page otherwise than once. --viewport 390x664 and
 // --scene start run one of each.
 
 const X = '#sideHead .xbtn';
 /** The everyday moves, by scenario. A step is [label, ...moves]. A move: ['tile', n] taps the tile n east of the player
- *  (west where east is shut; a tile north lies under its own trip card), n = 0 the player's own; ['press', sel, text?]
- *  the first shown element `sel` finds (whose text matches `text`); 'press?' the same, skipped where there is none;
- *  ['grid'] taps the fight grid; ['tip', sel] hovers it (a tap on a phone) and ['untip'] puts the tip away; ['key', k]; ['drag', dx, dy] drags
- *  the map (a finger's swipe on a phone); ['zoom', ±1] steps its zoom (the wheel, or a pinch); ['pause', ms]; ['set', js] a page setting that is
+ *  or west where east is shut, never north, whose tile lies under its own trip card; n = 0 the player's own; ['press', sel, text?]
+ *  the first shown element `sel` finds whose text matches `text`; 'press?' the same, skipped where there is none;
+ *  ['grid'] taps the fight grid; ['tip', sel] hovers it and ['untip'] puts the tip away; ['key', k]; ['drag', dx, dy] drags
+ *  the map; ['zoom', ±1] steps its zoom; ['pause', ms]; ['set', js] a page setting that is
  *  not play; ['until', js] waits until it holds; ['timed'] marks a step ended by a stop the wall clock times. Step names
  *  differ within a scene. A scene's `scenario` is the one it loads, if not its name; `desktop: true` scenes need a keyboard. */
 const SCENES = [
@@ -1093,7 +1092,7 @@ const SCENES = [
 ];
 
 /** The first shown element `sel` finds whose text matches `text`, scrolled into its scroller's view: its centre and what
- *  covers it there (null when a tap there reaches it), or null. */
+ *  covers it there, null when a tap there reaches it; or null when there is none. */
 const findAt = (
   sel,
   text,
@@ -1108,7 +1107,7 @@ const TILE = (
   const d = w ? { east: 1, west: -1 }[w.dir] : 0, a = window.ui.map.screenOf(v.place.x + d * ${n}, v.place.y), m = document.getElementById('world').getBoundingClientRect();
   return [m.left + a.x + a.size / 2, m.top + a.y + a.size / 2]; })()`;
 /** What the page offers now, as unpressed() counts it and RECORDER names a press: each verb kind not refused, each drawer
- *  a button opens, each other control shown and enabled (an act, a choice of minutes or focus, the vitals, a tip), a tap,
+ *  a button opens, each other control shown and enabled, a tap,
  *  a drag and a zoom of the map while nothing holds the page, and with a keyboard each key that does something now. */
 const OFFERED = `(() => { const S = window.ui.S, v = S.view, shown = e => e && e.getClientRects().length > 0 && !e.disabled && !e.hidden;
   const all = sel => [...document.querySelectorAll(sel)].filter(shown), some = (sel, what) => all(sel).length ? [what] : [];
@@ -1136,7 +1135,7 @@ const stamps = () => {
   return (n) => ({ timestamp: (n === 1 ? Date.now() : t0 + DOUBLE_GAP_MS) / 1000 });
 };
 
-/** A click (desktop) or a finger's tap (phone) at a point in the window: real input, as the layout shift standard needs.
+/** A click, or a finger's tap on a phone, at a point in the window: real input, as the layout shift standard needs.
  *  `twice` presses again at the same point 120 ms later, as a double click or a double tap does. */
 async function press(cdp, x, y, touch, twice = false) {
   const at = stamps();
@@ -1242,7 +1241,7 @@ async function move(cdp, m, touch, twice = false) {
         clickCount: 1,
       });
     } else {
-      // a finger, or two apart and moving apart (in) or together (out)
+      // a finger, or two apart: moving apart zooms in, together zooms out
       const at = (i) =>
         kind === 'drag'
           ? [{ x: cx + (a * i) / steps, y: cy + (b * i) / steps, id: 1 }]
@@ -1486,7 +1485,7 @@ try {
     if (after.minute !== before.minute || JSON.stringify(after.gear) !== JSON.stringify(before.gear))
       throw new Error(`load did not restore the save: ${JSON.stringify(before)} vs ${JSON.stringify(after)}`);
     console.log(`  staff made: ${before.gear.includes('staff')}, save restored at minute ${after.minute}`);
-    // What a call costs through the worker, as the page pays it (view JSON and messaging included).
+    // What a call costs through the worker, as the page pays it, with the view's JSON and the messaging.
     const ms = await cdp.evaluate(`(async () => {
       const c = window.ui.client, t = () => performance.now();
       let t0 = t(); let v = await c.view(); const view = t() - t0;
@@ -1517,7 +1516,7 @@ try {
     }
   }
   if (args.includes('--observe')) {
-    // Observer mode (observe.html): no player, the whole map, time at a rate, spawn and inspect.
+    // Observer mode: no player, the whole map, time at a rate, spawn and inspect.
     await size(cdp, 1280, 860);
     console.log('observer');
     await cdp.send('Page.navigate', { url: `${url}observe.html?seed=${seed}&npcs=3` });
@@ -1562,7 +1561,7 @@ try {
     if (spawned.npcs !== 1 || !spawned.inspected)
       throw new Error(`spawn or inspect failed: ${JSON.stringify(spawned)}`);
     await shot(cdp, 'observe-03-spawned');
-    // Inspect a person who has been living a while (not the one just spawned, who has not yet decided): the priorities panel.
+    // Inspect a person who has been living a while, since the one just spawned has not yet decided: the priorities panel.
     const looked = await cdp.evaluate(`(async () => {
       const S = ${O}, a = S.view.actors.find(a => a.kind === 'npc' && a.id !== S.inspected?.actors[0]?.id) ?? S.view.actors.find(a => a.kind === 'npc');
       S.cam = { x: a.x + 0.5, y: a.y + 0.5, scale: 64 };
@@ -1580,7 +1579,7 @@ try {
     if (looked.rows.length < 4 || looked.rows.some((t) => /: undecided\b/.test(t)))
       throw new Error(`the priorities panel shows no priorities: ${JSON.stringify(looked.rows)}`);
     await shot(cdp, 'observe-04-priorities');
-    // What a call costs through the worker, as the page pays it (view JSON and messaging included).
+    // What a call costs through the worker, as the page pays it, with the view's JSON and the messaging.
     const ms = await cdp.evaluate(`(async () => {
       const c = window.obs.client, t = () => performance.now();
       let t0 = t(); await c.advance(1); const minute = t() - t0;
@@ -1593,7 +1592,7 @@ try {
     console.log(
       `  worker round trip: a minute ${ms.minute} ms, an hour ${ms.hour} ms, inspect ${ms.inspect} ms, the map ${ms.map} ms (${ms.kb} KB)`,
     );
-    // The map is the player's MapDto (MapView.Truth): its ravines and cliffs draw here as on the player's page.
+    // The map is the player's: its ravines and cliffs draw here as on the player's page.
     const edge = await cdp.evaluate(`${O}.map.edges[0] ?? null`);
     if (!edge) throw new Error('the observer map has no ravines or cliffs');
     await cdp.evaluate(

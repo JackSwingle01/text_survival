@@ -20,7 +20,6 @@
 2 rebuild/Sim.Tests/Animals/AnimalPlanTests.cs
 11 rebuild/Sim.Tests/Animals/FoodTests.cs
 7 rebuild/Sim.Tests/Animals/HuntGateTests.cs
-31 rebuild/Sim.Tests/Animals/IndividualsTests.cs
 14 rebuild/Sim.Tests/Animals/KillChainTests.cs
 1 rebuild/Sim.Tests/Animals/OccupiedTests.cs
 3 rebuild/Sim.Tests/Animals/OneSetOfVerbsTests.cs
@@ -79,7 +78,6 @@
 4 rebuild/Sim.Tests/Core/DirtyTests.cs
 15 rebuild/Sim.Tests/Core/GoldenTests.cs
 6 rebuild/Sim.Tests/Core/OddsTests.cs
-31 rebuild/Sim.Tests/Core/Phase2GateTests.cs
 2 rebuild/Sim.Tests/Core/Phase3GateTests.cs
 1 rebuild/Sim.Tests/Core/StepOutcomeTests.cs
 1 rebuild/Sim.Tests/Core/StepRulesTests.cs
@@ -101,7 +99,6 @@
 2 rebuild/Sim.Tests/Kit/NetProgressTests.cs
 1 rebuild/Sim.Tests/Kit/Reversals.cs
 1 rebuild/Sim.Tests/Kit/TestCategories.cs
-23 rebuild/Sim.Tests/Kit/TestKit.cs
 5 rebuild/Sim.Tests/Kit/TestWorlds.cs
 1 rebuild/Sim.Tests/Kit/TestWorldsTests.cs
 8 rebuild/Sim.Tests/Land/CacheTests.cs
@@ -117,7 +114,6 @@
 18 rebuild/Sim.Tests/Land/MapTests.cs
 5 rebuild/Sim.Tests/Land/ReportTests.cs
 2 rebuild/Sim.Tests/Land/RouteSearchTests.cs
-33 rebuild/Sim.Tests/Land/ShelterTests.cs
 7 rebuild/Sim.Tests/Land/SightTests.cs
 1 rebuild/Sim.Tests/Land/SurfaceTests.cs
 2 rebuild/Sim.Tests/Land/SurfaceViewTests.cs
@@ -189,7 +185,6 @@
 8 rebuild/Sim.Tests/Things/WorkTests.cs
 14 rebuild/Sim.Tests/Verification/ActionGen.cs
 16 rebuild/Sim.Tests/Verification/ActionSequenceTests.cs
-35 rebuild/Sim.Tests/Verification/BodySurvivalPropertyTests.cs
 13 rebuild/Sim.Tests/Verification/ConservationButcheringTests.cs
 6 rebuild/Sim.Tests/Verification/ConservationCaloriesTests.cs
 15 rebuild/Sim.Tests/Verification/ConservationFireTests.cs
@@ -204,7 +199,6 @@
 1 rebuild/Sim.Tests/Verification/TestHolder.cs
 2 rebuild/Sim.Tests/Verification/UnderSnowPropertyTests.cs
 3 rebuild/Sim/Animals/Fauna/Carrion.cs
-27 rebuild/Sim/Animals/Fauna/Fauna.cs
 8 rebuild/Sim/Animals/Fauna/Forecasts.cs
 1 rebuild/Sim/Animals/Fauna/Kin.cs
 4 rebuild/Sim/Animals/Population.cs
@@ -257,7 +251,6 @@
 2 rebuild/Sim/Core/Offers.cs
 5 rebuild/Sim/Core/Save.cs
 2 rebuild/Sim/Core/StopReason.cs
-25 rebuild/Sim/Core/Verbs.cs
 8 rebuild/Sim/Core/World.cs
 12 rebuild/Sim/Core/WorldEvent.cs
 19 rebuild/Sim/Fire/Fire.cs
@@ -332,7 +325,6 @@
 2 rebuild/Sim/Things/Remains.cs
 12 rebuild/Sim/Things/SmallGame.cs
 6 rebuild/Sim/Things/Snares.cs
-22 rebuild/Sim/Things/Work.cs
 15 rebuild/Tools/SimReplay/README.md
 1 rebuild/Tools/SonarConfig/SonarConfig.cs
 1 rebuild/Tools/Tune.Tests/ProgressTests.cs
@@ -380,7 +372,6 @@
 14 rebuild/Web/Host/GameHost.cs
 7 rebuild/Web/Host/MapView.cs
 7 rebuild/Web/Host/Observer.cs
-31 rebuild/Web/Host/Scenarios.cs
 7 rebuild/Web/Host/TileSheet.cs
 11 rebuild/Web/Host/ViewBuilder.cs
 6 rebuild/Web/Host/Words.cs
@@ -392,7 +383,6 @@
 4 rebuild/Web/tools/playtest-align.mjs
 1 rebuild/Web/tools/playtest-align.test.mjs
 1 rebuild/Web/tools/playtest.test.mjs
-32 rebuild/Web/tools/shots.mjs
 1 rebuild/Web/tools/steady-report.mjs
 8 rebuild/Web/tools/steady.mjs
 4 rebuild/Web/tools/terrain-preview.mjs

@@ -4,7 +4,7 @@ using Survival;
 using Xunit;
 using Xunit.Abstractions;
 
-/// Phase 2 gate (documentation/clean-room-architecture.md): a 30-day headless run completes, and the
+/// The Phase 2 gate of documentation/clean-room-architecture.md: a 30-day headless run completes, and the
 /// same seed + actions gives the same world. Since phase 3a the camper lives off the land: it
 /// forages its wood, tinder and what food there is, melts snow for water, keeps its fire with what
 /// it carried home, and sleeps. Only the food foraging cannot supply is handed over, and counted.
@@ -18,8 +18,8 @@ public class Phase2GateTests(ITestOutputHelper output)
     internal sealed class Tally { public double GatheredKcal, HandFedKcal, WaterLiters, WoodKg, RiskTakenPct; public int Injuries; }
 
     /// The script reads only world state, so it is deterministic and resumable from any save.
-    /// A day: a quick step onto the rock west of camp (seed 17: hazardous, so the injury roll is
-    /// live) and a step back, careful by habit; a tree felled and hauled home, more while the camp's wood is
+    /// A day: a quick step onto the hazardous rock west of camp on seed 17, so the injury roll is
+    /// live, and a step back, careful by habit; a tree felled and hauled home, more while the camp's wood is
     /// short of a long storm's worth; foraging walks out three tiles and back, working whatever it
     /// has found; home, the wood onto the pile; eat what it found; drink; the fire; sleep.
     /// It lives by a few rules a careful player would: never leave camp wet or thirsty, turn home
@@ -36,7 +36,7 @@ public class Phase2GateTests(ITestOutputHelper output)
         for (int i = 0; i < 5 && Alive(w) && Weather.IsDarkOut(w, w.Minute); i++) { TendFire(w); S(w, new Rest(P), 120); }
         Drink(w, t);
         // A foul morning with wood at camp is spent by the fire: one cold excursion below 95F core is
-        // enough to kill (hypothermia works on the brain). With the wood short it goes to the trees
+        // enough to kill, since hypothermia works on the brain. With the wood short it goes to the trees
         // anyway, one step from camp, coming home to warm and dry between spells of chopping.
         bool stormDay = Foul(w);
         if (stormDay && CampWoodKg(w) >= LowWoodKg)
@@ -49,8 +49,8 @@ public class Phase2GateTests(ITestOutputHelper output)
                 t.Injuries += Walk(w, Direction.West, 1);
                 t.Injuries += Walk(w, Direction.East, 1);
             }
-            // Firewood: fell a tree in the wood east of camp, carry it home in loads (what the pack
-            // cannot hold drops on that tile's pile and is fetched on the next load). Another while
+            // Firewood: fell a tree in the wood east of camp, carry it home in loads; what the pack
+            // cannot hold drops on that tile's pile and is fetched on the next load. Another while
             // the camp's wood is short of what a two-day blizzard burns, light and energy allowing.
             for (int tree = 0; tree < 3 && Alive(w) && (tree == 0 || CampWoodKg(w) < ReserveWoodKg && !Foul(w)); tree++)
             {
@@ -71,7 +71,7 @@ public class Phase2GateTests(ITestOutputHelper output)
             {
                 var from = w.Agent(P).Tile;
                 t.Injuries += Walk(w, path[walked], 1);
-                if (w.Agent(P).Tile == from) break; // refused (water, a cliff): this route ends here
+                if (w.Agent(P).Tile == from) break; // refused: this route ends here
                 if (walked >= lead) ForageHere(w, 45);
             }
             for (int i = walked - 1; i >= 0; i--) t.Injuries += Walk(w, Opposite(path[i]), 1);
@@ -86,8 +86,8 @@ public class Phase2GateTests(ITestOutputHelper output)
         foreach (var food in Items.KgByResource(pack).Keys.Where(r => Items.Resources[r].Category == ResourceCategory.Food).ToList())
             gathered += S(w, new Eat(P, food, 99), Work.EatMinutes).Events.OfType<Ate>().Sum(a => a.Kcal);
         t.GatheredKcal += gathered;
-        // Topped up to a full store, not past it: surplus became fat once food could (Body.Eat), and this
-        // camper is fed to live, not to fatten - as before that fix, when the surplus was thrown away.
+        // Topped up to a full store, not past it: eating turns surplus into fat, and this camper is
+        // fed to live, not to fatten.
         double handFed = Math.Clamp(DailyKcal - gathered, 0, Math.Max(0, Body.MaxCaloriesKcal - w.Agent(P).Body.CaloriesKcal));
         t.HandFedKcal += handFed;
         Body.Eat(w.Agent(P).Body, handFed);
@@ -118,7 +118,7 @@ public class Phase2GateTests(ITestOutputHelper output)
     /// The share of a waking day not yet spent: the script's lines were drawn on the old energy store.
     static double DayLeftPct(World w) => 1 - w.Agent(P).Body.SleepDebtMinutes / (16 * 60.0);
 
-    /// What the camp burns, biggest first: the axe's firewood (felling cuts a trunk into it, #143), then branches, then sticks.
+    /// What the camp burns, biggest first: the firewood felling cuts a trunk into, then branches, then sticks.
     static readonly Resource[] Fuel =
         [Resource.PineFirewood, Resource.BirchFirewood, Resource.OakFirewood, Resource.PineBranch, Resource.BirchBranch, Resource.OakBranch, Resource.Stick];
 
@@ -129,11 +129,11 @@ public class Phase2GateTests(ITestOutputHelper output)
         double kg = Fuel.Sum(r => Items.Have(Items.PileAt(w, camp), r));
         return kg + (Fire.PitAt(w, camp) is FireId f && Fire.IsActive(w.Fires[f]) ? Fire.TotalKg(w.Fires[f]) : 0);
     }
-    /// About what two days of blizzard by the fire burn (seed 17 has one of 36 h, then 12 h of whiteout).
+    /// About what two days of blizzard by the fire burn, seed 17's longest storm.
     const double ReserveWoodKg = 80;
     /// Below this, sitting a storm out ends at a dead fire: better to go for wood.
     const double LowWoodKg = 30;
-    /// Felling needs light (Work.TooDarkToWork), and a tree takes a while: two hours of light left at least.
+    /// Felling needs light, and a tree takes a while: two hours of light left at least.
     static bool Daylight(World w) => Weather.MinutesUntilDark(w, w.Minute) >= 120;
 
     static bool Foul(World w) => Weather.At(w, w.Minute) is var sky && (sky.Precipitation != Precipitation.None || sky.TemperatureC < -8);
@@ -151,10 +151,10 @@ public class Phase2GateTests(ITestOutputHelper output)
     }
 
     /// Fells one tree on the wood tile east of camp, going home to the fire whenever the cold or the
-    /// wet gets into it (the cut so far stays cut). With no fire at camp to go home to, it keeps at it
+    /// wet gets into it; the cut so far stays cut. With no fire at camp to go home to, it keeps at it
     /// until the cold is serious: the tree is the only way back to a fire. A trunk still lying there
     /// from an earlier day counts as felled. True standing on the wood tile with a trunk to cut; false
-    /// when none came down (dark, too spent).
+    /// when none came down.
     static bool FellATree(World w, Tally t)
     {
         var camp = Map.Of(w).Camp;
@@ -171,7 +171,7 @@ public class Phase2GateTests(ITestOutputHelper output)
             for (int i = 0; i < 8 && Alive(w) && !Done(); i++)
             {
                 var r = S(w, new Gather(P, trees.Index), 30);
-                // Down, though the chunk may have ended on something else (the pack filling as it cut on).
+                // Down, though the chunk may have ended on something else, such as the pack filling as it cut on.
                 if (Pools.NextPieceKg(w, trees) != null) return true;
                 if (r.MinutesElapsed == 0) { t.Injuries += Walk(w, Direction.West, 1); return false; } // refused: dark
             }
@@ -205,8 +205,8 @@ public class Phase2GateTests(ITestOutputHelper output)
                 foreach (var r in Items.KgByResource(pile).Keys.ToList()) S(w, new PickUp(P, r, 99), 1);
             }
             var trees = TreesAt(w);
-            // Cut until the pack is full (a piece that won't fit is refused, costing nothing), the trunk is
-            // gone, or the cold, the wet or the thirst calls it home.
+            // Cut until the pack is full, the trunk is gone, or the cold, the wet or the thirst calls it
+            // home. A piece that won't fit is refused at no cost.
             for (int i = 0; i < 12 && Alive(w) && !Spent(w) && Pools.NextPieceKg(w, trees) != null; i++)
             {
                 var r = S(w, new Gather(P, trees.Index), 30);
@@ -219,7 +219,7 @@ public class Phase2GateTests(ITestOutputHelper output)
     }
 
     /// Drinks to 0.9: the water laid by first, then snow melted on the fire, lighting it if it is
-    /// out. Nothing to melt it on and nothing stored: tries again later (the evening's rests).
+    /// out. Nothing to melt it on and nothing stored: tries again in the evening's rests.
     static void Drink(World w, Tally t)
     {
         var camp = Map.Of(w).Camp;
@@ -233,7 +233,7 @@ public class Phase2GateTests(ITestOutputHelper output)
             if (MeltALitre(w)) t.WaterLiters += Sip(w);
         }
     }
-    /// Snow set melting at the camp fire (if it is not already), waited on, and the water taken: whether any came.
+    /// Snow set melting at the camp fire unless it already is, waited on, and the water taken: whether any came.
     static bool MeltALitre(World w)
     {
         var camp = Map.Of(w).Camp;
@@ -344,8 +344,8 @@ public class Phase2GateTests(ITestOutputHelper output)
         return injuries;
     }
 
-    /// Wood goes on the fire from the pack, then off the camp pile, biggest fuel first; refusals (full,
-    /// a piece too big for it, too cold for it) cost nothing, so a young fire takes the small wood. Sticks
+    /// Wood goes on the fire from the pack, then off the camp pile, biggest fuel first; a refusal costs
+    /// nothing, so a young fire takes the small wood. Sticks
     /// come only from the pile's spare: the pack's are kindling kept for lighting.
     static void Feed(World w, double kg)
     {
@@ -366,7 +366,7 @@ public class Phase2GateTests(ITestOutputHelper output)
         }
     }
 
-    /// Lights the fire if it is out (with what the pack and pile hold) and feeds it up to a working
+    /// Lights the fire from what the pack and pile hold if it is out, and feeds it up to a working
     /// size, bigger in foul weather: a fire fed blind burns a tree a day. Returns whether it burns.
     static bool TendFire(World w)
     {
@@ -389,7 +389,7 @@ public class Phase2GateTests(ITestOutputHelper output)
         return true;
     }
 
-    /// The one thing handed over: an axe. Without one (there is no crafting) foraged
+    /// The one thing handed over: an axe, which the script cannot craft. Without one, foraged
     /// deadwood alone does not keep a fire through a month of nights; see the report.
     /// A salt re-seeds every stream the player rolls on, so one map can be lived many ways: the
     /// script has to survive the dice, not one lucky draw of them. Null leaves the seed's own streams.
@@ -450,17 +450,10 @@ public class Phase2GateTests(ITestOutputHelper output)
         output.WriteLine($"save {json.Length} bytes");
         Assert.True(json.Length < 1_000_000, $"save is {json.Length} bytes");
         // Cost is budgeted in bytes allocated, as in AnimalTests.ThirtyPopulatedDays_StayCheap: deterministic for the
-        // seed and blind to machine load (about 3.4 GB in 4 s on an idle machine, 70 s beside the rest of the suite).
+        // seed and blind to machine load.
         // The wall clock is only a backstop for a blow-up that does not allocate. Both budgets here are
         // tripwires, not limits; see AnimalTests.ThirtyPopulatedDays_StayCheap.
-        // Re-baselined on purpose 2026-11-23 with AnimalTests.ThirtyPopulatedDays_StayCheap (#82, animals drink and sleep):
-        // 9,112 MB, Release, beside the slow suite. Lowered 2026-11-24 for the pooled route search (#133): 5,216 MB
-        // (main 7,697 MB on the same probe).
-        // Raised 2026-11-26 (#294) from 7,181 MB on the nightly at d5188a77.
-        // Raised 2026-11-30 by Jack (#415), past the old 12,192 MB ceiling: 25,826 MB, Release. The camper burns firewood
-        // again (#414) and lives the month, paying for all 30 days of the valley, whose grazers and omnivores now weigh
-        // their ground while grazing (#404). Raised only by Jack, to 20% over a fresh measurement.
-        // Raised 2026-12-03 by Jack (#441): main measured 31,054 MB at c3ace87, #441's branch 32,486 MB on CI (a reshuffled month).
+        // Raised only by Jack, to 20% over a fresh measurement.
         Assert.True(allocatedMB < 39_000, $"allocated {allocatedMB} MB");
         Assert.True(clock.Elapsed.TotalSeconds < 300, $"took {clock.Elapsed.TotalSeconds:F1}s");
     }
@@ -491,7 +484,7 @@ public class Phase2GateTests(ITestOutputHelper output)
     [Trait("Category", TestCategories.LongRun)]
     public void Cli_SameSeedAndCommandsInTwoProcesses_SaveTheSameWorld()
     {
-        // Sim.Tests builds the CLI (a ProjectReference that is not referenced), so no build here.
+        // Sim.Tests builds the CLI through a ProjectReference it does not reference, so no build here.
         string config = typeof(Phase2GateTests).Assembly.GetCustomAttribute<AssemblyConfigurationAttribute>()!.Configuration;
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
         while (dir != null && !File.Exists(Path.Combine(dir.FullName, "Cli", "Cli.csproj"))) dir = dir.Parent;
@@ -538,14 +531,13 @@ public class Phase2GateTests(ITestOutputHelper output)
     }
 }
 
-/// Its own class so its runs go alongside the gate's others (xUnit runs classes in parallel).
+/// Its own class so its runs go alongside the gate's others: xUnit runs classes in parallel.
 [Trait("Category", TestCategories.Slow)]
 public class Phase2GateReseededTests
 {
     /// The same map lived with the player's dice re-seeded: the script survives the dice, not one
-    /// lucky draw. These salts each killed the script before it was hardened (third review: 9-13 of
-    /// 48 salts died) - 4 and 33 of hypothermia in the day-16 blizzard, 38 and 43 of thirst when no
-    /// fire would light to melt snow on. All 48 of the review's salts, and 144 more, now live.
+    /// lucky draw. These salts each killed the script before it was hardened: 4 and 33 of hypothermia
+    /// in the day-16 blizzard, 38 and 43 of thirst when no fire would light to melt snow on.
     [Theory]
     [InlineData(4)]
     [InlineData(33)]

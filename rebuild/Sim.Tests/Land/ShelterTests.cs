@@ -1,7 +1,7 @@
 namespace Survival.Tests;
 
 /// Shelters, bedding and building them. Temperature goldens are the old Location.GetTemperatureBreakdown
-/// with the old camp Overhang (tmp harness p4b/oldshelter).
+/// with the old camp Overhang.
 public class ShelterTests
 {
     static readonly AgentId P = AgentId.Player;
@@ -58,10 +58,10 @@ public class ShelterTests
         Assert.Equal(oldMovingF, Exposure.Walking(w, camp, s).AirF, Digits);
     }
 
-    /// Wind coverage cuts the wind that reaches you: the old step on a tile whose wind factor is the
-    /// camp's 0.4 times what the walls let through. Moving forfeits the shelter (old IsStationary).
+    /// Wind coverage cuts the wind that reaches you: the old step at camp, its tile's wind factor
+    /// times what the walls let through. Moving forfeits the shelter.
     [Theory]
-    // The bark and kindling burn first, so the camp fire (bark, kindling, birch, 30 min) has a little more birch burning.
+    // The bark and kindling burn first, so the camp fire has a little more birch burning.
     [InlineData("calm", 30.617350893324215, 19.419973477794883, 112.19672113057332)]
     // The snowy air holds no wind chill, and the fire warms it without one.
     [InlineData("snowy", 16.319943683555618, -4.7625253800729865, 97.46248519128963)]
@@ -83,9 +83,8 @@ public class ShelterTests
         Assert.Equal(77, Exposure.ShelterStep(77, s, 0.9, s.WindLevel, 0).AirF, Digits);
     }
 
-    /// old game: wind coverage was improved with materials and shown, and nothing read it (bug, fixed).
-    /// Walls cut the wind as a fire pit's do: the chill, and the wind through your clothes (drying by a
-    /// fire is the exception: see ShelterWalls_DoNotSlowDryingByAFire). Sealed in a snow shelter, the body has next to no wind; walking out, it has the sky's.
+    /// Walls cut the wind as a fire pit's do: the chill, and the wind through your clothes but for drying by a
+    /// fire. Sealed in a snow shelter, the body has next to no wind; walking out, it has the sky's.
     [Fact]
     public void WindCoverage_SealedSnowShelter_LeavesTheBodyNoWind()
     {
@@ -94,24 +93,23 @@ public class ShelterTests
         w.Agent(P).Tile = tile;
         Shelters.Place(w, tile, new ShelterDef("Snow shelter", ShelterKind.SnowShelter, Wind: 1.0, WindCap: 1.0));
         Assert.True(Sim.Surroundings(w, w.Agent(P), new Wait(P)).WindLevel < 0.01);
-        // Tile wind reaches the body (decision 2026-11-21): the open plain's 1.2.
+        // Tile wind reaches the body.
         Assert.Equal(0.6 * 1.2, Sim.Surroundings(w, w.Agent(P), new Travel(P, Direction.North)).WindLevel, Digits);
 
         var camp = Map.Of(w).Camp;
         w.Agent(P).Tile = camp;
-        // Tile wind reaches the body (decision 2026-11-21): the camp's 0.4.
+        // Tile wind reaches the body.
         Assert.Equal(0.6 * 0.4 * (1 - Overhang.WindLevel), Sim.Surroundings(w, w.Agent(P), new Wait(P)).WindLevel, Digits);
         var s = Weather.At(w, 0);
         Assert.True(Exposure.At(w, camp, Cover.In(Overhang)).AirBeforeFireF > Exposure.At(w, camp, Cover.In(Overhang with { WindLevel = 0 })).AirBeforeFireF);
     }
 
-    /// Old game parity: drying at a fire read the wind less the pit's walls (old SurvivalContext
-    /// CalculateEffectiveWindSpeed into SurvivalProcessor's drying), never a shelter's walls; the tile's own wind reaches it as it reaches the body. With no
+    /// Old game parity: drying at a fire read the wind less the pit's walls, never a shelter's walls; the tile's own wind reaches it as it reaches the body. With no
     /// fire, ambient drying reads the sheltered wind, so walls slow it.
     [Fact]
     public void ShelterWalls_DoNotSlowDryingByAFire_ButSlowAmbientDrying()
     {
-        // Ten minutes from soaked: part dried, so the rate shows (a fire dries soaked clothing in about an hour).
+        // Ten minutes from soaked, a fraction of the hour a fire takes to dry it, so the rate shows.
         static double WetAfter(SurvivalContext ctx)
         {
             var b = BodyState.BaselineHuman();
@@ -131,18 +129,18 @@ public class ShelterTests
         Assert.True(still.FireBonusF == 0 && still.WindLevel < campWind - 1e-6);
         Assert.True(WetAfter(still) > WetAfter(still with { WindLevel = campWind }) + 1e-6, "walls should slow ambient drying");
 
-        // By a fire: the walls cut the chill (WindLevel) and not the drying.
+        // By a fire: the walls cut the chill and not the drying.
         LightCampFire(w);
         var byFire = Sim.Surroundings(w, w.Agent(P), new Wait(P));
         var warmth = TestKit.WarmthFor(w, P, Shelters.CoverNow(w, camp, stationary: true));
         Assert.True(byFire.FireBonusF > 0);
-        // Tile wind reaches the body (decision 2026-11-21): the camp lets 0.4 of it through.
+        // Tile wind reaches the body.
         Assert.Equal(campWind * (1 - warmth.WindProtectionLevel), byFire.FireDryingWindLevel!.Value, Digits);
         Assert.True(byFire.WindLevel < byFire.FireDryingWindLevel.Value - 1e-6);
         Assert.Equal(WetAfter(byFire with { WindLevel = byFire.FireDryingWindLevel.Value }), WetAfter(byFire), Digits);
     }
 
-    /// The open-wind drying is a pit's (review): a torch in hand dries in the wind the shelter leaves,
+    /// The open-wind drying is a pit's: a torch in hand dries in the wind the shelter leaves,
     /// and beside a pit the drying wind stays the open one when its heat is withheld because you sweat.
     [Fact]
     public void DryingWind_IsThePitsOnly_AndSteadyAcrossSweating()
@@ -168,7 +166,7 @@ public class ShelterTests
     }
 
     /// Old SurvivalContext: a roof over someone keeping still, else the sky's own cover. The ground
-    /// under it still gets the rain (Ground reads Map.OverheadCover only).
+    /// under it still gets the rain.
     [Fact]
     public void Roof_KeepsTheRainOffAStillPerson_NotTheGround()
     {
@@ -182,7 +180,7 @@ public class ShelterTests
     }
 
     /// old game: the fire's heat a shelter held in was air, so a sheltered sleeper by a big fire could
-    /// not shift away from it and sweated out every litre (bug, fixed): it is withheld with the
+    /// not shift away from it and sweated out every litre; it is withheld with the
     /// radiant heat once the body sweats.
     [Fact]
     public void ShelterHeldFireHeat_IsWithheldFromASweatingBody()
@@ -230,7 +228,6 @@ public class ShelterTests
         Assert.True(Healed(1.0) > Healed(SurvivalContext.NoBeddingQualityPct));
     }
 
-    /// old game: WarmthBonus was authored ("applied during sleep") and never read (bug, fixed).
     [Fact]
     public void SleepingBag_WarmsTheSleeper()
     {
@@ -254,11 +251,11 @@ public class ShelterTests
         // A sleeping bag is as good to sleep on and warmer: it replaces the sleeping area.
         TestKit.GivePieces(Items.Pack(w, P), Resource.CuredHide, 4);
         TestKit.GivePieces(Items.Pack(w, P), Resource.Sinew, 6);
-        Items.Pack(w, P).Gear.Add(Items.Make("bone_needle")); // sewn (#151)
+        Items.Pack(w, P).Gear.Add(Items.Make("bone_needle")); // to sew it
         Assert.Null(Sim.Refusal(w, new Make(P, "sleeping_bag")));
     }
 
-    /// Bedding is the tile's one bedding location feature, with who made it and a sign (#600): the camp's
+    /// Bedding is the tile's one bedding location feature, with who made it and a sign: the camp's
     /// was left there; a sleeping bag sewn over it replaces it, made by the sewer.
     [Fact]
     public void MadeBedding_IsTheTilesOneBeddingFeature_WithItsMakerAndASign()
@@ -283,7 +280,7 @@ public class ShelterTests
     }
 
     /// old game: new bedding went in behind the old and GetFeature found the old one, so crafting a
-    /// better bed at camp did nothing (bug, fixed).
+    /// better bed at camp did nothing.
     [Fact]
     public void NewBedding_ReplacesTheOld()
     {
@@ -453,14 +450,14 @@ public class ShelterTests
         TestKit.Give(Items.Pack(w, P), Resource.Hide, 5);
         Sim.Step(w, new ImproveShelter(P, ShelterStat.Insulation, Resource.Hide), 10);
         Assert.Equal(4, Items.Have(Items.Pack(w, P), Resource.Hide), Digits);
-        // Ten tenths of a piece come close to the old one-piece gain 0.05 * 0.9 * (1 - 0.15/0.5) = 0.0315.
+        // Ten tenths of a piece come close to the old one-piece gain, 0.0315.
         Assert.InRange(s.InsulationLevel - 0.15, 0.030, 0.0315);
         s.InsulationLevel = s.InsulationCap;
         Assert.Contains("can't be improved", Sim.Step(w, new ImproveShelter(P, ShelterStat.Insulation, Resource.Hide), 10).InterruptedReason);
         Assert.Contains("no use", Sim.Step(w, new ImproveShelter(P, ShelterStat.Wind, Resource.Berries), 10).InterruptedReason);
     }
 
-    /// A piece left part-worked goes into the stat it was being worked into, whatever is improved next (#142 review).
+    /// A piece left part-worked goes into the stat it was being worked into, whatever is improved next.
     [Fact]
     public void APartWorkedPiece_GoesIntoTheStatItWasFor_WhenTheWorkTurnsElsewhere()
     {
@@ -481,7 +478,7 @@ public class ShelterTests
         Assert.Equal((Resource.Stone, ShelterStat.Wind), (s.WorkingPiece, s.WorkingPieceStat));
     }
 
-    /// old game: the pitched tent's item was [JsonIgnore], so after a load it could never be packed (bug, fixed).
+    /// old game: the pitched tent's item was [JsonIgnore], so after a load it could never be packed.
     [Fact]
     public void Tent_PitchesAndPacks_ThroughASave()
     {
@@ -498,7 +495,7 @@ public class ShelterTests
         Assert.Contains("no tent", Sim.Step(w, new PackTent(P), 5).InterruptedReason);
     }
 
-    /// old game: packing gave back the tent as it was first pitched, so work put into it was lost (bug, fixed).
+    /// old game: packing gave back the tent as it was first pitched, so work put into it was lost.
     [Fact]
     public void Tent_KeepsItsImprovements_WhenPackedAndPitchedAgain()
     {
@@ -521,7 +518,7 @@ public class ShelterTests
 
     // ---- snow ----
 
-    /// The clock run on with only the melt stepping (Shelters.Melt), as Scheduler.Minute steps it.
+    /// The clock run on with only the melt stepping, as Scheduler.Minute steps it.
     static List<WorldEvent> MeltFor(World w, int minutes)
     {
         var events = new List<WorldEvent>();
@@ -583,7 +580,7 @@ public class ShelterTests
         Assert.Equal(0.6 - hoursMelted * 0.01 * (35.6 - 32), s.InsulationLevel, Digits);
     }
 
-    /// Snow melts at the air that reaches it: a gale at 37 °F strips a person's heat (in the body, not the air) but
+    /// Snow melts at the air that reaches it: a gale at 37 °F chills a body but
     /// thaws snow all the same.
     [Fact]
     public void SnowShelter_MeltsInAWindyThaw()
@@ -617,8 +614,7 @@ public class ShelterTests
         w.Agent(P).Body.CoreTempF = 98.6;
         var r = Sim.Step(w, new Make(P, "snow_shelter"), 200);
         // The cold has reached the hands, and dexterity slows building.
-        // The wind cools the hands: the build is done in 69 minutes, before the fingers in thin handwraps frostbite
-        // (FrostbiteTests holds frostbite in long exposure).
+        // The wind cools the hands: the build is done in 69 minutes, before the fingers in thin handwraps frostbite.
         var body = w.Agent(P).Body;
         Assert.True(Body.Share(body, Species.Human, Faculty.Dexterity) < 1);
         Assert.Equal((Shelters.BuiltReason, 69), (r.Stop, r.MinutesElapsed));
@@ -627,7 +623,7 @@ public class ShelterTests
 
     // ---- shelter finds and the tile they stand on ----
 
-    /// A tile in the valley holding a hidden shelter find (seed 17), with the player on it in daylight.
+    /// A tile in the valley holding a hidden shelter find, with the player on it in daylight.
     static (World W, TileId Tile, int Pool) FindTile(WeatherSample sky)
     {
         var w = At(sky);
@@ -646,11 +642,9 @@ public class ShelterTests
 
     static string FindName(World w, TileId tile, int pool) => ((ShelterFind)Pools.At(w, tile)[pool]).Shelter.Name;
 
-    /// old game (and the rebuild until now): a find placed under a half-built frame stranded it - the
-    /// frame could not be resumed ("already a shelter"), and nothing else could be built there, ever;
-    /// found by someone else mid-build, the frame's completion threw. The frame is finished; the find
-    /// waits while it is being built, and once the frame stands for good it is only discovered: a
-    /// waiting entry behind a shelter that never comes down waited forever (third review).
+    /// A find placed under a half-built frame must not strand it: the frame is finished, even when someone
+    /// else finds the find mid-build. The find waits while the frame is being built, and once the frame stands
+    /// for good it is only discovered, because a waiting entry behind a shelter that never comes down waits forever.
     [Fact]
     public void Find_UnderAHalfBuiltFrame_Waits_AndTheFrameIsFinished()
     {
@@ -710,9 +704,8 @@ public class ShelterTests
         Assert.DoesNotContain(Report.Finds(w), f => f.Tile == tile && f.Text.EndsWith("hidden"));
     }
 
-    /// Third review: a second person finding a find that already stands added a waiting entry for
-    /// it, which stood it again (throwing "already has a shelter") once the tile came free. A find
-    /// knows itself by its pool, not its name.
+    /// A second person finding a find that already stands adds no waiting entry for it, which would
+    /// stand it again once the tile comes free. A find knows itself by its pool, not its name.
     [Fact]
     public void Find_FoundAgainByASecondPerson_AddsNothing()
     {
@@ -729,7 +722,7 @@ public class ShelterTests
         Assert.DoesNotContain(Report.Finds(w), f => f.Tile == tile && f.Kind == "shelter find");
     }
 
-    /// Behind a shelter that stands for good (natural, or a finished frame) a find is only
+    /// Behind a shelter that stands for good a find is only
     /// discovered: there is nothing for it to wait for. Behind a tent or snow it waits.
     [Theory]
     [InlineData(ShelterKind.RockOverhang, false)]
@@ -779,7 +772,7 @@ public class ShelterTests
         Assert.Equal("too warm to build in snow", Sim.Refusal(w, new Make(P, "snow_shelter"))?.Reason);
     }
 
-    /// Old DiscoveryFeatureFactory rolled overhangs past the RockOverhang kind's caps (0.40), so the
+    /// Old DiscoveryFeatureFactory rolled overhangs past the RockOverhang kind's caps, so the
     /// first repair or improvement clamped a good one down. A find's caps are at least its levels.
     [Fact]
     public void RockOverhangFind_IsNeverClampedDownByWork()
