@@ -71,6 +71,29 @@ def opens(text):
     return found
 
 
+# The characters after which a JavaScript "/" opens a regex rather than dividing.
+REGEX_AFTER = "(,=:[!&|?{};+-*%<>~^"
+
+
+def skip_regex(source, i):
+    """The index just past the JavaScript regex literal whose opening slash is at i, its flags included."""
+    n, k, cls = len(source), i + 1, False
+    while k < n and source[k] != "\n":
+        if source[k] == "\\":
+            k += 1
+        elif source[k] == "[":
+            cls = True
+        elif source[k] == "]":
+            cls = False
+        elif source[k] == "/" and not cls:
+            k += 1
+            while k < n and source[k].isalpha():
+                k += 1
+            return k
+        k += 1
+    return k
+
+
 def skip_template(source, i):
     """The index just past the JavaScript template literal whose opening backtick is at i, nested
     templates and strings inside its ${} included."""
@@ -83,11 +106,14 @@ def skip_template(source, i):
         if c == "`":
             return k + 1
         if source[k : k + 2] == "${":
-            k, depth = k + 2, 1
+            k, depth, last = k + 2, 1, "{"
             while k < n and depth:
                 c = source[k]
                 if c == "`":
-                    k = skip_template(source, k)
+                    k, last = skip_template(source, k), c
+                    continue
+                if c == "/" and last in REGEX_AFTER:
+                    k, last = skip_regex(source, k), c
                     continue
                 if c in "'\"":
                     k += 1
@@ -97,6 +123,8 @@ def skip_template(source, i):
                     depth += 1
                 elif c == "}":
                     depth -= 1
+                if not c.isspace():
+                    last = c
                 k += 1
             continue
         k += 1
@@ -165,19 +193,8 @@ def comment_lines(source, js):
             line += source.count("\n", i, end)
             i = end
             last = quote
-        elif js and c == "/" and (last == "" or last in "(,=:[!&|?{};+-*%<>~^"):
-            k, cls = i + 1, False
-            while k < n and source[k] != "\n":
-                if source[k] == "\\":
-                    k += 1
-                elif source[k] == "[":
-                    cls = True
-                elif source[k] == "]":
-                    cls = False
-                elif source[k] == "/" and not cls:
-                    break
-                k += 1
-            i = k + 1
+        elif js and c == "/" and (last == "" or last in REGEX_AFTER):
+            i = skip_regex(source, i)
             last = "/"
         else:
             if not c.isspace():
