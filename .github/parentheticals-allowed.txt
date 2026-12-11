@@ -1,6 +1,5 @@
 # How many parentheticals each file may hold: .github/scripts/parentheticals.py. Only goes down.
 56 AGENTS.md
-108 GLOSSARY.md
 5 README.md
 10 documentation/porting.md
 25 documentation/ratchets.md
@@ -236,10 +235,11 @@
 1 rebuild/Sim/Body/SurvivalContext.cs
 3 rebuild/Sim/Body/Tissue.cs
 4 rebuild/Sim/Body/Wetness.cs
-21 rebuild/Sim/Combat/Combat.cs
+18 rebuild/Sim/Combat/Combat.cs
 6 rebuild/Sim/Combat/CombatAI.cs
 2 rebuild/Sim/Combat/CombatAftermath.cs
-3 rebuild/Sim/Combat/CombatObserver.cs
+3 rebuild/Sim/Combat/CombatUnit.cs
+3 rebuild/Sim/Combat/ICombatObserver.cs
 15 rebuild/Sim/Content/Content.Tables.cs
 9 rebuild/Sim/Content/Content.cs
 4 rebuild/Sim/Core/Activity.cs
