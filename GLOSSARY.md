@@ -100,7 +100,7 @@ _Avoid_: environment, weather effects
 The one temperature that says how cold a person is where they are, read from their exposure and what
 they are doing: the air, then a share for each thing that moves it. The shares add up to it exactly. Shown to the player as
 "feels like".
-_Avoid_: wind chill, apparent temperature
+_Avoid_: wind chill for the whole of it, apparent temperature
 
 **Effect**:
 A state that builds up and fades under exposure and time, on a body, an item or a location feature:
@@ -119,7 +119,7 @@ How far an animal's hunger has pushed it past caution: 0 at or below its species
 above its starving mark, between them in proportion. It is read from hunger, never kept. It does not
 change what a hunt would cost, only what the animal will risk: the more desperate, the worse the odds of
 getting hurt it will take for a meal.
-_Avoid_: hunger, boldness, aggression
+_Avoid_: boldness, aggression, and hunger but for the stat
 
 **Injury chance**:
 How likely a hunt is to leave the hunter hurt, worked out from its species, the hunters it has with it
@@ -190,12 +190,12 @@ _Avoid_: storage, stash, camp storage
 **Ability**:
 What a species' body lets it do to get at food: flies, climbs, digs, strong, hands. People have hands,
 and every cache lets hands in.
-_Avoid_: capability, access
+_Avoid_: access, and capability but for what tools give a person
 
 **Base scent**:
 How strongly a species' body smells for its mass; a body's scent is read from it
 and its weight.
-_Avoid_: scent level
+_Avoid_: scent level but for a source's strength
 
 **Dirty**:
 An effect on a body that builds with time, sweat and carcass work and only adds to its scent. It does
@@ -213,8 +213,8 @@ within an hour or two awake. It costs a little moving.
 _Avoid_: cramped, sore
 
 **Exposed**:
-Of food: reachable by a given animal, because it lies in a pile, sits at a station as what it is now, working or
-finished, or is in a cache that animal gets into.
+Of food: reachable by a given animal, because it lies in a pile, sits at a station as what it is now, or
+is in a cache that animal gets into.
 Worked out each time, never stored.
 _Avoid_: unprotected, unguarded
 
@@ -270,7 +270,7 @@ be frozen in. Read as "60% frozen".
 **Stick**:
 A small piece of dead wood, about a hand's span to an arm's length: kindling, and the handle of a small
 tool.
-_Avoid_: kindling, twig
+_Avoid_: kindling for the stick itself, twig
 
 **Firewood**:
 Wood cut to burn, only ever made with an axe, from a felled tree or big deadfall.
@@ -310,7 +310,7 @@ _Avoid_: roll, event
 
 **Step outcome**:
 How one step of an activity ended: finished, refused or interrupted, with the reason in the system's
-words. A refused step took no time. Not an Outcome, which is how a piece of making turns out.
+words. Not an Outcome, which is how a piece of making turns out.
 _Avoid_: result, status
 
 **Project**:
@@ -365,7 +365,7 @@ _Avoid_: structure, building
 The ground at a place as it is: snow depth, the top snow's packing, slush, crust, mud, dampness,
 standing liquid and its ice. One read gives it, and every effect of the ground is worked
 out from it alone.
-_Avoid_: surface summary, ground state
+_Avoid_: surface summary, and ground state but inside Ground
 
 **Trodden**:
 How packed by feet a place's snow is, from 0 to 1. An edge's trodden amount comes from completed
@@ -499,7 +499,7 @@ leaves both sides below zero. What it witnesses on its tile while awake moves it
 last few causes are kept beside it for the telling. One counts as **company** when the holder's opinion of it is at or above
 its species' company line and the holder would not run from it: an animal's herd, its side in a fight
 and its cohesion are its company. A person keeps the camp of the person it thinks best of, above a
-threshold, among those who came before it, and makes none of its own while that camp stands; a companion starts thinking well of the player.
+threshold, among the player and those who came before it, and makes none of its own while that camp stands; a companion starts thinking well of the player.
 _Avoid_: familiarity, relationship, bond
 
 **Settling pass**:
@@ -529,7 +529,7 @@ wall-clock time, the player's marks and drawers opened, and a save now and then.
 client from its seed, it rebuilds the same world. The CLI keeps its own with `--log FILE`: a line for each
 command with its wall-clock and game time, the player's tile and the journal lines it printed, appended
 across the many processes one run is played in.
-_Avoid_: telemetry, analytics, journal
+_Avoid_: telemetry, analytics, and journal but for the player's own log
 
 ## Bodies
 
@@ -625,7 +625,7 @@ _Avoid_: frozen
 **Remedy**:
 An item a body uses, like food, to answer an effect: a dressing, a cleanser, or a draught that eases a
 symptom over hours. Raw medicines count, weaker than the made ones.
-_Avoid_: treatment item, medicine, cure, heal
+_Avoid_: treatment item, cure, heal, and medicine but for the forage category
 
 **Infection**:
 Of an open injury: 0 to 1. Undressed, it builds with the wound's open size, faster on a Dirty or Bloody

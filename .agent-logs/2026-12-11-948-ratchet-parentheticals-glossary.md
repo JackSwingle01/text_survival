@@ -9,3 +9,5 @@ Revised: the `_Avoid_` lines kept their words and lost their reasons; each word 
 Revised: Light phase's five definitions became the names and `Weather.LightPhaseAt`, which holds where each begins; Vitality's aside was a real why and became "since effects disable but never kill"; Transformation keeps its one case, melting snow, as plain prose, and `Ongoing` in the glossary's "In code" form.
 
 Follow-up: none. `./run lint` here lacked ruff, actionlint and shfmt; none of them reads a Markdown file.
+
+Revised: review found eight `_Avoid_` words left undefined or used by their own entry (kindling, medicine, journal, hunger, capability, scent level, ground state, wind chill); each got back its distinction in the "X but for Y" form the health and wound lines use. "A refused step took no time" went, since a refusal is a verb that cannot start; Opinion's "the player first" came back as "among the player and those who came before it"; Exposed lost "working or finished", which read as the food's.
