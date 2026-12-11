@@ -128,7 +128,6 @@ public static class Report
                 foreach (var sign in Signs.At(w, t)) AddSign(t, sign);
             }
 
-        // Ravens circling flesh on the tile, as the find's text says it.
         string Circled(TileId t) => Fauna.RavensAt(w, t) != null ? ", ravens circling" : "";
 
         // The signs, as finds. What a pool shows of being worked is its pool row's business, above.
@@ -252,8 +251,6 @@ public static class Report
         return lines;
     }
 
-    // ---- distribution ----
-
     public static DistributionReport Distribution(World w) => Distribution(w, Finds(w));
 
     /// Regions with no passable ground (the mountain wall) are left out: nothing can be there.
@@ -336,7 +333,6 @@ public static class Report
         return (hours, felled);
     }
 
-    /// Fixed by content, so worked out once per pool row, not per tile.
     static double TableHoursPerDensity(ForagePool f) =>
         FireFactors.GetValue(f, p => new(p.Items.Where(x => Fire.IsFuel(x.Resource))
             .Sum(item => item.Abundance * Fire.TableHours(item.Resource, (item.MinKg + item.MaxKg) / 2)))).Value;
@@ -384,8 +380,6 @@ public static class Report
 
     static string Flag(bool ok) => ok ? "y" : "N";
 
-    // ---- haul ----
-
     /// A first hour on fresh good ground should bring in about this much of these (the recipes spec's Foraging).
     public static readonly IReadOnlyList<HaulTarget> HaulTargets =
     [
@@ -393,9 +387,7 @@ public static class Report
         new(Resource.PineResin, "Forest", 0.030), new(Resource.Flint, "Rock", 0.050),
     ];
 
-    /// A haul or a recipe's gathering within this share of its target is on it.
     public const double HaulTolerancePct = 0.2;
-    /// A working day of foraging, all of it on one tile: the case where nobody moves on.
     public const int HaulDayHours = 8;
     public const int HaulSampleHours = 1000;
     /// An everyday item's foraged inputs should take about an hour, a camp comfort's about half a day.
@@ -515,7 +507,6 @@ public static class Report
 
     static ForageItem? Row(ForagePool pool, Resource r) => pool.Items.FirstOrDefault(i => i.Resource == r);
 
-    /// Minutes until the forecast has brought in every input on this ground; int.MaxValue if it never does in a day.
     /// A piece counts as its row's middle weight.
     static int MinutesFor(ForagePool pool, IReadOnlyList<HaulInput> inputs)
     {
@@ -559,15 +550,12 @@ public static class Report
         return sb.ToString();
     }
 
-    // ---- populations ----
-
     public static IReadOnlyList<PopulationRow> Populations(World w) =>
         Groups(w).Where(g => g[0].Id != AgentId.Player && Sim.IsAlive(g[0]))
             .GroupBy(g => g[0].Species).OrderBy(s => s.Key)
             .Select(s => new PopulationRow(s.Key, s.Count(), s.Sum(g => g.Count)))
             .ToList();
 
-    /// Every herd and person in the world (Fauna.GroupsAt), tile by tile.
     static IEnumerable<List<Agent>> Groups(World w) => w.Agents.Values.Select(a => a.Tile).Distinct().Order().SelectMany(t => Company.GroupsAt(w, t));
 
     public static IReadOnlyList<CurvePoint> Curve(World w, int days, int chunkDays)

@@ -234,7 +234,7 @@
 1 rebuild/Sim/Body/Frostbite.cs
 1 rebuild/Sim/Body/Infection.cs
 1 rebuild/Sim/Body/Injuries.cs
-6 rebuild/Sim/Body/Injury.cs
+3 rebuild/Sim/Body/Injury.cs
 1 rebuild/Sim/Body/Nausea.cs
 3 rebuild/Sim/Body/Region.cs
 1 rebuild/Sim/Body/Remedies/Remedies.cs
@@ -272,7 +272,7 @@
 5 rebuild/Sim/Land/LocationFeatures.cs
 9 rebuild/Sim/Land/Map.cs
 4 rebuild/Sim/Land/MapGen.cs
-15 rebuild/Sim/Land/Report.cs
+14 rebuild/Sim/Land/Report.cs
 8 rebuild/Sim/Land/Scent.cs
 13 rebuild/Sim/Land/Shelter.cs
 3 rebuild/Sim/Land/Signs.cs
