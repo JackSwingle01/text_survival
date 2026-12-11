@@ -1,15 +1,10 @@
-// What the forage screen reads and notices (the old ForageFeature, ForageClueVariant, WorkRunner and ForageStrategy
+// What the forage screen reads (the old ForageFeature, WorkRunner and ForageStrategy
 // texts and numbers). Loaded once by Content.
 //
 // quality: the ground's word for its density (old ForageDensity), highest first: the first whose atLeast
 //   the density reaches. failure: what an empty search says.
 // luck: the mood line for a search's luck (one roll a search, Pools.Luck); Normal says nothing.
 // hints: the sub-category word a focus shows for each resource it would look for (old GetSubCategory).
-// clues: what a forager may notice before searching, drawn by weight (Clues.At). kind: Resource clues name the
-//   resources they promise and multiply them by yield when the matching focus is chosen; Negative clues cut
-//   the whole search by yield. when: what must be true of the place or the sky for it to be drawn at all.
-//   A Resource clue's weight is scaled by the share of its resources that grow here and by its yield, except an
-//   Always one; a Grazed clue's by the grazing.
 // tutorials: once-per-game lines, by id. searchBands: how a tile's search effort reads, against the time
 //   a thorough search of its terrain takes (the longest expected find in its draws), lowest first.
 {
@@ -34,32 +29,7 @@
   "Nuts": "nuts", "Roots": "roots", "Honey": "honey", "Stick": "sticks", "Tinder": "tinder", "ResinTinder": "tinder", "PineBranch": "branches", "BirchBranch": "branches",
   "OakBranch": "branches", "PineFirewood": "firewood", "BirchFirewood": "firewood", "OakFirewood": "firewood", "BirchBark": "bark", "Peat": "peat", "RawFish": "fish", "CookedFish": "fish", "DriedFish": "fish", "Water": "water"
  },
- "clues": [
-  { "text": "Woodpecker holes in dead birch", "kind": "Resource", "when": "Forest", "resources": ["BirchBark", "Amadou", "Chaga"], "yield": 1.2, "weight": 1.5 },
-  { "text": "Fresh deadfall from the wind", "kind": "Resource", "when": "Forest", "resources": ["Stick", "PineBranch", "BirchBranch"], "yield": 1.3, "weight": 1.5 },
-  { "text": "Shelf fungus on fallen logs", "kind": "Resource", "when": "Forest", "resources": ["BirchPolypore", "Amadou"], "yield": 1.2, "weight": 1.5 },
-  { "text": "Resin bleeding from pine bark", "kind": "Resource", "when": "Forest", "resources": ["PineResin", "PineNeedles"], "yield": 1.2, "weight": 1.5 },
-  { "text": "Lichen hanging from branches", "kind": "Resource", "when": "Forest", "resources": ["Usnea"], "yield": 1.3, "weight": 1.5 },
-  { "text": "Nuts scattered beneath the trees", "kind": "Resource", "when": "Forest", "resources": ["Nuts"], "yield": 1.2, "weight": 1.5 },
-  { "text": "Dry leaves gathered in hollows", "kind": "Resource", "when": "Forest", "resources": ["Tinder", "PlantFiber"], "yield": 1.2, "weight": 1.5 },
-  { "text": "Frost-split rock along the cliff base", "kind": "Resource", "when": "Rocky", "resources": ["Flint", "Stone"], "yield": 1.3, "weight": 1.5 },
-  { "text": "Pyrite glinting in exposed rock", "kind": "Resource", "when": "Rocky", "resources": ["Pyrite", "Flint"], "yield": 1.5, "weight": 1.5 },
-  { "text": "Exposed roots in eroded soil", "kind": "Resource", "when": "Rocky", "resources": ["Roots"], "yield": 1.3, "weight": 1.5 },
-  { "text": "Wind-scoured scrub growth", "kind": "Resource", "when": "Rocky", "resources": ["PlantFiber"], "yield": 1.2, "weight": 1.5 },
-  { "text": "Thick sphagnum at the water's edge", "kind": "Resource", "when": "Water", "resources": ["SphagnumMoss"], "yield": 1.3, "weight": 1.5 },
-  { "text": "Reeds and fibrous plants", "kind": "Resource", "when": "Water", "resources": ["PlantFiber"], "yield": 1.3, "weight": 1.5 },
-  { "text": "Willow growing near the bank", "kind": "Resource", "when": "Water", "resources": ["WillowBark"], "yield": 1.4, "weight": 1.5 },
-  { "text": "Berry bushes along the shore", "kind": "Resource", "when": "Water", "resources": ["Berries", "RoseHip"], "yield": 1.2, "weight": 1.5 },
-  { "text": "Branches torn down by recent wind", "kind": "Resource", "when": "Wind", "resources": ["Stick", "PineBranch", "BirchBranch", "OakBranch"], "yield": 1.5, "weight": 1.3 },
-  { "text": "Bracket fungi swollen after the rain", "kind": "Resource", "when": "Rain", "resources": ["BirchPolypore", "Amadou"], "yield": 1.4, "weight": 1.4 },
-  { "text": "The ground is going barren", "kind": "Negative", "when": "NearlyDepleted", "yield": 0.8, "weight": 2.0 },
-  { "text": "Everything frozen solid", "kind": "Negative", "when": "Frozen", "yield": 0.7, "weight": 1.5 },
-  { "text": "Trampled and grazed bare", "kind": "Negative", "when": "Grazed", "yield": 0.7, "weight": 2.0 },
-  { "text": "Saturated and rotting", "kind": "Negative", "when": "Saturated", "yield": 0.7, "weight": 1.2 },
-  { "text": "Signs of past foraging here", "kind": "Resource", "when": "Always", "resources": ["Stick", "Stone", "PlantFiber"], "yield": 1.0, "weight": 0.3 }
- ],
  "tutorials": {
-  "FirstClue": "You've learned to read the land. Signs like these tell you what might be found nearby.",
   "Axe": "Your axe helps break branches and strip bark. (+10% yield)",
   "Shovel": "Your shovel helps dig up roots and turn soil. (+10% yield)",
   "DayOneFuel": "You'll want about {kg} more kg of fuel for tonight."
