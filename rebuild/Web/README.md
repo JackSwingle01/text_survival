@@ -193,17 +193,23 @@ tools/publish.sh /tmp/text-survival-web -p:SimProject=/private/tmp/head/rebuild/
 (Use the `/private/tmp` spelling on macOS: MSBuild loses the reference across the `/tmp` symlink.)
 
 **CI.** Every PR's `rebuild quick` check runs `Host.Tests` (in `rebuild/tests.slnf`, no workload
-needed) and the page's node suites (`node --test tools/*.test.mjs`). It publishes nothing: an AOT
-publish takes minutes. The nightly run's `web` job (`.github/workflows/nightly.yml`) does: it builds
-with `tools/render-build.sh`, as Render does, then runs `tools/shots.mjs --run --replay` and
+needed) and the page's node suites (`node --test tools/*.test.mjs`). Its `web build` check runs
+`tools/web-build.sh -p:Aot=false`, the interpreter build, when the change reaches anything
+`.github/scripts/web_inputs.sh` lists as the page's inputs, so a page that no longer builds is caught
+before the merge. The nightly run's `web` job (`.github/workflows/nightly.yml`) publishes AOT with
+`tools/web-build.sh`, as the deploy does, then runs `tools/shots.mjs --run --replay` and
 `--all --phone` in Chrome. On main a failure joins the night's one issue with the command that
 replays it, and the screenshots are the run's `web-shots` artifact.
 
 ## Deployed
 
-The Render static site `text-survival-rebuild` (https://text-survival-rebuild.onrender.com) builds
-`main` on every push: its build command is `bash rebuild/Web/tools/render-build.sh`, which installs the
-SDK and `wasm-tools` into the checkout and publishes AOT (about 4 min); it serves `web-out/wwwroot`.
+https://text-survival-rebuild.onrender.com is the Render static site `text-survival-rebuild`. GitHub builds
+it and Render serves it: `.github/workflows/deploy-web.yml` publishes AOT with `tools/web-build.sh` on a
+push to main that reaches the page's inputs, and force-pushes the page, alone under `wwwroot/`, as the one
+commit of the `web-dist` branch. Render watches `web-dist`, runs no build, and serves `wwwroot`. Each
+deploy is a GitHub deployment of main's commit to the `web-page` environment, marked live once Render says
+so; the `RENDER_API_KEY` secret asks it. A failure keeps one `deploy-red` issue open; it does not hold the
+build queue back. Run the workflow by hand, with `force`, to deploy when nothing changed.
 
 ## Checking it
 

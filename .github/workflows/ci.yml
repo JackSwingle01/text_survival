@@ -125,6 +125,28 @@ jobs:
       - if: steps.reach.outputs.skip != 'true'
         run: dotnet test text_survival.Tests -c Release --no-build --no-restore --filter "Category!=Slow"
 
+  # The web page still publishes: the interpreter build (-p:Aot=false), the same project, trimming and workload
+  # as the deployed AOT build (deploy-web.yml) without AOT's minutes of native compiling. Skipped when the change
+  # reaches nothing the page is published from (.github/scripts/web_inputs.sh, the deploy's list too). Not among
+  # main-red's needs: on main, a page that does not publish is the deploy's deploy-red issue, which does not hold
+  # the build queue back.
+  web:
+    name: web build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+      - name: Whether the change reaches the page
+        id: reach
+        shell: bash
+        run: |
+          # On a PR the checkout is a merge commit whose first parent is the base branch; on main, the last push.
+          if bash .github/scripts/web_inputs.sh HEAD^1 HEAD >&2; then skip=false; else skip=true; fi
+          echo "skip=$skip" >> "$GITHUB_OUTPUT"
+      - if: steps.reach.outputs.skip != 'true'
+        run: bash rebuild/Web/tools/web-build.sh -p:Aot=false
+
   # The workflows' own scripts: the nightly issue's body, from the formats nightly.yml writes, the blocker
   # agent's rules, the cleanup agent's proof on the changes that need no build, the docs' dates, and the
   # parenthetical lint's reading of comments.
