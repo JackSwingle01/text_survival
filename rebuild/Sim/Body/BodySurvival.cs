@@ -39,8 +39,10 @@ public static partial class Body
     public const double HyperthermiaThresholdF = 100.0;
     public const double SweatingThresholdF = 99.0;
 
-    public const double KcalPerKgFat = 7700;
-    public const double KcalPerKgMuscle = 1320;
+    /// What a kilo of reserve holds on the slow clock: a body's stores rise and fall Factor times as fast
+    /// as their physical kcal would make them.
+    public const double KcalPerKgFat = 7700 / SlowClock.Factor;
+    public const double KcalPerKgMuscle = 1320 / SlowClock.Factor;
     /// Forbes' rule: the muscle share of each kilogram a starving body loses is F₀ / (F₀ + fat kg).
     public const double ForbesConstantKg = 10.4;
     public const double LethalMuscleOfFreshPct = 0.5;
@@ -439,7 +441,7 @@ public static partial class Body
         double pace = HealingPace(body);
         if (pace <= 0) return;
         if (!bloodFull) d.BloodHealedPct = BloodHealedPct(pace, minutes);
-        if (!healed) d.HealDays = minutes / 60.0 * pace * (ctx.IsSleeping ? SleepHealingFactor(body, ctx) : 1) / NormalDayHealingHours;
+        if (!healed) d.HealDays = minutes / 60.0 * pace * (ctx.IsSleeping ? SleepHealingFactor(body, ctx) : 1) / NormalDayHealingHours * SlowClock.Factor;
     }
 
     /// The injuries.json day, in hours of waking healing: fed, watered, warm, awake 16 h (short of tired) and asleep 8 h in a NormalDayBedding.

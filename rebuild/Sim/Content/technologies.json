@@ -1,0 +1,6 @@
+// What a band can learn (GLOSSARY, "Technology"). A technology is the recipes that name it (recipes.json "technology"),
+// offered to anyone but made only by a person who knows it. Each, by id:
+//   name; studyMinutes: the study it takes to learn, at a curing rack by a burning fire (Technologies.Study).
+{
+ "smoking": { "name": "Smoking", "studyMinutes": 600 }
+}

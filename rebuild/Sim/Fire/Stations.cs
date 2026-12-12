@@ -320,6 +320,7 @@ public static class Stations
                 {
                     var r = Recipes.Get(a.Recipe);
                     if (r.Station != site.Kind) throw new ArgumentException($"{a.Recipe} is not worked at a {word}", nameof(activity));
+                    if (Technologies.Refusal(agent.Mind, r) is { } unknown) return unknown;
                     if (FromSnow(r) && !SnowToMelt(world, agent.Tile))
                         return new(NoSnow, new MissingState(Lack.SnowM, Survival.Work.MinSnowM, SnowDepthM(world, agent.Tile)));
                     if (!FromSnow(r) && InputOf(r) is var input

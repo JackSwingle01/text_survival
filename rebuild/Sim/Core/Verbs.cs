@@ -17,6 +17,9 @@ public sealed record MissingResource(IReadOnlyList<Resource> AnyOf, double Kg, i
 
 public sealed record MissingTool(ToolType Tool) : Missing;
 
+/// A technology the agent has not learned: studied, not found.
+public sealed record MissingTechnology(string Technology) : Missing;
+
 public sealed record MissingCapability(Capability AnyOf) : Missing;
 
 public sealed record MissingGear(IReadOnlyList<string> AnyOf) : Missing
@@ -346,7 +349,7 @@ public static class Verbs
             LocationFeatureKind.Pile => PileVerbs(who, world.Tiles[t.Tile].Pile!),
             LocationFeatureKind.Fire => FireVerbs(world, who, t, pack, have),
             LocationFeatureKind.Shelter => ShelterVerbs(world, who, t, have),
-            LocationFeatureKind.Rack => StationVerbs(world, who, StationKind.Rack, world.Racks[new(t.Index)].Work, new(t.Index), pack),
+            LocationFeatureKind.Rack => [.. StationVerbs(world, who, StationKind.Rack, world.Racks[new(t.Index)].Work, new(t.Index), pack), .. Technologies.Verbs(agent)],
             LocationFeatureKind.Cache => CacheVerbs(world, who, new CacheId(t.Index)),
             LocationFeatureKind.Snare => SnareVerbs(world, agent, t),
         };

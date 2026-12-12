@@ -67,14 +67,27 @@ public static class Weather
 
     // ---- calendar: world minute 0 is July 1, 09:00 ----
 
-    const int StartDayOfYear = 182, StartMinuteOfDay = 9 * 60, DaysPerYear = 365; // no leap years
+    const int StartDayOfYear = 182, StartMinuteOfDay = 9 * 60;
     /// The timeline starts 30 days before minute 0, so turn 1 opens a month into the fronts, long past the gentle Initial one.
     public const long PreRollMinutes = 30 * 1440L;
     /// Relative to game start: the whole pre-roll is inside it.
     internal const int GracePeriodMinutes = 7 * 1440;
 
     static long CalendarMinute(long minute) => minute + (StartDayOfYear - 1) * 1440L + StartMinuteOfDay;
-    public static int DayOfYear(long minute) => (int)(CalendarMinute(minute) / 1440 % DaysPerYear) + 1;
+    /// The calendar day a game day stands for: on the slow clock, each game day moves the calendar SlowClock.Factor days.
+    public static int DayOfYear(long minute)
+    {
+        long gameDay = (long)Math.Floor((minute + StartMinuteOfDay) / 1440.0);
+        long day = StartDayOfYear - 1 + (long)Math.Floor(gameDay * SlowClock.Factor);
+        return (int)(((day % SlowClock.CalendarDaysPerYear) + SlowClock.CalendarDaysPerYear) % SlowClock.CalendarDaysPerYear) + 1;
+    }
+    /// The 09:00 of the first game day that stands for dayOfYear or a day after it.
+    public static long MinuteOn(int dayOfYear)
+    {
+        int ahead = ((dayOfYear - StartDayOfYear) % SlowClock.CalendarDaysPerYear + SlowClock.CalendarDaysPerYear) % SlowClock.CalendarDaysPerYear;
+        return (long)Math.Ceiling(ahead / SlowClock.Factor) * 1440;
+    }
+
     public static int DayNumber(long minute) => (int)(CalendarMinute(minute) / 1440 - (StartDayOfYear - 1)) + 1;
     public static int MinuteOfDay(long minute) => (int)(CalendarMinute(minute) % 1440);
 

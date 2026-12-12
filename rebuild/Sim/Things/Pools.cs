@@ -125,7 +125,8 @@ public sealed class StockState : PoolState
 
 public static class Pools
 {
-    public const double ForageRespawnHours = 672;
+    /// Four weeks, on the slow clock.
+    public const double ForageRespawnHours = 672 / SlowClock.Factor;
     const double MaxRevealFactor = 10.0;
 
     /// Generation is a pure function of the seed and the tile. In index order; cached, never saved.

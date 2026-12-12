@@ -61,8 +61,9 @@ which one it is on:
 - **The fast clock stays real:** minutes and hours. Heat balance, fire, travel, work, wetness and
   drying, bleeding, frostbite, sleep, water. A night at −30°C kills at the same rate it does now.
 - **The slow clock is counted in seasons:** anything that takes days or weeks. On a short year,
-  real rates would lose their bite: a three-week wound would outlast two seasons, and dried meat would
-  keep for ever.
+  real rates would lose their bite: a three-week wound would outlast two seasons.
+- **Spoiling stays on the fast clock** (revised while building #967): raw meat spoils in hours, and three
+  times as fast it would rot a noon kill by supper and dried meat on the rack.
 
 One constant sets the season's length, and every slow rate is written as a share of a season, so the
 year can be tuned without touching each rate. **Decided 2026-12-12: 30 days a season, 120 turns a
@@ -77,7 +78,6 @@ What is on the slow clock today (a first pass, by grep, not checked line by line
 | Injury healing | `injuries.json` (`healDays`, `skinDays`), `Body.Heal`, `Region.Heal` | days per injury kind |
 | Healing pace | `BodySurvival.NormalDayHealingHours`, `BaseHealingPerHour` | per hour |
 | Infection, fever | `Infection.cs`, `injuries.json` rates | per hour, over days |
-| Spoiling | `effects.json` `Spoiling`, item `SpoilingRateFactor` | over days |
 | Forage regrowth | `Pools.ForageRespawnHours` (672 h, four weeks) | hours |
 | Small game breeding | `SmallGame.BreedingStartDay`, `BreedingEndDay` | day of year |
 | Animal renewal | `Population` `RenewalRow` (season days, `BirthsPerHeadPerDay`) | day of year, per day |

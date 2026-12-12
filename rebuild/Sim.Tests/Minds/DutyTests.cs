@@ -1,0 +1,108 @@
+using Survival;
+using static TestKit;
+
+/// A duty is the work the band's leader sets a person for the day: it ranks at Need, under the person's own
+/// Critical and Need, and closes with a reason the dusk report reads.
+public class DutyTests
+{
+    /// A person at camp at first light, every need met, with stone to gather two tiles east.
+    static (World World, Agent Person, TileId Sticks) Morning()
+    {
+        var (w, person) = NpcStockTests.Met();
+        w.Minute = Weather.MinuteOn(266) - 2 * 60;
+        var camp = Map.Of(w).Camp;
+        var sticks = new TileId(camp.X + 2, camp.Y);
+        w.PoolCache![sticks] = [new ForagePool("scree", 1.0, [new ForageItem(Resource.Stone, 1, 0.3, 0.6)])];
+        Memory.Of(person).Places[sticks] = new TileMemory { SeenMinute = w.Minute, VisitedMinute = w.Minute };
+        TestKit.TopUp(person.Body);
+        return (w, person, sticks);
+    }
+
+    static List<WorldEvent> LiveTheDay(World w, Agent person)
+    {
+        var log = new List<WorldEvent>();
+        long until = w.Minute + 16 * 60;
+        while (w.Minute < until && Sim.IsAlive(person)) log.AddRange(Sim.Advance(w, 1));
+        return log;
+    }
+
+    static string Told(List<WorldEvent> log) => string.Join("; ", log.Select(e => e switch
+    {
+        DutyClosed c => $"{c.Minute}: closed, {c.Reason}",
+        DutyHeld h => $"{h.Minute}: held for {h.Stat} at {h.Priority}",
+        Gathered g => $"{g.Minute}: gathered",
+        _ => null,
+    }).OfType<string>());
+
+    [Fact]
+    [Trait("Category", TestCategories.LongRun)]
+    public void AForageDuty_BringsWhatItGathersToTheCampPile_AndClosesAtDusk()
+    {
+        var (w, person, sticks) = Morning();
+        var camp = Map.Of(w).Camp;
+        double before = Items.Have(Items.PileAt(w, camp), Resource.Stone);
+        Band.Assign(w, person.Id, new Duty(DutyKind.Forage, sticks, ForageFocus.Materials));
+        var log = LiveTheDay(w, person);
+        Assert.True(Items.Have(Items.PileAt(w, camp), Resource.Stone) > before + 2,
+            $"stone on the camp pile {Items.Have(Items.PileAt(w, camp), Resource.Stone):0.0} kg, {before:0.0} at dawn; carried {Items.Have(MindOf(person).Pack, Resource.Stone):0.0}, at {person.Tile} (camp {camp}), dark in {Weather.MinutesUntilDark(w, w.Minute)} at {w.Minute}; {Told(log)}");
+        var closed = Assert.Single(log.OfType<DutyClosed>());
+        Assert.Equal(DutyKind.Forage, closed.Kind);
+        Assert.Equal(camp, person.Tile);
+    }
+
+    /// The camp with a fire burning and a rack, a piece of raw meat on the pile.
+    static (World World, Agent Person) Butchered()
+    {
+        var (w, person, _) = Morning();
+        var camp = Map.Of(w).Camp;
+        var fire = new FireState { Tile = camp };
+        fire.BurningKg[Resource.BirchFirewood] = 3;
+        fire.UnburnedKg[Resource.BirchFirewood] = 20;
+        w.Fires[new FireId(w.NextFireId++)] = fire;
+        Stations.Build(w, camp);
+        Items.AddPiece(Items.PileAt(w, camp), Resource.RawMeat, 0.5);
+        return (w, person);
+    }
+
+    static string? Working(World w) =>
+        w.Stations.Values.Concat(w.Racks.Values.Select(r => r.Work)).SelectMany(s => s.Working).Select(t => t.Recipe).SingleOrDefault();
+
+    [Theory]
+    [InlineData(false, "dry_meat")]
+    [InlineData(true, "smoke_meat")]
+    public void AProcessDuty_PutsTheMeatWhereItKeepsQuickest_ThatThePersonKnows(bool knowsSmoking, string way)
+    {
+        var (w, person) = Butchered();
+        if (knowsSmoking) Technologies.Teach(MindOf(person), "smoking");
+        Band.Assign(w, person.Id, new Duty(DutyKind.Process, Map.Of(w).Camp));
+        for (int i = 0; i < 30 && Working(w) == null; i++) Sim.Advance(w, 1);
+        Assert.Equal(way, Working(w));
+    }
+
+    [Fact]
+    public void ABuildDuty_WithoutTheMaterials_ClosesWithWhatIsMissing()
+    {
+        var (w, person, _) = Morning();
+        var camp = Map.Of(w).Camp;
+        var refused = Verbs.At(w, person.Id).All.Single(v => v.Activity is Make { Recipe: "branch_hut", Target: null, Prefer: null }).Refused;
+        Assert.NotNull(refused);
+        Band.Assign(w, person.Id, new Duty(DutyKind.Build, camp, Recipe: "branch_hut"));
+        var log = new List<WorldEvent>();
+        for (int i = 0; i < 5; i++) log.AddRange(Sim.Advance(w, 1));
+        Assert.Equal(refused!.Reason, Assert.Single(log.OfType<DutyClosed>()).Reason);
+    }
+
+    [Fact]
+    public void APersonOnDuty_WhoGrowsThirsty_IsHeldFromIt_AndSaysSo()
+    {
+        var (w, person, sticks) = Morning();
+        Band.Assign(w, person.Id, new Duty(DutyKind.Forage, sticks, ForageFocus.Materials));
+        var log = new List<WorldEvent>();
+        for (int i = 0; i < 10; i++) log.AddRange(Sim.Advance(w, 1));
+        person.Body.HydrationMl = 0.3 * Body.MaxHydrationMlOf(person.Body);
+        for (int i = 0; i < 10; i++) log.AddRange(Sim.Advance(w, 1));
+        var held = Assert.Single(log.OfType<DutyHeld>());
+        Assert.Equal(Stat.Water, held.Stat);
+        Assert.Null(MindOf(person).Duty!.Closed);
+    }
+}

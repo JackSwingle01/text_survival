@@ -1,0 +1,63 @@
+using System.Globalization;
+
+namespace Survival;
+
+/// The band's words: what a duty is called, and the dusk report.
+public static class BandWords
+{
+    public static string Duty(World world, Duty d) => d.Kind switch
+    {
+        DutyKind.Forage => $"forage for {Names.Of(d.Focus)} at {At(world, d.At)}",
+        DutyKind.Trap => $"set snares at {At(world, d.At)}",
+        DutyKind.Hunt => $"hunt small game at {At(world, d.At)}",
+        DutyKind.Build => $"build {Names.A(Names.Lower(Recipes.Get(d.Recipe!).Name))}",
+        DutyKind.Process => "work the meat and fish at the fire and racks",
+        DutyKind.Research => $"study {Names.Lower(Technologies.Get(d.Technology!).Name)}",
+    };
+
+    public static string At(World world, TileId t) =>
+        t == Map.Of(world).Camp ? "camp" : $"{Names.Lower(Names.Of(Map.Of(world).TerrainAt(t)))} {t.X},{t.Y}";
+
+    /// The heading of a day: its number since the band began, the season and its day.
+    public static string When(World world, long minute)
+    {
+        int day = (int)((minute - world.PlayerBeganMinute) / 1440) + 1;
+        var season = Weather.SeasonAt(minute);
+        long seasonBegan = minute;
+        while (seasonBegan > 0 && Weather.SeasonAt(seasonBegan - 1440) == season) seasonBegan -= 1440;
+        return $"Day {day}: {Names.Of(season)}, day {(minute - seasonBegan) / 1440 + 1}";
+    }
+
+    public static IEnumerable<string> Report(World world, BandDay day)
+    {
+        yield return $"Dusk. {When(world, day.Began)}.";
+        foreach (var p in day.People)
+            yield return $"  {Names.Person(world, p.Who)}: {Line(world, p)}";
+        yield return $"  Camp pile: food {Kcal(day.FoodKcalBefore)} → {Kcal(day.FoodKcalAfter)} kcal, fuel {Kg(day.FuelKgBefore)} → {Kg(day.FuelKgAfter)} kg";
+    }
+
+    static string Line(World world, PersonDay p)
+    {
+        if (!p.Alive) return p.AtCamp ? "died at camp." : "did not come back.";
+        string duty = p.Duty is { } d ? Duty(world, d) : "free for the day";
+        string outcome = p.Duty?.Closed is { } closed ? $": {closed}" : p.Duty != null ? ": not done" : "";
+        string held = p.HeldFor is { } stat ? $"; turned aside for {Need(stat)}" : "";
+        string away = p.AtCamp ? "" : "; away from camp at dusk";
+        return $"{duty}{outcome}{held}{away}.";
+    }
+
+    public static string Need(Stat stat) => stat switch
+    {
+        Stat.Warmth => "warmth",
+        Stat.Water => "water",
+        Stat.Food => "food",
+        Stat.Rest => "sleep",
+        Stat.Dirty => "washing",
+        Stat.Health => "their hurts",
+    };
+
+    public static string Needs(Stat stat, Priority priority) => priority == Priority.Critical ? $"{Need(stat)}, badly" : Need(stat);
+
+    static string Kcal(double kcal) => kcal.ToString("0", CultureInfo.InvariantCulture);
+    static string Kg(double kg) => kg.ToString("0.0", CultureInfo.InvariantCulture);
+}

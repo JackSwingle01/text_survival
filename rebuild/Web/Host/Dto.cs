@@ -285,6 +285,16 @@ public sealed record TileFeatureDto(string Kind, string Name, bool Undiscovered)
 /// An actor on the tile, and its insides in lines: stats by tier, effects, a herd's state and hunger.
 public sealed record ActorDetailDto(int Id, string Name, string Doing, IReadOnlyList<string> Lines);
 
+/// The band's view: its day, its people, where they can be sent and what they can build or study, and the last dusk report.
+public sealed record BandViewDto(string When, IReadOnlyList<MemberDto> People, IReadOnlyList<GroundDto> Grounds, IReadOnlyList<string> Builds,
+    IReadOnlyList<string> Technologies, IReadOnlyList<string> Report, bool Over);
+/// Needs: the need that would turn them from a duty now, if any.
+public sealed record MemberDto(int Id, string Name, bool Alive, string? Needs, IReadOnlyList<string> Knows);
+public sealed record GroundDto(int X, int Y, string Terrain);
+/// The duties a leader sets at dawn: Kind a DutyKind's name; X and Y where it is done, the camp without them.
+public sealed record DayDto(IReadOnlyList<DutyDto> Duties);
+public sealed record DutyDto(int Who, string Kind, int? X = null, int? Y = null, string? Focus = null, string? Recipe = null, string? Technology = null);
+
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase,
     DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull)]
 [JsonSerializable(typeof(ActDto))]
@@ -294,4 +304,6 @@ public sealed record ActorDetailDto(int Id, string Name, string Doing, IReadOnly
 [JsonSerializable(typeof(MapDto))]
 [JsonSerializable(typeof(ObserverViewDto))]
 [JsonSerializable(typeof(TileDto))]
+[JsonSerializable(typeof(BandViewDto))]
+[JsonSerializable(typeof(DayDto))]
 public partial class HostJson : JsonSerializerContext;

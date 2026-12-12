@@ -12,7 +12,7 @@ public static class Save
 {
     /// The last change of what a saved value means that kept the types' shape (a unit, a scale, an encoding), as its
     /// issue and a few words. Shape changes need nothing here.
-    const string MeaningChange = "#602: a GroundMemory record adds snow packing, slush and ice, fifteen bytes";
+    const string MeaningChange = "#967: a year of 120 game days, so a saved minute falls on another calendar day";
 
     /// Internal for the tests that walk the saved types as the serializer sees them.
     internal static readonly JsonSerializerOptions Options = new()

@@ -167,7 +167,7 @@ public sealed record Recipe(
     string Id, string Name, MakeCategory Category, IReadOnlyList<MaterialInput> Materials, IReadOnlyList<string> Items,
     IReadOnlyList<Capability> Tools, IReadOnlyList<Capability> Faster, IReadOnlyList<Requirement> Requires, int Minutes,
     RecipeResult Result, IReadOnlyList<Outcome> Outcomes, double FasterFactor = Making.FasterToolFactor,
-    StationKind? Station = null, StationDriver? Driver = null, double FrozenGroundFactor = 1)
+    StationKind? Station = null, StationDriver? Driver = null, double FrozenGroundFactor = 1, string? Technology = null)
 {
     /// Worked by a person through Make, not by a station (Stations).
     public bool ByHand => Station == null;
@@ -338,6 +338,7 @@ public static class Making
     static Refusal? PlacedRefusal(World world, Agent agent, Inventory pack, Stores from, Recipe r, IReadOnlyList<Resource>? prefer)
     {
         var tile = agent.Tile;
+        if (Technologies.Refusal(agent.Mind, r) is { } unknown) return unknown;
         if (r.Requires.Contains(Requirement.Light) && Work.TooDarkToWork(world, agent)) return Work.Dark;
         if (world.Projects.TryGetValue(tile, out var other) && other.Recipe != r.Id) return new($"a {Names.Lower(Recipes.Get(other.Recipe).Name)} is half-built here");
         if (r.Requires.Contains(Requirement.NoShelter) && BlockingShelter(world, tile, r) is { } s) return new($"there is already a shelter here ({s.Name})");

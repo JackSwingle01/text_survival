@@ -28,7 +28,7 @@ public static class Infection
         double bodyFactor = 1 + Rates.DirtyBuildDelta * Effects.Severity(body, EffectKind.Dirty) + Rates.BloodyBuildDelta * Effects.Severity(body, EffectKind.Bloody);
         foreach (var r in body.Regions)
             foreach (var i in r.Injuries)
-                i.InfectionLevel = LevelAfter(i, bodyFactor, hours);
+                i.InfectionLevel = LevelAfter(i, bodyFactor, hours * SlowClock.Factor);
 
         double worst = Worst(body);
         if (worst > Rates.FesterAboveLevel) Effects.Add(body, EffectKind.Pain, Rates.PainPerLevel * worst);

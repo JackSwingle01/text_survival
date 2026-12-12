@@ -8,7 +8,7 @@ using static TestKit;
 public class NpcStockTests(ITestOutputHelper output)
 {
     /// Warm, by day, at camp, every need met: watered, fed, rested, a winter's fire on the pile and tinder carried.
-    static (World World, Agent Npc) Met(TileId? camp = null)
+    internal static (World World, Agent Npc) Met(TileId? camp = null)
     {
         var w = ConservationWorlds.Bare(15);
         w.Agents.Remove(AgentId.Player);

@@ -20,6 +20,17 @@ public sealed record Mind
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Plan? Plan { get; set; }
 
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Duty? Duty { get; set; }
+    /// Its last decision worked at its duty: a duty held for a stat is told once, as it turns away.
+    [JsonIgnore] internal bool Serving { get; set; }
+
+    /// The technologies it knows, and the minutes it has studied each it does not know yet.
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public SortedSet<string>? Knows { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public SortedDictionary<string, int>? Studied { get; set; }
+
     public List<PlanStep> Steps { get; set; } = [];
 
     public List<TileId> Route { get; set; } = [];

@@ -168,6 +168,11 @@ internal sealed partial class Deciding(World world, Agent agent, List<WorldEvent
             ClearPlan(MarchingOn);
             return Chose(on, null, "on toward the pass");
         }
+        if (Serve() is { } duty)
+        {
+            ClearPlan(OnDuty);
+            return Chose(duty, null, "on its duty");
+        }
         if (ComeForPeople() is { } come) return Chose(come.Steps != null ? WalkOfItsOwn(come) : come, Stat.Food, "someone to come for");
         var kept = mind.Plan;
         if (kept != null && FollowSteps() is { } onward) return Chose(onward, kept.Stat, HeldTo[kept.Stat]);
