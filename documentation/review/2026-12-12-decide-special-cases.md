@@ -433,7 +433,20 @@ decision allows; then C13 and C2 as one stage.
 
 ## Jack's calls on company
 
-Company becomes a stat on the ladder. It fills fast: about an hour on a tile with company fills it from
-empty, and for people a new Talk verb fills it in about 15 minutes. Its Want starts well below full, so
-topping it up never crowds out the other needs. It drains apart at a rate set by cohesion. Open: what low
-company costs the player, and whether talking moves opinion.
+Keep it light. The main purpose is that people and animals seek out their own kind at regular
+intervals, as a goal on the ladder rather than a stage ahead of it.
+
+- **A stat.** Company is a level that drains while apart, at a rate set by cohesion, and fills fast: about
+  an hour on a tile with company fills it from empty. A caribou alone reaches Need in minutes, a person
+  after a day or two; a body with no cohesion never does.
+- **A Want well below full.** Topping it up never crowds out the other needs: the Want starts around half
+  and is never held to full.
+- **Talk.** A new verb between two people on a tile fills both in about 15 minutes. Whether it also moves
+  opinion is open.
+- **What it costs.** Low company makes sleep lighter: rest restores less per hour and the sleeper wakes more
+  often. It reaches the player through Rest, and a line says why: slept badly, alone. Nothing else; being
+  alone already costs what the other systems make it cost, such as no one awake to see a predator coming
+  and predators picking off a lone body.
+- **What it replaces.** The KeepWith stage, disperse, the company-setting-out stop, `only` after company
+  leaves, the follow pseudo-detour and the kin clock: C1, C15, C21, C27, C30 and part of C22. Travelling
+  together is an agreed companion leaving draining the level to Need on the spot.
