@@ -1,4 +1,4 @@
-Last modified: 2026-12-06
+Last modified: 2026-12-12
 
 # The settling pass is world generation, and off by default
 
@@ -19,3 +19,10 @@ their opinion of each other alone (familiarity when this was decided). It is off
 page, because ten days of the valley take about two minutes natively and an estimated fifteen or more in
 the browser; it comes on by default when the simulation is fast enough. Asked for by Jack (2026-12-04);
 the ownership of the march and the player's absence were chosen in the PR that built it.
+
+**Amended 2026-12-12 (grilling of #57):** the pass becomes a world-generation option on the new-game screen,
+under an Advanced section closed by default, with the days to settle and the band size beside it, and a
+generation screen that counts the days, estimates the time left and can stop the pass early. It is a debugging
+config, dropped once a good feel is found. It comes on by default once a settle takes at most 20 s in Chrome on
+a laptop. Coarser stepping for animals far from people was measured and rejected: every agent still steps every
+minute. Spec `documentation/specs/2026-12-12-discoveries-that-need-design.md`.

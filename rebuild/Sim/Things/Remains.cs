@@ -29,9 +29,6 @@ public static class Remains
     public const double ScatterHours = 240;
     /// About sixty days at a thaw, two hundred and forty in a hard frost.
     public const double GoneHours = 1440;
-    /// What a person's bones are called once scattered: a carcass's Animal.
-    public const string Human = "Human";
-
     public static double SkeletalHours(double bodyKg) => SkeletalHours70Kg * Math.Cbrt(Math.Max(1, bodyKg) / 70);
 
     /// By Spoiling's air bands, so a carcass and the meat cut from it age alike.
@@ -47,7 +44,6 @@ public static class Remains
             or LocationFeatureKind.Bedding or LocationFeatureKind.Snare => false,
     };
 
-    /// The person a body is; null for bones, which are a carcass.
     public static AgentId? PersonOf(LocationFeature t) => t.Kind == LocationFeatureKind.Body ? new AgentId(t.Index) : null;
 
     /// Whatever is still on them goes into the ground with them: a person's pack and what they wore, or the bones.
@@ -57,7 +53,34 @@ public static class Remains
         else Carcasses.Remove(world, t.Tile, Carcasses.Find(world, t.Tile, t.Index)!);
     }
 
-    public static bool LiesAsBody(Agent a) => SpeciesTable.Of(a.Species).Body == BodyKind.Human && !Sim.IsAlive(a);
+    public const string Human = nameof(Species.Human);
+    public const string NothingOnIt = "there is nothing on it";
+    public static readonly Refusal NoOneEatsAPerson = new("no one eats a person", Never: true),
+        NoOneButchersAPerson = new("no one butchers a person", Never: true);
+
+    public static bool IsPerson(Agent a) => SpeciesTable.Of(a.Species).Body == BodyKind.Human;
+
+    public static bool LiesAsBody(Agent a) => IsPerson(a) && !Sim.IsAlive(a);
+
+    public static bool IsAPersons(Carcass c) => c.Animal == Human;
+
+    /// Until it scatters: a skeleton still wears what it wore. The player's body is left whole for the run's end, as Fauna.Pickable leaves it.
+    public static bool Searchable(World world, Agent dead) =>
+        dead.Id != AgentId.Player && LiesAsBody(dead) && StageOf(world, dead) is RemainsStage.Flesh or RemainsStage.Skeletal;
+
+    public static Agent? SearchableBody(World world, AgentId id) =>
+        world.Agents.TryGetValue(id, out var dead) && Searchable(world, dead) ? dead : null;
+
+    public static bool CarriesAnything(Agent dead) =>
+        dead.Body.Worn.Count > 0 || Items.PackOf(dead) is { } pack && !Items.IsEmpty(pack);
+
+    public static void LayOutKit(World world, Agent dead, Cause pileCause)
+    {
+        var kit = Items.PackOf(dead) is { } pack ? Items.TakeEverything(pack) : new Inventory();
+        kit.Gear.AddRange(dead.Body.Worn);
+        dead.Body.Worn.Clear();
+        if (!Items.IsEmpty(kit)) Items.AddAll(Items.PileAt(world, dead.Tile, pileCause), kit);
+    }
 
     internal static void Minute(World world)
     {
@@ -148,11 +171,7 @@ public static class Remains
         var cause = body.DeathCause ?? new Cause(null, "its injuries");
         var bones = Carcasses.Bones(world, dead.Tile, Human, body.WeightKg, (body.WeightKg - body.MuscleKg - body.FatKg) * 0.25,
             body.DiedMinute ?? world.Minute, cause, body.EffectiveHoursDead);
-        var kit = new Inventory();
-        if (Items.PackOf(dead) is { } pack) Items.AddAll(kit, pack);
-        kit.Gear.AddRange(body.Worn);
-        if (!Items.IsEmpty(kit))
-            Items.AddAll(Items.PileAt(world, dead.Tile, new Cause(dead.Id, $"what {Cause.Describe(world, dead.Id)} carried, beside {bones.Animal.ToLowerInvariant()} bones")), kit);
+        LayOutKit(world, dead, new Cause(dead.Id, $"what {Cause.Describe(world, dead.Id)} carried, beside {bones.Animal.ToLowerInvariant()} bones"));
         Agents.Remove(world, dead.Id);
     }
 }

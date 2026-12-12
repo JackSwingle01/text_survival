@@ -32,6 +32,7 @@ public sealed record RepairCache(AgentId Who, CacheId Cache) : Activity(Who);
 public sealed record DigOut(AgentId Who) : Activity(Who);
 public sealed record BreakFree(AgentId Who, int Carcass) : Activity(Who);
 public sealed record BuryBody(AgentId Who, LocationFeature Body) : Activity(Who);
+public sealed record SearchBody(AgentId Who, AgentId Body) : Activity(Who);
 public sealed record Wear(AgentId Who, string Gear) : Activity(Who);
 public sealed record TakeOff(AgentId Who, string Gear) : Activity(Who);
 public sealed record PutDownGear(AgentId Who, string Gear) : Activity(Who);

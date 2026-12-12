@@ -48,6 +48,8 @@ public static class Work
     public const int DressMinutes = 5;
     public const int DraughtMinutes = 1;
     public const int WashMinutes = 5;
+    /// Going through a dead person's pack and clothes.
+    public const int SearchBodyMinutes = 10;
     public const double WashLiters = 0.5;
     public const string NoWashingWater = "no water or snow here";
     public const double ChopMinutesPerAxeUse = 60;
@@ -112,6 +114,7 @@ public static class Work
         Worked<RepairCache>("repaircache", "repair", Hold.Busy),
         Worked<DigOut>("digout", "dig", Hold.Labouring),
         Worked<BreakFree>("breakfree", "breakfree", Hold.Labouring),
+        Worked<SearchBody>("searchbody", "searchbody", Hold.Busy),
         Worked<Wear>("wear", "wear", Hold.Busy, offer: (_, _, w, v) => v with { Gear = w.Gear }),
         Worked<TakeOff>("takeoff", "takeoff", Hold.Busy, offer: (_, _, t, v) => v with { Gear = t.Gear }),
         Worked<PutDownGear>("putdowngear", "putdown", Hold.Busy, offer: (_, _, p, v) => v with { Gear = p.Gear }),
@@ -152,7 +155,7 @@ public static class Work
     public static readonly StopReason Ate = StopReason.Finished("ate"), Dressed = StopReason.Finished("dressed"), Chewed = StopReason.Finished("chewed"),
         Drank = StopReason.Finished("drank"), WashedReason = StopReason.Finished("washed"), TreeCutUp = StopReason.Finished("tree cut up"),
         ButcheredReason = StopReason.Finished("butchered"), DugOut = StopReason.Finished("dug out"),
-        BrokeFree = StopReason.Finished("broken free"), BuriedBody = StopReason.Finished("buried");
+        BrokeFree = StopReason.Finished("broken free"), BuriedBody = StopReason.Finished("buried"), Searched = StopReason.Finished("searched");
 
     /// Work's refusals, met part-way: the work stops on them.
     public static readonly StopReason TooDarkStop = StopReason.Interrupted(TooDark), PackFullStop = StopReason.Interrupted(PackFull),
@@ -338,7 +341,7 @@ public static class Work
         Butcher => ButcherNeeds,
         WalkAbout => [Faculty.Speed, Faculty.Perception],
         Eat or Drink => [Crippled.ToEat(species)],
-        UseRemedy or Wash or PickUp or PutDown or PickUpGear or PutDownGear or BuryBody => [Faculty.Dexterity],
+        UseRemedy or Wash or PickUp or PutDown or PickUpGear or PutDownGear or BuryBody or SearchBody => [Faculty.Dexterity],
         _ => [],
     };
 
@@ -381,6 +384,7 @@ public static class Work
                 {
                     var c = Carcasses.Find(world, agent.Tile, b.Carcass);
                     if (c == null) return new("no such carcass here");
+                    if (Remains.IsAPersons(c) && Remains.IsPerson(agent)) return Remains.NoOneButchersAPerson;
                     if (Conditions.Refusal(world, agent.Id, new LocationFeature(LocationFeatureKind.Carcass, agent.Tile, c.Id)) is { } barred) return barred;
                     if (Carcasses.IsButchered(c)) return new("there's nothing left to butcher");
                     if (b.Mode is ButcherMode asked && c.Mode is ButcherMode started && asked != started)
@@ -452,6 +456,12 @@ public static class Work
                     // A grave is dug around bones frozen to the ground as on any other ground.
                     return Conditions.Of(world, agent.Id, b.Body).FirstOrDefault(c => c.Blocking && c.Kind != ConditionKind.FrozenIn) is { } barred
                         ? new(barred.Reason!, barred.Missing) : null;
+                }
+            case SearchBody sb:
+                {
+                    if (Remains.SearchableBody(world, sb.Body) is not { } dead) return new("no body to search");
+                    if (Conditions.Refusal(world, agent.Id, LocationFeatures.OfAgent(world, dead.Id)) is { } barred) return barred;
+                    return Remains.CarriesAnything(dead) ? null : new(Remains.NothingOnIt);
                 }
             case RepairCache r:
                 if (CacheHere(world, agent, r.Cache) is not { } mend) return new("no such cache here");
@@ -755,6 +765,8 @@ public static class Work
                 return new WorkSession { Activity = activity, TargetMinutes = BreakFreeMinutes(world, agent.Tile, f.Carcass) };
             case BuryBody:
                 return new WorkSession { Activity = activity, TargetMinutes = BuryBodyMinutesWith(pack) };
+            case SearchBody:
+                return new WorkSession { Activity = activity, TargetMinutes = SearchBodyMinutes };
             default:
                 throw new NotSupportedException($"{activity.GetType().Name} is not work");
         }
@@ -867,6 +879,13 @@ public static class Work
                 if (s.Minutes < s.TargetMinutes) return null;
                 Remains.Bury(world, grave.Body);
                 return BuriedBody;
+            case SearchBody sb:
+                {
+                    if (s.Minutes < s.TargetMinutes) return null;
+                    if (Remains.SearchableBody(world, sb.Body) is not { } dead) return StopReason.Interrupted("the body is gone");
+                    Remains.LayOutKit(world, dead, new Cause(dead.Id, $"what {Cause.Describe(world, dead.Id)} carried, searched from their body"));
+                    return Searched;
+                }
             case PutDown or PickUp or Bury or RepairCache or Wear or TakeOff or PutDownGear or PickUpGear:
                 return null; // done on the first minute; the agent waits out the rest
             case WalkAbout:
