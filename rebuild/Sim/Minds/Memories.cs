@@ -64,16 +64,23 @@ public static class Memories
     }
 
     /// On arriving at a tile, a glance and the tile underfoot taken in; else a glance every GlanceMinutes.
-    public static bool Watch(World world, Agent agent)
+    public static bool Watch(World world, Agent agent) => Watch(world, agent, out _);
+
+    /// looked: it looked about this minute, on arriving or at its glance.
+    public static bool Watch(World world, Agent agent, out bool looked)
     {
         var memory = Of(agent);
         bool arrived = memory.LookedFrom != agent.Tile;
-        if (!arrived && world.Minute % GlanceMinutes != 0) return false;
+        looked = arrived || world.Minute % GlanceMinutes == 0;
+        if (!looked) return false;
         memory.LookedFrom = agent.Tile;
         bool nearer = Glance(world, agent);
         if (arrived) Receipt(world, agent, agent.Tile);
         return nearer;
     }
+
+    /// The last minute at or before this one on which everyone not arriving glanced about.
+    public static long LastGlanceMinute(long minute) => minute - (minute % GlanceMinutes + GlanceMinutes) % GlanceMinutes;
 
     /// Before a mind decides: the tile underfoot as it is now, unless taken in this minute or the last; a look about if it has not looked from here (its first decision).
     public static void BeforeDeciding(World world, Agent agent)

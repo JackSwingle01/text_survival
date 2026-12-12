@@ -305,6 +305,8 @@ public class SaveFixtureTests
         // A third of the way across to the first tile of its plan: a crossing's progress.
         caribouAgent.Crossing = new Crossing { From = caribouAgent.Tile, Dir = Direction.East, Covered = Crossing.Whole / 3, ElapsedMinutes = 2 };
         caribou.Plan = new Plan(Stat.Water, Priority.Need, w.Minute, 120);
+        // When it chose, and how its stats stood then: a stat worse since stops what it chose.
+        (caribou.DecidedMinute, caribou.DecidedPriorities) = (w.Minute, new StatPriorities(Priority.None, Priority.Need, Priority.Want, Priority.None));
         caribou.Steps.Add(new PlanStep(StepVerb.Drink, new TileId(camp.X + 17, camp.Y), w.Minute + 90, WorkMinutes: 20, PerMinute: 40));
         caribou.Route = [new TileId(camp.X + 16, camp.Y), new TileId(camp.X + 17, camp.Y)];
         var wolf = Fauna.AnimalsAt(w, den).First();

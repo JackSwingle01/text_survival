@@ -108,7 +108,7 @@ internal sealed partial class Deciding
     const int WaitStepMinutes = 45;
 
     /// Nothing to eat nor roam to: a wait in force for a while, so it is not weighed again each minute.
-    Next WaitOn() => Idle() with { Minutes = 1, ForecastMinutes = WaitStepMinutes, Steps = [new PlanStep(StepVerb.Wait, Here, WorkMinutes: WaitStepMinutes)] };
+    Next WaitOn() => Idle() with { ForecastMinutes = WaitStepMinutes, Steps = [new PlanStep(StepVerb.Wait, Here, WorkMinutes: WaitStepMinutes)] };
 
     /// Its kin's food trip beside it joined; a herd's follower eats here or leaves the weighing to its lead; else the
     /// planner's choice of where food lies, or a roam for a meat-eater nothing it senses keeps.
@@ -155,7 +155,7 @@ internal sealed partial class Deciding
             return Fauna.QuarryHere(world, agent) is Agent prey && !Fauna.SideFoughtThisMinute(world, agent) && HuntOf(prey.Id) is { } hunting ? hunting : null;
         double feed = Math.Min(Fauna.FillMinutes(agent, meat), store is { } s ? Fauna.FillMinutes(agent, s.KcalPerMinute, s.BreakInLeft) : double.PositiveInfinity);
         if (feed < Fauna.FillMinutes(agent, Math.Max(graze, small))) return FeedHere();
-        if (small > graze) return Allowed<HuntSmallGame>() is { } catching ? new(catching, 1, 1) : null;
+        if (small > graze) return Allowed<HuntSmallGame>() is { } catching ? new(catching, StintMinutes, StintMinutes) : null;
         return EatAt(LocationFeatureKind.Pool, _ => true);
     }
 
@@ -163,10 +163,17 @@ internal sealed partial class Deciding
     Next? EatAt(LocationFeatureKind? kind, Func<Eat, bool> which)
     {
         if (mind.Choice is Eat { From: { } at } last && at.Tile == Here && (kind == null || at.Kind == kind) && which(last) && Sim.Refusal(world, last) == null)
-            return new(last, 1, 1);
+            return Eating(last);
         foreach (var f in Offered.LocationFeatures)
-            if ((kind == null || f.LocationFeature.Kind == kind) && f.Menu.Pick(a => a is Eat e && which(e)) is { Refused: null } v) return new(v.Activity, 1, 1);
+            if ((kind == null || f.LocationFeature.Kind == kind) && f.Menu.Pick(a => a is Eat e && which(e)) is { Refused: null } v) return Eating(v.Activity);
         return null;
+    }
+
+    /// Eaten until it is full at what this tile pays now, a stint at most: what thins or fills it is weighed again then.
+    Next Eating(Activity eat)
+    {
+        int minutes = (int)Math.Clamp(Math.Ceiling(Fauna.FillMinutes(agent, Fauna.FoodAt(world, agent, mind, Here)?.PerMinute ?? 0)), 1, StintMinutes);
+        return new(eat, minutes, minutes);
     }
 
     /// A herd is offered as one: the hunt goes at its side whichever of it is named.

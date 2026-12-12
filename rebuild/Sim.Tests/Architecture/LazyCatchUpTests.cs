@@ -43,6 +43,7 @@ public class LazyCatchUpTests
         ["Mind.FledMinute"] = "when it fled",
         ["Mind.LastEncounterMinute"] = "when it last met someone",
         ["Mind.LastFedMinute"] = "when it last ate",
+        ["Mind.DecidedMinute"] = "when its mind last chose: what it looked at since is news",
         ["Plan.StartedMinute"] = "when a plan started",
         ["PlanStep.DueMinute"] = "when a step's time limit runs out",
         ["FailedSource.Minute"] = "when a step failed at the source",

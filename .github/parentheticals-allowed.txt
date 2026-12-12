@@ -24,7 +24,7 @@
 1 rebuild/Sim.Tests/Animals/OccupiedTests.cs
 3 rebuild/Sim.Tests/Animals/OneSetOfVerbsTests.cs
 6 rebuild/Sim.Tests/Animals/PackTests.cs
-5 rebuild/Sim.Tests/Animals/PredatorEngagementTests.cs
+3 rebuild/Sim.Tests/Animals/PredatorEngagementTests.cs
 3 rebuild/Sim.Tests/Architecture/ActivityDeclarationTests.cs
 16 rebuild/Sim.Tests/Architecture/ArchitectureTests.cs
 5 rebuild/Sim.Tests/Architecture/BodyTierTests.cs

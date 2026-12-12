@@ -2337,6 +2337,16 @@
             "Minute": 0,
             "Answered": false
           }
+        },
+        "DecidedMinute": 156,
+        "DecidedPriorities": {
+          "Warmth": "None",
+          "Water": "Want",
+          "Food": "Want",
+          "Rest": "None",
+          "Dirty": "None",
+          "Health": "None",
+          "Worst": "Want"
         }
       },
       "Crossing": null
@@ -2653,7 +2663,7 @@
             }
           ],
           "Visits": {
-            "19,42": 167
+            "19,42": 166
           },
           "LookedFrom": "19,42"
         },
@@ -2661,9 +2671,28 @@
         "Choice": {
           "kind": "sleep",
           "Who": 2
+        },
+        "DecidedMinute": 166,
+        "DecidedPriorities": {
+          "Warmth": "None",
+          "Water": "None",
+          "Food": "Want",
+          "Rest": "None",
+          "Dirty": "None",
+          "Health": "None",
+          "Worst": "Want"
         }
       },
-      "Crossing": null
+      "Crossing": null,
+      "Doing": {
+        "Plain": {
+          "kind": "sleep",
+          "Who": 2
+        },
+        "Work": null,
+        "MinutesLeft": 13,
+        "Acted": null
+      }
     },
     "3": {
       "Id": 3,
@@ -2958,7 +2987,7 @@
         "Memory": {
           "kind": "native",
           "Visits": {
-            "19,42": 167
+            "19,42": 166
           },
           "LookedFrom": "19,42"
         },
@@ -2966,9 +2995,28 @@
         "Choice": {
           "kind": "sleep",
           "Who": 3
+        },
+        "DecidedMinute": 166,
+        "DecidedPriorities": {
+          "Warmth": "None",
+          "Water": "None",
+          "Food": "Want",
+          "Rest": "None",
+          "Dirty": "None",
+          "Health": "None",
+          "Worst": "Want"
         }
       },
-      "Crossing": null
+      "Crossing": null,
+      "Doing": {
+        "Plain": {
+          "kind": "sleep",
+          "Who": 3
+        },
+        "Work": null,
+        "MinutesLeft": 13,
+        "Acted": null
+      }
     },
     "4": {
       "Id": 4,
@@ -3296,7 +3344,17 @@
             }
           }
         },
-        "LastFedMinute": 167
+        "LastFedMinute": 167,
+        "DecidedMinute": 167,
+        "DecidedPriorities": {
+          "Warmth": "None",
+          "Water": "Need",
+          "Food": "Want",
+          "Rest": "None",
+          "Dirty": "None",
+          "Health": "None",
+          "Worst": "Need"
+        }
       },
       "Crossing": {
         "From": "22,42",

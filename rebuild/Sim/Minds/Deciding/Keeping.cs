@@ -2,8 +2,6 @@ namespace Survival;
 
 internal sealed partial class Deciding
 {
-    const int KinLookEveryMinutes = 10;
-
     /// Below Critical, with no plan at Need held (an agreement holds through a Need until it makes a plan for it; kin let go
     /// at any Need), no threat here, no meal or hunt: it keeps with its company (PlanRunner.Follow). Alone and hungry, it
     /// goes to company first of all; kin are with it within a tile (a herd spreads to graze).
@@ -20,7 +18,7 @@ internal sealed partial class Deciding
             Runner.StopFollowing();
             return null;
         }
-        bool look = agreed || world.Minute % KinLookEveryMinutes == 0 && (hungryAlone || mind.Plan == null);
+        bool look = agreed || hungryAlone || mind.Plan == null;
         Func<Move>? alone = mind.Plan == null && PrioritiesNow.Worst < Priority.Need ? () => AsMove(Idle()) : null;
         return ToNext(Runner.Follow(look, alone, spread: agreed ? 0 : 1));
     }
@@ -28,5 +26,6 @@ internal sealed partial class Deciding
     static bool AtAMeal(Mind mind) => mind.Choice is Eat { From.Kind: not LocationFeatureKind.Pool };
 
     Agent? LeavingFar() =>
-        Company.SettingOut(world, agent) is { } lead && MapGen.Chebyshev(Company.Headed(lead), Here) > 1 ? lead : null;
+        Company.SettingOut(world, agent) is { } lead && Company.Headed(lead) is var to && MapGen.Chebyshev(to, Here) > 1
+        && !(mind.Steps is [var head, ..] && MapGen.Chebyshev(to, head.At) <= 1) ? lead : null;
 }

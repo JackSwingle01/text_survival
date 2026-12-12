@@ -3,19 +3,26 @@ namespace Survival;
 internal sealed partial class Deciding
 {
     /// Hunger past which a pack comes for a person here, goes after one it senses, and stalks; out of hours only past StalksHunger.
-    const double ComesForPeopleHunger = 0.4, StalksHunger = 0.6, StarvingHunger = 0.8;
-    const int StalkEveryMinutes = 30, StarvingStalkEveryMinutes = 5;
+    const double ComesForPeopleHunger = 0.4, StalksHunger = 0.6;
 
-    /// A pack comes for a person it would come for on its tile; hungrier, it goes after one it senses, on its stalking clock,
-    /// on a walk of its own. Weighed before any food plan in force: people are the pack's food then.
+    /// A pack comes for a person here; hungrier, it walks after one it senses. Weighed before any food plan: people are its food then.
     Next? ComeForPeople()
     {
         if (!ComesForPeople) return null;
         if (!Fauna.SideFoughtThisMinute(world, agent) && PersonHere() is Agent person && HuntOf(person.Id) is { } hunt) return hunt;
         double hunger = Fauna.Hunger(agent);
-        if (hunger <= StalksHunger || !CanMove || world.Minute % (hunger > StarvingHunger ? StarvingStalkEveryMinutes : StalkEveryMinutes) != 0) return null;
+        if (hunger <= StalksHunger || !CanMove) return null;
+        if (HeadedForPeople) return FollowSteps();
         return GoToNearest(PeopleSensed());
     }
+
+    /// What its last look turned up that Decide would set out for: someone to come for, carrion, or company as Follow walks to it.
+    internal bool SawSomethingToGoFor() => CanMove && (ComesForPeople && !HeadedForPeople && (PersonHere() != null || Fauna.Hunger(agent) > StalksHunger && PeopleSensed().Count > 0)
+        || (mind.Plan == null && mind.Steps.Count == 0 || mind.Steps is [{ Verb: StepVerb.Wait }, ..]) && Scavenges && Fauna.Attractor(world, agent) is TileId t && t != Here
+        || mind.Plan == null && mind.TravellingWith == null && Stats.Cohesion > 0 && !Company.CompanyAt(world, agent, Here)
+            && Company.CompanyNear(world, agent).Count > 0 && PrioritiesNow.Worst < Priority.Need);
+
+    bool HeadedForPeople => mind.Plan == null && mind.Steps is [{ Verb: StepVerb.Go } head, ..] && PeopleSensed().Contains(head.At);
 
     bool ComesForPeople => Fauna.BehaviorOf(agent.Species) == SpeciesBehavior.Pack && mind.Fear <= Fauna.AfraidLevel
         && Fauna.Hunger(agent) is var hunger && hunger > ComesForPeopleHunger && (Fauna.ActiveNow(world, agent.Species) || hunger > StalksHunger);
