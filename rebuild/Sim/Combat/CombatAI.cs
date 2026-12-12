@@ -213,7 +213,7 @@ public static partial class Combat
         FighterState.GivingGround => action is CombatAction.Retreat or CombatAction.Attack or CombatAction.Intimidate or CombatAction.CallHelp
             or CombatAction.CallRetreat or CombatAction.Flee or CombatAction.PickUp or CombatAction.Wait or CombatAction.Move,
         FighterState.Fleeing => action is CombatAction.Flee or CombatAction.Move or CombatAction.Retreat,
-        _ => action == CombatAction.Wait,
+        FighterState.Gone or FighterState.Down => action == CombatAction.Wait,
     };
 
     /// Resolve's terms before any fight: it must follow Resolve when Resolve changes.

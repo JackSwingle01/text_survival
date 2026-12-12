@@ -112,7 +112,7 @@ public static partial class Combat
         CombatResult.Defeat => CombatResult.Victory,
         CombatResult.Fled => CombatResult.AnimalFled,
         CombatResult.AnimalFled => CombatResult.Fled,
-        _ => CombatResult.AnimalDisengaged,
+        CombatResult.AnimalDisengaged => CombatResult.AnimalDisengaged,
     };
 
     public static double FearAfter(CombatResult ownResult) => ownResult switch
@@ -121,6 +121,6 @@ public static partial class Combat
         CombatResult.Fled => 0.7,
         CombatResult.AnimalFled => 0.2,
         CombatResult.Victory => 0.0,
-        _ => 0.4,
+        CombatResult.AnimalDisengaged => 0.4,
     };
 }
