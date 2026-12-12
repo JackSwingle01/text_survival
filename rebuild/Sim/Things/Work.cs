@@ -72,8 +72,12 @@ public static class Work
     /// Each opens a work session, lives it a minute at a time and settles it at the end, however it stopped.
     internal static readonly ActivityDef[] Activities =
     [
-        Worked<Gather>("gather", "gather", null, Chunking.HeldInChunks, (world, agent, g, v) =>
-            Pools.Def(world, new PoolId(agent.Tile, g.Pool)) is ForagePool ? v with { Durations = Verbs.ForageDurations } : v,
+        Worked<Gather>("gather", "gather", null, Chunking.HeldInChunks, (world, agent, g, v) => Pools.Def(world, new PoolId(agent.Tile, g.Pool)) switch
+            {
+                ForagePool => v with { Durations = Verbs.ForageDurations },
+                StockPool stock when StingOdds(world, agent, stock) is { } stings => v with { Odds = stings },
+                _ => v,
+            },
             (world, tile, g) => GatherHold(world, new PoolId(tile, g.Pool))),
         Worked<Butcher>("butcher", "butcher", Hold.Labouring, Chunking.HeldInChunks),
         Feeding.EatDef(offer: (world, agent, e, v) => e.From == null && Items.PackOf(agent) is { } pack ? v with
@@ -132,6 +136,25 @@ public static class Work
             Page = _ => page,
             Offer = offer,
         };
+    // ---- stings ----
+
+    /// A sting a cycle while the bees are awake, unless a flame is held or burns on the tile: its smoke calms them.
+    static Odds? StingOdds(World world, Agent agent, StockPool stock) => stock.Stings != null && Pools.Awake(world, stock)
+        ? new("Stings", 1, Odds.Moving(OddsTerm.Scale("Smoke", Fire.HasLight(world, agent.Id) ? 0 : 1)))
+        : null;
+
+    static StopReason? Sting(World world, Agent agent, StockPool stock, List<WorldEvent> events)
+    {
+        if (StingOdds(world, agent, stock) is not { TotalPct: > 0 }) return null;
+        var stings = stock.Stings!;
+        double roll = world.Rng("stings", agent.Id).NextDouble() * stings.Hits.Sum(h => h.Weight);
+        var hit = stings.Hits[^1];
+        foreach (var h in stings.Hits)
+            if ((roll -= h.Weight) < 0) { hit = h; break; }
+        return Body.Injure(world, agent, agent.Tile, new DamageInfo(hit.Amount, hit.Type, hit.Target, By: new Cause(null, stings.By)), events,
+            hit.Effect, hit.Severity);
+    }
+
     /// Keep Walking: five minutes walking the ground, searching it for what lies hidden there.
     public const int WalkAboutMinutes = 5;
 
@@ -807,6 +830,7 @@ public static class Work
                             if (Pools.WorksWith(world, id, pack, ToolType.Axe)) Items.UseFor(Items.Axe(pack)!, 1, ChopMinutesPerAxeUse);
                             {
                                 var drawn = Pools.WorkStock(world, id, effective, pack);
+                                if (!Items.IsEmpty(drawn) && Sting(world, agent, (StockPool)Pools.Def(world, id), events) is { } died) return died;
                                 // What the water containers can't take is spilled.
                                 Items.Take(drawn, Resource.Water, Math.Max(0, Items.Have(drawn, Resource.Water) - Math.Max(0, Items.WaterRoomKg(pack))));
                                 Keep(world, agent, s, drawn, events);

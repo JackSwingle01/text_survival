@@ -80,6 +80,7 @@
   "ScrapedMammothHide": { "category": "Material", "getsWet": true, "form": "Discrete", "pieceKg": [1.2, 2.4] },
   "CuredMammothHide": { "category": "Material", "getsWet": true, "form": "Discrete", "pieceKg": [1.08, 2.16] },
   "Feather": { "category": "Material", "form": "Continuous" },
+  "Beeswax": { "category": "Material", "form": "Continuous" },
   "BirchPolypore": { "category": "Medicine", "form": "Discrete", "pieceKg": [0.02, 0.2] },
   "Chaga": { "category": "Medicine", "form": "Discrete", "pieceKg": [0.02, 0.2] },
   // A dressing (Remedies): stanchLevel is the share of its injury's bleeding it stops at once; dressedHours how long

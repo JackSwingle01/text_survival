@@ -7,7 +7,7 @@ public enum Resource
     RawMeat, CookedMeat, DriedMeat, RawFish, CookedFish, DriedFish, Berries, DriedBerries, Nuts, Roots, Honey,
     Water,
     Stone, Hide, PlantFiber, Sinew, Obsidian, Flint, Pyrite, ScrapedHide, CuredHide, RawFat, Tallow, Charcoal, Rope,
-    Ivory, MammothHide, Feather,
+    Ivory, MammothHide, Feather, Beeswax,
     BirchPolypore, RoseHip, JuniperBerry, WillowBark, PineNeedles, PineResin, SphagnumMoss,
     ResinTinder,
     HideStrip, ScrapedMammothHide, CuredMammothHide,

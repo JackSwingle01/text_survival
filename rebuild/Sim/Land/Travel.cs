@@ -21,7 +21,7 @@ public sealed class Crossing
 public readonly record struct Departure(TileId From, Direction Dir, long Minute);
 
 /// A record, not a struct, so the reader requires Target, Type and Amount (a struct row would default them).
-public sealed record Accident(BodyTarget Target, DamageType Type, double Amount, EffectKind? Effect = null, double Severity = 0);
+public sealed record Accident(BodyTarget Target, DamageType Type, double Amount, EffectKind? Effect = null, double Severity = 0, double Weight = 1);
 
 public static class Traversal
 {
@@ -236,7 +236,7 @@ public static class Traversal
 
     static StopReason? Injure(World world, Agent agent, TileId tile, List<WorldEvent> events)
     {
-        var weighted = AccidentPools(Map.Of(world), tile, world.Minute).SelectMany(p => p.Pool.Accidents.Select(a => (a, p.Pool.By, p.Weight))).ToList();
+        var weighted = AccidentPools(Map.Of(world), tile, world.Minute).SelectMany(p => p.Pool.Accidents.Select(a => (a, p.Pool.By, Weight: p.Weight * a.Weight))).ToList();
         double roll = world.Rng("travel", agent.Id).NextDouble() * weighted.Sum(x => x.Weight);
         var (accident, by, _) = weighted[^1];
         foreach (var (a, cause, weight) in weighted)
