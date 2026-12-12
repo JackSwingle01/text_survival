@@ -74,7 +74,7 @@ public class TravelTests
     {
         const int december15 = 349, afternoonMinuteOfDay = 15 * 60;
         var world = TestWorlds.Bare(5);
-        long first = Enumerable.Range(0, 400).Select(d => d * 1440L).First(t => Weather.DayOfYear(t) == december15);
+        long first = Weather.MinuteOn(december15);
         long afternoon = first + afternoonMinuteOfDay - Weather.MinuteOfDay(first);
         world.Minute = Enumerable.Range(0, 60).Select(d => afternoon + d * 1440L)
             .First(t => Weather.At(world, t) is { Condition: WeatherCondition.LightSnow or WeatherCondition.HeavySnow, TemperatureF: < 25 });
@@ -494,14 +494,15 @@ public class TravelTests
         var m = TestWorlds.Map(17);
         var lake = LakeBetweenLand(m).Lake;
         var ice = Content.Tables.WaterIce;
-        // The first time each day of the year comes round after 1 July.
-        long MinuteOf(int dayOfYear) => Enumerable.Range(0, 365).Select(d => d * 1440L).First(t => Weather.DayOfYear(t) == dayOfYear);
-        Assert.False(Map.IsFrozen(m, lake, MinuteOf(ice.FreezeDay - 1)));
+        // The first game day on or past each day of the year after 1 July; the game day before it falls short of it.
+        long MinuteOf(int dayOfYear) => Weather.MinuteOn(dayOfYear);
+        long DayBefore(int dayOfYear) => Weather.MinuteOn(dayOfYear) - 1440;
+        Assert.False(Map.IsFrozen(m, lake, DayBefore(ice.FreezeDay)));
         Assert.True(Map.IsFrozen(m, lake, MinuteOf(ice.FreezeDay)));
         Assert.True(Map.IsFrozen(m, lake, MinuteOf(1)));
-        Assert.True(Map.IsFrozen(m, lake, MinuteOf(ice.ThawDay - 1)));
+        Assert.True(Map.IsFrozen(m, lake, DayBefore(ice.ThawDay)));
         Assert.False(Map.IsFrozen(m, lake, MinuteOf(ice.ThawDay)));
-        Assert.True(Map.IsFrozen(m, lake, MinuteOf(ice.FreezeDay) + 365 * 1440L));
+        Assert.True(Map.IsFrozen(m, lake, MinuteOf(ice.FreezeDay) + SlowClock.DaysPerYear * 1440L));
         Assert.Throws<ArgumentException>(() => Map.IsFrozen(m, m.Camp, 0)); // no water there to freeze
     }
 }

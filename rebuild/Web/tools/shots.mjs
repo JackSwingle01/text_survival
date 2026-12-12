@@ -509,7 +509,7 @@ const STATES = {
   buried: { scenario: 'buried', steps: [page.open('here')] },
   // A caribou frozen to the January ground: "frozen in" in Here; Break it free, refused for want of a stone or a blade, is the dock's.
   frozenin: { scenario: 'frozenin', steps: [page.open('here')] },
-  // A wolf pack on a caribou carcass: "occupied" in Here; the dock's verb refused with "a wolf pack occupies it".
+  // A wolf pack on a caribou carcass: "occupied" in Here; the dock's verb refused with "a pack of wolves occupies it".
   occupied: { scenario: 'occupied', steps: [page.open('here')] },
   won: { scenario: 'won', steps: [] },
   winter: { scenario: 'winter', steps: [] },

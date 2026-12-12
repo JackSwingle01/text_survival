@@ -35,14 +35,17 @@ public class InfectionTests
         return double.PositiveInfinity;
     }
 
+    /// The real days a game day stands for: a year's 365 played in 120.
+    const double SlowDays = 365 / 120.0;
+
     /// Two or three days unwashed (DirtyTests: about 0.1 a day of living).
     const double DirtyLevel = 0.25;
 
     [Fact]
-    public void ADirtyUndressedDeepCut_FestersInAboutTwoDays_ADressedOneNever_AFibreWrappedOneLater()
+    public void ADirtyUndressedDeepCut_FestersInAboutTwoDaysOnTheSlowClock_ADressedOneNever_AFibreWrappedOneLater()
     {
         double undressed = HoursToFester(DirtyLevel);
-        Assert.InRange(undressed, 36, 60);
+        Assert.InRange(undressed * SlowDays, 36, 60);
         Assert.Equal(double.PositiveInfinity, HoursToFester(DirtyLevel, Resource.MossBandage));
         Assert.Equal(double.PositiveInfinity, HoursToFester(DirtyLevel, Resource.UsneaPoultice));
         double wrapped = HoursToFester(DirtyLevel, Resource.FibreWrap);
@@ -52,7 +55,7 @@ public class InfectionTests
     /// Spec story 76 through the whole body: the cut heals at its kind's pace as Body.Update steps it, awake and fed, and the
     /// two-or-three-days-unwashed body still festers it in about two days.
     [Fact]
-    public void ADirtyUndressedDeepCut_FestersInAboutTwoDays_ThroughBodyUpdate_WithRealHealing()
+    public void ADirtyUndressedDeepCut_FestersInAboutTwoDaysOnTheSlowClock_ThroughBodyUpdate_WithRealHealing()
     {
         var (body, _, cut) = ADeepCut();
         Effects.Set(body, EffectKind.Dirty, DirtyLevel);
@@ -64,7 +67,7 @@ public class InfectionTests
             if (m % 60 == 0) { body.HydrationMl = Body.MaxHydrationMl; body.CaloriesKcal = Body.CaloriesCapacityKcal(body); }
             Body.Update(body, Mild, rng);
         }
-        Assert.InRange(m / 60.0, 36, 60);
+        Assert.InRange(m / 60.0 * SlowDays, 36, 60);
         Assert.True(cut.Damage["Skin"] < skin, "the wound was healing all the while, and festering stopped it");
     }
 

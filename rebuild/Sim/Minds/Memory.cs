@@ -407,7 +407,7 @@ public static class Journal
     public const long KeepMinutes = 7 * 1440;
 
     /// What is worth telling: things that happened to the place, not a body's own changes, a walk through, or a step's tally.
-    public static bool Files(WorldEvent e) => e is not (Moved or PlanRefused or NeedDropped or NeedStuck or EffectStarted or EffectEnded or BleedingStarted or BleedingStopped or Frostbitten or DeprivationStarted or DeprivationEnded or Exhausted
+    public static bool Files(WorldEvent e) => e is not (Moved or PlanRefused or NeedDropped or NeedStuck or DutyHeld or DutyClosed or EffectStarted or EffectEnded or BleedingStarted or BleedingStopped or Frostbitten or DeprivationStarted or DeprivationEnded or Exhausted
         or FullyRested or Gathered or Dropped or LeftBehind or Butchered or Drank or Washed or SkillLeveledUp or Noticed or Witnessed);
 
     public static void File(World world, List<WorldEvent> events, ref int filed)

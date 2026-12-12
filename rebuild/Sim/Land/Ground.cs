@@ -162,8 +162,11 @@ public static class Ground
         LastUpdatedMinute = s.LastUpdatedMinute,
     };
 
-    /// A pinned test sky has no past, so its ground starts at minute 0.
-    public static long HistoryStartMinute(World world) => world.FixedWeather == null ? -Weather.PreRollMinutes : 0;
+    /// A pinned test sky has no past, so its ground starts at minute 0. A seeded one starts a calendar month back, frozen, and
+    /// lives June: the weather's longer pre-roll reaches back into spring's frost on the slow clock.
+    public static long HistoryStartMinute(World world) => world.FixedWeather == null ? -HistoryMinutes : 0;
+
+    static readonly long HistoryMinutes = (long)Math.Ceiling(30 / SlowClock.Factor) * 1440L;
 
     // ---- the one read: looking and crossing write nothing, so they read the same ground ----
 

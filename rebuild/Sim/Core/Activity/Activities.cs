@@ -18,7 +18,7 @@ public static class Activities
     {
         ActivityDef[] all = [.. Idle, .. Fire.Activities, .. Work.Activities, .. Combat.Activities, .. Traversal.Activities,
             .. Fauna.Activities, .. Shelters.Activities, .. Making.Activities, .. Stations.Activities, .. SmallGame.Activities, .. Snares.Activities,
-            .. Proposals.Activities];
+            .. Proposals.Activities, .. Technologies.Activities];
         var byType = new Dictionary<Type, ActivityDef>();
         foreach (var d in all) byType.TryAdd(d.Type, d);
         return (all, byType);

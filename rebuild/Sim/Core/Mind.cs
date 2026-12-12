@@ -2,8 +2,7 @@ using System.Text.Json.Serialization;
 
 namespace Survival;
 
-/// Every agent's mind, the player's, a person's and an animal's alike. What differs between agents lives in their body, their
-/// memory (Memory or NativeMemory, chosen when the agent is made) and their company, never in a kind of mind.
+/// One mind for every agent: what differs lives in its body, memory (Memory or NativeMemory, chosen when it is made) and company, never in a kind of mind.
 public sealed record Mind
 {
     public const long Never = -1_000_000;
@@ -19,6 +18,16 @@ public sealed record Mind
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Plan? Plan { get; set; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Duty? Duty { get; set; }
+    /// Its last decision worked at its duty, or the duty is newly set: a duty held for a stat is told once, as it turns away.
+    [JsonIgnore] internal bool Serving { get; set; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public SortedSet<string>? Knows { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public SortedDictionary<string, int>? Studied { get; set; }
 
     public List<PlanStep> Steps { get; set; } = [];
 

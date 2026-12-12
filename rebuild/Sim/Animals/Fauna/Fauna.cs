@@ -93,7 +93,7 @@ public static partial class Fauna
     }
 
 
-    /// The blood mends at this rate, whole in about three and a half days.
+    /// The blood mends at this rate, whole in about three and a half calendar days: Mend runs it on the slow clock.
     public const double MendPctPerMinute = 0.0002;
 
     /// Days a full-depth injury takes to heal unless its species says otherwise: the old mending, 0.0002 of condition a minute.
@@ -145,8 +145,8 @@ public static partial class Fauna
 
     static void Mend(BodyState body, Species species)
     {
-        if (body.BloodPct < 1) body.BloodPct = Math.Min(1, body.BloodPct + MendPctPerMinute);
-        Body.Heal(body, 1.0 / 1440, SpeciesTable.Of(species).Healing);
+        if (body.BloodPct < 1) body.BloodPct = Math.Min(1, body.BloodPct + MendPctPerMinute * SlowClock.Factor);
+        Body.Heal(body, SlowClock.Factor / 1440, SpeciesTable.Of(species).Healing);
     }
 
 

@@ -49,6 +49,8 @@ namespace Survival;
 [JsonDerivedType(typeof(PlanRefused), "planrefused")]
 [JsonDerivedType(typeof(NeedDropped), "needdropped")]
 [JsonDerivedType(typeof(NeedStuck), "needstuck")]
+[JsonDerivedType(typeof(DutyHeld), "dutyheld")]
+[JsonDerivedType(typeof(DutyClosed), "dutyclosed")]
 [JsonDerivedType(typeof(SkillLeveledUp), "skillup")]
 [JsonDerivedType(typeof(Noticed), "noticed")]
 [JsonDerivedType(typeof(Witnessed), "witnessed")]

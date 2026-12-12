@@ -76,6 +76,19 @@ static class MapView
         return Build(world, camp, explored, minuteOf, groundOf, usedOf, [.. visible.Select(t => t.Y * m.Width + t.X).Order()], places, sightings, tracks, trails);
     }
 
+    /// The map as a band knows it: every tile one of them has seen, as the one who saw it last remembers it; what any of them
+    /// sees now, as it is.
+    public static MapDto Band(World world, IReadOnlyList<Agent> people)
+    {
+        var m = Map.Of(world);
+        var inSight = people.Where(Sim.IsAlive).SelectMany(p => Sight.InView(world, p)).ToHashSet();
+        RememberedGround? latest(TileId t) => people.Select(p => Memory.Of(p).Explored?.At(t)).OfType<RememberedGround>().MaxBy(g => g.SeenMinute);
+        bool explored(TileId t) => inSight.Contains(t) || people.Any(p => Explored(world, p, t));
+        long minuteOf(TileId t) => inSight.Contains(t) ? world.Minute : latest(t)?.SeenMinute ?? world.Minute;
+        SeenSurface groundOf(TileId t) => !inSight.Contains(t) && latest(t) is { } g ? g.Surface : SeenSurface.Of(Ground.Within(world, t));
+        return Build(world, m.Camp, explored, minuteOf, groundOf, _ => default, [.. inSight.Select(t => t.Y * m.Width + t.X).Order()], [], [], [], []);
+    }
+
     /// The map as it truly is: every tile explored and in sight, every print readable, every worn route.
     /// No places and no sightings: an observer's places and actors come with its view (Observer), which
     /// changes by the minute while this map goes with the ground.

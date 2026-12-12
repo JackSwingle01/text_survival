@@ -22,7 +22,7 @@ public static class Scenarios
     const int FoundScenarioMaxDraws = 50;
 
     /// 15 January, 09:00, counted from the clock's start.
-    const long WinterMinute = 198 * 1440;
+    static readonly long WinterMinute = Weather.MinuteOn(15);
 
     /// A new game's clock moved on to mid-January before anything has happened. Ground catches a tile up
     /// from the sky alone, so the ground has lived the autumn and winter.

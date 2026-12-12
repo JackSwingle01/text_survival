@@ -52,5 +52,20 @@ export function createClient(url = new URL('./worker.js', import.meta.url)) {
       spawn: (kind, x, y) => call('observeSpawn', { kind, x, y }),
       inspect: (x, y) => call('observeInspect', { x, y }),
     },
+    /** The band prototype, answered by BandHost: four people set duties at dawn, a dusk report at night. */
+    band: {
+      newBand: (seed) => call('bandNew', seed),
+      view: () => call('bandView'),
+      /** Sets the duties, lives the day and the night; resolves to the next dawn's view with the report. */
+      day: (duties) => call('bandDay', { duties }),
+      /** Sets the duties and starts the day to be watched; resolves to { live, dusk }. */
+      dawn: (duties) => call('bandDawn', { duties }),
+      /** Runs the watched day on, no further than dusk; at dusk view() has the report. */
+      watch: (minutes) => call('bandWatch', minutes),
+      /** The whole valley as it is, a MapDto for the live map. */
+      map: () => call('bandMap'),
+      /** A tile: the band's people on it with the player's side panels and their minds, and anyone else there. */
+      inspect: (x, y) => call('bandInspect', { x, y }),
+    },
   };
 }

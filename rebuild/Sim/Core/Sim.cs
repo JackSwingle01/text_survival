@@ -53,6 +53,16 @@ public sealed record NeedStuck(long Minute, AgentId Who, TileId Tile,
     [property: JsonConverter(typeof(JsonStringEnumConverter<Stat>))] Stat Stat,
     [property: JsonConverter(typeof(JsonStringEnumConverter<Priority>))] Priority Priority, Plan? Plan) : WorldEvent(Minute, Tile);
 
+/// A person turned from its duty to a stat at Need or Critical of its own. Not filed, so never saved.
+public sealed record DutyHeld(long Minute, AgentId Who, TileId Tile,
+    [property: JsonConverter(typeof(JsonStringEnumConverter<DutyKind>))] DutyKind Kind,
+    [property: JsonConverter(typeof(JsonStringEnumConverter<Stat>))] Stat Stat,
+    [property: JsonConverter(typeof(JsonStringEnumConverter<Priority>))] Priority Priority) : WorldEvent(Minute, Tile);
+
+/// A person's duty is over for the day, and why: its work done, back at camp at dusk, or what stopped it. Not filed.
+public sealed record DutyClosed(long Minute, AgentId Who, TileId Tile,
+    [property: JsonConverter(typeof(JsonStringEnumConverter<DutyKind>))] DutyKind Kind, string Reason) : WorldEvent(Minute, Tile);
+
 public static class Sim
 {
     /// Runs an activity minute by minute until done or interrupted. A refused activity returns at

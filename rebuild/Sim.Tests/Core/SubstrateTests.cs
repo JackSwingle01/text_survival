@@ -114,7 +114,7 @@ public class SubstrateTests
         TestKit.BleedTo(w.Agent(caribou).Body);
         Combat.ResolveHeadless(w, hunt, []);
         var byPack = w.Tiles[camp].Carcasses!.Single(c => c.Id != byPlayer.Id);
-        Assert.Equal(new Cause(wolves, "a wolf pack"), byPack.Cause);
+        Assert.Equal(new Cause(wolves, "a pack of wolves"), byPack.Cause);
 
         // Bled out on its own: no one is named.
         var lone = Spawn(w, Species.Caribou, 1, camp);
@@ -392,7 +392,7 @@ public class SubstrateTests
         };
         var before = refusals.Select(r => r.Refusal()).ToList();
         Spawn(w, Species.Wolf, 3, camp);
-        const string held = "a wolf pack occupies it";
+        const string held = "a pack of wolves occupies it";
         var after = refusals.Select(r => (r.Name, r.Refusal())).ToList();
         Assert.Equal(refusals.Select((r, i) => (r.Name, r.Name == "put down" ? before[i] : held)), after);
         var kill = new LocationFeature(LocationFeatureKind.Carcass, camp, c.Id);

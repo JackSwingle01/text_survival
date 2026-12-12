@@ -17,7 +17,7 @@ public class RenewalTests
     static long Days(double d) => (long)(d * 1440);
 
     /// Day-of-year to world minute, at the hour the clock starts (09:00).
-    static long MinuteOfDayOfYear(int dayOfYear) => (dayOfYear - 182 + 365) % 365 * 1440L;
+    static long MinuteOfDayOfYear(int dayOfYear) => Weather.MinuteOn(dayOfYear);
 
     /// Where seed 17 put a herd of the species: open land it lives on.
     static TileId Put(Species species, int seed = 17) => TestWorlds.New(seed).Agents.Values.First(a => a.Species == species).Tile;
@@ -278,7 +278,7 @@ public class RenewalTests
         var kill = Caribou(w, camp, new Cause(P, "the player's wooden spear"));
         TestKit.Give(Items.PileAt(w, camp, new Cause(P, "put down by the player")), Resource.PineBranch, 2);
         Animals.Spawn(w, Species.Wolf, camp, 3);
-        Assert.Equal("a wolf pack occupies it", Conditions.Occupied(w, P, new LocationFeature(LocationFeatureKind.Carcass, camp, kill.Id))?.Reason);
+        Assert.Equal("a pack of wolves occupies it", Conditions.Occupied(w, P, new LocationFeature(LocationFeatureKind.Carcass, camp, kill.Id))?.Reason);
         Assert.Null(Conditions.Occupied(w, P, LocationFeatures.PileAt(w, camp)!.Value));
     }
 

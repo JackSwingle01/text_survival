@@ -17,6 +17,9 @@ public sealed record MissingResource(IReadOnlyList<Resource> AnyOf, double Kg, i
 
 public sealed record MissingTool(ToolType Tool) : Missing;
 
+/// A technology the agent has not learned: studied, not found.
+public sealed record MissingTechnology(string Technology) : Missing;
+
 public sealed record MissingCapability(Capability AnyOf) : Missing;
 
 public sealed record MissingGear(IReadOnlyList<string> AnyOf) : Missing
@@ -346,7 +349,7 @@ public static class Verbs
             LocationFeatureKind.Pile => PileVerbs(who, world.Tiles[t.Tile].Pile!),
             LocationFeatureKind.Fire => FireVerbs(world, who, t, pack, have),
             LocationFeatureKind.Shelter => ShelterVerbs(world, who, t, have),
-            LocationFeatureKind.Rack => StationVerbs(world, who, StationKind.Rack, world.Racks[new(t.Index)].Work, new(t.Index), pack),
+            LocationFeatureKind.Rack => [.. StationVerbs(world, who, StationKind.Rack, world.Racks[new(t.Index)].Work, new(t.Index), pack), .. Technologies.Verbs(agent)],
             LocationFeatureKind.Cache => CacheVerbs(world, who, new CacheId(t.Index)),
             LocationFeatureKind.Snare => SnareVerbs(world, agent, t),
         };
@@ -474,13 +477,15 @@ public static class Verbs
     static List<(string, Activity, int)> StationVerbs(World world, AgentId who, StationKind kind, StationState station, RackId? rack, Inventory? pack)
     {
         var menu = new List<(string, Activity, int)>();
-        foreach (var r in Stations.RecipesOf(kind))
+        var ways = Stations.RecipesOf(kind).Where(r => r.Technology == null || Technologies.Knows(world.Agent(who).Mind, r.Technology)).ToList();
+        foreach (var r in ways)
             if (Stations.FromSnow(r))
             {
                 if (Stations.SnowToMelt(world, world.Agent(who).Tile)) menu.Add((r.Name, new PutOn(who, r.Id, rack), Stations.HandlingMinutes));
             }
             else if (pack != null && Items.Have(pack, Stations.InputOf(r)) > Items.SliverKg)
-                menu.Add(($"Put on {Names.Of(Stations.InputOf(r))}", new PutOn(who, r.Id, rack), Stations.HandlingMinutes));
+                menu.Add((ways.Count(o => !Stations.FromSnow(o) && Stations.InputOf(o) == Stations.InputOf(r)) > 1 ? r.Name : $"Put on {Names.Of(Stations.InputOf(r))}",
+                    new PutOn(who, r.Id, rack), Stations.HandlingMinutes));
         if (Items.HasResources(station.Ready)) menu.Add(($"Take {Items.Describe(station.Ready)}", new TakeFinished(who, rack), Stations.HandlingMinutes));
         foreach (var x in station.Working)
             menu.Add(($"Take back {Names.Amount(x.Input, x.InputKg, 1)}", new TakeBack(who, x.Input, x.InputKg, rack), Stations.HandlingMinutes));

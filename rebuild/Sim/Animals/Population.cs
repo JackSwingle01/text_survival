@@ -203,7 +203,11 @@ public static class Population
         _ => throw new InvalidOperationException($"{s} has no renewal row"),
     };
 
-    const double ArrivalsPerDay = 0.05; // at the valley's full deficit
+    /// At the valley's full deficit, a real day's chance: on the slow clock a game day rolls SlowClock.Factor of them.
+    const double ArrivalsPerDay = 0.05;
+
+    /// A renewal row's chance a head, on the slow clock; null for a species with no renewal.
+    public static double? BirthsPerHeadPerGameDay(Species s) => RenewalOf(s) is { } row ? row.BirthsPerHeadPerDay * SlowClock.Factor : null;
 
     /// At midnight each animal rolls on its own stream against its species' capacity and count at midnight; one in a fight does not.
     public static void Renew(World world, List<WorldEvent> events)
@@ -222,11 +226,11 @@ public static class Population
             double current = counts.GetValueOrDefault(animal.Species);
             if (current > capacity && Thins(animal.Species))
             {
-                Thin(world, animal, row.BirthsPerHeadPerDay * (current - capacity) / current, rng, events);
+                Thin(world, animal, row.BirthsPerHeadPerDay * SlowClock.Factor * (current - capacity) / current, rng, events);
                 continue;
             }
             if (day < row.SeasonStartDay || day > row.SeasonEndDay || capacity <= 0) continue;
-            double p = row.BirthsPerHeadPerDay * Deficit(capacity, current);
+            double p = row.BirthsPerHeadPerDay * SlowClock.Factor * Deficit(capacity, current);
             if (capacity - current >= 1 && rng.NextDouble() < p) Born(world, animal);
         }
         Arrive(world);
@@ -269,7 +273,7 @@ public static class Population
             if (RenewalOf(species)?.Arrival is not ArrivalRow a) continue;
             double capacity = ValleyCapacity(world, species);
             double current = world.Agents.Values.Count(x => x.Species == species && Sim.IsAlive(x));
-            if (rng.NextDouble() >= ArrivalsPerDay * Deficit(capacity, current)) continue;
+            if (rng.NextDouble() >= ArrivalsPerDay * SlowClock.Factor * Deficit(capacity, current)) continue;
             var land = ArrivalLand(world, species);
             if (land.Count == 0) continue;
             var start = land[rng.NextInt(land.Count)];

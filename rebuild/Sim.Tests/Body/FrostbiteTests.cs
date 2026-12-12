@@ -218,7 +218,7 @@ public class FrostbiteTests
             healedMinute = m + 1;
         }
         Assert.All(b.Regions, r => Assert.Empty(r.Injuries));
-        Assert.InRange(healedMinute / 1440.0, expectDays * 0.85, expectDays * 1.15);
+        Assert.InRange(healedMinute / 1440.0 * SlowClock.Factor, expectDays * 0.85 - SlowClock.Factor, expectDays * 1.15 + SlowClock.Factor); // a night's slack, on the slow clock
         Assert.True(Body.IsMended(b));
         Assert.DoesNotContain(b.Effects, e => e.Kind is not (EffectKind.Wet or EffectKind.WellFed or EffectKind.Dirty or EffectKind.Stiff));
     }

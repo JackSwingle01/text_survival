@@ -25,6 +25,14 @@ const ops = {
   observeAdvance: (G, minutes) => JSON.parse(G.ObserveAdvance(minutes)),
   observeSpawn: (G, { kind, x, y }) => JSON.parse(G.ObserveSpawn(kind, x, y)),
   observeInspect: (G, { x, y }) => JSON.parse(G.ObserveInspect(x, y)),
+  // The band prototype: band.html.
+  bandNew: (G, seed) => JSON.parse(G.BandNew(seed)),
+  bandView: (G) => JSON.parse(G.BandView()),
+  bandDay: (G, day) => JSON.parse(G.BandDay(JSON.stringify(day))),
+  bandDawn: (G, day) => JSON.parse(G.BandDawn(JSON.stringify(day))),
+  bandWatch: (G, minutes) => JSON.parse(G.BandWatch(minutes)),
+  bandMap: (G) => JSON.parse(G.BandMap()),
+  bandInspect: (G, { x, y }) => JSON.parse(G.BandInspect(x, y)),
 };
 
 self.onmessage = async ({ data: { id, op, arg } }) => {

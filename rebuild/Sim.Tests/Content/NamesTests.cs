@@ -52,6 +52,29 @@ public class NamesTests
         Assert.Equal(words, Names.Kg(kg, Resource.Water));
     }
 
+    /// A group reads by its kind's own noun from names.json Groups, never the predator's "pack" for every hunter: four ravens are a
+    /// flock. A kind with no word for its group, or an animal alone, is named one at a time.
+    [Theory]
+    [InlineData(Species.Raven, 4, "a flock of ravens")]
+    [InlineData(Species.Wolf, 3, "a pack of wolves")]
+    [InlineData(Species.Caribou, 5, "a herd of caribou")]
+    [InlineData(Species.CaveBear, 2, "a cave bear")]
+    [InlineData(Species.Raven, 1, "a raven")]
+    public void AGroupReads_ByItsKindsNoun(Species species, int count, string words)
+    {
+        var w = TestKit.Camp(out var camp);
+        var group = Agents.SpawnGroup(w, species, Map.Step(camp, Direction.North), count);
+        Assert.Equal(words, Cause.Describe(w, group[0]));
+    }
+
+    [Fact]
+    public void ALoaderRefuses_AnAnimalWithNoGroupWords()
+    {
+        var files = Content.EmbeddedFiles();
+        files["names.json"] = files["names.json"].Replace("\"Raven\": \"flock|ravens\",", "", StringComparison.Ordinal);
+        Assert.Contains("names.json Groups: no words for Raven", Assert.Throws<InvalidDataException>(() => Content.Parse(files)).Message);
+    }
+
     /// names.json must name every value of every table it keeps: a value added in code with no words fails at load.
     [Fact]
     public void EveryValueOfEveryTable_HasWords()

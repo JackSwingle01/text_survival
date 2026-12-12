@@ -8,7 +8,7 @@ using static TestKit;
 public class NpcStockTests(ITestOutputHelper output)
 {
     /// Warm, by day, at camp, every need met: watered, fed, rested, a winter's fire on the pile and tinder carried.
-    static (World World, Agent Npc) Met(TileId? camp = null)
+    internal static (World World, Agent Npc) Met(TileId? camp = null)
     {
         var w = ConservationWorlds.Bare(15);
         w.Agents.Remove(AgentId.Player);
@@ -265,7 +265,7 @@ public class NpcStockTests(ITestOutputHelper output)
     }
 
     /// A site's water, a stock pool with more than the camp wants (a person carries water only from one), with passable ground two tiles east.
-    static TileId SiteWater(World w)
+    internal static TileId SiteWater(World w)
     {
         var m = Map.Of(w);
         foreach (var t in Enumerable.Range(0, 40).SelectMany(r => Enumerable.Range(-r, 2 * r + 1)

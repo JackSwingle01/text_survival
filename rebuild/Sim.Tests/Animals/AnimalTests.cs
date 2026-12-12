@@ -758,18 +758,18 @@ public class AnimalTests(ITestOutputHelper output)
     [Fact]
     public void AnimalWounds_MendAtTheOldRate()
     {
-        // Old PreyBehavior: WoundSeverity fell 0.0002 a minute. Here the tissue and the blood do.
+        // Old PreyBehavior: WoundSeverity fell 0.0002 a calendar minute. Here the tissue and the blood do, on the slow clock.
         var w = TestWorlds.New(1);
         var tile = Quiet(w);
         var id = Agents.Spawn(w, Species.Caribou, tile);
         var body = w.Agent(id).Members[0];
         Body.SetCondition(body, body.Regions[2].Muscle, 0.6);
-        body.BloodPct = 0.8;
+        body.BloodPct = 0.6;
         double before = Combat.WoundLevel(body);
         Body.SetCondition(body, body.Regions[3].Bone, 0.99999);
         Sim.Advance(w, 500);
-        Assert.Equal(before - 500 * Fauna.MendPctPerMinute, Combat.WoundLevel(body), 9);
-        Assert.Equal(0.8 + 500 * Fauna.MendPctPerMinute, body.BloodPct, 9);
+        Assert.Equal(before - 500 * Fauna.MendPctPerMinute * SlowClock.Factor, Combat.WoundLevel(body), 9);
+        Assert.Equal(0.6 + 500 * Fauna.MendPctPerMinute * SlowClock.Factor, body.BloodPct, 9);
         Assert.Equal(1.0, body.Regions[3].Bone.Condition); // mended whole, and no further
     }
 
@@ -938,7 +938,7 @@ public class AnimalTests(ITestOutputHelper output)
         Assert.DoesNotContain(events, e => e is Injured);
         long lived = body.WoundsLivedThroughMinute - (w.Minute - 1);
         Assert.True(lived > 0);
-        Assert.Equal(0.8 + lived * Fauna.MendPctPerMinute, body.BloodPct, 9);
+        Assert.Equal(0.8 + lived * Fauna.MendPctPerMinute * SlowClock.Factor, body.BloodPct, 9);
     }
 
     /// A starving pack with a carcass on its tile eats it rather than roaming off for prey.
