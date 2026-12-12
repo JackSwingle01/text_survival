@@ -8,6 +8,8 @@ public static class Technologies
 
     public static IEnumerable<Technology> All => Content.Tables.Technologies.Values;
 
+    public static string NameOf(string id) => Names.Lower(Get(id).Name);
+
     public static Technology Get(string id) =>
         Content.Tables.Technologies.TryGetValue(id, out var t) ? t : throw new ArgumentException($"no technology '{id}'", nameof(id));
 
@@ -23,7 +25,7 @@ public static class Technologies
 
     /// A recipe naming a technology this mind does not know.
     public static Refusal? Refusal(Mind mind, Recipe r) =>
-        r.Technology is { } id && !Knows(mind, id) ? new($"you don't know {Get(id).Name.ToLowerInvariant()}", new MissingTechnology(id)) : null;
+        r.Technology is { } id && !Knows(mind, id) ? new($"you don't know {NameOf(id)}", new MissingTechnology(id)) : null;
 
     public static int StudiedMinutes(Mind mind, string id) => mind.Studied?.GetValueOrDefault(id) ?? 0;
 
@@ -33,7 +35,7 @@ public static class Technologies
         var agent = world.Agent(s.Who);
         Get(s.Technology);
         if (Crippled.Refusal(world, agent, Faculty.Dexterity) is { } crippled) return crippled;
-        if (Knows(agent.Mind, s.Technology)) return new($"you already know {Get(s.Technology).Name.ToLowerInvariant()}");
+        if (Knows(agent.Mind, s.Technology)) return new($"you already know {NameOf(s.Technology)}");
         if (!world.Racks.Values.Any(r => r.Tile == agent.Tile)) return new(NoRack);
         if (Fire.CurrentPitAt(world, agent.Tile) is not { } pit || !Fire.IsActive(pit)) return new(NoFire, new MissingState(Lack.BurningFire));
         return null;
@@ -50,7 +52,7 @@ public static class Technologies
             return null;
         }
         Teach(agent.Mind, s.Technology);
-        return StopReason.Finished($"learned {Get(s.Technology).Name.ToLowerInvariant()}");
+        return StopReason.Finished($"learned {NameOf(s.Technology)}");
     }
 
     internal static readonly ActivityDef[] Activities =
@@ -67,6 +69,6 @@ public static class Technologies
 
     /// Study, at a rack, for each technology its person does not know.
     internal static IEnumerable<(string Label, Activity Activity, int Minutes)> Verbs(Agent agent) =>
-        All.Where(t => !Knows(agent.Mind, t.Id)).Select(t => ($"Study {t.Name.ToLowerInvariant()}", (Activity)new Study(agent.Id, t.Id),
+        All.Where(t => !Knows(agent.Mind, t.Id)).Select(t => ($"Study {Names.Lower(t.Name)}", (Activity)new Study(agent.Id, t.Id),
             t.StudyMinutes - StudiedMinutes(agent.Mind, t.Id)));
 }

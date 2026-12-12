@@ -2,8 +2,7 @@ using System.Text.Json;
 
 namespace Survival.Web;
 
-/// GLOSSARY: Band. The player leads from outside, setting each person a duty at dawn and reading the dusk report.
-/// New, then Day for each day; JSON in and out like GameHost, and apart from it, since a band's world holds no player.
+/// A band's front end: New, then Day for each day; JSON in and out like GameHost, and apart from it, since a band's world holds no player.
 public sealed class BandHost
 {
     World? _world;

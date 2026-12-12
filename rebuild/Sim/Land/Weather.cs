@@ -79,12 +79,13 @@ public static class Weather
     {
         long gameDay = (long)Math.Floor((minute + StartMinuteOfDay) / 1440.0);
         long day = StartDayOfYear - 1 + (long)Math.Floor(gameDay * SlowClock.Factor);
-        return (int)(((day % SlowClock.CalendarDaysPerYear) + SlowClock.CalendarDaysPerYear) % SlowClock.CalendarDaysPerYear) + 1;
+        return (int)InYear(day) + 1;
     }
+    static long InYear(long day) => ((day % SlowClock.CalendarDaysPerYear) + SlowClock.CalendarDaysPerYear) % SlowClock.CalendarDaysPerYear;
     /// The 09:00 of the first game day that stands for dayOfYear or a day after it.
     public static long MinuteOn(int dayOfYear)
     {
-        int ahead = ((dayOfYear - StartDayOfYear) % SlowClock.CalendarDaysPerYear + SlowClock.CalendarDaysPerYear) % SlowClock.CalendarDaysPerYear;
+        long ahead = InYear(dayOfYear - StartDayOfYear);
         return (long)Math.Ceiling(ahead / SlowClock.Factor) * 1440;
     }
 

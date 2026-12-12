@@ -293,9 +293,9 @@ public class PoolsTests
         Assert.Equal(3, Pools.UnitsNow(w, id)[0]);
         Pools.WorkStock(w, id, 15, null);
         Assert.False(Pools.HasStock(w, id));
-        w.Minute += 168 * 60 * 2;
+        w.Minute += (long)Math.Ceiling(168 * 60 * 2 / SlowClock.Factor);
         Assert.Equal(2, Pools.UnitsNow(w, id)[0]);
-        w.Minute += 168 * 60 * 10;
+        w.Minute += (long)Math.Ceiling(168 * 60 * 10 / SlowClock.Factor);
         Assert.Equal(5, Pools.UnitsNow(w, id)[0]); // never above its max
     }
 
@@ -308,14 +308,14 @@ public class PoolsTests
         var id = Camp(w);
         Pools.WorkStock(w, id, 25, null);
         Assert.False(Pools.HasStock(w, id));
-        w.Minute += 168 * 60;
+        w.Minute += (long)Math.Ceiling(168 * 60 / SlowClock.Factor);
         Assert.Equal(1, Pools.UnitsNow(w, id)[0]);
         var got = new Inventory();
         for (int minute = 0; minute < 30; minute++) Items.AddAll(got, Pools.WorkStock(w, id, 1, null));
         Assert.Equal(0.4, Items.Have(got, Resource.Berries), 9);
         Assert.False(Pools.HasStock(w, id));
         // And the clock still runs: two more weeks, two more units.
-        w.Minute += 2 * 168 * 60;
+        w.Minute += (long)Math.Ceiling(2 * 168 * 60 / SlowClock.Factor);
         Assert.Equal(2, Pools.UnitsNow(w, id)[0]);
     }
 
@@ -365,7 +365,7 @@ public class PoolsTests
         Assert.True(Pools.HasTrees(loaded, id)); // unlimited
     }
 
-    /// Old WoodedAreaFeature: a limited stand counts down, and regrows only once cleared, a week a tree,
+    /// Old WoodedAreaFeature: a limited stand counts down, and regrows only once cleared, a calendar week a tree,
     /// and only to one tree (Update stops once a tree stands). Kept quirk.
     [Fact]
     public void ALimitedStand_ClearsAndRegrowsOneTreeAWeek()
@@ -379,7 +379,8 @@ public class PoolsTests
         Assert.True(Pools.HasTrees(w, id)); // the last tree is down, but its trunk still lies here to cut
         Assert.True(Pools.Chop(w, id, 6, rng).CutUp);
         Assert.False(Pools.HasTrees(w, id));
-        w.Minute += 167 * 60;
+        long week = (long)Math.Ceiling(168 * 60 / SlowClock.Factor); // a calendar week, on the slow clock
+        w.Minute += week - 60;
         Assert.False(Pools.HasTrees(w, id));
         w.Minute += 60;
         Assert.True(Pools.HasTrees(w, id));

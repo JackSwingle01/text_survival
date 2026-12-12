@@ -24,14 +24,15 @@ public class TechnologyTests
     static Verb? Offered<T>(World w, Func<T, bool> match) where T : Activity =>
         Verbs.At(w, P).All.FirstOrDefault(v => v.Activity is T t && match(t));
 
+    /// A way you don't know is no line on the menu; once known, the ways that take the same input are told apart by name.
     [Fact]
-    public void SmokingMeat_IsRefusedToOneWhoDoesNotKnowSmoking_AndOfferedOnceKnown()
+    public void SmokingMeat_IsNoChoiceForOneWhoDoesNotKnowSmoking_AndANamedChoiceOnceKnown()
     {
         var w = Camp();
-        var smoke = Offered<PutOn>(w, p => p.Recipe == "smoke_meat");
-        Assert.NotNull(smoke);
-        Assert.Equal("you don't know smoking", smoke!.Refused?.Reason);
+        IEnumerable<string> MeatLines() => Verbs.At(w, P).All.Where(v => v.Activity is PutOn { Recipe: "cook_meat" or "smoke_meat" }).Select(v => v.Label);
+        Assert.Equal(["Put on raw meat"], MeatLines());
         Technologies.Teach(w.Agent(P).Mind, "smoking");
+        Assert.Equal(["Cook meat", "Smoke meat"], MeatLines().Order());
         Assert.True(Offered<PutOn>(w, p => p.Recipe == "smoke_meat")!.Allowed);
     }
 

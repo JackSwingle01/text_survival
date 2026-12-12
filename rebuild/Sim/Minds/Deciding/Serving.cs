@@ -4,6 +4,8 @@ namespace Survival;
 
 internal sealed partial class Deciding
 {
+    const int HuntStintMinutes = 30;
+
     /// Less room than this in the pack, and a duty that fills it goes back to camp to put its takings down.
     const double PackFullRoomKg = 1;
     const int DuskSlackMinutes = 30;
@@ -42,12 +44,11 @@ internal sealed partial class Deciding
             DutyKind.Build => Build(duty),
             DutyKind.Process => Process(duty),
             DutyKind.Research => Technologies.Knows(mind, duty.Technology!)
-                ? Close(duty, $"learned {Technologies.Get(duty.Technology!).Name.ToLowerInvariant()}")
+                ? Close(duty, $"learned {Technologies.NameOf(duty.Technology!)}")
                 : Do<Study>(duty, st => st.Technology == duty.Technology, Technologies.Get(duty.Technology!).StudyMinutes, Technologies.NoRack),
         };
     }
 
-    const int HuntStintMinutes = 30;
 
     static bool IsSnare(Gear g) => Items.Def(g).Tool == ToolType.Snare;
 
@@ -82,8 +83,9 @@ internal sealed partial class Deciding
         if (Allowed<TakeFinished>() is { } take) return new(take, Stations.HandlingMinutes, Stations.HandlingMinutes);
         var ways = Recipes.All.Where(r => r.Station != null && !Stations.FromSnow(r) && r.Result.Resource != null)
             .OrderBy(r => Items.Resources[r.Result.Resource!.Value].SpoilingRateFactor).ThenBy(r => r.Minutes).ThenBy(r => r.Id).ToList();
+        var inputs = ways.Select(Stations.InputOf).Distinct().ToList();
         bool full = false;
-        foreach (var input in ways.Select(Stations.InputOf).Distinct().Where(i => Items.Have(pack, i) > Items.SliverKg))
+        foreach (var input in inputs.Where(i => Items.Have(pack, i) > Items.SliverKg))
             foreach (var r in ways.Where(r => Stations.InputOf(r) == input))
                 if (Pick<PutOn>(p => p.Recipe == r.Id) is { } put)
                 {
@@ -91,7 +93,7 @@ internal sealed partial class Deciding
                     if (put.Refused.Missing is MissingState { Lack: Lack.StationRoom }) full = true;
                 }
         if (full) return Close(duty, "the racks and fire are full");
-        foreach (var input in ways.Select(Stations.InputOf).Distinct())
+        foreach (var input in inputs)
             if (Items.Have(pack, input) <= Items.SliverKg && PileHere is { } pile && Items.Have(pile, input) is var kg and > Items.SliverKg
                 && Allowed<PickUp>(p => p.Resource == input && p.From == null, p => p with { Kg = Math.Min(kg, RoomKg) }) is { } pick)
                 return new(pick, 1, 1);

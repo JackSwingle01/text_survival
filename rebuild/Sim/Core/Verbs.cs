@@ -477,13 +477,15 @@ public static class Verbs
     static List<(string, Activity, int)> StationVerbs(World world, AgentId who, StationKind kind, StationState station, RackId? rack, Inventory? pack)
     {
         var menu = new List<(string, Activity, int)>();
-        foreach (var r in Stations.RecipesOf(kind))
+        var ways = Stations.RecipesOf(kind).Where(r => r.Technology == null || Technologies.Knows(world.Agent(who).Mind, r.Technology)).ToList();
+        foreach (var r in ways)
             if (Stations.FromSnow(r))
             {
                 if (Stations.SnowToMelt(world, world.Agent(who).Tile)) menu.Add((r.Name, new PutOn(who, r.Id, rack), Stations.HandlingMinutes));
             }
             else if (pack != null && Items.Have(pack, Stations.InputOf(r)) > Items.SliverKg)
-                menu.Add(($"Put on {Names.Of(Stations.InputOf(r))}", new PutOn(who, r.Id, rack), Stations.HandlingMinutes));
+                menu.Add((ways.Count(o => !Stations.FromSnow(o) && Stations.InputOf(o) == Stations.InputOf(r)) > 1 ? r.Name : $"Put on {Names.Of(Stations.InputOf(r))}",
+                    new PutOn(who, r.Id, rack), Stations.HandlingMinutes));
         if (Items.HasResources(station.Ready)) menu.Add(($"Take {Items.Describe(station.Ready)}", new TakeFinished(who, rack), Stations.HandlingMinutes));
         foreach (var x in station.Working)
             menu.Add(($"Take back {Names.Amount(x.Input, x.InputKg, 1)}", new TakeBack(who, x.Input, x.InputKg, rack), Stations.HandlingMinutes));

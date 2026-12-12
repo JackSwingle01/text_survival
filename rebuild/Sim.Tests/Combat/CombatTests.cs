@@ -684,7 +684,7 @@ public class CombatTests
         Assert.Same(wounded, w.Agent(escaped.Agent).Body);
         Assert.Equal(Species.Caribou, w.Agent(escaped.Agent).Species);
         // It lived the round's minute before it got away: one minute of mending off the wound.
-        Assert.Equal(0.3 + (0.4 - Fauna.MendPctPerMinute) * 0.5, escaped.Severity, 9);
+        Assert.Equal(0.3 + (0.4 - Fauna.MendPctPerMinute * SlowClock.Factor) * 0.5, escaped.Severity, 9);
         Assert.Equal(CombatResult.AnimalFled, r.Events.OfType<EncounterEnded>().Single(f => f.Agent == AgentId.Player).Result);
     }
 

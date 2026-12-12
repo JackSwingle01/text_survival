@@ -40,7 +40,7 @@ public static class BandWords
     {
         if (!p.Alive) return p.AtCamp ? "died at camp." : "did not come back.";
         string duty = p.Duty is { } d ? Duty(world, d) : "free for the day";
-        string outcome = p.Duty?.Closed is { } closed ? $": {closed}" : p.Duty != null ? ": not done" : "";
+        string outcome = p.Duty?.Closed is { } closed ? $": {closed}" : p.Duty != null ? ": still at it when night fell" : "";
         string held = p.HeldFor is { } stat ? $"; turned aside for {Need(stat)}" : "";
         string away = p.AtCamp ? "" : "; out of camp at nightfall";
         return $"{duty}{outcome}{Brought(p)}{held}{away}.";
@@ -65,8 +65,8 @@ public static class BandWords
         Stat.Health => "their hurts",
     };
 
-    public static string Needs(Stat stat, Priority priority) => priority == Priority.Critical ? $"{Need(stat)}, badly" : Need(stat);
 
     static string Kcal(double kcal) => kcal.ToString("0", CultureInfo.InvariantCulture);
     static string Kg(double kg) => kg.ToString("0.0", CultureInfo.InvariantCulture);
+    public static string Needs(Stat stat, Priority priority) => priority == Priority.Critical ? $"{Need(stat)}, badly" : Need(stat);
 }

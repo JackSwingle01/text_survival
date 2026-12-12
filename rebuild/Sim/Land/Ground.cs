@@ -166,7 +166,7 @@ public static class Ground
     /// lives June: the weather's longer pre-roll reaches back into spring's frost on the slow clock.
     public static long HistoryStartMinute(World world) => world.FixedWeather == null ? -HistoryMinutes : 0;
 
-    const long HistoryMinutes = 10 * 1440L;
+    static readonly long HistoryMinutes = (long)Math.Ceiling(30 / SlowClock.Factor) * 1440L;
 
     // ---- the one read: looking and crossing write nothing, so they read the same ground ----
 

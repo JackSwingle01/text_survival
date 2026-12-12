@@ -40,7 +40,8 @@ public static partial class Body
     public const double SweatingThresholdF = 99.0;
 
     /// On the slow clock a body's stores rise and fall Factor times as fast as their physical kcal would make them.
-    public const double KcalPerKgFat = 7700 / SlowClock.Factor;
+    public const double PhysicalKcalPerKgFat = 7700;
+    public const double KcalPerKgFat = PhysicalKcalPerKgFat / SlowClock.Factor;
     public const double KcalPerKgMuscle = 1320 / SlowClock.Factor;
     /// Forbes' rule: the muscle share of each kilogram a starving body loses is F₀ / (F₀ + fat kg).
     public const double ForbesConstantKg = 10.4;

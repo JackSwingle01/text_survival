@@ -63,7 +63,7 @@ public static class Band
         long began = world.Minute;
         var events = Sim.Advance(world, Weather.MinutesUntilDark(world, world.Minute) + DuskMinutes);
         var (food, fuel) = Stores(world, camp);
-        var day = new BandDay(began, world.Minute, [.. Members(world).Select(m => Told(world, m, camp, events))], foodBefore, food, fuelBefore, fuel);
+        var day = new BandDay(began, [.. Members(world).Select(m => Told(world, m, camp, events))], foodBefore, food, fuelBefore, fuel);
         Sim.Advance(world, Math.Max(1, Weather.MinutesUntilDaylight(world, world.Minute)));
         return day;
     }
