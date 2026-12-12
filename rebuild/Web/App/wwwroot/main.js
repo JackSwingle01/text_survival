@@ -267,12 +267,12 @@ async function run(id, extra = {}, taken = null) {
   S.busy = true;
   S.stop = false;
   S.pressed = { kind: verb.kind, label: verb.label };
-  if (S.drawer?.kind === 'underway') S.drawer = null; // the last underway's result gives way to this one
+  if (S.drawer?.kind === 'underway') S.drawer = null; // the last activity's result gives way to this one
   if (S.drawer?.kind === 'forage')
     Object.assign(S.drawer, { done: null, startMinute: S.view.minute, logFrom: new Set(S.view.log.map(logKey)) });
-  const logFrom = new Set(S.view.log.map(logKey)); // the lines already shown: the rest are this underway's
+  const logFrom = new Set(S.view.log.map(logKey)); // the lines already shown: the rest are this activity's
   const startMinute = S.view.minute;
-  let over = false; // the underway has ended and been shown: the page may already be running the next by the time this one's save is written
+  let over = false; // the activity has ended and been shown: the page may already be running the next by the time this one's save is written
   try {
     let v = taken ?? (await client.act({ verb: id, ...extra }));
     if (!taken) apply(v);

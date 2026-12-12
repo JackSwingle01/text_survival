@@ -197,7 +197,7 @@ const FUEL_STEADY = `(async () => {
   await new Promise(r => setTimeout(r, 300));
   boxes.add(box());
   const problems = [];
-  if (!playing) problems.push('the fire showed the fuel ' + (answered == null ? 'only after the underway' : 'only once its minute had played, ' + Math.round(answered) + ' ms after the press'));
+  if (!playing) problems.push('the fire showed the fuel ' + (answered == null ? 'only after the activity' : 'only once its minute had played, ' + Math.round(answered) + ' ms after the press'));
   if (!pressed) problems.push('the fuel button never showed the press');
   if (boxes.size > 1) problems.push('the popup moved: ' + [...boxes].join(' | '));
   if (problems.length) throw new Error(problems.join('; '));

@@ -89,7 +89,7 @@ test("each line is placed by the mark it is nearest, in the player's own clock, 
   assert.match(first, /^22:31:05 · Day 1 09:00 · Forest Camp \(00:05\)/);
   assert.match(forage, /^22:31:30 · Day 1 09:30 · Forest Camp \(00:30\)/);
   assert.match(forage, /- Forage: finished\n {2}- "You find some sticks."\n- Looked at: forage/);
-  assert.equal(forage.match(/Forage: finished/g).length, 1, 'the view after the underway does not repeat it');
+  assert.equal(forage.match(/Forage: finished/g).length, 1, 'the view after the activity does not repeat it');
   assert.match(refused, /- Refused: No verb bad/);
   assert.match(last, /^22:36:10/);
   assert.match(last, /Save to load: entry 0 \(Day 1 09:00\)/);

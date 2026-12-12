@@ -51,7 +51,7 @@ function fakeGame() {
     },
     view: async () => view(),
     save: async () => {
-      if (underway && underway.done < underway.total) throw new Error('Finish or stop the underway');
+      if (underway && underway.done < underway.total) throw new Error('Finish or stop the activity under way');
       return new TextEncoder().encode(JSON.stringify(w));
     },
     load: async (bytes) => {
