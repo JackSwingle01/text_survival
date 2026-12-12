@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Text Survival</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <!-- The old web game's faces: Oswald for heads and buttons, JetBrains Mono for the rest, Material Symbols for icons. -->
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=block">
+  <link rel="stylesheet" href="old-web.css">
+  <link rel="stylesheet" href="style.css">
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+</head>
+<body>
+  <div class="app" id="app">
+    <header class="top" id="top"></header>
+    <aside class="left-sidebar panels" id="panels" aria-label="Status"></aside>
+    <section class="map" id="mapArea" aria-label="The valley">
+      <canvas id="world"></canvas>
+      <canvas id="grid" hidden></canvas>
+      <div class="status" id="status"></div>
+      <aside class="combatside plate" id="combatside" hidden></aside>
+      <div class="plate tcard" id="tcard" hidden></div>
+      <div class="plate tip" id="tip" hidden></div>
+      <div class="loading" id="loading"><div class="plate"><span class="ms material-symbols-outlined ico x2" aria-hidden="true">local_fire_department</span><b id="loadingTitle">Kindling the world</b><span class="muted" id="loadingNote">Starting the game</span><div class="lbar" id="loadingBar" hidden><i></i></div></div></div>
+    </section>
+    <nav class="dock" id="dock" aria-label="Actions"></nav>
+    <section class="narrative-area" id="narrative" aria-label="What happened" aria-live="polite"></section>
+    <!-- Over the map, not in it, so a phone's sheet can cover the dock too and the map keeps its size (style.css). -->
+    <aside class="drawer plate" id="drawer" hidden>
+      <div class="side-head" id="sideHead"></div>
+      <div class="side-body" id="sideBody" aria-live="polite"></div>
+    </aside>
+    <div class="veil" id="veil" hidden></div>
+  </div>
+  <div class="plate ftip" id="ftip" hidden></div>
+  <div class="hurt-flash" id="hurt" aria-hidden="true"></div>
+  <!-- The fire popup (main.js renderFirePop): what goes in on the left, the fire on the right. -->
+  <div class="firepop" id="firepop" hidden>
+    <div class="fp-modal" role="dialog" aria-labelledby="fpTitle">
+      <div class="fp-head"><span class="ms material-symbols-outlined" aria-hidden="true">local_fire_department</span><h2 id="fpTitle">Start fire</h2><button class="xbtn" data-act="close" aria-label="Close">ESC</button></div>
+      <div class="fp-panes">
+        <div class="fp-pane" id="fpLeft"></div>
+        <div class="fp-arrow"><span class="ms material-symbols-outlined" aria-hidden="true">arrow_forward</span></div>
+        <div class="fp-pane fp-right">
+          <div class="fp-fig"><canvas id="fpCanvas"></canvas><button class="fp-sound" id="fpSound" data-act="sound" aria-label="Sound on"></button></div>
+          <div class="fp-phase" id="fpPhase">No fire</div>
+          <div id="fpRight"></div>
+        </div>
+      </div>
+      <div class="fp-prog" id="fpProg"><div class="fp-bar" id="fpBar"><i id="fpFill"></i></div><div class="fp-note"><span id="fpStage"></span><span id="fpHist"></span></div></div>
+      <div class="fp-acts" id="fpActs"></div>
+    </div>
+  </div>
+  <script type="module" src="main.js"></script>
+</body>
+</html>
