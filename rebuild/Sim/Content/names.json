@@ -342,7 +342,8 @@
   "Dirty": "a wash",
   "Health": "healing",
   "Company": "company",
-  "Job": "the job"
+  "Job": "the job",
+  "Kit": "kit"
  },
  "StepVerb": {
   "Go": "walking",

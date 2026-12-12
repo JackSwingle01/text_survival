@@ -77,6 +77,7 @@ public static class BandWords
         Stat.Health => "their hurts",
         Stat.Company => "company",
         Stat.Job => "their job",
+        Stat.Kit => "their kit",
     };
 
 

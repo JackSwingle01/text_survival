@@ -34,6 +34,7 @@ internal sealed partial class Deciding
         Rest = OffHoursRest(Hands ? BodyWants.Rest : NoWant(BodyWants.Rest)),
         Health = Hands ? BodyWants.Health : Priority.None,
         Dirty = Hands ? BodyWants.Dirty : Priority.None,
+        Kit = Hands && KitWanted() ? Priority.Want : Priority.None,
     };
 
     static Priority NoWant(Priority p) => p == Priority.Want ? Priority.None : p;

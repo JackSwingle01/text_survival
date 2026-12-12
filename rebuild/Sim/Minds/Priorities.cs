@@ -1,13 +1,13 @@
 namespace Survival;
 
 /// GLOSSARY: Stat. Within a priority they rank in the ladder's order (Priorities.Ladder).
-public enum Stat { Warmth, Water, Food, Rest, Dirty, Health, Company, Job }
+public enum Stat { Warmth, Water, Food, Rest, Dirty, Health, Company, Job, Kit }
 
 /// Least urgent first: a later priority outranks an earlier one (GLOSSARY: Priority). None: nothing to do, not even topping up.
 public enum Priority { None, Want, Need, Critical }
 
 public readonly record struct StatPriorities(Priority Warmth, Priority Water, Priority Food, Priority Rest, Priority Dirty = Priority.None, Priority Health = Priority.None,
-    Priority Company = Priority.None, Priority Job = Priority.None)
+    Priority Company = Priority.None, Priority Job = Priority.None, Priority Kit = Priority.None)
 {
     public Priority this[Stat stat] => stat switch
     {
@@ -19,6 +19,7 @@ public readonly record struct StatPriorities(Priority Warmth, Priority Water, Pr
         Stat.Health => Health,
         Stat.Company => Company,
         Stat.Job => Job,
+        Stat.Kit => Kit,
         _ => throw new ArgumentOutOfRangeException(nameof(stat), stat, "Not a stat"),
     };
 
@@ -124,7 +125,7 @@ public static class Priorities
 
     public static double FatFloorKg(BodyState body, Species species) => FatFloorPct / Body.BaselineFatPct * SpeciesTable.Of(species).FatPct * body.WeightKg;
 
-    public static readonly Stat[] Ladder = [Stat.Health, Stat.Warmth, Stat.Water, Stat.Rest, Stat.Food, Stat.Company, Stat.Dirty, Stat.Job];
+    public static readonly Stat[] Ladder = [Stat.Kit, Stat.Health, Stat.Warmth, Stat.Water, Stat.Rest, Stat.Food, Stat.Company, Stat.Dirty, Stat.Job];
 
     /// A plan holds against a stat at its own priority, but the job holds against none: it is last at every tie.
     public static bool Displaces(Stat stat, Priority priority, Plan plan) =>

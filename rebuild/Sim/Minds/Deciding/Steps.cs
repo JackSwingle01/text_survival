@@ -273,6 +273,7 @@ internal sealed partial class Deciding
         Stat.Health => ForHealth(priority),
         Stat.Company => ForCompany(),
         Stat.Job => ForJob(),
+        Stat.Kit => ForKit(),
         _ => throw new ArgumentOutOfRangeException(nameof(stat), stat, "Not a stat a mind pursues"),
     };
 }

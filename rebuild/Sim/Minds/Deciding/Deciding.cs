@@ -12,7 +12,6 @@ internal sealed partial class Deciding(World world, Agent agent, List<WorldEvent
     const int MaxStintMinutes = 60, StintMinutes = 30, MinStintMinutes = 10;
     const double LeadersCampOpinion = 0.5;
     const double NightSlackHours = 0.5;
-    const double SharpenAtPct = 0.5;
     const double StrikesPerFire = 1.5, LeastStrikePct = 0.05;
     const int MinStrikes = 2, MaxStrikes = 8;
     const int WakeBeforeOutMinutes = 30, MaxSleepMinutes = 240, MinSleepMinutes = 15;
@@ -162,12 +161,9 @@ internal sealed partial class Deciding(World world, Agent agent, List<WorldEvent
             (priorities, bodyWants) = (null, null);
         }
         ranked = Ranking();
-        if (Hands && GoOnSharpening() is { } goOn) return Chose(goOn, null, "a sharpen begun holds the blade");
         foreach (var (stat, priority) in ranked.Where(x => x.Priority >= Priority.Need))
             if (InHand(stat) is { } quick) return Chose(quick, stat, MetFirst[stat]);
         if (AskFirst() is { } ask) return Chose(ask.Next, ask.Stat, null);
-        if (Hands && PrioritiesNow.Worst < Priority.Need && BladeToSharpen() is { } edge)
-            return Chose(edge, null, "nothing at Need");
         if (MakeCamp() is { } make) return Chose(make, null, "nothing at Need");
         if (ComeForPeople() is { } come) return Chose(come.Steps != null ? WalkWithNoGoal(come) : come, Stat.Food, "someone to come for");
         var kept = mind.Plan;
