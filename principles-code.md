@@ -114,7 +114,12 @@ narrate it or record history, and keep every needed why.
 
 ## Naming
 
-Numeric names carry their units: `timeMinutes`. Abstract values and multipliers use these suffixes:
+A name says what a value is, how big it can be and how it is used, so the reader never has to
+read the code around it to find out. The suffixes serve that; a suffix that leaves the reader guessing
+fails it, whatever row it matches.
+
+Numeric names carry their units: `timeMinutes`. A unitless value that a rule combines with another
+takes the suffix for how it is combined:
 
 | Suffix | Range | Baseline | Op | Example |
 |---|---|---|---|---|
@@ -122,6 +127,12 @@ Numeric names carry their units: `timeMinutes`. Abstract values and multipliers 
 |**Factor**|0...inf|1|*|`WindFactor`|
 |**Pct**|0...1|1|*|`CapacityPct`|
 |**Level**|0...1|0|1-x|`InsulationLevel`|
+|**Chance**|0...1|none|< roll|`BlockChance`|
+
+The stem names the quantity the value is, not the input it was worked out from: the speed a load
+costs is not `loadLevel` beside `effectiveLoad`. A subtracted term is a Delta with its sign flipped, or
+names its direction: `fatPenalty`. A value that fits no row, such as a ratio fed into a curve, is named
+for what it is; never bend it into the nearest suffix.
 
 ---
 
