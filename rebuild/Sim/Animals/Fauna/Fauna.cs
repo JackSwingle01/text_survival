@@ -649,8 +649,9 @@ public static partial class Fauna
     }
 
     /// It ran from these, the first of them a threat for JustRanMinutes wherever it next sees it; its flee is its own to start.
-    internal static void Ran(World world, Agent agent, IReadOnlyList<Agent> from)
+    public static void Ran(World world, Agent agent, IReadOnlyList<Agent> from)
     {
+        if (from.Count == 0) return;
         Memories.Ran(world, agent, from);
         agent.Mind.FledFrom = from[0].Id;
         agent.Mind.FledMinute = world.Minute;
