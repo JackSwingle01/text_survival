@@ -199,9 +199,9 @@ Use the `/private/tmp` spelling on macOS, because MSBuild loses the reference ac
 `tools/web-build.sh -p:Aot=false`, the interpreter build, when the change reaches anything
 `.github/scripts/web_inputs.sh` lists as the page's inputs, so a page that no longer builds is caught
 before the merge. The nightly run's `web` job in `.github/workflows/nightly.yml` publishes AOT with
-`tools/web-build.sh`, as the deploy does, then runs `tools/shots.mjs --run --replay` and
-`--all --phone` in Chrome. On main a failure joins the night's one issue with the command that
-replays it, and the screenshots are the run's `web-shots` artifact.
+`tools/web-build.sh`, as the deploy does, then runs `tools/shots.mjs --run --replay` in Chrome; its
+`states` job runs `--all --phone` on that build in parts, each a `--shard`, as the whole takes over an hour. On main a failure joins the night's one issue with the command that replays it, and the
+screenshots are the run's `web-shots` artifacts.
 
 ## Deployed
 

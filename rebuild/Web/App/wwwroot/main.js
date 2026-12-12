@@ -15,6 +15,7 @@ import { cue, play, cueForVerb, drawerCue, pressCue, isWeighed, kgMoved, hearFin
 import { createAmbience, ambienceOf } from './ambience.js';
 import { createBodySound, createListener, SILENCE } from './body-sound.js';
 import { deathAt, deathEndsMs } from './death.js';
+import { pickOf, tileMenuBody, tileMenuChips } from './tile-menu.js';
 import {
   walkerAt,
   walkedSoFar,
@@ -54,7 +55,6 @@ import {
   drawerAfter,
   clearOf,
   stackIcon,
-  sheetHtml,
   sleepForecast,
   KIND_ICON,
   pressGate,
@@ -989,6 +989,12 @@ document.addEventListener('click', (e) => {
     else if (!S.busy) closeDrawer();
     return;
   } // a click beside the popup
+  const actor = e.target.closest('[data-actor]');
+  if (actor && S.drawer?.kind === 'place') {
+    const id = Number(actor.dataset.actor);
+    S.drawer.picked = S.drawer.picked === id ? null : id;
+    return render();
+  }
   const b = e.target.closest('[data-verb],[data-open],[data-act]');
   if (b?.dataset.act === 'sound') {
     setMuted(!isMuted());
@@ -1460,19 +1466,22 @@ document.addEventListener('click', (e) => {
   }
 });
 
-/** A known tile's sheet, as the host built it for the tile openSheet looked at; a tile never seen has none. */
+/** The tile openSheet looked at, as its menu: the host builds it in each view while the drawer is open. Who is
+ *  opened in it is the drawer's own, kept while they are there. */
 function renderPlace(d, v) {
-  const { x, y } = d,
-    m = v.map,
-    sheet = v.sheet?.x === x && v.sheet?.y === y ? v.sheet : null;
-  if (m.known[y * m.width + x] === '.') {
-    head('ui/location', 'Unexplored');
-    return setHtml($('sideBody'), '<p class="note">You have never seen this ground.</p>');
+  const menu = v.look?.x === d.x && v.look?.y === d.y ? v.look : null;
+  if (!menu) {
+    head('ui/location', '');
+    return setHtml($('sideBody'), '');
   }
-  head('ui/location', sheet?.title ?? '');
-  setHtml($('sideBody'), sheet ? sheetHtml(sheet, v.minute) : '');
+  d.picked = pickOf(menu.actors, d.picked);
+  head('ui/location', menu.place, tileMenuChips(menu));
+  setHtml(
+    $('sideBody'),
+    tileMenuBody(menu, { now: v.minute, picked: d.picked, unseen: 'You have never seen this ground.' }),
+  );
 }
-/** Opens a tile's sheet: the host builds it for the tile looked at, in this view and each after. */
+/** Opens a tile's menu: the host builds it for the tile looked at, in this view and each after. */
 async function openSheet(x, y) {
   if (S.busy || !S.view) return;
   S.trip = null;

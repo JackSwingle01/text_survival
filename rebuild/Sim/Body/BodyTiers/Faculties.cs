@@ -101,11 +101,11 @@ internal static class Faculties
         fatPenalty += body.FatKg / 10 / 100;
 
         double structuralRatio = body.StructuralKg / body.WeightKg / 0.45;
-        double weightEffect = -(Math.Pow(structuralRatio, 0.7) - 1.0);
+        double weightDelta = -(Math.Pow(structuralRatio, 0.7) - 1.0);
         double sizeFactor = 1 - 0.03 * Math.Log2(body.WeightKg / SpeedReferenceWeightKg);
 
         // Each term held at zero: two below it would make a body faster under its pack.
-        return (Math.Max(0, 1 + muscleDelta - fatPenalty + weightEffect), Math.Max(0, sizeFactor));
+        return (Math.Max(0, 1 + muscleDelta - fatPenalty + weightDelta), Math.Max(0, sizeFactor));
     }
 
     /// Strength modulates load: a strong person feels 30kg less than a weak one.

@@ -123,6 +123,15 @@ class NightlyReport(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertNotIn("failed outside their tests", body)
 
+    def test_a_failed_matrix_job_already_shown_by_one_of_its_folders_is_not_named_again(self):
+        # A matrix job uploads a folder per entry (states-1, states-2...): its needs result is the job's.
+        write(self.root, "states-2/shots-all-phone-2.check", "failed\nnode shots.mjs --all --phone --shard 2/4\n")
+        write(self.root, "states-1/shots-all-phone-1.check", "passed\nnode shots.mjs --all --phone --shard 1/4\n")
+        code, body = report(self.root, {"states": {"result": "failure"}})
+        self.assertEqual(code, 0)
+        self.assertIn("## states-2: 1 failing", body)
+        self.assertNotIn("failed outside their tests", body)
+
     def test_nothing_failed_exits_3(self):
         write(self.root, "slow/nightly.trx", TRX.format(outcome="Passed"))
         write(self.root, "web/shots-run-replay.check", "passed\nnode shots.mjs\n")

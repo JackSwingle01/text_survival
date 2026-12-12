@@ -142,7 +142,7 @@ static class TileSheet
     }
 
     /// A person standing with the player now: what they think of the player, and what moved it, the latest first.
-    static OpinionDto? OpinionOfYou(World world, Agent person, AgentId id, TileId t)
+    public static OpinionDto? OpinionOfYou(World world, Agent person, AgentId id, TileId t)
     {
         if (t != person.Tile || id == person.Id || !world.Agents.TryGetValue(id, out var them)) return null;
         bool withYou = them.Tile == person.Tile && Sim.InTheWorld(world, them);

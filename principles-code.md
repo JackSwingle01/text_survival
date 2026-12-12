@@ -104,8 +104,11 @@ or number from another file, a measurement: each has one home, and a copy goes s
 that home changes. Name the home, or say nothing. A rules doc states the rule and names where its
 cases live; it does not catalogue them. A comment never answers a review point; that goes in the
 commit message. Asides in parentheses are where these copies hide, so comments and the evergreen docs
-hold none: `./run lint` fails on a new one. Fix one by deciding whether it should exist, not by
-moving it behind a colon or a dash.
+hold none: `./run lint` fails on a new one. Fix one by asking what it was doing for its reader.
+Most are copies, and the copy goes. Some carry a signal that deleting would erase: an aside that says
+what a name means shows the name is wrong, so rename it; one that justifies or excuses the code marks
+a smell, so fix the cause; one that qualifies a sentence shows the sentence was not quite true, so
+rewrite it. Never move one behind a colon or a dash: that keeps it as it was.
 
 At the comment limit (`CommentHygieneTests`), make room by deleting comments that restate the code,
 narrate it or record history, and keep every needed why.
@@ -114,7 +117,12 @@ narrate it or record history, and keep every needed why.
 
 ## Naming
 
-Numeric names carry their units: `timeMinutes`. Abstract values and multipliers use these suffixes:
+A name says what a value is, how big it can be and how it is used, so the reader never has to
+read the code around it to find out. The suffixes serve that; a suffix that leaves the reader guessing
+fails it, whatever row it matches.
+
+Numeric names carry their units: `timeMinutes`. A unitless value that a rule combines with another
+takes the suffix for how it is combined:
 
 | Suffix | Range | Baseline | Op | Example |
 |---|---|---|---|---|
@@ -122,6 +130,12 @@ Numeric names carry their units: `timeMinutes`. Abstract values and multipliers 
 |**Factor**|0...inf|1|*|`WindFactor`|
 |**Pct**|0...1|1|*|`CapacityPct`|
 |**Level**|0...1|0|1-x|`InsulationLevel`|
+|**Chance**|0...1|none|< roll|`BlockChance`|
+
+The stem names the quantity the value is, not the input it was worked out from: the speed a load
+costs is not `loadLevel` beside `effectiveLoad`. A subtracted term is a Delta with its sign flipped, or
+names its direction: `fatPenalty`. A value that fits no row, such as a ratio fed into a curve, is named
+for what it is; never bend it into the nearest suffix.
 
 ---
 

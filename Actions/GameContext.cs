@@ -54,7 +54,17 @@ public class GameContext(Player player, Location camp, Weather weather)
     public Inventory Inventory => player.Inventory!;
 
     public Weather Weather { get; init; } = weather;
-    public GameMap? Map { get; set; }
+    // The map's weather isn't saved: a loaded game gets it here, from the context's own.
+    public GameMap? Map
+    {
+        get => _map;
+        set
+        {
+            _map = value;
+            if (_map != null) _map.Weather = Weather;
+        }
+    }
+    private GameMap? _map;
 
     /// <summary>
     /// A walk between two tiles, in progress. Rendering reads it to place the player

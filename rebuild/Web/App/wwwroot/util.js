@@ -591,17 +591,13 @@ export const stackIcon = (category, resource) =>
   { fuel: 'ui/sticks', tinder: 'ui/tinder', food: 'ui/food', water: 'ui/water', medicine: 'ui/medicine' }[category] ??
   'ui/materials';
 
-/** ViewDto.Sheet as the drawer shows it, following documentation/ui-rules.md: each group under its heading, a
+/** A TileSheetDto as the drawer shows it, following documentation/ui-rules.md: each group under its heading, a
  *  closed group as an expander; each entry a row on a band striped in turn, its own facts beneath it on the same band;
  *  one fact to a line with its icon. now: the view's minute, for how long ago a fact was so. */
 export function sheetHtml(sheet, now) {
-  const when = (f) => (f.minute != null ? `<span class="when">${ago(now - f.minute)}</span>` : '');
-  const line = (f, cls) =>
-    `<div class="${cls}">${img(f.icon)}<span class="k">${esc(f.label)}</span><span class="v">${esc(f.value ?? '')}${when(f)}</span></div>`;
+  const line = (f, cls) => factLine(f, cls, now);
   const entry = (e) =>
-    `<div class="se">${line(e.fact, 'sf')}${e.lines.map((l) => line(l, 'sf sub')).join('')}${e.opinion ? opinionHtml(e.opinion) : ''}</div>`;
-  const opinionHtml = (o) =>
-    `${line({ icon: 'ui/opinion', label: 'Opinion of you', value: opinionWord(o.value) }, 'sf sub')}${opinionBar(o.value)}${o.causes.map((c) => line(c, 'sf sub')).join('')}`;
+    `<div class="se">${line(e.fact, 'sf')}${e.lines.map((l) => line(l, 'sf sub')).join('')}${e.opinion ? opinionHtml(e.opinion, now) : ''}</div>`;
   const body = (g) =>
     g.entries.length ? `<div class="ses">${g.entries.map(entry).join('')}</div>` : '<p class="note">Nothing noted.</p>';
   const head = (g) => `<span class="label">${esc(g.title)}</span>`;
@@ -615,6 +611,14 @@ export function sheetHtml(sheet, now) {
       : '';
   return `${stale}<div class="sheet">${sheet.groups.map(group).join('')}</div>`;
 }
+
+/** A sheet's fact as a line: its icon, label, and value, then how long ago it was so. */
+const factLine = (f, cls, now) =>
+  `<div class="${cls}">${img(f.icon)}<span class="k">${esc(f.label)}</span><span class="v">${esc(f.value ?? '')}${f.minute != null ? `<span class="when">${ago(now - f.minute)}</span>` : ''}</span></div>`;
+
+/** A person's OpinionDto as the sheet's lines: the number, a bar from the middle, then what moved it, the latest first. */
+export const opinionHtml = (o, now) =>
+  `${factLine({ icon: 'ui/opinion', label: 'Opinion of you', value: opinionWord(o.value) }, 'sf sub', now)}${opinionBar(o.value)}${o.causes.map((c) => factLine(c, 'sf sub', now)).join('')}`;
 
 /** OpinionDto.value as a signed number to two places: "+0.42", "−0.30", "0.00". */
 export const opinionWord = (v) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v).toFixed(2)}`;

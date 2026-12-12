@@ -264,9 +264,9 @@ public static class Map
 
     static int WorkOutBaseTraversalMinutes(GeneratedMap m, TileId t)
     {
-        int terrainBase = m.TerrainAt(t).BaseTraversalMinutes();
-        int hazardBonus = (int)Math.Floor(TerrainHazardLevel(m, t) * 5);
-        return Math.Max(1, (int)Math.Round((terrainBase + hazardBonus) * TileTraversalFactor(m, t)));
+        int terrainMinutes = m.TerrainAt(t).BaseTraversalMinutes();
+        int hazardMinutes = (int)Math.Floor(TerrainHazardLevel(m, t) * 5);
+        return Math.Max(1, (int)Math.Round((terrainMinutes + hazardMinutes) * TileTraversalFactor(m, t)));
     }
 
     public static double WindFactor(GeneratedMap m, TileId t) =>
