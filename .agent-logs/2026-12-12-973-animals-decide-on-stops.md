@@ -16,3 +16,9 @@ Revised (review): a hungry predator on a 30-minute wait would let quarry walk on
 Revised (review): `Worsened` and `SawSomethingToGoFor` apply to people as well as animals → kept for every Sim-minded agent: principles-code.md counts a kind check as a smell and lets a merge change behaviour; judged on the NPC bench.
 Revised: `AnimalStopsTests` needed the new `Mind` fields to compile, so its first run was after the change, not red first → kept as the guard; the red seen was `ForecastTests.Routes_ForAnAnimal_AgreeWithTheWalkMade` and `Routes_OverTroddenEdges_...`, as hypothesised.
 Revised: changed pre-existing `ForecastTests.RouteAgrees`: a mind's step now takes `Memories.BeforeDeciding` first, the look its decide would take, so its first glance on the walk is not its first sight of the player.
+Revised: `TroddenTilesTests` forced a Travel and a Rest on fresh herds, whose first glance then saw the player for the first time and stopped them → changed pre-existing `SetDoing` and `Start`: each animal takes `Memories.BeforeDeciding` first, as the ticket says forced activities do.
+Revised: `ActivityDeclarationTests` refuses a type test in the scheduler → `Scheduler.News` reads the `Crosses` facet for a walk.
+Revised: `LazyCatchUpTests` lists every stored clock → `Mind.DecidedMinute` added to its not-a-catch-up list.
+Revised: `StatPriorities.Worst`, a read, was written into the save with `DecidedPriorities` → `Worst` is `JsonIgnore`.
+Revised: no probe counted animal decides → added `AnimalDecidesReport` (`ANIMAL_DECIDES`) and listed it with the other reports in AGENTS.md.
+Follow-up: an idle person with nothing to do washes before every 30-minute wait (NPC bench seed 1, 10 days: 87 washes on this branch, 5 on main; main's own 60-day baseline already has 236 on seed 7): `WashBeforeIdling` has no hysteresis.

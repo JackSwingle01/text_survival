@@ -159,7 +159,8 @@ internal sealed partial class Deciding
         return EatAt(LocationFeatureKind.Pool, _ => true);
     }
 
-    /// A meal runs a stint, or until MouthFeeding ends it. Going on with a meal, it asks only whether it may still; else the first thing of the kind offered it here, or of any kind with none given.
+    /// A meal runs a stint, or until MouthFeeding ends it. Going on with a meal, it asks only whether it may still; else the
+    /// first thing of the kind offered it here, or of any kind with none given.
     Next? EatAt(LocationFeatureKind? kind, Func<Eat, bool> which)
     {
         if (mind.Choice is Eat { From: { } at } last && at.Tile == Here && (kind == null || at.Kind == kind) && which(last) && Sim.Refusal(world, last) == null)

@@ -1,0 +1,59 @@
+using Survival;
+using Xunit.Abstractions;
+
+/// How often animals decide, and whether the valley holds together: for each seed of ANIMAL_DECIDES_SEEDS, a valley lived
+/// ANIMAL_DECIDES_HOURS hours a minute at a time, counting each new choice an animal's mind makes, the animals that died by
+/// species, and the herd spread: the mean tiles from each herd animal to its nearest living kin, read hourly. It reports
+/// and never gates; it runs only with ANIMAL_DECIDES set:
+/// ANIMAL_DECIDES=1 dotnet test rebuild/Sim.Tests -c Release --filter AnimalDecidesReport --logger "console;verbosity=detailed"
+public class AnimalDecidesReport(ITestOutputHelper output)
+{
+    [Trait("Category", TestCategories.Slow)]
+    [ReportFact("ANIMAL_DECIDES")]
+    public void Print()
+    {
+        var seeds = (Environment.GetEnvironmentVariable("ANIMAL_DECIDES_SEEDS") ?? "17,42,123,23").Split(',').Select(int.Parse);
+        int hours = int.TryParse(Environment.GetEnvironmentVariable("ANIMAL_DECIDES_HOURS"), out int h) ? h : 72;
+        foreach (var line in seeds.AsParallel().AsOrdered().Select(seed => Run(seed, hours))) output.WriteLine(line);
+    }
+
+    static string Run(int seed, int hours)
+    {
+        var w = TestWorlds.New(seed);
+        var choices = new Dictionary<AgentId, Activity?>();
+        var species = new Dictionary<AgentId, Species>();
+        var died = new SortedDictionary<Species, int>();
+        long decides = 0, animalMinutes = 0;
+        double spread = 0;
+        int spreadReads = 0;
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        for (int minute = 0; minute < hours * 60; minute++)
+        {
+            foreach (var a in w.Agents.Values.Where(TestKit.IsAnimal)) species.TryAdd(a.Id, a.Species);
+            foreach (var e in Sim.Advance(w, 1).OfType<Died>())
+                if (species.TryGetValue(e.Who, out var s)) died[s] = died.GetValueOrDefault(s) + 1;
+            foreach (var a in w.Agents.Values.Where(a => TestKit.IsAnimal(a) && Sim.IsAlive(a)))
+            {
+                animalMinutes++;
+                if (choices.TryGetValue(a.Id, out var was) && !ReferenceEquals(was, a.Mind.Choice)) decides++;
+                choices[a.Id] = a.Mind.Choice;
+            }
+            if (minute % 60 == 59 && HerdSpread(w) is double mean)
+            {
+                spread += mean;
+                spreadReads++;
+            }
+        }
+        return $"seed {seed}, {hours} h: {decides} animal decides over {animalMinutes} animal-minutes ({1000.0 * decides / animalMinutes:F1} a thousand), "
+            + $"herd spread {spread / Math.Max(1, spreadReads):F2} tiles, died: {string.Join(", ", died.Select(d => $"{d.Key} {d.Value}"))}; "
+            + $"{clock.Elapsed.TotalSeconds:F0} s";
+    }
+
+    static double? HerdSpread(World w)
+    {
+        var herd = w.Agents.Values.Where(a => TestKit.IsAnimal(a) && Sim.IsAlive(a) && Company.FormsHerds(a.Species) && SpeciesTable.Of(a.Species).Cohesion > 0).ToList();
+        var distances = herd.Select(a => herd.Where(k => k.Id != a.Id && k.Species == a.Species).Select(k => MapGen.Chebyshev(k.Tile, a.Tile)).DefaultIfEmpty(-1).Min())
+            .Where(d => d >= 0).ToList();
+        return distances.Count == 0 ? null : distances.Average();
+    }
+}
