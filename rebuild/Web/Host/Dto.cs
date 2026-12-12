@@ -268,8 +268,10 @@ public sealed record SpawnableDto(string Id, string Label);
 /// The observer's view after every call. The map is fetched apart, and is
 /// stale once Minute passes the minute it was fetched at. Places: every unattended fire, shelter, carcass
 /// and pile, as they are now, since the truth map carries none.
+/// A band's view only: Visible, the tiles in its sight now as MapDto.Visible gives them, so the fog follows it without the map;
+/// Explored, the tiles its members have each seen, summed: when it grows the map has ground it lacks.
 public sealed record ObserverViewDto(long Minute, ClockDto Clock, IReadOnlyList<ActorDto> Actors, IReadOnlyList<PlaceMarkDto> Places,
-    IReadOnlyList<ObserverLogDto> Log);
+    IReadOnlyList<ObserverLogDto> Log, IReadOnlyList<int>? Visible = null, int? Explored = null);
 /// An NPC or a herd. Kind: npc or herd. Doing: its activity in words, or "deciding".
 /// State: an animal's last choice, by its activity's name. Predator: Fauna.IsPredator. ToX/ToY/CrossingPct: a crossing under way, for the page to draw it moving.
 public sealed record ActorDto(int Id, string Kind, string Icon, string Name, int X, int Y, int Count, string Doing, string? State, bool Predator,

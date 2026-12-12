@@ -18,7 +18,7 @@ const SNOW = [232, 238, 242],
 /** Over a known tile out of sight: the map as remembered, dimmed. A map that sees every tile has no fog. */
 const REMEMBERED = 'rgba(13,18,22,.45)';
 
-/** get(): { map (MapDto, MapView.Truth), view (ObserverViewDto), cam, selected, hover }. */
+/** get(): { map (MapDto, MapView.Truth or MapView.Band), view (ObserverViewDto, with visible for a band), cam, selected, hover }. */
 export function createObserverMap(canvas, get) {
   const ctx = canvas.getContext('2d');
   const terrain = createTerrain(),
@@ -121,11 +121,13 @@ export function createObserverMap(canvas, get) {
       ctx.drawImage(flat, sx(0), sy(0), m.width * s, m.height * s);
     }
 
-    // fog: never seen is dark, seen but out of sight dimmed
-    if (m.visible.length < m.width * m.height) {
-      if (visibleFor !== m.visible) {
-        visible = new Set(m.visible);
-        visibleFor = m.visible;
+    // fog: never seen is dark, seen but out of sight dimmed. A band's view brings its sight with each moment, so the fog
+    // keeps up with the people between maps; observer mode's has none, and the map's holds.
+    const sight = V.visible ?? m.visible;
+    if (sight.length < m.width * m.height) {
+      if (visibleFor !== sight) {
+        visible = new Set(sight);
+        visibleFor = sight;
       }
       for (let y = y0; y <= y1; y++)
         for (let x = x0; x <= x1; x++) {

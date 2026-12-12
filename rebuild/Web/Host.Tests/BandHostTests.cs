@@ -101,6 +101,25 @@ public class BandHostTests
         Assert.All(dawn.Live.Actors, a => Assert.Contains(a.Y * map.Width + a.X, visible));
     }
 
+    /// Each watched moment carries the band's sight, the map's Visible at that minute, so the fog can follow the band without the
+    /// map; and how much ground they have seen, which grows as they walk into new ground.
+    [Fact]
+    public void Each_watched_moment_carries_the_sight_the_map_would_show_and_the_ground_explored()
+    {
+        var host = new BandHost();
+        var dawn = View(host.New(3));
+        var ground = dawn.Grounds[^1];
+        var duties = new DayDto([.. dawn.People.Select(p => new DutyDto(p.Id, "Forage", ground.X, ground.Y, Focus: "Fuel"))]);
+        var live = JsonSerializer.Deserialize(host.Dawn(JsonSerializer.Serialize(duties, HostJson.Default.DayDto)), HostJson.Default.BandWatchDto)!.Live;
+        int startExplored = live.Explored!.Value;
+        for (int i = 0; i < 6; i++) live = JsonSerializer.Deserialize(host.Watch(20), HostJson.Default.BandWatchDto)!.Live;
+        var map = JsonSerializer.Deserialize(host.TruthMap(), HostJson.Default.MapDto)!;
+        Assert.Equal(map.Visible, live.Visible);
+        var visible = live.Visible!.ToHashSet();
+        Assert.All(live.Actors, a => Assert.Contains(a.Y * map.Width + a.X, visible));
+        Assert.True(live.Explored > startExplored, $"explored stayed at {startExplored} through two hours afield");
+    }
+
     /// An animal the band can see opens as a member does: its body's state, then what it is after and how.
     [Fact]
     public void An_animal_in_sight_shows_its_vitals_and_its_plan()

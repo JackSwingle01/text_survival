@@ -139,14 +139,18 @@ public sealed class BandHost
 
     string Watched(bool dusk, bool firstLight) => JsonSerializer.Serialize(new BandWatchDto(Live(), dusk, firstLight), HostJson.Default.BandWatchDto);
 
-    /// The valley live as far as the band sees it: themselves, what moves in their sight, the marks there and at camp.
+    /// The valley live as far as the band sees it: themselves, what moves in their sight, the marks there and at camp, and the sight
+    /// itself, for the fog.
     ObserverViewDto Live()
     {
         var sight = Sight();
-        var camp = Map.Of(W).Camp;
+        var m = Map.Of(W);
+        var camp = m.Camp;
         bool seen(int x, int y) => sight.Contains(new TileId(x, y));
+        int explored = Band.Members(W).Sum(id => Memory.Of(W.Agent(id)).Explored?.Count ?? 0);
         return new(W.Minute, ViewBuilder.ClockOf(W, Weather.At(W, W.Minute)), [.. LiveView.Actors(W, Person).Where(a => seen(a.X, a.Y))],
-            [.. LiveView.Places(W).Where(p => seen(p.X, p.Y) || (p.X == camp.X && p.Y == camp.Y))], [.. _log]);
+            [.. LiveView.Places(W).Where(p => seen(p.X, p.Y) || (p.X == camp.X && p.Y == camp.Y))], [.. _log],
+            [.. sight.Select(t => t.Y * m.Width + t.X).Order()], explored);
     }
 
     /// A member: by name, doing as the map labels it, and as state their duty and how it stands.

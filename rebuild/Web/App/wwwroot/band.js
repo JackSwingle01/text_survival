@@ -24,8 +24,10 @@ const KINDS = [
   { id: 'water', label: 'Fetch water', kind: 'Water' },
 ];
 
-/** Fetch the valley's map at most this often while the day runs: prints and routes change as people walk. */
-const MAP_EVERY_MS = 2000;
+/** The fog follows each moment's sight; the valley's map is fetched again when the band has seen new ground, at most this
+ * often, and otherwise this rarely, for the ground they watch change under snow and thaw. */
+const MAP_NEW_GROUND_MS = 750,
+  MAP_EVERY_MS = 15000;
 /** Pixels a cell when the day starts: the painted ground, the camp and its people in view. */
 const START_SCALE = 40;
 
@@ -39,7 +41,9 @@ let playing = false,
   /** The rate the day was watched at, back at first light after the night's quicker one. */
   dayRate = '30',
   mapAt = 0,
-  mapMinute = null;
+  mapMinute = null,
+  /** The live view's explored count when the map was fetched. */
+  mapExplored = null;
 /** Each person's last choice, kept from day to day: { kind, target }. */
 const chosen = new Map();
 
@@ -214,9 +218,12 @@ function call(fn) {
 
 async function refreshMap(force) {
   if (!S.view || mapMinute === S.view.minute) return;
-  if (!force && performance.now() - mapAt < MAP_EVERY_MS) return;
+  const since = performance.now() - mapAt,
+    newGround = S.view.explored !== mapExplored;
+  if (!force && since < (newGround ? MAP_NEW_GROUND_MS : MAP_EVERY_MS)) return;
   mapAt = performance.now();
   mapMinute = S.view.minute;
+  mapExplored = S.view.explored;
   S.map = await band.map();
 }
 
