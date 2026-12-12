@@ -72,15 +72,19 @@ public static class Band
     {
         var person = world.Agent(who);
         var held = events.OfType<DutyHeld>().LastOrDefault(h => h.Who == who);
-        return new PersonDay(who, person.Mind.Duty, held?.Stat, Sim.IsAlive(person), person.Tile == camp);
+        var brought = events.OfType<PutOnPile>().Where(p => p.Who == who && p.Tile == camp).ToList();
+        return new PersonDay(who, person.Mind.Duty, held?.Stat, Sim.IsAlive(person), person.Tile == camp,
+            brought.Where(p => IsFood(p.Resource)).Sum(p => p.Kg * Items.Resources[p.Resource].KcalPerKg), brought.Where(p => Fire.IsFuel(p.Resource)).Sum(p => p.Kg));
     }
 
     public static (double FoodKcal, double FuelKg) Stores(World world, TileId camp)
     {
         var kg = Items.KgByResource(Items.PileAt(world, camp));
-        return (kg.Where(k => Items.Resources[k.Key].Category == ResourceCategory.Food).Sum(k => k.Value * Items.Resources[k.Key].KcalPerKg),
+        return (kg.Where(k => IsFood(k.Key)).Sum(k => k.Value * Items.Resources[k.Key].KcalPerKg),
             kg.Where(k => Fire.IsFuel(k.Key)).Sum(k => k.Value));
     }
+
+    static bool IsFood(Resource r) => Items.Resources[r].Category == ResourceCategory.Food;
 
     /// Of each kind of ground any member has seen, the tile nearest the camp: where a leader can send someone.
     public static IReadOnlyList<(TileId Tile, Terrain Terrain)> Grounds(World world)

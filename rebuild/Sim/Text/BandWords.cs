@@ -43,7 +43,16 @@ public static class BandWords
         string outcome = p.Duty?.Closed is { } closed ? $": {closed}" : p.Duty != null ? ": not done" : "";
         string held = p.HeldFor is { } stat ? $"; turned aside for {Need(stat)}" : "";
         string away = p.AtCamp ? "" : "; out of camp at nightfall";
-        return $"{duty}{outcome}{held}{away}.";
+        return $"{duty}{outcome}{Brought(p)}{held}{away}.";
+    }
+
+    static string Brought(PersonDay p)
+    {
+        var what = new List<string>();
+        if (p.FoodKcal >= 1) what.Add($"{Kcal(p.FoodKcal)} kcal of food");
+        if (p.FuelKg >= 0.05) what.Add($"{Kg(p.FuelKg)} kg of fuel");
+        if (what.Count > 0) return $"; brought {string.Join(" and ", what)}";
+        return p.Duty?.Kind is DutyKind.Forage or DutyKind.Hunt or DutyKind.Trap ? "; brought nothing home" : "";
     }
 
     public static string Need(Stat stat) => stat switch
