@@ -47,6 +47,16 @@ public static class Remains
             or LocationFeatureKind.Bedding or LocationFeatureKind.Snare => false,
     };
 
+    /// The person a body is; null for bones, which are a carcass.
+    public static AgentId? PersonOf(LocationFeature t) => t.Kind == LocationFeatureKind.Body ? new AgentId(t.Index) : null;
+
+    /// Whatever is still on them goes into the ground with them: a person's pack and what they wore, or the bones.
+    public static void Bury(World world, LocationFeature t)
+    {
+        if (PersonOf(t) is { } person) Agents.Remove(world, person);
+        else Carcasses.Remove(world, t.Tile, Carcasses.Find(world, t.Tile, t.Index)!);
+    }
+
     public static bool LiesAsBody(Agent a) => SpeciesTable.Of(a.Species).Body == BodyKind.Human && !Sim.IsAlive(a);
 
     internal static void Minute(World world)

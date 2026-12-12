@@ -354,8 +354,8 @@ public static class Verbs
             LocationFeatureKind.Snare => SnareVerbs(world, agent, t),
         };
         if (StoreFood(world, agent, t) is Resource food) menu.Add(("Eat", EatAt(agent, t, food), 1));
-        // A person's body at any stage, to whoever carries a pack: animals carry none.
-        if (pack != null && Remains.IsHumanBody(world, t)) menu.Add(("Bury", new BuryBody(who, t), Work.BuryMinutes(pack)));
+        // To whoever carries a pack, as all work is.
+        if (pack != null && Remains.IsHumanBody(world, t)) menu.Add(("Bury", new BuryBody(who, t), Work.BuryBodyMinutesWith(pack)));
         return menu;
     }
 

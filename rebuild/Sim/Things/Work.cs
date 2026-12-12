@@ -69,11 +69,12 @@ public static class Work
     public static int BreakFreeMinutes(Carcass c) => Math.Max(MinBreakFreeMinutes, (int)Math.Ceiling(
         ItemEffects.Freezing.BreakFreeMinutes * Math.Cbrt(Carcasses.LyingKg(c) / ItemEffects.Freezing.BreakFreeAtKg) - 1e-9));
 
-    public const string NothingToBury = "there is no body here to bury", NotThePlayersBody = "the player's body stays where it fell";
+    public const string NothingToBury = "there is no body here to bury", NotThePlayersBody = "the player's body stays where it fell",
+        FoughtOver = "there is a fight over it";
     public const int BuryBodyMinutes = 60, BuryBodyWithAShovelMinutes = 30;
 
-    /// Any ground, frozen too: until digging is worked out, only a shovel changes how long a grave takes.
-    public static int BuryMinutes(Inventory pack) => Items.Tool(pack, ToolType.Shovel) != null ? BuryBodyWithAShovelMinutes : BuryBodyMinutes;
+    /// The ground, frozen or not, makes no difference: only a shovel does.
+    public static int BuryBodyMinutesWith(Inventory pack) => Items.Tool(pack, ToolType.Shovel) != null ? BuryBodyWithAShovelMinutes : BuryBodyMinutes;
 
     /// Each opens a work session, lives it a minute at a time and settles it at the end, however it stopped.
     internal static readonly ActivityDef[] Activities =
@@ -335,10 +336,9 @@ public static class Work
     {
         Gather => GatherNeeds(pool),
         Butcher => ButcherNeeds,
-        BuryBody => [Faculty.Dexterity],
         WalkAbout => [Faculty.Speed, Faculty.Perception],
         Eat or Drink => [Crippled.ToEat(species)],
-        UseRemedy or Wash or PickUp or PutDown or PickUpGear or PutDownGear => [Faculty.Dexterity],
+        UseRemedy or Wash or PickUp or PutDown or PickUpGear or PutDownGear or BuryBody => [Faculty.Dexterity],
         _ => [],
     };
 
@@ -445,8 +445,9 @@ public static class Work
             case BuryBody b:
                 {
                     if (!Remains.IsHumanBody(world, b.Body)) return new(NothingToBury);
-                    if (b.Body is { Kind: LocationFeatureKind.Body } && new AgentId(b.Body.Index) == AgentId.Player) return new(NotThePlayersBody, Never: true);
-                    if (b.Body is { Kind: LocationFeatureKind.Body } && Combat.EncounterOf(world, new AgentId(b.Body.Index)) != null) return new("there is a fight over it");
+                    // The run's outcome reads the player's body; a body fought over is left alone, as Remains.Hour leaves it.
+                    if (Remains.PersonOf(b.Body) == AgentId.Player) return new(NotThePlayersBody, Never: true);
+                    if (Remains.PersonOf(b.Body) is { } person && Combat.EncounterOf(world, person) != null) return new(FoughtOver);
                     if (agent.Tile != b.Body.Tile) return new(Conditions.OutOfReach);
                     // A grave is dug around bones frozen to the ground as on any other ground.
                     return Conditions.Of(world, agent.Id, b.Body).FirstOrDefault(c => c.Blocking && c.Kind != ConditionKind.FrozenIn) is { } barred
@@ -753,7 +754,7 @@ public static class Work
             case BreakFree f:
                 return new WorkSession { Activity = activity, TargetMinutes = BreakFreeMinutes(world, agent.Tile, f.Carcass) };
             case BuryBody:
-                return new WorkSession { Activity = activity, TargetMinutes = BuryMinutes(pack) };
+                return new WorkSession { Activity = activity, TargetMinutes = BuryBodyMinutesWith(pack) };
             default:
                 throw new NotSupportedException($"{activity.GetType().Name} is not work");
         }
@@ -864,9 +865,7 @@ public static class Work
             case BuryBody grave:
                 if (!Remains.IsHumanBody(world, grave.Body)) return StopReason.Interrupted(NothingToBury);
                 if (s.Minutes < s.TargetMinutes) return null;
-                // Whatever is still on them goes into the ground with them.
-                if (grave.Body.Kind == LocationFeatureKind.Body) Agents.Remove(world, new AgentId(grave.Body.Index));
-                else Carcasses.Remove(world, grave.Body.Tile, Carcasses.Find(world, grave.Body.Tile, grave.Body.Index)!);
+                Remains.Bury(world, grave.Body);
                 return BuriedBody;
             case PutDown or PickUp or Bury or RepairCache or Wear or TakeOff or PutDownGear or PickUpGear:
                 return null; // done on the first minute; the agent waits out the rest
