@@ -10,6 +10,13 @@ internal sealed partial class Deciding
     StatPriorities BodyWants => bodyWants ??= Survival.Priorities.OfBody(Body, agent.Species, mind.FatUsedToKg(Body, agent.Species), world,
         s => mind.Plan is { } p && p.Stat == s && (s is not (Stat.Water or Stat.Food) || p.Priority >= Priority.Need));
 
+    /// The body's ladder read again once it has chosen: a plan taken holds its stat's hysteresis, as every later read will.
+    internal StatPriorities BodyWantsNow()
+    {
+        bodyWants = null;
+        return BodyWants;
+    }
+
     /// Off its hours it lies down from this share of a waking day owed, until repaid.
     const double OffHoursRestWakingDayPct = 0.2;
 

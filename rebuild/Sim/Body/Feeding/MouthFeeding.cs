@@ -18,7 +18,12 @@ internal sealed class MouthFeeding : IFeeding
 
     StopReason? IFeeding.Minute(World world, Agent agent, Doing d, List<WorldEvent> events)
     {
-        if (d.Activity is Eat { From: { } from }) Fauna.FeedMinute(world, agent, from, events);
+        if (d.Activity is Eat { From: { } from })
+        {
+            // Eaten out, taken away or shut since it began: a meal of several minutes ends where a new one would be refused.
+            if (Fauna.FeedRefusal(world, agent, from) != null) return StopReason.Done;
+            Fauna.FeedMinute(world, agent, from, events);
+        }
         else if (d.Activity is Drink && Fauna.WaterHere(world, agent) is { } water) Work.DrinkFrom(agent.Body, water);
         return null;
     }
