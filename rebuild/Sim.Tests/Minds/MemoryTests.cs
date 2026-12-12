@@ -429,13 +429,20 @@ public class MemoryTests
         var m = Map.Of(w);
         bool Open(TileId a, TileId b) => m.TerrainAt(b).IsPassable() && Map.Blocked(m, a, b) == null;
         Direction Back(Direction d) => d switch { Direction.North => Direction.South, Direction.South => Direction.North, Direction.East => Direction.West, _ => Direction.East };
-        // It sets out through the field for the tile beyond: kin within a tile of where it goes are with it, so they cross too.
+        // The twelve set out together through the field for the tile beyond: a herd no longer trails one leader.
         var dir = Enum.GetValues<Direction>().First(d => Open(Map.Step(into, d), into) && Open(into, Map.Step(into, Back(d))));
         var from = Map.Step(into, dir);
-        var lead = Agents.SpawnGroup(w, Species.Caribou, from, 12)[0];
-        w.Agent(lead).Mind.Steps.Add(new PlanStep(StepVerb.Go, Map.Step(into, Back(dir))));
-        var walk = Sim.Step(w, new Travel(lead, Back(dir)), 120);
-        Assert.Contains(walk.Events.OfType<Moved>(), e => e.Who == lead && e.To == into);
+        var herd = Agents.SpawnGroup(w, Species.Caribou, from, 12);
+        foreach (var one in herd)
+        {
+            w.Agent(one).Mind.Steps.Add(new PlanStep(StepVerb.Go, Map.Step(into, Back(dir))));
+            Sim.Start(w, new Travel(one, Back(dir)), int.MaxValue, [], out var doing);
+            w.Agent(one).Doing = doing;
+        }
+        var crossed = new HashSet<AgentId>();
+        for (int i = 0; i < 120 && crossed.Count < herd.Count; i++)
+            crossed.UnionWith(Sim.Step(w, new Wait(P), 1).Events.OfType<Moved>().Where(e => e.To == into && herd.Contains(e.Who)).Select(e => e.Who));
+        Assert.Equal(herd.Count, crossed.Count);
     }
 
     /// Someone in view between looks is seen where they stand this minute, not where the last look left
