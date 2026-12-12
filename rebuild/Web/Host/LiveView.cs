@@ -25,8 +25,9 @@ public static class LiveView
     /// An actor on the map: a living person or animal. A dead person is a body, listed on its tile.
     static bool Shown(Agent a) => Sim.IsAlive(a);
 
-    /// An activity in words: "travel north", "gather", or "deciding" between activities.
-    public static string Doing(Agent a) => Sim.ActivityOf(a) switch
+    /// An activity in words, "travel north" or "gather": the one under way, else the one its mind last chose, which an animal
+    /// holds between its minutes; "deciding" before it has chosen any.
+    public static string Doing(Agent a) => (Sim.ActivityOf(a) ?? a.Mind.Choice) switch
     {
         null => "deciding",
         Travel t => $"travel {Names.Of(t.Dir)}",
