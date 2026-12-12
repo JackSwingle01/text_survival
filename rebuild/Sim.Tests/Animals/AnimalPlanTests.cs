@@ -222,14 +222,14 @@ public class AnimalPlanTests(ITestOutputHelper output)
         Assert.True(caribou.Mind.Fear > 0);
     }
 
-    /// One of a herd of two goes to water and the other stays: apart, their company drains, and one walks back to the other by its
-    /// company plan's Follow step.
+    /// The younger of a herd of two goes to water and its lead stays: apart, their company drains, and one walks back to the other
+    /// by its company plan's Follow step. The elder setting out would take the younger along on a job.
     [Fact]
     public void AHerdOfTwo_ParkedApart_RegroupsByAFollowStep()
     {
         var w = Strip(water: T(20));
-        var thirsty = Caribou(w, T(12), hydrationPct: 0.4);
         var stayer = Caribou(w, T(12));
+        var thirsty = Caribou(w, T(12), hydrationPct: 0.4);
         bool followed = false, apart = false;
         for (int i = 0; i < 6 * 60 && !(apart && MapGen.Chebyshev(thirsty.Tile, stayer.Tile) <= 1); i++)
         {

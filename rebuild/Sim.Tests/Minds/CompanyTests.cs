@@ -152,4 +152,34 @@ public class CompanyTests(ITestOutputHelper output)
         output.WriteLine(string.Join("\n", lines));
         Assert.Equal(alone, lines.Contains("You sleep badly, alone."));
     }
+
+    /// PROTOTYPE: the eldest of three caribou sets out for water ten tiles off; the two younger take a Follow
+    /// the lead job on it and walk with it on that job, not on company, and the job closes once they stand beside it stopped.
+    [Fact]
+    public void ALeadSettingOut_ItsHerdFollowsItOnAJob()
+    {
+        var w = PlannerTests.Strip(water: T(20));
+        w.Minute = 9 * 60;
+        var ids = Agents.SpawnGroup(w, Species.Caribou, T(10), 3);
+        var (lead, mates) = (w.Agent(ids[0]), ids.Skip(1).Select(w.Agent).ToList());
+        foreach (var a in mates.Prepend(lead)) a.Body.CaloriesKcal = Body.CaloriesCapacityKcal(a.Body);
+        lead.Body.HydrationMl = 0.4 * Body.MaxHydrationMlOf(lead.Body);
+        Assert.Same(lead, Herding.LeadOf(w, mates[0]));
+
+        var onTheJob = new HashSet<AgentId>();
+        for (int i = 0; i < 180 && !mates.All(m => m.Mind.Job is { Kind: JobKind.FollowLead, Closed: "beside its lead" }); i++)
+        {
+            Sim.Advance(w, 1);
+            foreach (var m in mates)
+            {
+                if (m.Mind.Plan is { Stat: Stat.Job }) onTheJob.Add(m.Id);
+                Assert.NotEqual(Stat.Company, m.Mind.Plan?.Stat);
+            }
+        }
+        output.WriteLine($"minute {w.Minute}: lead {lead.Tile}, mates {string.Join(", ", mates.Select(m => $"{m.Tile} {m.Mind.Job}"))}");
+        Assert.Equal(mates.Select(m => m.Id), onTheJob.Order());
+        Assert.All(mates, m => Assert.Equal("beside its lead", m.Mind.Job?.Closed));
+        Assert.All(mates, m => Assert.Equal(lead.Tile, m.Tile));
+        Assert.True(MapGen.Chebyshev(lead.Tile, T(10)) >= 5, $"the lead stopped at {lead.Tile}");
+    }
 }

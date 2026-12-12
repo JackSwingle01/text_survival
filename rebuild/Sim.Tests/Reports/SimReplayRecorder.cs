@@ -104,7 +104,8 @@ public class SimReplayRecorder
     }
 
     /// What an animal is doing, as the page colours it: 0 grazing, 1 a step taken while grazing (a food Want), 2 to food,
-    /// 3 to water or drinking, 4 resting, 5 to rest, 6 fleeing, 7 hunting, 8 feeding, 9 other travel, 10 other.
+    /// 3 to water or drinking, 4 resting, 5 to rest, 6 fleeing, 7 hunting, 8 feeding, 9 other travel, 10 other, 11 to company,
+    /// 12 on a job, as a herd's Follow the lead.
     static byte Doing(Mind m)
     {
         if (Fauna.Fleeing(m)) return 6;
@@ -115,7 +116,7 @@ public class SimReplayRecorder
             Eat => 8,
             Drink => 3,
             Travel when m.Plan is { Stat: Stat.Food, Priority: Priority.Want } => 1,
-            Travel when m.Plan is { } p => p.Stat switch { Stat.Food => 2, Stat.Water => 3, Stat.Rest => 5, _ => 9 },
+            Travel when m.Plan is { } p => p.Stat switch { Stat.Food => 2, Stat.Water => 3, Stat.Rest => 5, Stat.Company => 11, Stat.Job => 12, _ => 9 },
             Travel => 9,
             Rest or Sleep or Wait => 4,
             _ => 10,

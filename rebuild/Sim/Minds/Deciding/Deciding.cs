@@ -128,6 +128,7 @@ internal sealed partial class Deciding(World world, Agent agent, List<WorldEvent
     public Move? Detour()
     {
         Settle();
+        CloseFollowDone();
         ranked = Ranking();
         decidedAt = PrioritiesNow;
         if (Runner.Detour(atTheStep: false) is not var (by, move)) return null;

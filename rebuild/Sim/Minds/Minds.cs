@@ -19,6 +19,7 @@ public static class Minds
         deciding.Runner.ForgetOldFailures();
         var (move, by) = deciding.Detour() is { } detour ? (detour, Stage.Detour)
             : deciding.GoOn() is { } goOn ? (goOn, Stage.InForce) : (deciding.Ladder(), Stage.Ladder);
+        if (by != Stage.Detour) Herding.SetOut(world, agent, move);
         agent.Mind.Choice = move.Activity with { };
         agent.Mind.DecidedBy = by;
         agent.Mind.Offered = null;

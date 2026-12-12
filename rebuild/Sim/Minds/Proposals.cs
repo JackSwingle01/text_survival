@@ -188,7 +188,7 @@ public static class Proposals
         JobKind.Build => Technologies.Refusal(person.Mind, Recipes.Get(job.Recipe!)) == null,
         JobKind.Trap => person.Mind.Pack.Gear.Any(g => Items.Def(g).Tool == ToolType.Snare)
             || Recipes.All.Any(r => r.Result.Gear is string kind && Items.GearKinds[kind].Tool == ToolType.Snare && Technologies.Refusal(person.Mind, r) == null),
-        JobKind.Forage or JobKind.Hunt or JobKind.Process or JobKind.Research or JobKind.Water or JobKind.ComeAlong => true,
+        JobKind.Forage or JobKind.Hunt or JobKind.Process or JobKind.Research or JobKind.Water or JobKind.ComeAlong or JobKind.FollowLead => true,
     };
 
     /// Set to a job asked of it, its takings for the asker's camp.

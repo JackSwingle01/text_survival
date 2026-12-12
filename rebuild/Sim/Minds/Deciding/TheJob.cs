@@ -15,7 +15,9 @@ internal sealed partial class Deciding
     Priority JobPriority()
     {
         if (march != null) return MarchPriority();
-        if (mind.Job is not { Closed: null } job || !Hands) return Priority.None;
+        if (mind.Job is not { Closed: null } job) return Priority.None;
+        if (job.Kind == JobKind.FollowLead) return Lead(job) is { } herdLead && !Arrived(herdLead) ? Priority.Need : Priority.None;
+        if (!Hands) return Priority.None;
         if (job.Kind != JobKind.ComeAlong) return Priority.Need;
         return Lead(job) is { } lead && !Beside(lead) && (lead.Crossing != null || mind.Plan?.Stat == Stat.Job) ? Priority.Need : Priority.None;
     }
@@ -25,12 +27,23 @@ internal sealed partial class Deciding
 
     bool Beside(Agent lead) => lead.Tile == Here && lead.Crossing?.From != Here;
 
+    /// PROTOTYPE: Follow the lead is done beside the lead once it has stopped: not crossing, and no step of its plan elsewhere.
+    bool Arrived(Agent lead) => Beside(lead) && lead.Crossing == null && Company.Destination(lead) == null;
+
+    /// Read before the ladder: Follow the lead closes once beside a lead that has stopped, or with the lead gone or out of sight.
+    void CloseFollowDone()
+    {
+        if (mind.Job is not { Kind: JobKind.FollowLead, Closed: null } job) return;
+        if (Lead(job) is not { } lead || MapGen.Chebyshev(lead.Tile, Here) > Sight.MaxTiles) Close(job, "lost its lead");
+        else if (Arrived(lead)) Close(job, "beside its lead");
+    }
+
     /// The job's steps: the march's leg, the lead followed, or the band's day. No step names why, so the ladder passes it over.
     Pursuit ForJob()
     {
         if (march != null) return ForMarch();
         if (mind.Job is not { Closed: null } job) return Pursuit.Cannot("no job");
-        if (job.Kind == JobKind.ComeAlong) return Lead(job) is { } lead ? FollowStep(lead, Company.Headed(lead)) : Pursuit.Cannot("no one to come along with");
+        if (job.Kind is JobKind.ComeAlong or JobKind.FollowLead) return Lead(job) is { } lead ? FollowStep(lead, Company.Headed(lead)) : Pursuit.Cannot("no one to come along with");
         return Hands ? ForTheDay(job) : Pursuit.Cannot("no hands to work");
     }
 
@@ -73,7 +86,7 @@ internal sealed partial class Deciding
             JobKind.Research => Technologies.Knows(mind, job.Technology!)
                 ? Close(job, $"learned {Technologies.NameOf(job.Technology!)}")
                 : Do<Study>(job, st => st.Technology == job.Technology, Technologies.Get(job.Technology!).StudyMinutes, Technologies.NoRack),
-            JobKind.ComeAlong => throw new ArgumentOutOfRangeException(nameof(job), job.Kind, "Come along is followed, not worked"),
+            JobKind.ComeAlong or JobKind.FollowLead => throw new ArgumentOutOfRangeException(nameof(job), job.Kind, "Come along is followed, not worked"),
         };
     }
 
@@ -83,7 +96,7 @@ internal sealed partial class Deciding
     /// Back at camp at dusk, a day's job is ended in hand, whatever else is at Need: its takings put down, then closed.
     Next? JobInHand()
     {
-        if (!Hands || !AtCamp || mind.Job is not { Closed: null, Kind: not JobKind.ComeAlong } job || march != null || !Dusk) return null;
+        if (!Hands || !AtCamp || mind.Job is not { Closed: null, Kind: not (JobKind.ComeAlong or JobKind.FollowLead) } job || march != null || !Dusk) return null;
         return PutDownSpare(new HashSet<Resource>()) ?? Close(job, BandWords.BackAtDusk).Step;
     }
 

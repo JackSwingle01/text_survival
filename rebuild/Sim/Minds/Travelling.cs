@@ -21,7 +21,7 @@ public static class Travelling
         if (world.Agents.TryGetValue(other, out var b) && Follows(b, one)) b.Mind.Job = null;
     }
 
-    static bool Follows(Agent me, AgentId lead) => me.Mind.Job is { Kind: JobKind.ComeAlong, Closed: null } job && job.AskedBy == lead;
+    static bool Follows(Agent me, AgentId lead) => me.Mind.Job is { Kind: JobKind.ComeAlong or JobKind.FollowLead, Closed: null } job && job.AskedBy == lead;
 
     public static bool With(Agent me, Agent other) => Follows(me, other.Id) || Follows(other, me.Id);
 
@@ -40,7 +40,7 @@ public static class Travelling
     public static void EndWhereBroken(World world)
     {
         foreach (var me in world.Agents.Values)
-            if (me.Mind.Job is { Kind: JobKind.ComeAlong, Closed: null, AskedBy: AgentId lead }
+            if (me.Mind.Job is { Kind: JobKind.ComeAlong or JobKind.FollowLead, Closed: null, AskedBy: AgentId lead }
                 && (!world.Agents.TryGetValue(lead, out var other) || !Holds(me, other) || !Sim.InTheWorld(world, other) || !Sim.InTheWorld(world, me)))
                 me.Mind.Job = null;
     }

@@ -15,6 +15,7 @@ public static class BandWords
         JobKind.Research => $"study {Names.Lower(Technologies.Get(d.Technology!).Name)}",
         JobKind.Water => "fetch water for the camp",
         JobKind.ComeAlong => $"come along with {Cause.Describe(world, d.AskedBy!.Value)}",
+        JobKind.FollowLead => $"follow {Cause.Describe(world, d.AskedBy!.Value)}",
     };
 
     /// A ground not picked yet is the person's to pick.
