@@ -14,8 +14,8 @@ internal sealed partial class Deciding
         if (goal == Here) return opportunist ? new(WaitHere, 1, 1) : null;
         if (!CanMove) return null;
         if (!opportunist && Fauna.PredatorAt(world, goal, agent.Species))
-            return Fauna.BesideShadowed(world, agent, goal) is { } beside ? GoToNearest(beside) is { } go ? WalkWithNoGoal(go) : null : new(WaitHere, 1, 1);
-        return GoToNearest(new HashSet<TileId> { goal }) is { } walk ? WalkWithNoGoal(walk) : null;
+            return Fauna.BesideShadowed(world, agent, goal) is { } beside ? GoToNearest(beside) : new(WaitHere, 1, 1);
+        return GoToNearest(new HashSet<TileId> { goal });
     }
 
     /// A walking scavenger keeps off a kill a predator holds unless starving or passing on: the holder is a threat it runs from.

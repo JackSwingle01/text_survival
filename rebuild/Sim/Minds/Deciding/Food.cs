@@ -7,11 +7,12 @@ internal sealed partial class Deciding
     /// Hunger at which a grazer starts grazing with nothing due, and down to which it goes on once begun.
     const double StartsEatingHunger = 0.5, StopsEatingHunger = 0.2;
 
-    /// At Want, hands eat a meal at camp when the body has room for one, else stock the camp: food gathered away is brought
+    /// A hungry pack's food is people first. At Want, hands eat a meal at camp when the body has room for one, else stock the camp: food gathered away is brought
     /// home; a grazer grazes above its hunger line. At Need, food to hand, else where it lies or a gathering
     /// trip; a mouth that finds none waits on, living on its state.
     Pursuit ForFood(Priority priority)
     {
+        if ((PeopleAsQuarry() ?? EatenHere() ?? Carrion()) is { } meat) return meat;
         if (priority == Priority.Want)
         {
             if (Hands) return AtCamp && MealRoomKcal() >= Verbs.MealKcal && EatToHand() is { } meal ? meal : StockCamp(FoodStock, Stat.Food);
@@ -193,6 +194,8 @@ internal sealed partial class Deciding
                 return new(v.Activity, 1, 1);
         return null;
     }
+
+    Next? EatenHere() => WhereItLies && Fauna.Hunger(agent) > SatedHunger ? FeedHere() : null;
 
     /// A kill no predator holds, else a body, else the store Fauna.StoreAt picks.
     Next? FeedHere(bool stores = true)

@@ -96,8 +96,7 @@ public sealed class PlanRunner(World world, Agent agent, WorldView view, ISteppe
     }
 
     public static readonly Interruption WorsePriority = new("a worse priority"), PastTimeLimit = new("the time limit"), Done = new("done"),
-        StepsDone = new("its steps are done"), StepFailed = new("a step failed"), ThreatAtItsGoal = new("a threat where it was going"),
-        WalkWithNoGoal = new("a walk of its own");
+        StepsDone = new("its steps are done"), StepFailed = new("a step failed"), ThreatAtItsGoal = new("a threat where it was going");
 
     /// Why the plan ends here, off the way: a priority that displaces it with a step for it (hasAStepFor), its time limit, its goal
     /// met, or the mind's own news.
@@ -271,26 +270,5 @@ public sealed class PlanRunner(World world, Agent agent, WorldView view, ISteppe
     public static void FleeFrom(Mind mind, TileId from)
     {
         if (mind.Steps is not [{ Verb: StepVerb.Flee }, ..]) mind.Steps.Insert(0, new PlanStep(StepVerb.Flee, from));
-    }
-
-    /// A Go step with no plan to the quickest reached of these tiles, ties to the lower: walked on by its route (WorkSteps), not sought again.
-    /// Through ground the view avoids only when no other way reaches one.
-    public Move? GoToNearest(IReadOnlySet<TileId> goals)
-    {
-        if (goals.Count == 0 || goals.Contains(Here)) return null;
-        TileId? reached = null;
-        bool Reached(TileId t, int _)
-        {
-            if (!goals.Contains(t)) return false;
-            reached = t;
-            return true;
-        }
-        var routes = Trip.Routes(world, agent.Id, Planner.MaxRouteMinutes, refused: view.Avoiding(Here), until: Reached);
-        if (reached == null) routes = Trip.Routes(world, agent.Id, Planner.MaxRouteMinutes, until: Reached);
-        if (reached is not TileId goal) return null;
-        ClearPlan(WalkWithNoGoal);
-        Mind.Steps.Insert(0, new PlanStep(StepVerb.Go, goal));
-        Mind.Route = [.. routes.RouteTo(goal)];
-        return stepper.Cross(routes.FirstStep(goal)!.Value);
     }
 }

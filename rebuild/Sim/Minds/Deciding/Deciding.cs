@@ -162,7 +162,6 @@ internal sealed partial class Deciding(World world, Agent agent, List<WorldEvent
             (priorities, bodyWants) = (null, null);
         }
         ranked = Ranking();
-        if (ComeForPeople() is { } come) return Chose(come.Steps != null ? WalkWithNoGoal(come) : come, Stat.Food, "someone to come for");
         var kept = mind.Plan;
         if (kept != null && WorkSteps() is { } onward) return Chose(onward, kept.Stat, HeldTo[kept.Stat]);
         if (kept != null && mind.Steps is [{ Verb: StepVerb.Wait }, ..]) return Chose(NoPlan(), kept.Stat, HeldTo[kept.Stat]);
@@ -196,7 +195,7 @@ internal sealed partial class Deciding(World world, Agent agent, List<WorldEvent
         return Chose(NoPlan(), null, "nothing else to do");
     }
 
-    Next NoPlan() => Carrion() ?? (mind.Plan == null ? WorkSteps() : null) ?? NothingWanted();
+    Next NoPlan() => (mind.Plan == null ? WorkSteps() : null) ?? NothingWanted();
 
     (Stat Stat, Priority Priority)? remake;
 

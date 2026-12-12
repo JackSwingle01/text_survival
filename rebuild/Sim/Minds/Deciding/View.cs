@@ -32,6 +32,7 @@ internal sealed partial class Deciding
         }
 
         protected override bool Deterred(TileId tile) => tile == d.Here && d.BurningHere;
+        protected override bool HeldOff(TileId tile) => !Fauna.Fleeing(d.mind) && d.HeldOff(tile);
         public override bool OpenWater(TileId tile) => tile == d.Here && d.Hands ? Work.CanDrinkHere(World, tile) : base.OpenWater(tile);
         public override GroundSeen Ground(TileId tile) => tile == d.Here && d.Hands ? default : base.Ground(tile);
         public override bool InRange(TileId tile) =>

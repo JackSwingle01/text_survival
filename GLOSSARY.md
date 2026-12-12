@@ -13,17 +13,24 @@ if another one could be added by editing a content file alone, it is a member.
 
 **Stat**:
 One of the things a body must keep up: warmth, water, food, rest and company. Every person has
-all five; an animal has water, food, rest and company. A mind also ranks two that are not kept up but answered:
-Health, first, ranked by `Priorities.HealthPriority`, and Dirty, last and never above Want.
+all five; an animal has water, food, rest and company. A mind also ranks three that are not kept up but answered:
+Kit, first and never above Want, Health, ranked by `Priorities.HealthPriority`, and Dirty, last and never above Want.
 
 **Company**:
 The stat for being with one's own kind. It drains apart from them, faster the higher the species'
-cohesion, so a caribou alone needs its herd within an hour and a half and a bear never does, and it fills
-in about an hour beside them, or in a quarter of an hour of two people talking. Its goal goes to its kind.
-Its Want starts at half and is held short of full, so topping it up never crowds out the rest; with none
-of its company in reach it is no more than a Want, since a Need it cannot meet would hold back the rest. Too little
-makes sleep lighter: it repays less and wakes the sleeper more often.
+cohesion, so a caribou alone needs its herd within an hour and a half and a bear never does. Beside them it fills
+by the square root of what it thinks of each of its kind there, summed: in about an hour beside one it thinks of
+at the seeded opinion, faster in a bigger group, or in a quarter of an hour of two people talking. Its goal is
+planned as every stat's, the fill at each tile its source's rate, so a herd farther off beats a pair next door
+when its fill makes up for the walk; with none of its kind in sight it looks for them. Never Critical for any
+kind. Its Want starts at half and is held short of full. Too little makes sleep lighter: it repays less and
+wakes the sleeper more often.
 _Avoid_: loneliness, morale, social need
+
+**Kit**:
+The goal of keeping one's tools fit: a blade dull past `Deciding.SharpenAtPct` is sharpened. Never above Want,
+and first in the ladder, so it is seen to before every other Want and after every Need.
+_Avoid_: maintenance, upkeep
 
 **Priority**:
 How urgent a stat is right now: Critical, Need or Want. Priority decides first; within a priority, stats
@@ -71,7 +78,8 @@ _Avoid_: goal, errand, task
 The work another sets a person: a band's leader for the day, or one who asked "would you...?" or "come with
 me": forage, trap, hunt, build, process, research or fetch water at a tile, or **come along**. It is a goal
 on the ladder fixed at Need and last at every tie, so any Need of the person's own outranks it and every Want
-yields to it: a person on the job turns aside to drink or warm up and comes back to it. Its steps are
+yields to it: a person on the job turns aside to drink or warm up and comes back to it. A job set by another
+works from the setter's camp and brings its takings there; the person's own camp stays where it was. Its steps are
 planned once and walked as one plan. At dusk, when it is done, when it cannot be done or when the one who
 set it releases it, it closes with a reason. The march of the settling pass is one, Critical while kin are
 ahead. In code, `Job`.
@@ -98,7 +106,8 @@ _Avoid_: budget, timeout
 
 **Detour**:
 A step pushed on the head of a plan by a fact on the way, after which the plan carries on with the same
-steps: a flee, making room in the pack at a source, stanching a Critical bleed, each listed in `IStepper.Detours`.
+steps: a flee, making room in the pack at a source, stanching a Critical bleed, and, at a step, a Need beside the
+plan's met from what is in hand, each listed in `IStepper.Detours`.
 _Avoid_: sub-plan
 
 **Interrupt**:
@@ -519,7 +528,7 @@ _Avoid_: beliefs, knowledge, explored
 **Opinion**:
 What one agent thinks of another particular agent, -1 to 1: zero a stranger, below zero one who has
 wronged it. Every agent may hold one of any other, people and animals alike, each side its own. It
-starts a little above zero for one of its own species and at zero otherwise; time on the same tile
+starts at 0.2 for one of its own species, so strangers of its kind keep it company, and at zero otherwise; time on the same tile
 raises it toward a cap, never from below zero, apart it fades back toward the start, and an attack
 leaves both sides below zero. What it witnesses on its tile while awake moves it too, by the rows of
 `OpinionWriters`: a kindness closes a share of the gap to its row's ceiling, a wrong subtracts, and the

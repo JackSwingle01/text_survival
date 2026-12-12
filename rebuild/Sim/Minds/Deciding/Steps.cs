@@ -59,10 +59,10 @@ internal sealed partial class Deciding
 
     double Carried(PlanStep step) => (step.Fetches ?? []).Sum(r => Items.Have(pack, r));
 
-    /// Walking is not deciding: only what PlanRunner.GoOn reads stops it; a pack that would come for someone weighs that first.
+    /// Walking is not deciding: only what PlanRunner.GoOn reads stops it.
     public Move? GoOn()
     {
-        if (mind.Plan is not { } plan || WouldComeForSomeone()) return null;
+        if (mind.Plan is not { } plan) return null;
         Runner.Retier(PrioritiesNow);
         plan = mind.Plan;
         bool outranked = plan.Priority < Priority.Critical && PrioritiesNow.Worst == Priority.Critical
@@ -72,15 +72,14 @@ internal sealed partial class Deciding
 
     Next? WorkSteps() => ToNext(Runner.WorkSteps());
 
-    /// It crosses where its body may, the walk read without its forecasts (only hands are told the crossing's minutes);
-    /// onto a tile with people a predator would not come at, it waits where it is (HeldOff).
+    /// It crosses where its body may, the walk read without its forecasts (only hands are told the crossing's minutes).
     Move? IStepper.Cross(Direction dir)
     {
-        if (!Fauna.Fleeing(mind) && HeldOff(Map.Step(Here, dir))) return new Move(WaitHere, 1, 1);
         if (Offered.Walk.Pick(a => a is Travel t && t.Dir == dir) is not { Refused: null } go) return null;
         return new Move(go.Activity, Verbs.UntilDoneMinutes, Hands ? Trip.Time(world, Id, dir).TotalMinutes : 0);
     }
 
+    /// A tile with people a predator would not come at: its view avoids it.
     bool HeldOff(TileId to) => Fauna.IsPredator(agent.Species) && Nearby.At(world, to).Any(a => Fauna.HasHands(a) && Sim.InTheWorld(world, a))
         && !Combat.WouldEnter(world, agent, to);
 
@@ -215,9 +214,9 @@ internal sealed partial class Deciding
     PlanStep? Head(Stat? stat = null) => Looked && mind.Steps is [var head, ..] && !Runner.IsDetour(head)
         && (stat == null || mind.Plan?.Stat == stat) ? head : null;
 
-    bool BetterFoodSensed() => WhereItLies && Head(Stat.Food) is { } head
+    bool BetterFoodSensed() => Head(Stat.Food) is { } head && (QuarrySensed(head) || WhereItLies
         && (head.PerMinute < Fauna.FeedKcalPerMinute && Fauna.EatsMeat(agent.Species) && BetterSensed(head.PerMinute)
-            || head is { Verb: StepVerb.Eat, Begun: true } && BetterGroundBeside());
+            || head is { Verb: StepVerb.Eat, Begun: true } && BetterGroundBeside()));
 
     bool PackmateSetOut() => Head(Stat.Food) is { PerMinute: <= 0 } head && Fauna.ShunsStrangers(agent.Species)
         && PackmatesTrip() is TileId trip && trip != head.At;

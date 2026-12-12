@@ -306,7 +306,8 @@ flowchart TD
 
 An agent's plan and the ladder that chooses its goal, as the review 2026-12-12 decide-special-cases designs them: the
 target, not today's code. Every agent the Sim chooses for, person or animal, has run one plan loop since #880, and its
-detours one mechanism since #977. Company is a goal on the ladder since #978, and the job since #979.
+detours one mechanism since #977. Company is a goal on the ladder since #978, the job since #979, and since #980 the
+kit, the in-hand detour, asking, making camp, coming for people and carrion are each a goal's or a detour's.
 
 ```mermaid
 flowchart TD
@@ -314,9 +315,11 @@ flowchart TD
     Detour -->|flee: a threat in reach| Flee["Push a flee step:<br/>the nearest tile out of every threat's reach"]
     Detour -->|make room: the pack is full at a source| Room["Push a make-room step:<br/>put down what the plan does not want"]
     Detour -->|stanch: a Critical bleed, a dressing carried| Stanch["Push a stanch step:<br/>dress the bleed from the pack"]
+    Detour -->|"in hand, at a step: a Need beside<br/>the plan's met from pack or pile"| InHand["Push an in-hand step:<br/>a drink, a bite, a remedy"]
     Flee --> Work
     Room --> Work
     Stanch --> Work
+    InHand --> Work
     Detour -->|none| InForce{"A plan in force?"}
     InForce -->|yes| Interrupt{"An interrupt?"}
     Interrupt -->|no| Work["Walk to the head step's target,<br/>or do its verb there"]
@@ -338,8 +341,8 @@ The ladder it chooses from:
 ```mermaid
 flowchart LR
     Rank["Rank every goal by its priority:<br/>Critical, then Need, then Want"] --> Ties["Ties in the ladder's order"]
-    Ties --> Health["Health"] --> Warmth["Warmth"] --> Water["Water"] --> Rest["Rest"] --> Food["Food"]
-    Food --> Company["Company:<br/>drained apart from its kind by cohesion,<br/>filled beside it; the plan goes to it,<br/>and people beside it Talk"]
+    Ties --> Kit["Kit:<br/>a dull blade sharpened,<br/>never above Want"] --> Health["Health"] --> Warmth["Warmth:<br/>making camp first<br/>with none in reach tonight"] --> Water["Water"] --> Rest["Rest"] --> Food["Food"]
+    Food --> Company["Company:<br/>drained apart from its kind by cohesion,<br/>filled by the root of what it thinks of each there,<br/>planned as every stat, never Critical;<br/>people beside it Talk"]
     Company --> Dirty["Dirty:<br/>never above Want"]
     Dirty --> Job["The job:<br/>Need while one is open, last at every tie;<br/>the march's is Critical with kin ahead"]
 ```
@@ -352,13 +355,12 @@ Where today's code differs from the target, each with the code and the review's 
 - **The plan in force is carried by two stages.** `Deciding.GoOn` walks it, the stage `Minds.Stage.InForce`;
   the stage `Minds.Stage.Ladder`, `Deciding.Choose`, works it at its step with `WorkSteps`, after branches of
   its own. C2, C13.
-- **Branches choose before the ladder.** In `Deciding.Choose`, before the plan in force is worked: a sharpen
-  begun, in hand first, ask first, sharpening a dull blade, making camp and coming for
-  people. C5 to C9, C12.
-- **Plans with no goal.** Walks with no goal, `Deciding.WalkWithNoGoal`, from `Deciding/ComingFor.cs` and
-  `Deciding.Carrion`; and `Deciding.NoPlan`, which idles. C16.
-- **The walk reads its own exceptions.** `Deciding.GoOn` passes over the walk when a pack would come for
-  someone. C2, C12.
+- **Camp chores with no goal.** With nothing ranked to do, hands keep camp going, `Deciding.KeepCampGoing` in
+  `Deciding/Gathering.cs`: topping up, going home, unloading, tending the fire at night, washing. C16.
+- **A second company pull in the planner.** `Planner.Choose` still multiplies the cost of every source with no kin
+  beside it by one plus cohesion, a pull older than the Company goal: taken out, herds spread, measured in the #980 log.
+- **Packmates drawn into a hunt.** The lead's hunt takes in each of its side with food due and no fear,
+  `Fauna.Hunters` in `Sim/Animals/Fauna/Fauna.cs`, whatever their own plan. C25.
 - **News is read on a clock.** `Memories.Watch` glances every `Memories.GlanceMinutes`, and the mind's own
   news, `Deciding.Looked`, is read only after a glance; opinion and agreements every `Opinion.LookEveryMinutes`.
   C22.

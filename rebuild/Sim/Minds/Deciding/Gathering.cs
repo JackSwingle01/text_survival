@@ -325,11 +325,7 @@ internal sealed partial class Deciding
 
     /// What it does when nothing is wanted: a mouth eats what lies here while it has room; hands keep the camp going through
     /// the night, washing before they sleep; else it idles.
-    Next NothingWanted()
-    {
-        if (WhereItLies && Fauna.Hunger(agent) > SatedHunger && FeedHere() is { } feed) return feed;
-        return (Hands ? KeepCampGoing() : null) ?? LieUpOrWait();
-    }
+    Next NothingWanted() => EatenHere() ?? (Hands ? KeepCampGoing() : null) ?? LieUpOrWait();
 
     Next? KeepCampGoing()
     {
