@@ -1,0 +1,101 @@
+// A clicked tile's menu, TileMenuDto from the host's TileMenu: the main game's drawer and the band's page both show it. The tile's
+// sheet first, its empty groups left off, then who is there, the one selected opening its side panels beneath its row.
+import { ago, deg, esc, img, opinionBar, opinionWord, pct, sheetHtml, sym } from './util.js';
+
+/** The bar colours and glyphs of the player's survival panel, by vital. */
+const VITALS = {
+  vitality: ['health', 'monitor_heart', 'Vitality'],
+  warmth: ['temp', 'thermostat', 'Warmth'],
+  food: ['food', 'restaurant', 'Food'],
+  water: ['water', 'water_drop', 'Water'],
+  rest: ['energy', 'bolt', 'Rest'],
+};
+const LOW = (p) => (p < 0.15 ? 'danger' : p < 0.35 ? 'warning' : '');
+const panel = (glyph, title, body) =>
+  `<div class="panel"><div class="panel__header">${sym(glyph)}${esc(title)}</div>${body}</div>`;
+const row = (label, value) =>
+  `<div class="stat-row"><span class="stat-row__label">${esc(label)}</span><span class="stat-row__value">${value}</span></div>`;
+/** A panel only when it has something to hold: an empty list is no panel, not one that says "None". */
+const panelOf = (glyph, title, items) => (items.length ? panel(glyph, title, items.join('')) : '');
+
+/** What a person standing with the player thinks of them, and what moved it, the latest first. */
+const opinionPanel = (o, now) =>
+  panel(
+    'handshake',
+    'Opinion of you',
+    `${row('Opinion', opinionWord(o.value))}${opinionBar(o.value)}${o.causes.map((c) => row(c.label, c.minute != null ? ago(now - c.minute) : '')).join('')}`,
+  );
+
+/** One on the tile as the player's side panels show the player: their opinion of the player where there is one, mind, vitals
+ *  and alerts, then effects, injuries, capacities and pack where there are any. */
+function actorDetail(a, now) {
+  const p = a.panel;
+  const bars = p.vitals
+    .map((v) => {
+      const [kind, glyph, name] = VITALS[v.stat];
+      return `<div class="survival-stat" title="${esc(v.details.join('\n'))}"><span class="stat-icon">${sym(glyph, '')}</span>
+        <span class="tile-vital">${name}</span><div class="bar bar--${kind}"><div class="bar__fill ${LOW(v.pct)}" style="width:${Math.round(v.pct * 100)}%"></div></div>
+        <span class="num tile-vital-v">${pct(v.pct)}</span></div>`;
+    })
+    .join('');
+  const b = p.body;
+  const pack = p.pack && [
+    ...p.pack.stacks.map((x) => row(x.name, `${x.kg} kg`)),
+    ...p.pack.gear.map((g) => row(g.name, g.holds ?? pct(g.conditionPct))),
+  ];
+  return `<div class="tile-detail">
+    ${a.opinion ? opinionPanel(a.opinion, now) : ''}
+    ${panel('psychology', 'Mind', p.mind.map((l) => `<div class="tile-mind">${esc(l)}</div>`).join(''))}
+    ${panel(
+      'favorite',
+      'Survival',
+      `${bars}${p.alerts.map((x) => `<div class="effect-item ${x.kind === 'danger' ? 'danger' : 'warning'}">${esc(x.text)}</div>`).join('')}
+      ${row('Body', deg(b.coreTempF))}${row('Stomach', `${Math.round(b.caloriesKcal)} kcal`)}${row('Water', `${(b.hydrationMl / 1000).toFixed(1)} L`)}${row('Clothing', `${b.clothingClo} clo`)}`,
+    )}
+    ${panelOf(
+      'error',
+      'Effects',
+      b.effects.map(
+        (e) =>
+          `<div class="effect-item ${e.severity >= 0.5 ? 'danger' : 'warning'}"><span>${esc(e.name)}</span> <span>${pct(e.severity)}</span></div>`,
+      ),
+    )}
+    ${panelOf(
+      'healing',
+      'Injuries',
+      b.injuries.map(
+        (i) => `<div class="injury-item moderate">${esc(i.name)} <span class="muted">${pct(i.severity)}</span></div>`,
+      ),
+    )}
+    ${panelOf(
+      'accessibility_new',
+      'Capacities',
+      b.impaired.map((c) => row(c.name, pct(c.pct))),
+    )}
+    ${pack ? panelOf('backpack', `Pack ${p.pack.packKg.toFixed(1)} / ${p.pack.capacityKg} kg`, pack) : ''}
+  </div>`;
+}
+
+/** A row of the tile's list: the map's icon, the name, what they are doing and an animal's group; it only opens, so a chevron. */
+const actorRow = (a, open) =>
+  `<button class="mi tile-actor" data-actor="${a.id}" aria-expanded="${open}">${img(a.icon)}<span>${esc(a.name)}<small>${esc(a.doing)}</small>${a.group ? `<small>${esc(a.group)}</small>` : ''}</span>${sym('chevron_right', 'tile-chev')}</button>`;
+
+/** Who is selected as the menu comes back: the one picked while they are still there; else, where one alone is there, them. null
+ *  is a choice, the list closed, and stays; undefined is none made yet. */
+export const pickOf = (actors, picked) =>
+  picked === null || actors.some((a) => a.id === picked) ? picked : actors.length === 1 ? actors[0].id : null;
+
+/** What trails the place's name in the header: its terrain where the name is not it, and where it is. */
+export const tileMenuChips = (d) =>
+  `${d.terrain && d.place !== d.terrain ? `<span class="terrain-chip">${esc(d.terrain)}</span>` : ''}<span class="num muted">${d.x},${d.y}</span>`;
+
+/** The menu's body. now: the view's minute, for how long ago a fact was so; picked: the actor opened, by id; unseen: what ground
+ *  never seen says. */
+export function tileMenuBody(d, { now, picked, unseen }) {
+  if (!d.sheet) return `<div class="tile-menu"><p class="note">${esc(unseen)}</p></div>`;
+  const sheet = { ...d.sheet, groups: d.sheet.groups.filter((g) => g.entries.length) };
+  const list = d.actors.length
+    ? `<div class="sec"><div class="sec-h"><span class="label">Who is here</span></div><div class="menu">${d.actors.map((a) => actorRow(a, a.id === picked) + (a.id === picked ? actorDetail(a, now) : '')).join('')}</div></div>`
+    : '';
+  return `<div class="tile-menu">${sheet.groups.length || sheet.seenMinute != null ? sheetHtml(sheet, now) : ''}${list}</div>`;
+}

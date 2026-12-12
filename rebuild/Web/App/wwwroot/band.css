@@ -87,47 +87,6 @@ body.band {
   font-size: 18px;
   color: var(--bone);
 }
-.band-inspect-body {
-  display: grid;
-  gap: 12px;
-  padding: 10px 12px 12px;
-}
-.band-actor {
-  grid-template-columns: 24px 1fr auto;
-}
-.band-actor small + small {
-  color: var(--bone-2);
-}
-.band-chev {
-  color: var(--bone-3);
-  transition: transform 0.15s;
-}
-.band-actor[aria-expanded="true"] {
-  background: var(--success-hover-bg);
-  border-color: var(--health-green);
-}
-.band-actor[aria-expanded="true"] .band-chev {
-  transform: rotate(90deg);
-}
-.band-detail {
-  display: grid;
-  gap: 8px;
-  padding: 4px 0 10px 12px;
-  border-left: 2px solid var(--health-green);
-}
-.band-mind {
-  font-size: 13px;
-  line-height: 1.5;
-}
-.band-vital {
-  width: 64px;
-  font-size: 13px;
-}
-.band-vital-v {
-  width: 40px;
-  text-align: right;
-  font-size: 13px;
-}
 .band-want {
   color: var(--bone-2);
 }
