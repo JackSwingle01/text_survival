@@ -15,7 +15,7 @@ public static class Company
 
     public static TileId Headed(Agent agent) => Destination(agent) ?? (agent.Crossing is { } c ? Map.Step(agent.Tile, c.Dir) : agent.Tile);
 
-    /// One it keeps with setting out from its tile this minute or the last: the interrupt (CompanyLeaving, Npc.StopsForCompanyLeaving).
+    /// Company leaving: one it keeps with setting out from its tile this minute or the last, read by the interrupt (CompanyLeaving, Npc.StopsForCompanyLeaving).
     public static Agent? Leaving(World world, Agent me) =>
         Following(world, me) is (_, var lead) && (lead.Crossing is { ElapsedMinutes: <= 1 } || lead.LastLeft?.Minute >= world.Minute - 1) ? lead : null;
 

@@ -16,12 +16,12 @@ internal sealed partial class Deciding
     /// other closes the job with the refusal's reason.
     Next? WorkTheJob()
     {
-        var work = JobsNext();
+        var work = NextForTheJob();
         mind.OnTheJob = work != null;
         return work;
     }
 
-    Next? JobsNext()
+    Next? NextForTheJob()
     {
         if (mind.Job is not { Closed: null } job || !Hands) return null;
         bool dusk = Weather.IsDarkOut(world, world.Minute)
