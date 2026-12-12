@@ -85,54 +85,10 @@ public sealed class Observer
         var features = LocationFeatures.At(w, t).Select(f => new TileFeatureDto(f.Kind.ToString().ToLowerInvariant(), Verbs.NameOf(w, f),
             f.Kind == LocationFeatureKind.Pool && !w.Agents.Values.Any(a => Fauna.HasHands(a) && Pools.Knows(w, a.Id, new PoolId(t, f.Index))))).ToList();
         var actors = w.Agents.Values.Where(a => a.Tile == t && Sim.IsAlive(a))
-            .Select(a => new ActorDetailDto(a.Id.Value, Names.Cap(Cause.Describe(w, a.Id)), LiveView.Doing(a), Insides(a))).ToList();
+            .Select(a => new ActorDetailDto(a.Id.Value, Names.Cap(Cause.Describe(w, a.Id)), LiveView.Doing(a), LiveView.Insides(w, a))).ToList();
         var fire = Fire.PitAt(w, t) is FireId id ? ViewBuilder.FireOf(w.Fires[id]) : null;
         return JsonSerializer.Serialize(new TileDto(x, y, Map.Describe(m, t), Names.Title(m.TerrainAt(t)), Map.DiscoveryText(w, t), fire, features, actors),
             HostJson.Default.TileDto);
     }
 
-    /// What is going on inside an actor, in lines: a person's stats by tier and effects; an animal's last choice and hunger.
-    List<string> Insides(Agent a)
-    {
-        var w = W;
-        var lines = new List<string>();
-        if (!Fauna.HasHands(a))
-        {
-            var h = a.Mind;
-            if (h.Choice is { } chose) lines.Add($"Chose: {chose.GetType().Name}");
-            if (Fauna.Fleeing(h)) lines.Add("Running");
-            lines.Add($"Herd: {Company.HerdOf(w, a).Count} here");
-            lines.Add($"Fear: {Names.Pct(h.Fear)}");
-            if (h.LastFedMinute > Mind.Never) lines.Add($"Last fed: {Ago(w.Minute - h.LastFedMinute)} ago");
-            if (h.Camp is { } den) lines.Add($"Den: {den.X},{den.Y}");
-            // A roam: a food plan walking to a tile that pays nothing there (Needs.Roam).
-            if (h.Plan is { Stat: Stat.Food } && h.Steps is [{ Verb: StepVerb.Go, At: var f }, ..]) lines.Add($"Ranging to {f.X},{f.Y}");
-            return lines;
-        }
-        var b = a.Body;
-        lines.Add($"Warmth: {PriorityOf(a, Stat.Warmth)}");
-        lines.Add($"Body: {b.CoreTempF:0.0}°F");
-        lines.Add($"Food: {PriorityOf(a, Stat.Food)}");
-        lines.Add($"Calories: {b.CaloriesKcal:0} kcal");
-        lines.Add($"Fat: {b.FatKg:0.0} kg");
-        lines.Add($"Water: {PriorityOf(a, Stat.Water)}");
-        lines.Add($"Hydration: {Names.Pct(b.HydrationPct)}");
-        lines.Add($"Rest: {PriorityOf(a, Stat.Rest)}");
-        lines.Add($"Rested: {Names.Pct(ViewBuilder.Rested(b))}");
-        foreach (var (kind, severity) in Deprivations.Of(b).Where(d => d.Severity > 0.01)) lines.Add($"{Names.Title(kind)} {Names.Pct(severity)}");
-        foreach (var e in b.Effects.Where(e => e.Severity > 0.01)) lines.Add($"{Names.Title(e.Kind)} {Names.Pct(e.Severity)}");
-        if (Bleeding.Level(b) is var bleeding and > 0.01) lines.Add($"Bleeding {Names.Pct(bleeding)}");
-        lines.Add($"Carrying {Items.CarriedKg(a):0.0} kg in pack and clothes, load {Names.Pct(Items.EncumbrancePct(a))}");
-        if (!a.Mind.FromInput) lines.Add(a.Mind.Camp is TileId c ? $"Camp: {c.X},{c.Y}" : "Camp: none");
-        return lines;
-    }
-
-    /// An NPC's as its mind last decided (unranked: none; not yet decided, as after a load: "undecided"); the player's as the page reads them.
-    string PriorityOf(Agent a, Stat stat)
-    {
-        if (a.Mind.FromInput) return Words.Of(Priorities.Of(W, a.Id)[stat]);
-        return a.Mind.LastDecision is { } d ? Words.Of(d.Ranked.FirstOrDefault(x => x.Stat == stat).Priority) : "undecided";
-    }
-
-    static string Ago(long minutes) => minutes < 60 ? $"{minutes} min" : minutes < 2880 ? $"{minutes / 60} h" : $"{minutes / 1440} d";
 }

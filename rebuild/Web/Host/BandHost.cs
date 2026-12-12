@@ -59,12 +59,75 @@ public sealed class BandHost
         return Watched(true);
     }
 
-    /// The whole valley as it is, for the watched day's map.
-    public string TruthMap() => JsonSerializer.Serialize(MapView.Truth(W), HostJson.Default.MapDto);
+    /// The valley as the band knows it, for the watched day's map: what any of them has seen, and what they see now.
+    public string TruthMap() => JsonSerializer.Serialize(MapView.Band(W, [.. Band.Members(W).Select(W.Agent)]), HostJson.Default.MapDto);
+
+    /// The tiles any living member sees now: only there are animals and marks shown live.
+    HashSet<TileId> Sight() => [.. Band.Members(W).Select(W.Agent).Where(Sim.IsAlive).SelectMany(a => Sight(a))];
+
+    IEnumerable<TileId> Sight(Agent a) => Survival.Sight.InView(W, a);
+
+    /// A tile the leader clicked, in the band's sight: each member there with the player's side panels and their mind, anyone
+    /// else as observer mode tells them.
+    public string Inspect(int x, int y)
+    {
+        var t = new TileId(x, y);
+        var m = Map.Of(W);
+        if (!m.InBounds(t)) throw new ArgumentException($"Tile {x},{y} is off the map");
+        bool seen = Sight().Contains(t);
+        var here = W.Agents.Values.Where(a => a.Tile == t && Sim.IsAlive(a)).OrderBy(a => a.Id).ToList();
+        var members = Band.Members(W);
+        var shown = here.Where(a => members.Contains(a.Id) || seen)
+            .Select(a => new ViewBuilder(W, 0, a.Id).Panel(NameOf(a), members.Contains(a.Id) ? MindOf(a) : OthersMind(a))).ToList();
+        return JsonSerializer.Serialize(new BandTileDto(x, y, Map.Describe(m, t), Names.Title(m.TerrainAt(t)), shown), HostJson.Default.BandTileDto);
+    }
+
+    /// What a member has in mind: the duty and how it stands, what they want, the plan they are on and its steps, and the activity.
+    List<string> MindOf(Agent a)
+    {
+        var mind = a.Mind;
+        var lines = new List<string>
+        {
+            mind.Duty is not { } d ? "Duty: free for the day" : d.Closed is { } why ? $"Duty done: {BandWords.Duty(W, d)}: {why}" : $"Duty: {BandWords.Duty(W, d)}",
+        };
+        var wants = BandWords.Wants(Priorities.Of(W, a.Id));
+        lines.Add(wants.Count > 0 ? Names.Cap(string.Join("; ", wants)) : "Wants nothing pressing");
+        if (mind.Plan is { } plan)
+            lines.Add($"Plan: {BandWords.Need(plan.Stat)} at {Words.Of(plan.Priority)}, {Ago(W.Minute - plan.StartedMinute)} in, {plan.TimeLimitMinutes} min allowed");
+        foreach (var step in mind.Steps.Take(4))
+            lines.Add($"  then {Words.Of(step.Verb)} at {BandWords.At(W, step.At)}{(step.WorkMinutes > 0 ? $", {step.WorkMinutes} min" : "")}");
+        lines.Add($"Doing: {LiveView.Doing(a)}");
+        if (mind.LastDecision is { Serves: { } served }) lines.Add($"Last chose for: {BandWords.Need(served)}");
+        return lines;
+    }
+
+    string NameOf(Agent a) => Fauna.HasHands(a) ? Names.Person(W, a.Id) : Names.Cap(Cause.Describe(W, a.Id));
+
+    /// Someone not of the band, or an animal: what the observer reads of them, then the plan they are on and its steps.
+    List<string> OthersMind(Agent a)
+    {
+        var lines = LiveView.Insides(W, a).Where(l => Fauna.HasHands(a) ? l.StartsWith("Camp") : true).ToList();
+        if (a.Mind.Plan is { } plan)
+            lines.Add($"Plan: {BandWords.Need(plan.Stat)} at {Words.Of(plan.Priority)}, {Ago(W.Minute - plan.StartedMinute)} in");
+        foreach (var step in a.Mind.Steps.Take(4))
+            lines.Add($"  then {Words.Of(step.Verb)} at {BandWords.At(W, step.At)}{(step.WorkMinutes > 0 ? $", {step.WorkMinutes} min" : "")}");
+        lines.Add($"Doing: {LiveView.Doing(a)}");
+        return lines;
+    }
+
+    static string Ago(long minutes) => minutes < 60 ? $"{minutes} min" : $"{minutes / 60} h {minutes % 60} min";
 
     string Watched(bool dusk) => JsonSerializer.Serialize(new BandWatchDto(Live(), dusk), HostJson.Default.BandWatchDto);
 
-    ObserverViewDto Live() => new(W.Minute, ViewBuilder.ClockOf(W, Weather.At(W, W.Minute)), LiveView.Actors(W, Person), LiveView.Places(W), [.. _log]);
+    /// The valley live as far as the band sees it: themselves, what moves in their sight, the marks there and at camp.
+    ObserverViewDto Live()
+    {
+        var sight = Sight();
+        var camp = Map.Of(W).Camp;
+        bool seen(int x, int y) => sight.Contains(new TileId(x, y));
+        return new(W.Minute, ViewBuilder.ClockOf(W, Weather.At(W, W.Minute)), [.. LiveView.Actors(W, Person).Where(a => seen(a.X, a.Y))],
+            [.. LiveView.Places(W).Where(p => seen(p.X, p.Y) || (p.X == camp.X && p.Y == camp.Y))], [.. _log]);
+    }
 
     /// A member: by name, doing as the map labels it, and as state their duty and how it stands.
     (string Name, string Doing, string? State)? Person(Agent a)
@@ -127,7 +190,7 @@ public sealed class BandHost
             [.. Band.Members(W).Select(Member)],
             Math.Round(pile.FoodKcal), Math.Round(pile.FuelKg, 1), Math.Round(pile.WaterL, 1),
             [.. Band.Grounds(W).Select(g => new GroundDto(g.Tile.X, g.Tile.Y, Names.Of(g.Terrain)))],
-            [.. Recipes.All.Where(r => r.Result.Placed).Select(r => new BandChoiceDto(r.Id, r.Name))],
+            [.. Recipes.All.Where(r => r.Result.Placed && !r.Result.Camp).Select(r => new BandChoiceDto(r.Id, r.Name))],
             [.. Technologies.All.Select(t => new BandChoiceDto(t.Id, t.Name))],
             _report, Over, Live()), HostJson.Default.BandViewDto);
     }
@@ -135,10 +198,7 @@ public sealed class BandHost
     MemberDto Member(AgentId id)
     {
         var a = W.Agent(id);
-        string? needs = null;
-        if (Sim.IsAlive(a)
-            && Priorities.Top(Priorities.OfBody(a.Body, a.Species, a.Mind.FatUsedToKg(a.Body, a.Species), W), Priority.Need) is { } top)
-            needs = BandWords.Needs(top.Stat, top.Priority);
-        return new MemberDto(id.Value, Names.Person(W, id), Sim.IsAlive(a), needs, [.. a.Mind.Knows ?? []], a.Tile.X, a.Tile.Y);
+        var wants = Sim.IsAlive(a) ? BandWords.Wants(Priorities.Of(W, id)) : [];
+        return new MemberDto(id.Value, Names.Person(W, id), Sim.IsAlive(a), wants, [.. a.Mind.Knows ?? []], a.Tile.X, a.Tile.Y);
     }
 }

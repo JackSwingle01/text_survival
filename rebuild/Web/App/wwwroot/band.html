@@ -7,6 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=block">
   <link rel="stylesheet" href="old-web.css">
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="band.css">
@@ -26,6 +27,7 @@
   </header>
   <main class="band-main">
     <section class="band-col">
+      <div id="inspect" class="band-inspect" hidden></div>
       <div id="dawn">
         <h2 class="label">Dawn: set the day</h2>
         <div id="people"></div>
@@ -54,7 +56,7 @@
     </section>
     <section class="band-col band-world">
       <canvas id="valley" class="band-map"></canvas>
-      <p class="muted band-key">The valley as it is. Drag to pan, wheel to zoom; click a person or a line to find them.</p>
+      <p class="muted band-key">The valley as it is. Drag to pan, wheel to zoom; click a person, an animal or a line to see them.</p>
     </section>
   </main>
   <div id="busy" class="band-busy" hidden><span id="busyText">Setting up the band…</span></div>

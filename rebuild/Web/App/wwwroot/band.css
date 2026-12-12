@@ -1,8 +1,9 @@
 /* The band prototype: band.html, on the game's tokens from style.css. */
 body.band {
   display: grid;
-  grid-template-rows: auto 1fr;
-  min-height: 100%;
+  grid-template-rows: auto minmax(0, 1fr);
+  height: 100vh;
+  overflow: hidden;
   font-family: var(--f-body);
   color: var(--bone);
 }
@@ -62,7 +63,50 @@ body.band {
   grid-template-columns: minmax(300px, 420px) minmax(0, 1fr);
   gap: 18px;
   padding: 14px;
-  align-items: start;
+  min-height: 0;
+}
+.band-col {
+  min-height: 0;
+  overflow-y: auto;
+}
+.band-inspect {
+  margin-bottom: 14px;
+  padding: 10px;
+  background: var(--ink);
+  border: 1px solid var(--ember);
+}
+.band-inspect-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.band-inspect-head .band-btn {
+  margin-left: auto;
+}
+.band-inspect-name {
+  margin: 10px 0 6px;
+  font-size: 15px;
+  color: var(--bone);
+}
+.band-inspect .panel {
+  margin-bottom: 8px;
+}
+.band-mind {
+  font-size: 13px;
+  line-height: 1.5;
+}
+.band-vital {
+  width: 64px;
+  font-size: 13px;
+}
+.band-vital-v {
+  width: 40px;
+  text-align: right;
+  font-size: 13px;
+}
+.band-want {
+  color: var(--bone-2);
 }
 .band-col h2 {
   margin: 0 0 10px;
@@ -118,7 +162,7 @@ body.band {
 .band-map {
   display: block;
   width: 100%;
-  height: calc(100vh - 110px);
+  height: calc(100% - 28px);
   min-height: 360px;
   margin-bottom: 4px;
   background: var(--night);
@@ -126,8 +170,7 @@ body.band {
   cursor: grab;
 }
 .band-world {
-  position: sticky;
-  top: 14px;
+  overflow: hidden;
 }
 .band-controls {
   display: flex;
@@ -167,11 +210,17 @@ body.band {
   font-size: 13px;
 }
 @media (max-width: 760px) {
+  body.band {
+    height: auto;
+    overflow: auto;
+  }
   .band-main {
     grid-template-columns: 1fr;
   }
+  .band-col {
+    overflow: visible;
+  }
   .band-world {
-    position: static;
     order: -1;
   }
   .band-map {

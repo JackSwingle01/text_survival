@@ -6,7 +6,7 @@ internal sealed partial class Deciding
 {
     const int HuntStintMinutes = 30;
 
-    /// Less room than this in the pack, and a duty that fills it goes back to camp to put its takings down.
+    /// Less room than this in the pack, and a duty that fills it goes back to camp to put its takings down; a build's go to its site.
     const double PackFullRoomKg = 1;
     const int DuskSlackMinutes = 30;
     static readonly Interruption OnDuty = new("on its duty");
@@ -33,7 +33,7 @@ internal sealed partial class Deciding
             return null;
         }
         if (dusk) return WalkTo(Camp);
-        if (RoomKg < PackFullRoomKg) return AtCamp ? PutDownSpare(new HashSet<Resource>()) : WalkTo(Camp) ?? Close(duty, "no way back to camp");
+        if (RoomKg < PackFullRoomKg && duty.Kind != DutyKind.Build) return AtCamp ? PutDownSpare(new HashSet<Resource>()) : WalkTo(Camp) ?? Close(duty, "no way back to camp");
         if (duty.Kind == DutyKind.Trap && AtCamp && !pack.Gear.Any(IsSnare) && SnareToTake() is { } snare) return snare;
         if (duty.Kind == DutyKind.Water) return FetchWater(duty);
         if (duty.At is not { } at)
@@ -42,6 +42,7 @@ internal sealed partial class Deciding
             mind.Duty = duty = duty with { At = picked };
             at = picked;
         }
+        if (duty.Kind == DutyKind.Build && Here != at && BuildFetch(duty, at) is { } fetching) return fetching;
         if (Here != at) return WalkTo(at) ?? Close(duty, "no way there");
         return duty.Kind switch
         {
@@ -120,14 +121,30 @@ internal sealed partial class Deciding
         return Close(duty, "snares seen to");
     }
 
-    /// The recipe worked until it stands; refused after working at it, it is done.
+    /// The recipe worked until it stands, what it lacks fetched first, by daylight; refused after working at it, it is done.
     Next? Build(Duty duty)
     {
         bool worked = mind.Choice is Make { } was && was.Recipe == duty.Recipe;
         if (Pick<Make>(m => m.Recipe == duty.Recipe && m.Target == null && m.Prefer == null) is not { } offered) return Close(duty, "nothing to build there");
         if (offered.Refused is not { } refused) return new(offered.Act, Verbs.UntilDoneMinutes, Recipes.Get(duty.Recipe!).Minutes);
         if (WaitsOut(refused)) return null;
+        if (!worked && refused.Missing is MissingResource m)
+        {
+            if (Weather.IsDarkOut(world, world.Minute)) return null;
+            if (Build(Here, [Of(m) with { Counted = m.Count > 0 }]) is { Missing.Count: 0 } fetch && NextLeaf(fetch) is { } leaf) return leaf;
+        }
         return Close(duty, worked ? $"built the {Names.Lower(Recipes.Get(duty.Recipe!).Name)}" : refused.Reason);
+    }
+
+    /// Away from the site by daylight: the recipe's materials gathered on the way there, a piece counted at its middling weight.
+    /// Nothing left to gather, or nothing known to gather it from, is the walk there, where the recipe says what is still short.
+    Next? BuildFetch(Duty duty, TileId site)
+    {
+        if (Weather.IsDarkOut(world, world.Minute)) return null;
+        var reqs = Recipes.Get(duty.Recipe!).Materials.Select(m => m.Count > 0
+            ? Of(new MissingResource(m.AnyOf, m.Kg)) with { PerKg = r => 2 / (Items.Resources[r].MinPieceKg + Items.Resources[r].MaxPieceKg), Amount = m.Count }
+            : Of(new MissingResource(m.AnyOf, m.Kg))).ToList();
+        return reqs.Count > 0 && Build(site, reqs) is { Missing.Count: 0 } fetch && fetch.Leaves.Any(l => l.Tile != site) ? NextLeaf(fetch) : null;
     }
 
     /// At the fire and racks here: what is finished taken off, then raw goods off the pile put on, each the way its result keeps

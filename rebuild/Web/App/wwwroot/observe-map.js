@@ -13,7 +13,10 @@ import { FLAT } from './observe-core.js';
 export const PAINTED_FROM_SCALE = 24;
 
 const SNOW = [232, 238, 242],
-  ICE = [188, 211, 223];
+  ICE = [188, 211, 223],
+  UNSEEN = [13, 18, 22, 255];
+/** Over a known tile out of sight: the map as remembered, dimmed. A map that sees every tile has no fog. */
+const REMEMBERED = 'rgba(13,18,22,.45)';
 
 /** get(): { map (MapDto, MapView.Truth), view (ObserverViewDto), cam, selected, hover }. */
 export function createObserverMap(canvas, get) {
@@ -24,6 +27,8 @@ export function createObserverMap(canvas, get) {
   let flatFor = null,
     dpr = 1;
   const drawn = new Map(); // actor id -> { x, y } where it was last drawn
+  let visible = new Set(),
+    visibleFor = null;
   let last = performance.now();
 
   new ResizeObserver(() => {
@@ -43,6 +48,10 @@ export function createObserverMap(canvas, get) {
     const snow = new Map(m.surface.map((s) => [s.i, s.snowCm ?? 0])),
       frozen = new Set(m.frozenWater);
     for (let i = 0; i < m.width * m.height; i++) {
+      if (m.known[i] === '.') {
+        img.data.set(UNSEEN, i * 4);
+        continue;
+      }
       const name = TERRAIN[m.known[i]],
         base = FLAT[name];
       if (!base) throw new Error(`no flat colour for terrain ${name}`);
@@ -110,6 +119,21 @@ export function createObserverMap(canvas, get) {
       bakeFlat(m);
       ctx.imageSmoothingEnabled = false;
       ctx.drawImage(flat, sx(0), sy(0), m.width * s, m.height * s);
+    }
+
+    // fog: never seen is dark, seen but out of sight dimmed
+    if (m.visible.length < m.width * m.height) {
+      if (visibleFor !== m.visible) {
+        visible = new Set(m.visible);
+        visibleFor = m.visible;
+      }
+      for (let y = y0; y <= y1; y++)
+        for (let x = x0; x <= x1; x++) {
+          const i = y * m.width + x;
+          if (visible.has(i)) continue;
+          ctx.fillStyle = m.known[i] === '.' ? '#0d1216' : REMEMBERED;
+          ctx.fillRect(sx(x), sy(y), s + 0.5, s + 0.5);
+        }
     }
 
     // places: fires, shelters, carcasses, piles

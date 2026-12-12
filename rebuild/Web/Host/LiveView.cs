@@ -57,4 +57,48 @@ public static class LiveView
         foreach (var c in w.Caches.Values) marks[c.Tile] = At(c.Tile) with { Cache = true };
         return [.. marks.Values];
     }
+
+    /// What is going on inside an actor, in lines: a person's stats by tier and effects; an animal's last choice and hunger.
+    public static List<string> Insides(World w, Agent a)
+    {
+        var lines = new List<string>();
+        if (!Fauna.HasHands(a))
+        {
+            var h = a.Mind;
+            if (h.Choice is { } chose) lines.Add($"Chose: {chose.GetType().Name}");
+            if (Fauna.Fleeing(h)) lines.Add("Running");
+            lines.Add($"Herd: {Company.HerdOf(w, a).Count} here");
+            lines.Add($"Fear: {Names.Pct(h.Fear)}");
+            if (h.LastFedMinute > Mind.Never) lines.Add($"Last fed: {Ago(w.Minute - h.LastFedMinute)} ago");
+            if (h.Camp is { } den) lines.Add($"Den: {den.X},{den.Y}");
+            // A roam: a food plan walking to a tile that pays nothing there (Needs.Roam).
+            if (h.Plan is { Stat: Stat.Food } && h.Steps is [{ Verb: StepVerb.Go, At: var f }, ..]) lines.Add($"Ranging to {f.X},{f.Y}");
+            return lines;
+        }
+        var b = a.Body;
+        lines.Add($"Warmth: {PriorityOf(w, a, Stat.Warmth)}");
+        lines.Add($"Body: {b.CoreTempF:0.0}°F");
+        lines.Add($"Food: {PriorityOf(w, a, Stat.Food)}");
+        lines.Add($"Calories: {b.CaloriesKcal:0} kcal");
+        lines.Add($"Fat: {b.FatKg:0.0} kg");
+        lines.Add($"Water: {PriorityOf(w, a, Stat.Water)}");
+        lines.Add($"Hydration: {Names.Pct(b.HydrationPct)}");
+        lines.Add($"Rest: {PriorityOf(w, a, Stat.Rest)}");
+        lines.Add($"Rested: {Names.Pct(ViewBuilder.Rested(b))}");
+        foreach (var (kind, severity) in Deprivations.Of(b).Where(d => d.Severity > 0.01)) lines.Add($"{Names.Title(kind)} {Names.Pct(severity)}");
+        foreach (var e in b.Effects.Where(e => e.Severity > 0.01)) lines.Add($"{Names.Title(e.Kind)} {Names.Pct(e.Severity)}");
+        if (Bleeding.Level(b) is var bleeding and > 0.01) lines.Add($"Bleeding {Names.Pct(bleeding)}");
+        lines.Add($"Carrying {Items.CarriedKg(a):0.0} kg in pack and clothes, load {Names.Pct(Items.EncumbrancePct(a))}");
+        if (!a.Mind.FromInput) lines.Add(a.Mind.Camp is TileId c ? $"Camp: {c.X},{c.Y}" : "Camp: none");
+        return lines;
+    }
+
+    /// An NPC's as its mind last decided (unranked: none; not yet decided, as after a load: "undecided"); the player's as the page reads them.
+    static string PriorityOf(World w, Agent a, Stat stat)
+    {
+        if (a.Mind.FromInput) return Words.Of(Priorities.Of(w, a.Id)[stat]);
+        return a.Mind.LastDecision is { } d ? Words.Of(d.Ranked.FirstOrDefault(x => x.Stat == stat).Priority) : "undecided";
+    }
+
+    static string Ago(long minutes) => minutes < 60 ? $"{minutes} min" : minutes < 2880 ? $"{minutes / 60} h" : $"{minutes / 1440} d";
 }

@@ -61,4 +61,48 @@ public class BandHostTests
         Assert.StartsWith("Day 2:", dusk.When);
         Assert.Throws<InvalidOperationException>(() => host.Watch(30));
     }
+
+    /// Clicking where a member stands gives them as the player's side panels show the player, with what is on their mind.
+    [Fact]
+    public void A_members_tile_shows_their_vitals_pack_and_mind()
+    {
+        var host = new BandHost();
+        var dawn = View(host.New(3));
+        var first = dawn.People[0];
+        var tile = JsonSerializer.Deserialize(host.Inspect(first.X, first.Y), HostJson.Default.BandTileDto)!;
+        var panel = Assert.Single(tile.People, p => p.Name == first.Name);
+        Assert.Contains(panel.Vitals, v => v.Stat == "food");
+        Assert.True(panel.Pack!.CapacityKg > 0);
+        Assert.StartsWith("Duty: free for the day", panel.Mind[0]);
+        Assert.Contains(panel.Mind, l => l.StartsWith("Wants ") || l.StartsWith("Needs "));
+    }
+
+    /// The map is the band's: tiles none of them has seen are unknown, and the live view holds only what they can see.
+    [Fact]
+    public void The_map_and_the_live_view_hold_only_what_the_band_has_seen()
+    {
+        var host = new BandHost();
+        var dawn = View(host.New(3));
+        var map = JsonSerializer.Deserialize(host.TruthMap(), HostJson.Default.MapDto)!;
+        Assert.Contains('.', map.Known);
+        Assert.True(map.Visible.Count > 0 && map.Visible.Count < map.Width * map.Height);
+        var visible = map.Visible.ToHashSet();
+        Assert.All(dawn.Live.Actors, a => Assert.Contains(a.Y * map.Width + a.X, visible));
+    }
+
+    /// An animal the band can see opens as a member does: its body's state, then what it is after and how.
+    [Fact]
+    public void An_animal_in_sight_shows_its_vitals_and_its_plan()
+    {
+        var host = new BandHost();
+        var dawn = View(host.New(3));
+        var w = host.World;
+        var beast = w.Agents.Values.First(a => Sim.IsAlive(a) && !Fauna.HasHands(a) && a.Crossing == null);
+        beast.Tile = w.Agent(new AgentId(dawn.People[0].Id)).Tile;
+        var tile = JsonSerializer.Deserialize(host.Inspect(beast.Tile.X, beast.Tile.Y), HostJson.Default.BandTileDto)!;
+        var panel = Assert.Single(tile.People, p => p.Id == beast.Id.Value);
+        Assert.Contains(panel.Vitals, v => v.Stat == "food");
+        Assert.Null(panel.Pack);
+        Assert.Contains(panel.Mind, l => l.StartsWith("Herd: "));
+    }
 }

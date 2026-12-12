@@ -81,16 +81,35 @@ public class DutyTests
     }
 
     [Fact]
-    public void ABuildDuty_WithoutTheMaterials_ClosesWithWhatIsMissing()
+    public void ABuildDuty_LackingWhatNoGatheringGives_ClosesWithWhatIsMissing()
     {
         var (w, person, _) = Morning();
         var camp = Map.Of(w).Camp;
-        var refused = Verbs.At(w, person.Id).All.Single(v => v.Activity is Make { Recipe: "branch_hut", Target: null, Prefer: null }).Refused;
-        Assert.NotNull(refused);
-        Band.Assign(w, person.Id, new Duty(DutyKind.Build, camp, Recipe: "branch_hut"));
+        var refused = Verbs.At(w, person.Id).All.Single(v => v.Activity is Make { Recipe: "mound_fire_pit", Target: null, Prefer: null }).Refused;
+        Assert.IsType<MissingCapability>(refused?.Missing);
+        Band.Assign(w, person.Id, new Duty(DutyKind.Build, camp, Recipe: "mound_fire_pit"));
         var log = new List<WorldEvent>();
         for (int i = 0; i < 5; i++) log.AddRange(Sim.Advance(w, 1));
         Assert.Equal(refused!.Reason, Assert.Single(log.OfType<DutyClosed>()).Reason);
+    }
+
+    /// Branches are gathered a tile from where the lean-to is wanted, brought there and built with, all in the day.
+    [Fact]
+    [Trait("Category", TestCategories.LongRun)]
+    public void ABuildDuty_WithoutTheMaterials_GathersThemAndBuilds()
+    {
+        var (w, person, sticks) = Morning();
+        var camp = Map.Of(w).Camp;
+        foreach (var inv in new[] { MindOf(person).Pack, Items.PileAt(w, camp) })
+            foreach (var r in new[] { Resource.OakBranch, Resource.BirchBranch, Resource.PineBranch }) TestKit.Remove(inv, r);
+        var cleared = new TileId(sticks.X, sticks.Y + 1);
+        w.PoolCache![cleared] = [new ForagePool("deadfall", 1.0, [new ForageItem(Resource.OakBranch, 1, 1.5, 3.0)])];
+        Memory.Of(person).Places[cleared] = new TileMemory { SeenMinute = w.Minute, VisitedMinute = w.Minute };
+        Assert.DoesNotContain(sticks, w.Shelters.Keys);
+        Band.Assign(w, person.Id, new Duty(DutyKind.Build, sticks, Recipe: "lean_to"));
+        var log = LiveTheDay(w, person);
+        Assert.True("built the lean-to" == log.OfType<DutyClosed>().First().Reason, $"{Told(log)}; pack oak {Items.Count(MindOf(person).Pack, Resource.OakBranch)}, at {person.Tile}; " + string.Join(", ", log.Where(e => e is Moved or PickedUp or PutOnPile).Take(40)));
+        Assert.Equal("Lean-to", w.Shelters[sticks].Name);
     }
 
     [Fact]

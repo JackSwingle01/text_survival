@@ -64,6 +64,8 @@ export function createClient(url = new URL('./worker.js', import.meta.url)) {
       watch: (minutes) => call('bandWatch', minutes),
       /** The whole valley as it is, a MapDto for the live map. */
       map: () => call('bandMap'),
+      /** A tile: the band's people on it with the player's side panels and their minds, and anyone else there. */
+      inspect: (x, y) => call('bandInspect', { x, y }),
     },
   };
 }

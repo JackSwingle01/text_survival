@@ -32,6 +32,7 @@ const ops = {
   bandDawn: (G, day) => JSON.parse(G.BandDawn(JSON.stringify(day))),
   bandWatch: (G, minutes) => JSON.parse(G.BandWatch(minutes)),
   bandMap: (G) => JSON.parse(G.BandMap()),
+  bandInspect: (G, { x, y }) => JSON.parse(G.BandInspect(x, y)),
 };
 
 self.onmessage = async ({ data: { id, op, arg } }) => {

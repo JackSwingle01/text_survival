@@ -2,9 +2,9 @@
 // valley's map, and reads the dusk report. It talks to the game only through client.js's band calls, which BandHost answers;
 // every word but the duty menu and the controls is the host's. The map is Observer mode's.
 import { createClient } from './client.js';
-import { clock, esc } from './util.js';
+import { clock, deg, esc, pct, sym } from './util.js';
 import { createObserverMap } from './observe-map.js';
-import { zoomAt, panBy, createPacer } from './observe-core.js';
+import { zoomAt, panBy, cellAt, createPacer } from './observe-core.js';
 
 const $ = (id) => document.getElementById(id);
 const band = createClient().band;
@@ -71,7 +71,7 @@ function person(p, i) {
   chosen.set(p.id, { kind: c.kind, target });
   return `<div class="band-person">
     <b>${esc(p.name)}</b>
-    <div class="${p.needs ? 'band-need' : 'muted'}">${p.needs ? `Needs ${esc(p.needs)}` : 'Well'}</div>
+    ${p.wants.length ? p.wants.map((w) => `<div class="${w.startsWith('needs') ? 'band-need' : 'band-want'}">${esc(w)}</div>`).join('') : '<div class="muted">Well</div>'}
     ${p.knows.length ? `<div class="muted">Knows ${esc(p.knows.join(', '))}</div>` : ''}
     <select data-who="${p.id}" data-part="kind">${options(KINDS, c.kind)}</select>
     ${list.length ? `<select data-who="${p.id}" data-part="target">${options(list, target)}</select>` : ''}
@@ -101,6 +101,100 @@ function render() {
     $('people').insertAdjacentHTML('beforeend', '<p class="band-need">No one is left. Start a new band.</p>');
 }
 
+/** The bar colours and glyphs of the player's survival panel, by vital. */
+const VITALS = {
+  vitality: ['health', 'monitor_heart', 'Vitality'],
+  warmth: ['temp', 'thermostat', 'Warmth'],
+  food: ['food', 'restaurant', 'Food'],
+  water: ['water', 'water_drop', 'Water'],
+  rest: ['energy', 'bolt', 'Rest'],
+};
+const LOW = (p) => (p < 0.15 ? 'danger' : p < 0.35 ? 'warning' : '');
+const panel = (glyph, title, body) =>
+  `<div class="panel"><div class="panel__header">${sym(glyph)}${esc(title)}</div>${body}</div>`;
+const row = (label, value) =>
+  `<div class="stat-row"><span class="stat-row__label">${esc(label)}</span><span class="stat-row__value">${value}</span></div>`;
+const listOr = (items, none) => (items.length ? items.join('') : `<div class="muted">${none}</div>`);
+
+/** A member as the player's side panels show the player: vitals, alerts, mind, effects, injuries and pack. */
+function personPanel(p) {
+  const bars = p.vitals
+    .map((v) => {
+      const [kind, glyph, name] = VITALS[v.stat];
+      return `<div class="survival-stat" title="${esc(v.details.join(' · '))}"><span class="stat-icon">${sym(glyph, '')}</span>
+        <span class="band-vital">${name}</span><div class="bar bar--${kind}"><div class="bar__fill ${LOW(v.pct)}" style="width:${Math.round(v.pct * 100)}%"></div></div>
+        <span class="num band-vital-v">${pct(v.pct)}</span></div>`;
+    })
+    .join('');
+  const b = p.body;
+  return `<h3 class="label band-inspect-name">${esc(p.name)}</h3>
+    ${panel('psychology', 'Mind', p.mind.map((l) => `<div class="band-mind">${esc(l)}</div>`).join(''))}
+    ${panel(
+      'favorite',
+      'Survival',
+      `${bars}${p.alerts.map((a) => `<div class="effect-item ${a.kind === 'danger' ? 'danger' : 'warning'}">${esc(a.text)}</div>`).join('')}
+      ${row('Body', deg(b.coreTempF))}${row('Stomach', `${Math.round(b.caloriesKcal)} kcal`)}${row('Water', `${(b.hydrationMl / 1000).toFixed(1)} L`)}${row('Clothing', `${b.clothingClo} clo`)}`,
+    )}
+    ${panel(
+      'error',
+      'Effects',
+      listOr(
+        b.effects.map(
+          (e) =>
+            `<div class="effect-item ${e.severity >= 0.5 ? 'danger' : 'warning'}"><span>${esc(e.name)}</span> <span>${pct(e.severity)}</span></div>`,
+        ),
+        'None',
+      ),
+    )}
+    ${panel(
+      'healing',
+      'Injuries',
+      listOr(
+        b.injuries.map(
+          (i) => `<div class="injury-item moderate">${esc(i.name)} <span class="muted">${pct(i.severity)}</span></div>`,
+        ),
+        'None',
+      ),
+    )}
+    ${b.impaired.length ? panel('accessibility_new', 'Capacities', b.impaired.map((c) => row(c.name, pct(c.pct))).join('')) : ''}
+    ${
+      p.pack
+        ? panel(
+            'backpack',
+            `Pack ${p.pack.packKg.toFixed(1)} / ${p.pack.capacityKg} kg`,
+            listOr(
+              [
+                ...p.pack.stacks.map((x) => row(x.name, `${x.kg} kg`)),
+                ...p.pack.gear.map((g) => row(g.name, g.holds ?? pct(g.conditionPct))),
+              ],
+              'Empty',
+            ),
+          )
+        : ''
+    }`;
+}
+
+let inspected = null,
+  inspectedAt = 0;
+async function inspect(t) {
+  inspected = t;
+  inspectedAt = performance.now();
+  S.selected = t;
+  const d = await call(() => band.inspect(t.x, t.y));
+  if (inspected !== t) return;
+  const none = d.people.length ? '' : '<p class="muted">No one the band can see.</p>';
+  $('inspect').innerHTML =
+    `<div class="band-inspect-head"><b>${esc(d.place)}</b> <span class="muted">${esc(d.terrain)} ${d.x},${d.y}</span>
+    <button class="band-btn" id="closeInspect">Close</button></div>${d.people.map(personPanel).join('')}${none}`;
+  $('inspect').hidden = false;
+}
+
+function closeInspect() {
+  inspected = null;
+  S.selected = null;
+  $('inspect').hidden = true;
+}
+
 const viewport = () => {
   const r = $('valley').getBoundingClientRect();
   return { w: r.width, h: r.height };
@@ -126,7 +220,7 @@ async function refreshMap(force) {
 function centreOn(x, y) {
   if (!S.cam) return;
   S.cam = { ...S.cam, x: x + 0.5, y: y + 0.5, scale: Math.max(S.cam.scale, START_SCALE) };
-  S.selected = { x, y };
+  inspect({ x, y });
 }
 
 function showLive(live) {
@@ -171,6 +265,7 @@ async function watch(minutes) {
   showLive(w.live);
   if (w.dusk) await dusk();
   else refreshMap(false);
+  if (inspected && performance.now() - inspectedAt > 1000) inspect(inspected);
 }
 
 async function dusk() {
@@ -257,7 +352,7 @@ async function start(seed) {
     const v = viewport();
     S.cam = { x: S.map.campX + 0.5, y: S.map.campY + 0.5, scale: START_SCALE };
     S.cam = zoomAt(S.cam, 1, v.w / 2, v.h / 2, v, S.map);
-    S.selected = null;
+    closeInspect();
   } finally {
     busy('');
   }
@@ -271,16 +366,26 @@ createObserverMap($('valley'), () => S);
 const canvas = $('valley');
 let drag = null;
 canvas.addEventListener('pointerdown', (e) => {
-  drag = { x: e.clientX, y: e.clientY };
+  drag = { x: e.clientX, y: e.clientY, moved: 0 };
   canvas.setPointerCapture(e.pointerId);
 });
 canvas.addEventListener('pointermove', (e) => {
   if (!drag || !S.cam) return;
-  S.cam = panBy(S.cam, e.clientX - drag.x, e.clientY - drag.y, S.map);
-  drag = { x: e.clientX, y: e.clientY };
+  const moved = drag.moved + Math.abs(e.clientX - drag.x) + Math.abs(e.clientY - drag.y);
+  if (moved > 4) S.cam = panBy(S.cam, e.clientX - drag.x, e.clientY - drag.y, S.map);
+  drag = { x: e.clientX, y: e.clientY, moved };
 });
-canvas.addEventListener('pointerup', () => {
+canvas.addEventListener('pointerup', (e) => {
+  const click = drag && drag.moved <= 4;
   drag = null;
+  if (!click || !S.cam) return;
+  const r = canvas.getBoundingClientRect(),
+    c = cellAt(S.cam, e.clientX - r.left, e.clientY - r.top, viewport());
+  const t = { x: Math.floor(c.x), y: Math.floor(c.y) };
+  if (t.x >= 0 && t.y >= 0 && t.x < S.map.width && t.y < S.map.height) inspect(t);
+});
+$('inspect').addEventListener('click', (e) => {
+  if (e.target.id === 'closeInspect') closeInspect();
 });
 canvas.addEventListener(
   'wheel',
@@ -293,6 +398,7 @@ canvas.addEventListener(
   { passive: false },
 );
 addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') closeInspect();
   if (e.key === ' ' && watching && !e.target.closest('input, select')) {
     e.preventDefault();
     setPlaying(!playing);

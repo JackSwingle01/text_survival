@@ -79,5 +79,8 @@ public static class BandWords
 
     static string Kcal(double kcal) => kcal.ToString("0", CultureInfo.InvariantCulture);
     static string Kg(double kg) => kg.ToString("0.0", CultureInfo.InvariantCulture);
-    public static string Needs(Stat stat, Priority priority) => priority == Priority.Critical ? $"{Need(stat)}, badly" : Need(stat);
+    /// Each stat at Want or above, the most pressing first: "needs food, badly", "needs water", "wants sleep".
+    public static IReadOnlyList<string> Wants(StatPriorities priorities) =>
+        [.. Enum.GetValues<Stat>().Where(s => priorities[s] >= Priority.Want).OrderByDescending(s => priorities[s]).ThenBy(s => s)
+            .Select(s => priorities[s] == Priority.Critical ? $"needs {Need(s)}, badly" : priorities[s] == Priority.Need ? $"needs {Need(s)}" : $"wants {Need(s)}")];
 }

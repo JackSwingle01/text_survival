@@ -362,7 +362,8 @@
 9 rebuild/Web/Host.Tests/TileSheetTests.cs
 14 rebuild/Web/Host/GameHost.cs
 7 rebuild/Web/Host/MapView.cs
-6 rebuild/Web/Host/Observer.cs
+2 rebuild/Web/Host/LiveView.cs
+4 rebuild/Web/Host/Observer.cs
 7 rebuild/Web/Host/TileSheet.cs
 11 rebuild/Web/Host/ViewBuilder.cs
 6 rebuild/Web/Host/Words.cs

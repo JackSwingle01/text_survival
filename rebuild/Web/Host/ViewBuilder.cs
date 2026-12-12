@@ -6,7 +6,7 @@ namespace Survival.Web;
 /// remembers (Memory: explored tiles, remembered places, sightings), what they can see now, their
 /// body by its priorities, the sky. The map never reads the truth about a place out of sight: a fire is
 /// drawn as it was last seen (clean-room decision 7).
-sealed class ViewBuilder(World world, int gen)
+sealed class ViewBuilder(World world, int gen, AgentId? who = null)
 {
     /// Every verb this view lists, by id, for the host to start.
     public readonly List<(string Id, Verb Verb)> Verbs = [];
@@ -18,7 +18,8 @@ sealed class ViewBuilder(World world, int gen)
     public const long NearbyMinutes = 180;
 
     int _n;
-    readonly Agent _player = world.Agent(AgentId.Player);
+    /// The one whose side this is: the player, or for Panel any person.
+    readonly Agent _player = world.Agent(who ?? AgentId.Player);
     GeneratedMap M => Map.Of(world);
 
     public ViewDto Build(GameHost.Job? job, ReceiptDto? receipt, IReadOnlyList<LogDto> log, IReadOnlyList<LogDto> fightLines)
@@ -66,6 +67,15 @@ sealed class ViewBuilder(World world, int gen)
             Log: [.. log.TakeLast(40)],
             Outcome: Words.Code(outcome),
             Death: outcome == RunOutcome.Died ? DeathOf(body, priorities) : null);
+    }
+
+    /// The player's side panels for this person: vitals, alerts, body and pack, as they feel doing what they are doing.
+    public PersonPanelDto Panel(string name, IReadOnlyList<string> mind)
+    {
+        var p = _player;
+        var feeling = Sim.Feels(world, p.Id, Sim.ActivityOf(p) ?? new Wait(p.Id));
+        return new PersonPanelDto(p.Id.Value, name, Vitals(p.Body, feeling.Exposure), Alerts(p.Body, Priorities.Of(world, p.Id), Weather.At(world, world.Minute)),
+            BodyOf(p.Body), Fauna.HasHands(p) ? Pack() : null, mind);
     }
 
     static int IndexIn(IReadOnlyList<Verb> menu, Verb v)

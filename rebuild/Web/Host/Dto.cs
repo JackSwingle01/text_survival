@@ -291,13 +291,17 @@ public sealed record BandViewDto(string When, IReadOnlyList<MemberDto> People, d
     IReadOnlyList<BandChoiceDto> Builds, IReadOnlyList<BandChoiceDto> Technologies, IReadOnlyList<string> Report, bool Over, ObserverViewDto Live);
 /// Id: what a duty names; Name: what the leader reads.
 public sealed record BandChoiceDto(string Id, string Name);
-/// Needs: the need that would turn them from a duty now, if any.
-/// X, Y: where they are.
-public sealed record MemberDto(int Id, string Name, bool Alive, string? Needs, IReadOnlyList<string> Knows, int X, int Y);
+/// Wants: each stat at Want or above, in words, the most pressing first. X, Y: where they are.
+public sealed record MemberDto(int Id, string Name, bool Alive, IReadOnlyList<string> Wants, IReadOnlyList<string> Knows, int X, int Y);
 public sealed record GroundDto(int X, int Y, string Terrain);
 /// The duties a leader sets at dawn: Kind a DutyKind's name; X and Y where it is done, the camp without them.
 /// A watched day's moment: the valley live, and whether it has reached the dusk report, which the band's view then holds.
 public sealed record BandWatchDto(ObserverViewDto Live, bool Dusk);
+/// Anyone on the map as the player's side panels show the player, and what is on their mind in words. An animal carries no pack.
+public sealed record PersonPanelDto(int Id, string Name, IReadOnlyList<VitalDto> Vitals, IReadOnlyList<AlertDto> Alerts, BodyDto Body, PackDto? Pack,
+    IReadOnlyList<string> Mind);
+/// A tile the leader clicked: the band's people on it, and anyone or anything else there the band can see.
+public sealed record BandTileDto(int X, int Y, string Place, string Terrain, IReadOnlyList<PersonPanelDto> People);
 public sealed record DayDto(IReadOnlyList<DutyDto> Duties);
 public sealed record DutyDto(int Who, string Kind, int? X = null, int? Y = null, string? Focus = null, string? Recipe = null, string? Technology = null);
 
@@ -314,4 +318,5 @@ public sealed record DutyDto(int Who, string Kind, int? X = null, int? Y = null,
 [JsonSerializable(typeof(BandChoiceDto))]
 [JsonSerializable(typeof(DayDto))]
 [JsonSerializable(typeof(BandWatchDto))]
+[JsonSerializable(typeof(BandTileDto))]
 public partial class HostJson : JsonSerializerContext;
