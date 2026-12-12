@@ -1,4 +1,5 @@
 using Survival;
+using Survival.Tests.Verification;
 using static TestKit;
 
 /// A duty is the work the band's leader sets a person for the day: it ranks at Need, under the person's own
@@ -133,7 +134,7 @@ public class DutyTests
     public void TheDuskReport_SaysWhatKilledAPerson_AndWhere_ByDayOrInTheNight()
     {
         var (w, person, _) = Morning();
-        var day = new BandDay(w.Minute, [new PersonDay(person.Id, null, null, "a wolf pack", AtCamp: false)], 0, 0, 0, 0,
+        var day = new BandDay(w.Minute, [new PersonDay(person.Id, null, null, "a wolf pack", AtCamp: false)], default, default,
             Night: [new PersonDay(person.Id, null, null, "the cold", AtCamp: true)]);
         var report = BandWords.Report(w, day).ToList();
         Assert.Contains(report, line => line.EndsWith(": died away from camp: a wolf pack."));
@@ -145,7 +146,7 @@ public class DutyTests
     {
         var (w, person, _) = Morning();
         var duty = new Duty(DutyKind.Forage, Map.Of(w).Camp) with { Closed = BandWords.BackAtDusk };
-        var day = new BandDay(w.Minute, [new PersonDay(person.Id, duty, null, null, AtCamp: false)], 0, 0, 0, 0);
+        var day = new BandDay(w.Minute, [new PersonDay(person.Id, duty, null, null, AtCamp: false)], default, default);
         var line = BandWords.Report(w, day).Single(l => l.Contains(BandWords.BackAtDusk));
         Assert.Contains("out again after dusk", line);
         Assert.DoesNotContain("out of camp at nightfall", line);
@@ -161,5 +162,26 @@ public class DutyTests
         Assert.Equal(scree, MindOf(person).Duty!.At);
         Assert.Null(MindOf(person).Duty!.Closed);
         Assert.Equal(scree, person.Tile);
+    }
+
+    /// A water duty fills the camp past what a person keeps there for themself: it goes on carrying while the free would stop.
+    [Fact]
+    [Trait("Category", TestCategories.LongRun)]
+    public void AWaterDuty_CarriesWaterToCamp_PastWhatThePersonWouldKeepThereUnasked()
+    {
+        var water = NpcStockTests.SiteWater(ConservationWorlds.Bare(15));
+        var camp = new TileId(water.X + 2, water.Y);
+        var (w, person) = NpcStockTests.Met(camp);
+        w.PoolCache!.Remove(water);
+        for (int i = 0; i < Pools.At(w, water).Count; i++) Memory.Of(person).Discovered.Add(new PoolId(water, i));
+        Memory.Of(person).Places[water] = new TileMemory { SeenMinute = w.Minute, VisitedMinute = w.Minute, Water = true };
+        TestKit.Give(Items.PileAt(w, camp), Resource.Water, Npc.WaterStockL);
+        TestKit.Give(Items.PileAt(w, camp), Resource.Berries, Npc.FoodStockKcal / Items.Resources[Resource.Berries].KcalPerKg + 5);
+        Band.Assign(w, person.Id, new Duty(DutyKind.Water, null));
+        MindOf(person).Camp = camp;
+        var log = LiveTheDay(w, person);
+        Assert.True(Items.Have(Items.PileAt(w, camp), Resource.Water) >= Npc.WaterStockL + 6,
+            $"camp holds {Items.Have(Items.PileAt(w, camp), Resource.Water):0.0} L; {Told(log)}");
+        Assert.Contains(log, e => e is PutOnPile { Resource: Resource.Water } p && p.Who == person.Id);
     }
 }

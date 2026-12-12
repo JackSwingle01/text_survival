@@ -12,9 +12,9 @@ sealed class BandFrontEnd
           band                 the day, the people and their needs, the grounds the band knows, what can be built and studied
           day DUTY...          sets each named person a duty and plays the day to dusk and the night to dawn; DUTY is
                                NAME=KIND[:ARG][@X,Y]. KIND forage (ARG food, fuel, materials...), trap, hunt, build (ARG any
-                               recipe, a camp's listed by band), process, research (ARG a technology). X,Y is where; left
-                               out, a forager, trapper or hunter picks the ground, anyone else works at camp. Anyone not
-                               named is free for the day
+                               recipe, a camp's listed by band), process, research (ARG a technology), water (fetch water
+                               for the camp from wherever they know it). X,Y is where; left out, a forager, trapper or
+                               hunter picks the ground, anyone else works at camp. Anyone not named is free for the day
           quit
         """;
 

@@ -35,6 +35,7 @@ internal sealed partial class Deciding
         if (dusk) return WalkTo(Camp);
         if (RoomKg < PackFullRoomKg) return AtCamp ? PutDownSpare(new HashSet<Resource>()) : WalkTo(Camp) ?? Close(duty, "no way back to camp");
         if (duty.Kind == DutyKind.Trap && AtCamp && !pack.Gear.Any(IsSnare) && SnareToTake() is { } snare) return snare;
+        if (duty.Kind == DutyKind.Water) return FetchWater(duty);
         if (duty.At is not { } at)
         {
             if (GroundFor(duty) is not { } picked) return Close(duty, "no ground known for it");
@@ -49,6 +50,7 @@ internal sealed partial class Deciding
             DutyKind.Hunt => Do<HuntSmallGame>(duty, _ => true, HuntStintMinutes),
             DutyKind.Build => Build(duty),
             DutyKind.Process => Process(duty),
+            DutyKind.Water => FetchWater(duty),
             DutyKind.Research => Technologies.Knows(mind, duty.Technology!)
                 ? Close(duty, $"learned {Technologies.NameOf(duty.Technology!)}")
                 : Do<Study>(duty, st => st.Technology == duty.Technology, Technologies.Get(duty.Technology!).StudyMinutes, Technologies.NoRack),
@@ -89,6 +91,18 @@ internal sealed partial class Deciding
         }
         return sum;
     }
+
+    /// Water to last everyone who keeps this camp WaterDutyStocks times what each keeps unasked: carried in the containers from
+    /// the water they know, or melted at camp, as a person stocks it for themself.
+    Next? FetchWater(Duty duty)
+    {
+        int mouths = world.Agents.Values.Count(a => Sim.IsAlive(a) && Fauna.HasHands(a) && a.Mind.Camp == Camp);
+        var stock = WaterStock with { Amount = Math.Max(1, mouths) * Npc.WaterStockL * WaterDutyStocks };
+        if (StockCamp(stock, Stat.Water).Step is { } step) return step;
+        return Close(duty, StockShort(stock) <= 1e-6 ? "the camp's water stocked" : "knew no spring or pool to fill a skin at");
+    }
+
+    const int WaterDutyStocks = 2;
 
     static bool IsSnare(Gear g) => Items.Def(g).Tool == ToolType.Snare;
 

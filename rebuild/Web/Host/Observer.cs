@@ -47,7 +47,7 @@ public sealed class Observer
     public string TruthMap() => JsonSerializer.Serialize(MapView.Truth(W), HostJson.Default.MapDto);
 
     ObserverViewDto ViewOf(World w) => new(w.Minute, ViewBuilder.ClockOf(w, Weather.At(w, w.Minute)),
-        Actors(), Places(), [.. _log.TakeLast(LogShown)]);
+        LiveView.Actors(w), LiveView.Places(w), [.. _log.TakeLast(LogShown)]);
 
     /// Runs the world on for this many minutes with nobody acting for the player (Sim.Advance).
     public string Advance(int minutes)
@@ -84,8 +84,8 @@ public sealed class Observer
         if (!m.InBounds(t)) throw new ArgumentException($"Tile {x},{y} is off the map");
         var features = LocationFeatures.At(w, t).Select(f => new TileFeatureDto(f.Kind.ToString().ToLowerInvariant(), Verbs.NameOf(w, f),
             f.Kind == LocationFeatureKind.Pool && !w.Agents.Values.Any(a => Fauna.HasHands(a) && Pools.Knows(w, a.Id, new PoolId(t, f.Index))))).ToList();
-        var actors = w.Agents.Values.Where(a => a.Tile == t && Shown(a))
-            .Select(a => new ActorDetailDto(a.Id.Value, Names.Cap(Cause.Describe(w, a.Id)), Doing(a), Insides(a))).ToList();
+        var actors = w.Agents.Values.Where(a => a.Tile == t && Sim.IsAlive(a))
+            .Select(a => new ActorDetailDto(a.Id.Value, Names.Cap(Cause.Describe(w, a.Id)), LiveView.Doing(a), Insides(a))).ToList();
         var fire = Fire.PitAt(w, t) is FireId id ? ViewBuilder.FireOf(w.Fires[id]) : null;
         return JsonSerializer.Serialize(new TileDto(x, y, Map.Describe(m, t), Names.Title(m.TerrainAt(t)), Map.DiscoveryText(w, t), fire, features, actors),
             HostJson.Default.TileDto);
@@ -135,59 +135,4 @@ public sealed class Observer
     }
 
     static string Ago(long minutes) => minutes < 60 ? $"{minutes} min" : minutes < 2880 ? $"{minutes / 60} h" : $"{minutes / 1440} d";
-
-    // ---- the view ----
-
-    List<ActorDto> Actors()
-    {
-        var w = W;
-        var list = new List<ActorDto>();
-        // One actor a herd, its first animal standing for it, with the herd's count (Fauna.GroupsAt).
-        foreach (var group in w.Agents.Values.Select(a => a.Tile).Distinct().Order().SelectMany(t => Company.GroupsAt(w, t)))
-        {
-            var (a, id, count) = (group[0], group[0].Id, group.Count);
-            if (!Shown(a)) continue;
-            var to = a.Crossing is { } c ? Map.Step(c.From, c.Dir) : (TileId?)null;
-            list.Add(new ActorDto(id.Value, Fauna.HasHands(a) ? "npc" : "herd", Words.SpeciesIcon(a.Species), Names.Cap(Cause.Describe(w, id)),
-                a.Tile.X, a.Tile.Y, count, Doing(a), Fauna.HasHands(a) ? null : a.Mind.Choice?.GetType().Name,
-                Fauna.IsPredator(a.Species), to?.X, to?.Y, a.Crossing is { } cr ? Math.Round(Traversal.CoveredPct(cr), 3) : null));
-        }
-        return list;
-    }
-
-    /// An actor on the map: a living person or animal. A dead person is a body, listed on its tile.
-    static bool Shown(Agent a) => Sim.IsAlive(a);
-
-    /// An activity in words: "travel north", "gather", or "deciding" between activities.
-    static string Doing(Agent a) => Sim.ActivityOf(a) switch
-    {
-        null => "deciding",
-        Travel t => $"travel {Names.Of(t.Dir)}",
-        var act => string.Concat(act.GetType().Name.Select((ch, i) => i > 0 && char.IsUpper(ch) ? " " + char.ToLowerInvariant(ch) : char.ToLowerInvariant(ch).ToString())),
-    };
-
-    List<PlaceMarkDto> Places()
-    {
-        var w = W;
-        var marks = new SortedDictionary<TileId, PlaceMarkDto>();
-        PlaceMarkDto At(TileId t) => marks.TryGetValue(t, out var p) ? p : new PlaceMarkDto(t.X, t.Y, w.Minute, null, null, null, false, false, false, false);
-        foreach (var (_, f) in w.Fires)
-            if (f.CarriedBy == null) // a torch goes with its carrier
-                marks[f.Tile] = At(f.Tile) with { Fire = Names.Title(Fire.Phase(f)), FireHoursLeft = Fire.IsActive(f) ? Math.Round(Fire.HoursItWillBurn(f), 1) : null };
-        foreach (var t in w.Stations.Keys.Select(id => w.Fires[id].Tile).Concat(w.Racks.Values.Select(r => r.Tile)).Distinct())
-            if (Stations.MarkAt(w, t) is { } mark) marks[t] = At(t) with { Station = Words.Code(mark) };
-        foreach (var (t, s) in w.Shelters) marks[t] = At(t) with { Shelter = s.Name };
-        foreach (var t in w.Beddings.Keys) marks[t] = At(t) with { Bedding = Shelters.BeddingOn(w, t)!.Name };
-        foreach (var (t, s) in w.Tiles)
-        {
-            foreach (var c in s.Carcasses ?? [])
-                marks[t] = Remains.StageOf(w, t, c) == RemainsStage.Bones ? At(t) with { Bones = true } : At(t) with { Carcass = true };
-            if (s.Pile is { } st && !Items.IsEmpty(st)) marks[t] = At(t) with { Pile = true };
-        }
-        foreach (var a in Nearby.People(w))
-            if (!Sim.IsAlive(a)) marks[a.Tile] = At(a.Tile) with { Body = true };
-        foreach (var r in w.Racks.Values) marks[r.Tile] = At(r.Tile) with { Rack = true };
-        foreach (var c in w.Caches.Values) marks[c.Tile] = At(c.Tile) with { Cache = true };
-        return [.. marks.Values];
-    }
 }

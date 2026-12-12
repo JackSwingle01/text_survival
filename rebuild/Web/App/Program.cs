@@ -31,6 +31,9 @@ public static partial class Game
     [JSExport] internal static string BandNew(int seed) => Council.New(seed);
     [JSExport] internal static string BandView() => Council.View();
     [JSExport] internal static string BandDay(string json) => Council.Day(json);
+    [JSExport] internal static string BandDawn(string json) => Council.Dawn(json);
+    [JSExport] internal static string BandWatch(int minutes) => Council.Watch(minutes);
+    [JSExport] internal static string BandMap() => Council.TruthMap();
 
     static void Main() { }
 }

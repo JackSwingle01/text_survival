@@ -52,19 +52,29 @@ public static class Band
         person.Mind.Serving = true;
     }
 
-    /// Every member not set a duty is free for the day; the report, of those alive at dawn, is an hour past dark, when those walking home are in.
+    /// The day lived whole: Dawn, the world on to the report, Dusk.
     public static BandDay Day(World world, IReadOnlyDictionary<AgentId, Duty> duties)
     {
-        var camp = Map.Of(world).Camp;
+        var dawn = Dawn(world, duties);
+        return Dusk(world, dawn, Sim.Advance(world, (int)(dawn.ReportMinute - world.Minute)));
+    }
+
+    /// Sets each member alive their duty, or none: free for the day. The report is an hour past dark, when those walking home are in.
+    public static BandDawn Dawn(World world, IReadOnlyDictionary<AgentId, Duty> duties)
+    {
         var living = Members(world).Where(m => Sim.IsAlive(world.Agent(m))).ToList();
         foreach (var who in living)
             if (duties.TryGetValue(who, out var duty)) Assign(world, who, duty);
             else world.Agent(who).Mind.Duty = null;
-        var (foodBefore, fuelBefore) = Stores(world, camp);
-        long began = world.Minute;
-        var events = Sim.Advance(world, Weather.MinutesUntilDark(world, world.Minute) + DuskMinutes);
-        var (food, fuel) = Stores(world, camp);
-        var day = new BandDay(began, [.. living.Select(m => Told(world, m, camp, events))], foodBefore, food, fuelBefore, fuel);
+        return new BandDawn(world.Minute, living, Stores(world, Map.Of(world).Camp), world.Minute + Weather.MinutesUntilDark(world, world.Minute) + DuskMinutes);
+    }
+
+    /// At the report's minute, with the day's events: what each told came to, then the night lived through to first light.
+    public static BandDay Dusk(World world, BandDawn dawn, IReadOnlyList<WorldEvent> events)
+    {
+        if (world.Minute < dawn.ReportMinute) throw new InvalidOperationException($"The report is at minute {dawn.ReportMinute}, not {world.Minute}");
+        var camp = Map.Of(world).Camp;
+        var day = new BandDay(dawn.Began, [.. dawn.Living.Select(m => Told(world, m, camp, events))], dawn.Before, Stores(world, camp));
         var awake = day.People.Where(p => p.DiedOf == null).Select(p => p.Who).ToList();
         var night = Sim.Advance(world, Math.Max(1, Weather.MinutesUntilDaylight(world, world.Minute)));
         return day with { Night = [.. awake.Where(m => !Sim.IsAlive(world.Agent(m))).Select(m => Told(world, m, camp, night))] };
@@ -74,16 +84,18 @@ public static class Band
     {
         var person = world.Agent(who);
         var held = events.OfType<DutyHeld>().LastOrDefault(h => h.Who == who);
-        var brought = events.OfType<PutOnPile>().Where(p => p.Who == who && p.Tile == camp).ToList();
-        return new PersonDay(who, person.Mind.Duty, held?.Stat, Sim.IsAlive(person) ? null : Body.CauseOfDeath(person.Body).What, person.Tile == camp,
-            brought.Where(p => IsFood(p.Resource)).Sum(p => p.Kg * Items.Resources[p.Resource].KcalPerKg), brought.Where(p => Fire.IsFuel(p.Resource)).Sum(p => p.Kg));
+        var brought = events.OfType<PutOnPile>().Where(p => p.Who == who && p.Tile == camp).Select(p => (p.Resource, p.Kg));
+        return new PersonDay(who, person.Mind.Duty, held?.Stat, Sim.IsAlive(person) ? null : Body.CauseOfDeath(person.Body).What, person.Tile == camp, StoresOf(brought));
     }
 
-    public static (double FoodKcal, double FuelKg) Stores(World world, TileId camp)
+    public static CampStores Stores(World world, TileId camp) =>
+        StoresOf(Items.KgByResource(Items.PileAt(world, camp)).Select(k => (k.Key, k.Value)));
+
+    static CampStores StoresOf(IEnumerable<(Resource Resource, double Kg)> kg)
     {
-        var kg = Items.KgByResource(Items.PileAt(world, camp));
-        return (kg.Where(k => IsFood(k.Key)).Sum(k => k.Value * Items.Resources[k.Key].KcalPerKg),
-            kg.Where(k => Fire.IsFuel(k.Key)).Sum(k => k.Value));
+        var list = kg.ToList();
+        return new(list.Where(k => IsFood(k.Resource)).Sum(k => k.Kg * Items.Resources[k.Resource].KcalPerKg),
+            list.Where(k => Fire.IsFuel(k.Resource)).Sum(k => k.Kg), list.Where(k => k.Resource == Resource.Water).Sum(k => k.Kg));
     }
 
     static bool IsFood(Resource r) => Items.Resources[r].Category == ResourceCategory.Food;

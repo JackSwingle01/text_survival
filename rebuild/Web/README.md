@@ -52,9 +52,10 @@ file with `fetch` calls to the same five operations.
 ## Band prototype
 
 `band.html?seed=N` plays a Band, as GLOSSARY has it: four people, each set a duty at dawn, the day lived to dusk, and the dusk
-report. Forage, snare and hunt duties name no ground; each person picks theirs. The map is the valley as the band knows
-it, with where each person worked last. It talks to `BandHost` through `client.js`'s `band` calls, as the CLI's `--band`
-does.
+report. Forage, snare and hunt duties name no ground; each person picks theirs. Once they are sent out, the day plays on
+Observer mode's map of the valley as it truly is, at a rate the page sets, each person named with their duty and what
+they are doing, and a log of what happens beside them; at dusk the report comes. It talks to `BandHost` through
+`client.js`'s `band` calls, as the CLI's `--band` does.
 
 ## Observer mode
 

@@ -2,7 +2,7 @@ using System.Text.Json.Serialization;
 
 namespace Survival;
 
-public enum DutyKind { Forage, Trap, Hunt, Build, Process, Research }
+public enum DutyKind { Forage, Trap, Hunt, Build, Process, Research, Water }
 
 /// The work the band's leader sets one person for the day, done at At: for a gathering duty left null, the person picks the
 /// ground, and for the rest the camp. Focus: what a forage gathers;

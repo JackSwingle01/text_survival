@@ -1,8 +1,10 @@
-// The band prototype, a Band in GLOSSARY terms: the leader sets each person a duty at dawn and reads the dusk report. It
-// talks to the game only through client.js's band calls, which BandHost answers; every word but the duty menu is the host's.
+// The band prototype, a Band in GLOSSARY terms: the leader sets each person a duty at dawn, watches the day play out on the
+// valley's map, and reads the dusk report. It talks to the game only through client.js's band calls, which BandHost answers;
+// every word but the duty menu and the controls is the host's. The map is Observer mode's.
 import { createClient } from './client.js';
-import { esc } from './util.js';
-import { FLAT } from './observe-core.js';
+import { clock, esc } from './util.js';
+import { createObserverMap } from './observe-map.js';
+import { zoomAt, panBy, createPacer } from './observe-core.js';
 
 const $ = (id) => document.getElementById(id);
 const band = createClient().band;
@@ -19,9 +21,22 @@ const KINDS = [
   { id: 'build', label: 'Build', kind: 'Build', from: 'builds' },
   { id: 'process', label: 'Process food at camp', kind: 'Process' },
   { id: 'research', label: 'Study', kind: 'Research', from: 'technologies' },
+  { id: 'water', label: 'Fetch water', kind: 'Water' },
 ];
 
+/** Fetch the valley's map at most this often while the day runs: prints and routes change as people walk. */
+const MAP_EVERY_MS = 2000;
+/** Pixels a cell when the day starts: the painted ground, the camp and its people in view. */
+const START_SCALE = 40;
+
 let view = null;
+const pacer = createPacer();
+/** What the map draws: get() for createObserverMap. live is the ObserverViewDto of the band's moment. */
+const S = { map: null, view: null, cam: null, selected: null, hover: null };
+let playing = false,
+  watching = false,
+  mapAt = 0,
+  mapMinute = null;
 /** Each person's last choice, kept from day to day: { kind, target }. */
 const chosen = new Map();
 
@@ -30,6 +45,7 @@ function busy(text) {
   $('busy').hidden = !text;
   $('go').disabled = !!text;
   $('newBand').disabled = !!text;
+  $('skip').disabled = !!text;
 }
 
 function targets(kind) {
@@ -73,86 +89,104 @@ function reportLine(line, i) {
   return `<div class="band-told"><b>${esc(m[1])}</b><div>${esc(duty)}</div>${facts.map((f) => `<div class="muted">${esc(f)}</div>`).join('')}</div>`;
 }
 
-/** The terrain names of MapView's codes, for FLAT's colours. */
-const CODES = {
-  F: 'forest',
-  C: 'clearing',
-  P: 'plain',
-  H: 'hills',
-  W: 'water',
-  M: 'marsh',
-  R: 'rock',
-  X: 'mountain',
-  D: 'deepwater',
-  c: 'cavefloor',
-  e: 'caveentrance',
-};
-
-/** What the band knows of the valley, cropped to it: the camp, and where each person's duty took them. */
-function drawMap() {
-  const canvas = $('map');
-  const { width: w, known, campX, campY } = view.map;
-  let [x0, y0, x1, y1] = [Infinity, Infinity, -Infinity, -Infinity];
-  for (let i = 0; i < known.length; i++)
-    if (known[i] !== '.') {
-      const x = i % w,
-        y = Math.floor(i / w);
-      [x0, y0, x1, y1] = [Math.min(x0, x), Math.min(y0, y), Math.max(x1, x), Math.max(y1, y)];
-    }
-  const cols = x1 - x0 + 1,
-    rows = y1 - y0 + 1;
-  const cssW = canvas.clientWidth,
-    cell = Math.max(4, Math.floor(Math.min(cssW / cols, 420 / rows)));
-  const dpr = window.devicePixelRatio || 1;
-  canvas.style.height = `${rows * cell}px`;
-  canvas.width = cssW * dpr;
-  canvas.height = rows * cell * dpr;
-  const ctx = canvas.getContext('2d');
-  ctx.scale(dpr, dpr);
-  const left = Math.floor((cssW - cols * cell) / 2);
-  const at = (x, y) => [left + (x - x0) * cell, (y - y0) * cell];
-  for (let y = y0; y <= y1; y++)
-    for (let x = x0; x <= x1; x++) {
-      const code = known[y * w + x];
-      if (code === '.') continue;
-      const [r, g, b] = FLAT[CODES[code]] ?? [40, 40, 40];
-      ctx.fillStyle = `rgb(${r},${g},${b})`;
-      ctx.fillRect(...at(x, y), cell, cell);
-    }
-  const [cx, cy] = at(campX, campY);
-  ctx.strokeStyle = '#e08830';
-  ctx.lineWidth = 2;
-  ctx.strokeRect(cx + 1, cy + 1, cell - 2, cell - 2);
-  const shared = new Map();
-  ctx.font = `600 ${Math.max(9, cell * 0.6)}px JetBrains Mono, monospace`;
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  for (const p of view.people) {
-    if (!p.alive || p.wentX == null) continue;
-    const key = `${p.wentX},${p.wentY}`,
-      n = shared.get(key) ?? 0;
-    shared.set(key, n + 1);
-    const [px, py] = at(p.wentX, p.wentY);
-    const ox = px + cell / 2 + n * cell * 0.7,
-      oy = py + cell / 2;
-    ctx.fillStyle = 'rgba(8,10,14,0.85)';
-    ctx.beginPath();
-    ctx.arc(ox, oy, cell * 0.55, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#e0a050';
-    ctx.fillText(p.name[0], ox, oy + 1);
-  }
-}
-
 function render() {
   $('when').textContent = view.when;
-  $('pile').textContent = `Camp pile: ${view.foodKcal} kcal food, ${view.fuelKg} kg fuel`;
+  $('pile').textContent = `Camp pile: ${view.foodKcal} kcal food, ${view.fuelKg} kg fuel, ${view.waterL} L water`;
   $('people').innerHTML = view.people.map(person).join('');
-  drawMap();
+  $('dawn').hidden = watching;
+  $('day').hidden = !watching;
   if (view.report.length) $('report').innerHTML = view.report.map(reportLine).join('');
   $('go').hidden = view.over;
   if (view.over)
     $('people').insertAdjacentHTML('beforeend', '<p class="band-need">No one is left. Start a new band.</p>');
+}
+
+const viewport = () => {
+  const r = $('valley').getBoundingClientRect();
+  return { w: r.width, h: r.height };
+};
+
+/** One call to the world at a time; the loop waits on it rather than queueing behind it. */
+let inFlight = null;
+function call(fn) {
+  inFlight = (inFlight ?? Promise.resolve()).then(fn).finally(() => {
+    inFlight = null;
+  });
+  return inFlight;
+}
+
+async function refreshMap(force) {
+  if (!S.view || mapMinute === S.view.minute) return;
+  if (!force && performance.now() - mapAt < MAP_EVERY_MS) return;
+  mapAt = performance.now();
+  mapMinute = S.view.minute;
+  S.map = await band.map();
+}
+
+function centreOn(x, y) {
+  if (!S.cam) return;
+  S.cam = { ...S.cam, x: x + 0.5, y: y + 0.5, scale: Math.max(S.cam.scale, START_SCALE) };
+  S.selected = { x, y };
+}
+
+function showLive(live) {
+  S.view = live;
+  const c = live.clock;
+  $('clock').textContent = `${clock(c.minuteOfDay)}, ${c.sky}, ${Math.round(c.airF)}°F`;
+  const people = live.actors.filter((a) => a.kind === 'npc');
+  $('doing').innerHTML = people
+    .map(
+      (a) =>
+        `<div class="band-doing" data-x="${a.x}" data-y="${a.y}"><b>${esc(a.name)}</b><div>${esc(a.state ?? '')}</div><div class="muted">${esc(a.doing)}</div></div>`,
+    )
+    .join('');
+  $('log').innerHTML = [...live.log]
+    .reverse()
+    .map(
+      (l) =>
+        `<li data-x="${l.x}" data-y="${l.y}"><span class="num muted">${clock(c.minuteOfDay - (live.minute - l.line.minute))}</span> ${esc(l.line.text)}</li>`,
+    )
+    .join('');
+}
+
+/** The world on a beat: due minutes at the rate, one call at a time; at dusk the report comes and the day is over. */
+let lastT = performance.now();
+function loop(now) {
+  requestAnimationFrame(loop);
+  const dt = (now - lastT) / 1000;
+  if (!playing || inFlight) {
+    if (!playing) lastT = now;
+    return;
+  }
+  lastT = now;
+  const n = pacer.due(Number($('rate').value), dt);
+  if (n > 0) watch(n);
+}
+requestAnimationFrame(loop);
+
+async function watch(minutes) {
+  const t0 = performance.now();
+  const w = await call(() => band.watch(minutes));
+  pacer.ran(minutes, performance.now() - t0);
+  showLive(w.live);
+  if (w.dusk) await dusk();
+  else refreshMap(false);
+}
+
+async function dusk() {
+  setPlaying(false);
+  watching = false;
+  view = await band.view();
+  render();
+  showLive(view.live);
+  refreshMap(true);
+}
+
+function setPlaying(on) {
+  playing = on;
+  pacer.reset();
+  lastT = performance.now();
+  $('play').textContent = on ? 'Pause' : 'Play';
 }
 
 $('people').addEventListener('change', (e) => {
@@ -179,24 +213,51 @@ function duties() {
 }
 
 $('go').addEventListener('click', async () => {
-  busy('Living the day…');
   try {
-    view = await band.day(duties());
+    const w = await call(() => band.dawn(duties()));
+    watching = true;
+    $('report').innerHTML = '<p class="muted">At dusk.</p>';
     render();
+    showLive(w.live);
+    setPlaying(true);
   } catch (e) {
     $('report').innerHTML = `<p class="band-need">${esc(e.message)}</p>`;
+  }
+});
+
+$('play').addEventListener('click', () => setPlaying(!playing));
+$('skip').addEventListener('click', async () => {
+  setPlaying(false);
+  busy('Living the rest of the day…');
+  try {
+    await inFlight;
+    if (watching) await watch(24 * 60);
   } finally {
     busy('');
   }
 });
+for (const id of ['doing', 'log'])
+  $(id).addEventListener('click', (e) => {
+    const at = e.target.closest('[data-x]');
+    if (at) centreOn(Number(at.dataset.x), Number(at.dataset.y));
+  });
 
 async function start(seed) {
   busy('Setting up the band…');
   chosen.clear();
   $('report').innerHTML = '<p class="muted">No day lived yet.</p>';
+  setPlaying(false);
+  watching = false;
   try {
-    view = await band.newBand(seed);
+    view = await call(() => band.newBand(seed));
     render();
+    showLive(view.live);
+    mapMinute = null;
+    await refreshMap(true);
+    const v = viewport();
+    S.cam = { x: S.map.campX + 0.5, y: S.map.campY + 0.5, scale: START_SCALE };
+    S.cam = zoomAt(S.cam, 1, v.w / 2, v.h / 2, v, S.map);
+    S.selected = null;
   } finally {
     busy('');
   }
@@ -205,4 +266,35 @@ async function start(seed) {
 $('newBand').addEventListener('click', () => start(Number($('seed').value) || 1));
 if (params.has('seed')) $('seed').value = params.get('seed');
 start(Number($('seed').value) || 1);
-addEventListener('resize', () => view && drawMap());
+
+createObserverMap($('valley'), () => S);
+const canvas = $('valley');
+let drag = null;
+canvas.addEventListener('pointerdown', (e) => {
+  drag = { x: e.clientX, y: e.clientY };
+  canvas.setPointerCapture(e.pointerId);
+});
+canvas.addEventListener('pointermove', (e) => {
+  if (!drag || !S.cam) return;
+  S.cam = panBy(S.cam, e.clientX - drag.x, e.clientY - drag.y, S.map);
+  drag = { x: e.clientX, y: e.clientY };
+});
+canvas.addEventListener('pointerup', () => {
+  drag = null;
+});
+canvas.addEventListener(
+  'wheel',
+  (e) => {
+    if (!S.cam) return;
+    e.preventDefault();
+    const r = canvas.getBoundingClientRect();
+    S.cam = zoomAt(S.cam, Math.exp(-e.deltaY * 0.0015), e.clientX - r.left, e.clientY - r.top, viewport(), S.map);
+  },
+  { passive: false },
+);
+addEventListener('keydown', (e) => {
+  if (e.key === ' ' && watching && !e.target.closest('input, select')) {
+    e.preventDefault();
+    setPlaying(!playing);
+  }
+});

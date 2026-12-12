@@ -64,11 +64,6 @@ body.band {
   padding: 14px;
   align-items: start;
 }
-@media (max-width: 760px) {
-  .band-main {
-    grid-template-columns: 1fr;
-  }
-}
 .band-col h2 {
   margin: 0 0 10px;
   font-size: 16px;
@@ -123,10 +118,63 @@ body.band {
 .band-map {
   display: block;
   width: 100%;
+  height: calc(100vh - 110px);
+  min-height: 360px;
   margin-bottom: 4px;
   background: var(--night);
+  touch-action: none;
+  cursor: grab;
+}
+.band-world {
+  position: sticky;
+  top: 14px;
+}
+.band-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.band-controls select {
+  font: inherit;
+  color: var(--bone);
+  background: var(--ink-3);
+  border: 1px solid var(--seam);
+}
+.band-doing {
+  padding: 6px 10px;
+  margin-bottom: 6px;
+  background: var(--ink);
+  border: 1px solid var(--seam);
+  cursor: pointer;
+}
+.band-log {
+  list-style: none;
+  margin: 0 0 14px;
+  padding: 0;
+  max-height: 260px;
+  overflow-y: auto;
+  font-size: 14px;
+}
+.band-log li {
+  padding: 3px 0;
+  border-bottom: 1px solid var(--seam);
+  cursor: pointer;
 }
 .band-key {
   margin: 0 0 14px;
   font-size: 13px;
+}
+@media (max-width: 760px) {
+  .band-main {
+    grid-template-columns: 1fr;
+  }
+  .band-world {
+    position: static;
+    order: -1;
+  }
+  .band-map {
+    height: 55vh;
+  }
 }

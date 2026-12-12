@@ -13,6 +13,7 @@ public static class BandWords
         DutyKind.Build => $"build {Names.A(Names.Lower(Recipes.Get(d.Recipe!).Name))}",
         DutyKind.Process => "work the meat and fish at the fire and racks",
         DutyKind.Research => $"study {Names.Lower(Technologies.Get(d.Technology!).Name)}",
+        DutyKind.Water => "fetch water for the camp",
     };
 
     /// A ground not picked yet is the person's to pick.
@@ -36,7 +37,7 @@ public static class BandWords
         yield return $"Dusk. {When(world, day.Began)}.";
         foreach (var p in day.People)
             yield return $"  {Names.Person(world, p.Who)}: {Line(world, p)}";
-        yield return $"  Camp pile: food {Kcal(day.FoodKcalBefore)} → {Kcal(day.FoodKcalAfter)} kcal, fuel {Kg(day.FuelKgBefore)} → {Kg(day.FuelKgAfter)} kg";
+        yield return $"  Camp pile: food {Kcal(day.Before.FoodKcal)} → {Kcal(day.After.FoodKcal)} kcal, fuel {Kg(day.Before.FuelKg)} → {Kg(day.After.FuelKg)} kg, water {Kg(day.Before.WaterL)} → {Kg(day.After.WaterL)} L";
         foreach (var p in day.Night ?? [])
             yield return $"  In the night, {Names.Person(world, p.Who)} {Died(p)}";
     }
@@ -58,10 +59,11 @@ public static class BandWords
     static string Brought(PersonDay p)
     {
         var what = new List<string>();
-        if (p.FoodKcal >= 1) what.Add($"{Kcal(p.FoodKcal)} kcal of food");
-        if (p.FuelKg >= 0.05) what.Add($"{Kg(p.FuelKg)} kg of fuel");
+        if (p.Brought.FoodKcal >= 1) what.Add($"{Kcal(p.Brought.FoodKcal)} kcal of food");
+        if (p.Brought.FuelKg >= 0.05) what.Add($"{Kg(p.Brought.FuelKg)} kg of fuel");
+        if (p.Brought.WaterL >= 0.05) what.Add($"{Kg(p.Brought.WaterL)} L of water");
         if (what.Count > 0) return $"; brought {string.Join(" and ", what)}";
-        return p.Duty?.Kind is DutyKind.Forage or DutyKind.Hunt or DutyKind.Trap ? "; brought nothing home" : "";
+        return p.Duty?.Kind is DutyKind.Forage or DutyKind.Hunt or DutyKind.Trap or DutyKind.Water ? "; brought nothing home" : "";
     }
 
     public static string Need(Stat stat) => stat switch
