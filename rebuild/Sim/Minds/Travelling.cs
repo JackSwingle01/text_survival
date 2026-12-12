@@ -1,6 +1,6 @@
 namespace Survival;
 
-/// GLOSSARY: Travelling together. One asked to come along holds a Come along job that follows the one who asked; read from either
+/// GLOSSARY: Come along. One asked to come along holds a Come along job that follows the one who asked; read from either
 /// side, the two travel together while it holds: alive, and neither thinks less than nothing of the other.
 public static class Travelling
 {
