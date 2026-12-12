@@ -1470,7 +1470,10 @@ document.addEventListener('click', (e) => {
  *  opened in it is the drawer's own, kept while they are there. */
 function renderPlace(d, v) {
   const menu = v.look?.x === d.x && v.look?.y === d.y ? v.look : null;
-  if (!menu) return head('ui/location', '');
+  if (!menu) {
+    head('ui/location', '');
+    return setHtml($('sideBody'), '');
+  }
   d.picked = pickOf(menu.actors, d.picked);
   head('ui/location', menu.place, tileMenuChips(menu));
   setHtml(

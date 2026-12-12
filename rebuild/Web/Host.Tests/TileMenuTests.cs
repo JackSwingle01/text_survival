@@ -56,6 +56,22 @@ public class TileMenuTests
         if (hover.Activity is { } activity) Assert.All(rows, r => Assert.Equal(activity, r.Doing));
     }
 
+    /// The stealthiest kind on the farthest ground in view, where the player does not make it out: on a tile in sight, it is not
+    /// listed, as the map leaves it off.
+    [Fact]
+    public void An_animal_in_view_the_player_does_not_notice_is_not_listed()
+    {
+        var (h, w, p) = NewGame();
+        var m = Map.Of(w);
+        var stealthiest = Enum.GetValues<Species>().Where(s => s != Species.Human).MaxBy(s => SpeciesTable.Of(s).StealthFactor);
+        var hidden = Sight.InView(w, p).Where(t => m.TerrainAt(t).IsPassable() && !w.Agents.Values.Any(a => a.Tile == t))
+            .OrderByDescending(t => Math.Abs(t.X - p.Tile.X) + Math.Abs(t.Y - p.Tile.Y))
+            .Select(t => w.Agent(Agents.SpawnGroup(w, stealthiest, t, 1)[0]))
+            .First(a => !Noticing.Of(w, p).Notices(a));
+        Assert.True(Sight.InSight(w, p, hidden.Tile));
+        Assert.DoesNotContain(Look(h, hidden.Tile).Actors, a => a.Id == hidden.Id.Value);
+    }
+
     /// Out of sight no one is listed, whoever is truly there; the sheet keeps what the player last saw of the animals there.
     [Fact]
     public void A_tile_out_of_sight_lists_no_one_and_keeps_the_animals_as_last_seen()

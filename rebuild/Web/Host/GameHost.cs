@@ -306,13 +306,17 @@ public sealed class GameHost
         return view;
     }
 
-    /// The tile looked at as its menu: who is there only while the player sees it, the player not among them, whose panels are
-    /// the page's own; a person's opinion of the player while they stand together.
+    /// The tile looked at as its menu: who is there only while the player sees the tile, and of them only the groups the player
+    /// notices, as the map shows them; never the player, whose panels are the page's own; a person's opinion of the player while
+    /// they stand together.
     TileMenuDto Look(Agent player, TileId t)
     {
         bool inSight = t == player.Tile || Sight.InSight(W, player, t);
+        var noticing = Noticing.Of(W, player);
+        var noticed = inSight ? Company.GroupsAt(W, t).Where(g => noticing.Notices(g[0])).SelectMany(g => g).Select(a => a.Id).ToHashSet() : [];
         var sheet = MapView.Explored(W, player, t) ? TileSheet.Of(W, player, t) : null;
-        return TileMenu.Of(W, t, sheet, a => inSight && a.Id != player.Id, a => TileMenu.Mind(W, a), a => TileSheet.OpinionOfYou(W, player, a.Id, t));
+        return TileMenu.Of(W, t, sheet, a => a.Id != player.Id && noticed.Contains(a.Id), a => TileMenu.Mind(W, a),
+            a => TileSheet.OpinionOfYou(W, player, a.Id, t));
     }
 
     /// The move as the verbs offer it; a Move takes the cell clicked, refused as Step would refuse it.
