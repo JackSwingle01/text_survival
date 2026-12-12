@@ -65,9 +65,10 @@ which one it is on:
   keep for ever.
 
 One constant sets the season's length, and every slow rate is written as a share of a season, so the
-year can be tuned from 40 days to 80 without touching each rate. **12 days a season, 48 turns a year**
-is the place to start. At about a minute a turn, a year is 45 to 60 minutes and the first winter
-comes about 15 minutes in.
+year can be tuned without touching each rate. **Decided 2026-12-12: 30 days a season, 120 turns a
+year.** A real season is about 91 days, so slow rates run about three times as fast as they do now. At
+about a minute a turn, a year is about two hours, and a game that starts in autumn reaches winter
+about 30 minutes in.
 
 What is on the slow clock today (a first pass, by grep, not checked line by line):
 
@@ -81,15 +82,19 @@ What is on the slow clock today (a first pass, by grep, not checked line by line
 | Small game breeding | `SmallGame.BreedingStartDay`, `BreedingEndDay` | day of year |
 | Animal renewal | `Population` `RenewalRow` (season days, `BirthsPerHeadPerDay`) | day of year, per day |
 | Seasons, daylight, temperature | `Weather.SeasonAt`, `DayOfYear`, `SeasonalRanges` | 365-day year |
-| Body reserves | `BodySurvival.ReserveBurn` (fat and muscle, Forbes) | kcal, real rates |
+| Body reserves | `BodySurvival.ReserveBurn`, `KcalPerKgFat`, `KcalPerKgMuscle` (fat and muscle, Forbes) | kcal, real rates |
 
-The last row is the open question. Starvation at real rates takes weeks, so on a 12-day winter nobody
-starves to death in one season. The priority system already makes hunger cost work, and reserves carry
-from year to year, so a band can enter each winter thinner than the last. That may be enough. If it is
-not, the reserves move to the slow clock, and that is a change to the body model, not a tuning.
+**Decided 2026-12-12: body reserves move to the slow clock.** At real rates starvation takes weeks, so
+in a 30-day winter a band would lose weight but rarely die of hunger. Instead, a kilogram of fat or
+muscle is worth a third as many kcal, for burning and for putting on alike, so weight moves about three
+times as fast for the same deficit or surplus. Meals, and the kcal burned in a day, stay on the fast
+clock: what a person eats and spends each day is real. Everything that reads the reserves (basal
+metabolism from lean mass, the Forbes fat-to-muscle split, deprivation) then swings three times as
+fast, which is the point. It is a change to the body model, not a tuning, and it changes the current
+single-person game's balance too.
 
-The split is hard to reverse and every later system has to pick a side, so it belongs in a decision
-record once it is agreed.
+The split is hard to reverse and every later system has to pick a side, so it gets a decision record
+when the first slow rate moves.
 
 ## Research
 
@@ -157,9 +162,10 @@ valley are the band's territory: the Civ side.
   The NPC bench becomes a quality bar for play, not a report on the side.
 - **Watching can be dull.** RimWorld works because something always goes a little wrong. The dusk
   report has to carry a story most days, and the recall may be needed sooner than expected.
-- **The slow clock touches the body model.** See the reserves row above.
-- **Turn count.** 48 turns a year is fine for a year and long for a generation. Children reaching
-  hunting age in 12 years is about 600 turns, so aging may need its own rate on the slow clock.
+- **The slow clock touches the body model.** Faster reserves change the balance of everything that
+  feeds or starves a body, NPCs and animals included; the balance report and the benches will move.
+- **Turn count.** 120 turns a year is a two-hour year. Children reaching hunting age in 12 years is
+  about 1,440 turns, so aging needs its own rate: generations cannot run on the year as it stands.
 
 ## Considered and dropped
 
@@ -177,7 +183,7 @@ From the same brainstorm, for whoever reopens this:
 
 ## The prototype
 
-A band of four in the current valley, on 12-day seasons, from autumn through winter:
+A band of four in the current valley, on 30-day seasons, from autumn through winter:
 
 - the dawn council with five goals: forage, trap, hunt, build, process;
 - a dusk report that gives reasons;
