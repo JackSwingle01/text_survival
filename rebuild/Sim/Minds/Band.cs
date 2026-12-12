@@ -52,11 +52,12 @@ public static class Band
         person.Mind.Serving = true;
     }
 
-    /// The day lived whole: Dawn, the world on to the report, Dusk.
+    /// The day lived whole: Dawn, the world on to the report, Dusk, then the night lived through to first light.
     public static BandDay Day(World world, IReadOnlyDictionary<AgentId, Duty> duties)
     {
         var dawn = Dawn(world, duties);
-        return Dusk(world, dawn, Sim.Advance(world, (int)(dawn.ReportMinute - world.Minute)));
+        var day = Dusk(world, dawn, Sim.Advance(world, (int)(dawn.ReportMinute - world.Minute)));
+        return Night(world, day, Sim.Advance(world, (int)(FirstLight(world) - world.Minute)));
     }
 
     /// Sets each member alive their duty, or none: free for the day. The report is an hour past dark, when those walking home are in.
@@ -69,14 +70,22 @@ public static class Band
         return new BandDawn(world.Minute, living, Stores(world, Map.Of(world).Camp), world.Minute + Weather.MinutesUntilDark(world, world.Minute) + DuskMinutes);
     }
 
-    /// At the report's minute, with the day's events: what each told came to, then the night lived through to first light.
+    /// At the report's minute, with the day's events: what each told came to.
     public static BandDay Dusk(World world, BandDawn dawn, IReadOnlyList<WorldEvent> events)
     {
         if (world.Minute < dawn.ReportMinute) throw new InvalidOperationException($"The report is at minute {dawn.ReportMinute}, not {world.Minute}");
         var camp = Map.Of(world).Camp;
-        var day = new BandDay(dawn.Began, [.. dawn.Living.Select(m => Told(world, m, camp, events))], dawn.Before, Stores(world, camp));
-        var awake = day.People.Where(p => p.DiedOf == null).Select(p => p.Who).ToList();
-        var night = Sim.Advance(world, Math.Max(1, Weather.MinutesUntilDaylight(world, world.Minute)));
+        return new BandDay(dawn.Began, [.. dawn.Living.Select(m => Told(world, m, camp, events))], dawn.Before, Stores(world, camp));
+    }
+
+    /// The minute the night after a report ends: first light, at least a minute on.
+    public static long FirstLight(World world) => world.Minute + Math.Max(1, Weather.MinutesUntilDaylight(world, world.Minute));
+
+    /// At first light, with the night's events: who of those alive at the report died in it.
+    public static BandDay Night(World world, BandDay day, IReadOnlyList<WorldEvent> night)
+    {
+        var camp = Map.Of(world).Camp;
+        var awake = day.People.Where(p => p.DiedOf == null).Select(p => p.Who);
         return day with { Night = [.. awake.Where(m => !Sim.IsAlive(world.Agent(m))).Select(m => Told(world, m, camp, night))] };
     }
 

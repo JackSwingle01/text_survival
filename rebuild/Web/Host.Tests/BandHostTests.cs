@@ -38,9 +38,10 @@ public class BandHostTests
         Assert.Throws<ArgumentException>(() => host.Day(JsonSerializer.Serialize(day, HostJson.Default.DayDto)));
     }
 
-    /// A watched day: the band on the live map by name and duty while it runs, then the same dusk report as a day lived whole.
+    /// A watched day: the band on the live map by name and duty while it runs, then the same dusk report as a day lived whole,
+    /// then the night watched hour by hour to first light.
     [Fact]
-    public void A_watched_day_shows_the_band_at_work_then_stops_at_dusk_with_the_report()
+    public void A_watched_day_shows_the_band_at_work_reports_at_dusk_then_runs_the_night_to_first_light()
     {
         var host = new BandHost();
         var dawn = View(host.New(3));
@@ -58,7 +59,17 @@ public class BandHostTests
         var dusk = View(host.View());
         Assert.StartsWith("Dusk. Day 1:", dusk.Report[0]);
         Assert.Contains(dusk.Report, line => line.StartsWith($"  {dawn.People[0].Name}: fetch water for the camp"));
-        Assert.StartsWith("Day 2:", dusk.When);
+        Assert.StartsWith("Day 1:", dusk.When);
+        Assert.Throws<InvalidOperationException>(() => host.Dawn(JsonSerializer.Serialize(duties, HostJson.Default.DayDto)));
+        long before = host.World.Minute;
+        var night = JsonSerializer.Deserialize(host.Watch(60), HostJson.Default.BandWatchDto)!;
+        Assert.Equal(before + 60, night.Live.Minute);
+        Assert.False(night.FirstLight);
+        calls = 0;
+        while (!night.FirstLight && calls++ < 100) night = JsonSerializer.Deserialize(host.Watch(60), HostJson.Default.BandWatchDto)!;
+        Assert.True(night.FirstLight, "no first light in 100 hours");
+        Assert.False(Weather.IsDarkOut(host.World, host.World.Minute));
+        Assert.StartsWith("Day 2:", View(host.View()).When);
         Assert.Throws<InvalidOperationException>(() => host.Watch(30));
     }
 

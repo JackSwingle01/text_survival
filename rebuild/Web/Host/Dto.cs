@@ -295,8 +295,9 @@ public sealed record BandChoiceDto(string Id, string Name);
 public sealed record MemberDto(int Id, string Name, bool Alive, IReadOnlyList<string> Wants, IReadOnlyList<string> Knows, int X, int Y);
 public sealed record GroundDto(int X, int Y, string Terrain);
 /// The duties a leader sets at dawn: Kind a DutyKind's name; X and Y where it is done, the camp without them.
-/// A watched day's moment: the valley live, and whether it has reached the dusk report, which the band's view then holds.
-public sealed record BandWatchDto(ObserverViewDto Live, bool Dusk);
+/// A watched day's moment: the valley live, whether it has reached the dusk report and whether the night after it has reached first
+/// light; the band's view then holds the report.
+public sealed record BandWatchDto(ObserverViewDto Live, bool Dusk, bool FirstLight);
 /// Anyone on the map as the player's side panels show the player, and what is on their mind in words. An animal carries no pack.
 public sealed record PersonPanelDto(int Id, string Name, IReadOnlyList<VitalDto> Vitals, IReadOnlyList<AlertDto> Alerts, BodyDto Body, PackDto? Pack,
     IReadOnlyList<string> Mind);

@@ -2,13 +2,16 @@ using System.Text.Json;
 
 namespace Survival.Web;
 
-/// A band's front end: New, then for each day either Day, lived whole, or Dawn and then Watch until it reaches dusk; JSON in and
-/// out like GameHost, and apart from it, since a band's world holds no player.
+/// A band's front end: New, then for each day either Day, lived whole, or Dawn and then Watch through dusk and the night to
+/// first light; JSON in and out like GameHost, and apart from it, since a band's world holds no player.
 public sealed class BandHost
 {
     World? _world;
     IReadOnlyList<string> _report = [];
     BandDawn? _dawn;
+    /// From the dusk report to first light: the day as reported, the night still to be lived.
+    BandDay? _night;
+    long _firstLight;
     readonly List<WorldEvent> _events = [];
     readonly List<ObserverLogDto> _log = [];
 
@@ -22,6 +25,7 @@ public sealed class BandHost
         _world = Band.Start(seed);
         _report = [];
         _dawn = null;
+        _night = null;
         _events.Clear();
         _log.Clear();
         return View();
@@ -37,26 +41,42 @@ public sealed class BandHost
     /// Sets the duties and starts the day, to be watched: Watch runs it on.
     public string Dawn(string json)
     {
+        if (_dawn != null || _night != null) throw new InvalidOperationException("The day or night under way is not over: watch it to first light");
         _dawn = Band.Dawn(W, DutiesOf(json));
         _events.Clear();
         _log.Clear();
         _report = [];
-        return Watched(false);
+        return Watched(false, false);
     }
 
-    /// The day run on this many minutes, no further than the report: at it, the report is made and the night lived, and
-    /// View has it.
+    /// The day run on this many minutes, no further than the report: at it, the report is made and View has it. After it, the
+    /// night is run on the same way, no further than first light, when any deaths in it join the report and the next dawn waits.
     public string Watch(int minutes)
     {
-        var dawn = _dawn ?? throw new InvalidOperationException("No day under way: call Dawn first");
         if (minutes < 1) throw new ArgumentOutOfRangeException(nameof(minutes), minutes, "Watch at least a minute");
-        var events = Sim.Advance(W, (int)Math.Min(minutes, dawn.ReportMinute - W.Minute));
+        if (_dawn is { } dawn)
+        {
+            Run(minutes, dawn.ReportMinute);
+            if (W.Minute < dawn.ReportMinute) return Watched(false, false);
+            _night = Band.Dusk(W, dawn, _events);
+            _report = [.. BandWords.Report(W, _night)];
+            (_dawn, _firstLight) = (null, Band.FirstLight(W));
+            _events.Clear();
+            return Watched(true, false);
+        }
+        var day = _night ?? throw new InvalidOperationException("No day under way: call Dawn first");
+        Run(minutes, _firstLight);
+        if (W.Minute < _firstLight) return Watched(true, false);
+        _report = [.. BandWords.Report(W, Band.Night(W, day, _events))];
+        _night = null;
+        return Watched(true, true);
+    }
+
+    void Run(int minutes, long until)
+    {
+        var events = Sim.Advance(W, (int)Math.Min(minutes, until - W.Minute));
         _events.AddRange(events);
         Narrate(events);
-        if (W.Minute < dawn.ReportMinute) return Watched(false);
-        _report = [.. BandWords.Report(W, Band.Dusk(W, dawn, _events))];
-        _dawn = null;
-        return Watched(true);
     }
 
     /// The valley as the band knows it, for the watched day's map: what any of them has seen, and what they see now.
@@ -117,7 +137,7 @@ public sealed class BandHost
 
     static string Ago(long minutes) => minutes < 60 ? $"{minutes} min" : $"{minutes / 60} h {minutes % 60} min";
 
-    string Watched(bool dusk) => JsonSerializer.Serialize(new BandWatchDto(Live(), dusk), HostJson.Default.BandWatchDto);
+    string Watched(bool dusk, bool firstLight) => JsonSerializer.Serialize(new BandWatchDto(Live(), dusk, firstLight), HostJson.Default.BandWatchDto);
 
     /// The valley live as far as the band sees it: themselves, what moves in their sight, the marks there and at camp.
     ObserverViewDto Live()

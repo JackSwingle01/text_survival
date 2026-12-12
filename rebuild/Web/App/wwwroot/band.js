@@ -35,6 +35,9 @@ const pacer = createPacer();
 const S = { map: null, view: null, cam: null, selected: null, hover: null };
 let playing = false,
   watching = false,
+  night = false,
+  /** The rate the day was watched at, back at first light after the night's quicker one. */
+  dayRate = '30',
   mapAt = 0,
   mapMinute = null;
 /** Each person's last choice, kept from day to day: { kind, target }. */
@@ -243,7 +246,7 @@ function showLive(live) {
     .join('');
 }
 
-/** The world on a beat: due minutes at the rate, one call at a time; at dusk the report comes and the day is over. */
+/** The world on a beat: due minutes at the rate, one call at a time; at dusk the report comes, and at first light the night is over. */
 let lastT = performance.now();
 function loop(now) {
   requestAnimationFrame(loop);
@@ -263,18 +266,40 @@ async function watch(minutes) {
   const w = await call(() => band.watch(minutes));
   pacer.ran(minutes, performance.now() - t0);
   showLive(w.live);
-  if (w.dusk) await dusk();
+  if (w.firstLight) await firstLight();
+  else if (w.dusk && !night) await dusk();
   else refreshMap(false);
   if (inspected && performance.now() - inspectedAt > 1000) inspect(inspected);
 }
 
+/** The report at dusk; then the night runs on, watched as the day was, quicker unless slowed. */
 async function dusk() {
+  night = true;
+  view = await band.view();
+  if (view.report.length) $('report').innerHTML = view.report.map(reportLine).join('');
+  nightLabels();
+  dayRate = $('rate').value;
+  if (Number(dayRate) < 180) $('rate').value = '180';
+  refreshMap(true);
+}
+
+/** First light: the night's deaths join the report, and the next dawn's duties wait. */
+async function firstLight() {
   setPlaying(false);
   watching = false;
+  night = false;
+  nightLabels();
+  $('rate').value = dayRate;
   view = await band.view();
   render();
   showLive(view.live);
   refreshMap(true);
+}
+
+function nightLabels() {
+  $('dayTitle').textContent = night ? 'The night' : 'The day';
+  $('skip').textContent = night ? 'To dawn' : 'To dusk';
+  $('skip').title = night ? 'Run straight to first light' : 'Run straight to the dusk report';
 }
 
 function setPlaying(on) {
@@ -323,7 +348,7 @@ $('go').addEventListener('click', async () => {
 $('play').addEventListener('click', () => setPlaying(!playing));
 $('skip').addEventListener('click', async () => {
   setPlaying(false);
-  busy('Living the rest of the day…');
+  busy(night ? 'Living the rest of the night…' : 'Living the rest of the day…');
   try {
     await inFlight;
     if (watching) await watch(24 * 60);
@@ -343,6 +368,8 @@ async function start(seed) {
   $('report').innerHTML = '<p class="muted">No day lived yet.</p>';
   setPlaying(false);
   watching = false;
+  night = false;
+  nightLabels();
   try {
     view = await call(() => band.newBand(seed));
     render();
