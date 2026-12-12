@@ -1,6 +1,6 @@
 Last modified: 2026-12-12
 
-# #967: Prototype: a band of four through autumn and winter
+# #967: Prototype: Tribe, a band of four through autumn and winter
 
 Hypothesis:
 - Changes: Land/Weather (calendar: a game day stands for SlowClockFactor real days; DayOfYear maps to the real calendar),
