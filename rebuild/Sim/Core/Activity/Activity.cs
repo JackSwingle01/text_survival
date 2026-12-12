@@ -58,7 +58,6 @@ public sealed record Abandon(AgentId Who, string Recipe, string? Target = null) 
 /// At a station here: Rack names a rack, null the fire. TakeBack names the very thing put on: its input and kilos; StopWork, a recipe with no input.
 public sealed record PutOn(AgentId Who, string Recipe, RackId? Rack = null, ChosenPieces? Pieces = null) : Activity(Who);
 public sealed record TakeFinished(AgentId Who, RackId? Rack = null) : Activity(Who);
-/// Studying a technology at a curing rack by a burning fire, toward knowing it.
 public sealed record Study(AgentId Who, string Technology) : Activity(Who);
 public sealed record TakeBack(AgentId Who, Resource Input, double Kg, RackId? Rack = null) : Activity(Who);
 public sealed record StopWork(AgentId Who, string Recipe) : Activity(Who);
