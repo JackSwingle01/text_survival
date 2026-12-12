@@ -92,6 +92,11 @@
    { "resource": "BirchPolypore", "units": 3, "unitsMax": 5, "kgPerUnit": 0.1, "respawnHoursPerUnit": 336 },
    { "chance": 0.5, "resource": "WillowBark", "units": 2, "unitsMax": 3, "kgPerUnit": 0.08, "respawnHoursPerUnit": 336 },
    { "chance": 0.4, "resource": "Usnea", "units": 2, "unitsMax": 3, "kgPerUnit": 0.05, "respawnHoursPerUnit": 336 } ] },
+  // The old mushroom_patch event without its red look-alikes: a competent survivor knows which fungi are poison.
+  "MushroomPatch": { "name": "Mushroom Patch", "found": ["An old birch, its bark split by black chaga, and a rotting log at its foot crowded with bracket fungi.", "Fungi on an old birch and the deadwood around it: polypore, hoof fungus, a black crust of chaga.", "A dying birch grown over with fungi. Polypore and hoof fungus on the dead limbs, chaga on the living trunk."], "verb": "Gather fungi", "work": "Harvest", "minutes": 8, "items": [
+   { "resource": "BirchPolypore", "units": 2, "unitsMax": 4, "kgPerUnit": 0.08, "respawnHoursPerUnit": 336 },
+   { "resource": "Amadou", "units": 2, "unitsMax": 3, "kgPerUnit": 0.04, "respawnHoursPerUnit": 504 },
+   { "resource": "Chaga", "units": 1, "unitsMax": 2, "kgPerUnit": 0.1, "respawnHoursPerUnit": 720 } ] },
   "AbandonedDen": { "name": "Old Den", "found": ["You find old den. An abandoned predator den. Gnawed bones and fur scraps remain."], "verb": "Search the den", "work": "Harvest", "minutes": 10, "items": [
    { "resource": "Bone", "units": 2, "unitsMax": 4, "kgPerUnit": 0.2, "respawnHoursPerUnit": 0 },
    { "chance": 0.4, "resource": "Hide", "units": 1, "kgPerUnit": 0.15, "respawnHoursPerUnit": 0 } ] },
@@ -269,7 +274,7 @@
    { "find": "KillSite", "spawnChance": 0.02, "expectedHours": 3.0 },
    { "waitsFor": "event: beehive", "spawnChance": 0.02, "expectedHours": 3.0 },
    { "find": "SquirrelCache", "spawnChance": 0.02, "expectedHours": 2.0 },
-   { "waitsFor": "event: mushroom_patch", "spawnChance": 0.03, "expectedHours": 2.0 },
+   { "find": "MushroomPatch", "spawnChance": 0.03, "expectedHours": 2.0 },
    { "find": "Deadfall", "spawnChance": 0.15, "expectedHours": 1.0 }
   ],
   "Clearing": [
@@ -331,7 +336,7 @@
    { "find": "CordageBundle", "spawnChance": 0.02, "expectedHours": 2.0 },
    { "find": "MedicineBundle", "spawnChance": 0.01, "expectedHours": 3.5 },
    { "find": "TrapperBundle", "spawnChance": 0.02, "expectedHours": 4.0 },
-   { "waitsFor": "event: mushroom_patch", "spawnChance": 0.02, "expectedHours": 2.5 }
+   { "find": "MushroomPatch", "spawnChance": 0.02, "expectedHours": 2.5 }
   ],
   "Water": [
    { "find": "IceSource", "spawnChance": 0.08, "expectedHours": 1.0 },

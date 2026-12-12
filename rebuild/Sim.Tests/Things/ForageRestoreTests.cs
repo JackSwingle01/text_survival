@@ -124,6 +124,40 @@ public class ForageRestoreTests(ITestOutputHelper output)
     }
 
     [Fact]
+    public void TheMushroomPatch_TakesTheOldEventsDraws()
+    {
+        var d = Content.Tables.Discoveries;
+        Assert.DoesNotContain(d.Terrains.Values.SelectMany(x => x), x => x.WaitsFor?.Contains("mushroom_patch") == true);
+        foreach (var (terrain, chance, hours) in new[] { (Terrain.Forest, 0.03, 2.0), (Terrain.Marsh, 0.02, 2.5) })
+        {
+            var draw = Assert.Single(d.Terrains[terrain], x => x.Find == "MushroomPatch");
+            Assert.Equal((chance, hours), (draw.SpawnChance, draw.ExpectedHours));
+        }
+    }
+
+    [Fact]
+    public void AMushroomPatch_GivesPolyporeAmadouAndChaga_EachRegrowingSlowly()
+    {
+        Resource[] fungi = [Resource.BirchPolypore, Resource.Amadou, Resource.Chaga];
+        var patch = (StockPool)Pools.Make(Content.Tables.Discoveries.Finds["MushroomPatch"], Rng.ForSystem(1, "mushrooms"), 0);
+        var w = WithPools(Forage, patch);
+        w.Minute = 9 * 60;
+        TestKit.ClearResources(Items.Pack(w, P));
+        var id = new PoolId(Camp(w), 1);
+        Memory.Of(w.Agent(P)).Discovered.Add(id);
+
+        var r = Sim.Step(w, new Gather(P, 1), 2 * 60);
+        Assert.NotNull(r.InterruptedReason); // picked clean
+        Assert.All(fungi, f => Assert.True(Items.Have(Items.Pack(w, P), f) > 0, $"no {f}"));
+        Assert.False(Pools.HasStock(w, id));
+
+        double berryHours = Content.Tables.Discoveries.Finds["BerryBush"].Items!.Single().RespawnHoursPerUnit!.Value;
+        Assert.All(patch.Items, i => Assert.True(i.RespawnHoursPerUnit > berryHours, $"{i.Resource} regrows as fast as berries"));
+        w.Minute += (long)Math.Ceiling(patch.Items.Max(i => i.RespawnHoursPerUnit) * 60 / SlowClock.Factor);
+        Assert.All(Pools.UnitsNow(w, id), u => Assert.True(u >= 1)); // each comes back
+    }
+
+    [Fact]
     public void EveryFindHasItsFoundLine_AndTheLineNeverRerolls()
     {
         var w = WithPools(Forage, new StockPool("Bush", "Pick berries", StockKind.Harvest, 5, [new StockItem(Resource.Berries, 5, 0.4, 168)], 0.5, Found: ["a", "b", "c"]));
