@@ -154,7 +154,7 @@ public class ForageRestoreTests(ITestOutputHelper output)
         double berryHours = Content.Tables.Discoveries.Finds["BerryBush"].Items!.Single().RespawnHoursPerUnit!.Value;
         Assert.All(patch.Items, i => Assert.True(i.RespawnHoursPerUnit > berryHours, $"{i.Resource} regrows as fast as berries"));
         w.Minute += (long)Math.Ceiling(patch.Items.Max(i => i.RespawnHoursPerUnit) * 60 / SlowClock.Factor);
-        Assert.All(Pools.UnitsNow(w, id), u => Assert.True(u >= 1)); // each comes back
+        Assert.All(Pools.UnitsNow(w, id), u => Assert.True(u >= 1));
     }
 
     [Fact]

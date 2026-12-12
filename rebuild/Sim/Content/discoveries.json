@@ -93,7 +93,7 @@
    { "chance": 0.5, "resource": "WillowBark", "units": 2, "unitsMax": 3, "kgPerUnit": 0.08, "respawnHoursPerUnit": 336 },
    { "chance": 0.4, "resource": "Usnea", "units": 2, "unitsMax": 3, "kgPerUnit": 0.05, "respawnHoursPerUnit": 336 } ] },
   // The old mushroom_patch event without its red look-alikes: a competent survivor knows which fungi are poison.
-  "MushroomPatch": { "name": "Mushroom Patch", "found": ["An old birch, its bark split by black chaga, and a rotting log at its foot crowded with bracket fungi.", "Fungi on an old birch and the deadwood around it: polypore, hoof fungus, a black crust of chaga.", "A dying birch grown over with fungi. Polypore and hoof fungus on the dead limbs, chaga on the living trunk."], "verb": "Gather fungi", "work": "Harvest", "minutes": 8, "items": [
+  "MushroomPatch": { "name": "Mushroom Patch", "found": ["An old birch, its bark split by black chaga, and a rotting log at its foot crowded with bracket fungi.", "Fungi on an old birch and the deadwood around it: polypore, amadou, a black crust of chaga.", "A dying birch grown over with fungi. Polypore and amadou on the dead limbs, chaga on the living trunk."], "verb": "Gather fungi", "work": "Harvest", "minutes": 8, "items": [
    { "resource": "BirchPolypore", "units": 2, "unitsMax": 4, "kgPerUnit": 0.08, "respawnHoursPerUnit": 336 },
    { "resource": "Amadou", "units": 2, "unitsMax": 3, "kgPerUnit": 0.04, "respawnHoursPerUnit": 504 },
    { "resource": "Chaga", "units": 1, "unitsMax": 2, "kgPerUnit": 0.1, "respawnHoursPerUnit": 720 } ] },
