@@ -7,13 +7,16 @@ public static class BandWords
 {
     public static string Duty(World world, Duty d) => d.Kind switch
     {
-        DutyKind.Forage => $"forage for {Names.Of(d.Focus)} at {At(world, d.At)}",
-        DutyKind.Trap => $"set snares at {At(world, d.At)}",
-        DutyKind.Hunt => $"hunt small game at {At(world, d.At)}",
+        DutyKind.Forage => $"forage for {Names.Of(d.Focus)} at {Where(world, d.At)}",
+        DutyKind.Trap => $"set snares at {Where(world, d.At)}",
+        DutyKind.Hunt => $"hunt small game at {Where(world, d.At)}",
         DutyKind.Build => $"build {Names.A(Names.Lower(Recipes.Get(d.Recipe!).Name))}",
         DutyKind.Process => "work the meat and fish at the fire and racks",
         DutyKind.Research => $"study {Names.Lower(Technologies.Get(d.Technology!).Name)}",
     };
+
+    /// A ground not picked yet is the person's to pick.
+    static string Where(World world, TileId? t) => t is { } at ? At(world, at) : "a ground of their choosing";
 
     public static string At(World world, TileId t) =>
         t == Map.Of(world).Camp ? "camp" : $"{Names.Lower(Names.Of(Map.Of(world).TerrainAt(t)))} {t.X},{t.Y}";
@@ -38,13 +41,15 @@ public static class BandWords
             yield return $"  In the night, {Names.Person(world, p.Who)} {Died(p)}";
     }
 
+    public const string BackAtDusk = "back at camp at dusk";
+
     static string Line(World world, PersonDay p)
     {
         if (p.DiedOf != null) return Died(p);
         string duty = p.Duty is { } d ? Duty(world, d) : "free for the day";
         string outcome = p.Duty?.Closed is { } closed ? $": {closed}" : p.Duty != null ? ": still at it when night fell" : "";
         string held = p.HeldFor is { } stat ? $"; turned aside for {Need(stat)}" : "";
-        string away = p.AtCamp ? "" : "; out of camp at nightfall";
+        string away = p.AtCamp ? "" : p.Duty?.Closed == BackAtDusk ? "; out again after dusk" : "; out of camp at nightfall";
         return $"{duty}{outcome}{Brought(p)}{held}{away}.";
     }
 

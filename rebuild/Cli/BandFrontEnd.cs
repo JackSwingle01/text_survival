@@ -12,7 +12,8 @@ sealed class BandFrontEnd
           band                 the day, the people and their needs, the grounds the band knows, what can be built and studied
           day DUTY...          sets each named person a duty and plays the day to dusk and the night to dawn; DUTY is
                                NAME=KIND[:ARG][@X,Y]. KIND forage (ARG food, fuel, materials...), trap, hunt, build (ARG any
-                               recipe, a camp's listed by band), process, research (ARG a technology); X,Y where, the camp without it. Anyone not
+                               recipe, a camp's listed by band), process, research (ARG a technology). X,Y is where; left
+                               out, a forager, trapper or hunter picks the ground, anyone else works at camp. Anyone not
                                named is free for the day
           quit
         """;
@@ -87,8 +88,8 @@ sealed class BandFrontEnd
         foreach (var p in _view.People)
             _out.WriteLine($"  {p.Name}: {(p.Alive ? p.Needs is { } n ? $"needs {n}" : "well" : "dead")}{(p.Knows.Count > 0 ? $", knows {string.Join(", ", p.Knows)}" : "")}");
         _out.WriteLine("  Grounds: " + string.Join("; ", _view.Grounds.Select(g => $"{g.Terrain} @{g.X},{g.Y}")));
-        _out.WriteLine("  Builds: " + string.Join(", ", _view.Builds));
-        _out.WriteLine("  Study: " + string.Join(", ", _view.Technologies));
+        _out.WriteLine("  Builds: " + string.Join(", ", _view.Builds.Select(b => b.Id)));
+        _out.WriteLine("  Study: " + string.Join(", ", _view.Technologies.Select(t => t.Id)));
     }
 
     static BandViewDto Read(string json) => JsonSerializer.Deserialize(json, HostJson.Default.BandViewDto) ?? throw new JsonException("The host gave no view");

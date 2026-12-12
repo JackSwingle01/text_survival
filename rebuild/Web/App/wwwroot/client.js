@@ -52,5 +52,12 @@ export function createClient(url = new URL('./worker.js', import.meta.url)) {
       spawn: (kind, x, y) => call('observeSpawn', { kind, x, y }),
       inspect: (x, y) => call('observeInspect', { x, y }),
     },
+    /** The band prototype, answered by BandHost: four people set duties at dawn, a dusk report at night. */
+    band: {
+      newBand: (seed) => call('bandNew', seed),
+      view: () => call('bandView'),
+      /** Sets the duties, lives the day and the night; resolves to the next dawn's view with the report. */
+      day: (duties) => call('bandDay', { duties }),
+    },
   };
 }

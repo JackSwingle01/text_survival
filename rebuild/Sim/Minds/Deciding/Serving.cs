@@ -26,7 +26,7 @@ internal sealed partial class Deciding
         if (mind.Duty is not { Closed: null } duty || !Hands) return null;
         bool dusk = Weather.IsDarkOut(world, world.Minute)
             || Weather.MinutesUntilDark(world, world.Minute) <= ToSite(Camp).MinutesTo(Here, double.PositiveInfinity) + DuskSlackMinutes;
-        if (dusk && AtCamp) return PutDownSpare(new HashSet<Resource>()) ?? Close(duty, "back at camp at dusk");
+        if (dusk && AtCamp) return PutDownSpare(new HashSet<Resource>()) ?? Close(duty, BandWords.BackAtDusk);
         if (ranked is [var (stat, priority), ..] && priority >= Priority.Need)
         {
             if (mind.Serving) events.Add(new DutyHeld(world.Minute, Id, Here, duty.Kind, stat, priority));
@@ -35,7 +35,13 @@ internal sealed partial class Deciding
         if (dusk) return WalkTo(Camp);
         if (RoomKg < PackFullRoomKg) return AtCamp ? PutDownSpare(new HashSet<Resource>()) : WalkTo(Camp) ?? Close(duty, "no way back to camp");
         if (duty.Kind == DutyKind.Trap && AtCamp && !pack.Gear.Any(IsSnare) && SnareToTake() is { } snare) return snare;
-        if (Here != duty.At) return WalkTo(duty.At) ?? Close(duty, "no way there");
+        if (duty.At is not { } at)
+        {
+            if (GroundFor(duty) is not { } picked) return Close(duty, "no ground known for it");
+            mind.Duty = duty = duty with { At = picked };
+            at = picked;
+        }
+        if (Here != at) return WalkTo(at) ?? Close(duty, "no way there");
         return duty.Kind switch
         {
             DutyKind.Forage => Do<Gather>(duty, g => g.Focus == duty.Focus, Verbs.ForageMinutes),
@@ -49,6 +55,40 @@ internal sealed partial class Deciding
         };
     }
 
+
+    const int GroundStintMinutes = 120, GroundWalkMinutes = 120;
+
+    /// The ground a person picks for a gathering duty that names none: of the places they know within a walk, the one
+    /// whose forecast for a stint there brings most for the time there and back. Camp for any other duty.
+    TileId? GroundFor(Duty duty)
+    {
+        if (duty.Kind is not (DutyKind.Forage or DutyKind.Trap or DutyKind.Hunt)) return Camp;
+        TileId? best = null;
+        double bestRate = 0;
+        foreach (var (t, minutes) in FromHere().Minutes.Where(x => x.Value <= GroundWalkMinutes).OrderBy(x => x.Key))
+        {
+            double rate = Yield(duty, t, (int)minutes) / (2 * minutes + GroundStintMinutes);
+            if (rate > bestRate) (best, bestRate) = (t, rate);
+        }
+        return best;
+    }
+
+    /// For food, kcal; for anything else, kg of what the focus gathers.
+    double Yield(Duty duty, TileId t, int startIn)
+    {
+        if (duty.Kind != DutyKind.Forage) return SmallGame.HuntForecastAt(world, agent, t, GroundStintMinutes, startIn).Kcal;
+        var pools = Pools.At(world, t);
+        double sum = 0;
+        for (int i = 0; i < pools.Count; i++)
+        {
+            var id = new PoolId(t, i);
+            if (pools[i] is not ForagePool || !Pools.Knows(world, Id, id) || Barred(new LocationFeature(LocationFeatureKind.Pool, t, i))) continue;
+            foreach (var (r, kg) in Expected(id, duty.Focus, GroundStintMinutes, startIn, memory.Place(world, t)))
+                if (duty.Focus == ForageFocus.General || Work.InFocus(r, duty.Focus))
+                    sum += kg * (duty.Focus == ForageFocus.Food ? Items.Resources[r].KcalPerKg : 1);
+        }
+        return sum;
+    }
 
     static bool IsSnare(Gear g) => Items.Def(g).Tool == ToolType.Snare;
 

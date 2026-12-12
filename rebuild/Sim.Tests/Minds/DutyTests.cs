@@ -139,4 +139,27 @@ public class DutyTests
         Assert.Contains(report, line => line.EndsWith(": died away from camp: a wolf pack."));
         Assert.Contains(report, line => line.StartsWith("  In the night, ") && line.EndsWith(" died at camp: the cold."));
     }
+
+    [Fact]
+    public void ADutyClosedBackAtCamp_ThenOutAgain_IsToldAsOutAgain_NotAsNeverBack()
+    {
+        var (w, person, _) = Morning();
+        var duty = new Duty(DutyKind.Forage, Map.Of(w).Camp) with { Closed = BandWords.BackAtDusk };
+        var day = new BandDay(w.Minute, [new PersonDay(person.Id, duty, null, null, AtCamp: false)], 0, 0, 0, 0);
+        var line = BandWords.Report(w, day).Single(l => l.Contains(BandWords.BackAtDusk));
+        Assert.Contains("out again after dusk", line);
+        Assert.DoesNotContain("out of camp at nightfall", line);
+    }
+
+    /// A forage duty that names no ground: the person picks the one they know whose forecast gives most for the walk.
+    [Fact]
+    public void AForageDuty_WithNoGround_GoesToTheKnownGroundThatGivesWhatItIsFor()
+    {
+        var (w, person, scree) = Morning();
+        Band.Assign(w, person.Id, new Duty(DutyKind.Forage, null, ForageFocus.Materials));
+        for (int minute = 0; minute < 30 && person.Tile != scree; minute++) Sim.Advance(w, 1);
+        Assert.Equal(scree, MindOf(person).Duty!.At);
+        Assert.Null(MindOf(person).Duty!.Closed);
+        Assert.Equal(scree, person.Tile);
+    }
 }

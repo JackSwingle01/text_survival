@@ -39,8 +39,8 @@ public sealed class BandHost
     Duty DutyOf(DutyDto d)
     {
         var kind = Enum.Parse<DutyKind>(d.Kind, ignoreCase: true);
-        var at = d.X is int x && d.Y is int y ? new TileId(x, y) : Map.Of(W).Camp;
-        if (!Map.Of(W).InBounds(at)) throw new ArgumentOutOfRangeException(nameof(d), at, "Send them to a tile on the map");
+        TileId? at = d.X is int x && d.Y is int y ? new TileId(x, y) : null;
+        if (at is { } tile && !Map.Of(W).InBounds(tile)) throw new ArgumentOutOfRangeException(nameof(d), at, "Send them to a tile on the map");
         var focus = d.Focus is { } f ? Enum.Parse<ForageFocus>(f, ignoreCase: true) : ForageFocus.General;
         if (d.Recipe != null) Recipes.Get(d.Recipe);
         if (d.Technology != null) Technologies.Get(d.Technology);
@@ -51,13 +51,18 @@ public sealed class BandHost
 
     bool Over => Band.Members(W).All(m => !Sim.IsAlive(W.Agent(m)));
 
-    public string View() => JsonSerializer.Serialize(new BandViewDto(
-        BandWords.When(W, W.Minute),
-        [.. Band.Members(W).Select(Member)],
-        [.. Band.Grounds(W).Select(g => new GroundDto(g.Tile.X, g.Tile.Y, Names.Of(g.Terrain)))],
-        [.. Recipes.All.Where(r => r.Result.Placed).Select(r => r.Id)],
-        [.. Technologies.All.Select(t => t.Id)],
-        _report, Over), HostJson.Default.BandViewDto);
+    public string View()
+    {
+        var (food, fuel) = Band.Stores(W, Map.Of(W).Camp);
+        return JsonSerializer.Serialize(new BandViewDto(
+            BandWords.When(W, W.Minute),
+            [.. Band.Members(W).Select(Member)],
+            Math.Round(food), Math.Round(fuel, 1),
+            [.. Band.Grounds(W).Select(g => new GroundDto(g.Tile.X, g.Tile.Y, Names.Of(g.Terrain)))],
+            [.. Recipes.All.Where(r => r.Result.Placed).Select(r => new BandChoiceDto(r.Id, r.Name))],
+            [.. Technologies.All.Select(t => new BandChoiceDto(t.Id, t.Name))],
+            _report, Over, MapView.Band(W, [.. Band.Members(W).Select(W.Agent)])), HostJson.Default.BandViewDto);
+    }
 
     MemberDto Member(AgentId id)
     {
@@ -66,6 +71,7 @@ public sealed class BandHost
         if (Sim.IsAlive(a)
             && Priorities.Top(Priorities.OfBody(a.Body, a.Species, a.Mind.FatUsedToKg(a.Body, a.Species), W), Priority.Need) is { } top)
             needs = BandWords.Needs(top.Stat, top.Priority);
-        return new MemberDto(id.Value, Names.Person(W, id), Sim.IsAlive(a), needs, [.. a.Mind.Knows ?? []]);
+        var went = a.Mind.Duty?.At;
+        return new MemberDto(id.Value, Names.Person(W, id), Sim.IsAlive(a), needs, [.. a.Mind.Knows ?? []], a.Tile.X, a.Tile.Y, went?.X, went?.Y);
     }
 }

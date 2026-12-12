@@ -49,6 +49,13 @@ file with `fetch` calls to the same five operations.
 - `Scenario(name)` is development only (`Host/Scenarios.cs`: `supplied`, `fight`, `dead`, `won`, `winter`), for
   screenshots and tests; the page uses it only for `?scenario=`.
 
+## Band prototype
+
+`band.html?seed=N` plays a Band, as GLOSSARY has it: four people, each set a duty at dawn, the day lived to dusk, and the dusk
+report. Forage, snare and hunt duties name no ground; each person picks theirs. The map is the valley as the band knows
+it, with where each person worked last. It talks to `BandHost` through `client.js`'s `band` calls, as the CLI's `--band`
+does.
+
 ## Observer mode
 
 `observe.html?seed=N&npcs=K` is a development page (GLOSSARY: Observer mode): the same world with the

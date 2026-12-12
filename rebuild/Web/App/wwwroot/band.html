@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dawn Council</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="old-web.css">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="band.css">
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+</head>
+<!-- The band prototype (GLOSSARY: Band): set each person a duty at dawn, read the dusk report. -->
+<body class="band">
+  <header class="band-bar">
+    <b class="label">Dawn Council</b>
+    <span id="when" class="num"></span>
+    <span class="band-sep"></span>
+    <span id="pile" class="num"></span>
+    <span class="band-grow"></span>
+    <label>Seed <input id="seed" type="number" value="3" class="num"></label>
+    <button id="newBand" class="band-btn">New band</button>
+  </header>
+  <main class="band-main">
+    <section class="band-col">
+      <h2 class="label">Dawn: set the day</h2>
+      <div id="people"></div>
+      <button id="go" class="band-btn band-go">Send them out</button>
+    </section>
+    <section class="band-col">
+      <h2 class="label">The valley as the band knows it</h2>
+      <canvas id="map" class="band-map"></canvas>
+      <p class="muted band-key">Orange square: camp. Letters: where each person worked last.</p>
+      <h2 class="label">Dusk report</h2>
+      <div id="report" class="band-report"><p class="muted">No day lived yet.</p></div>
+    </section>
+  </main>
+  <div id="busy" class="band-busy" hidden><span id="busyText">Setting up the band…</span></div>
+  <script type="module" src="band.js"></script>
+</body>
+</html>
