@@ -136,7 +136,10 @@ internal sealed partial class Deciding(World world, Agent agent, List<WorldEvent
         {
             StepVerb.Stanch => Chose(next, Stat.Health, by.Why),
             StepVerb.MakeRoom when mind.Plan is { } plan => Chose(next, plan.Stat, HeldTo[plan.Stat]),
-            _ => Chose(next, null, by.Why),
+            StepVerb.Flee or StepVerb.MakeRoom => Chose(next, null, by.Why),
+            StepVerb.Go or StepVerb.Pack or StepVerb.TopUp or StepVerb.Gather or StepVerb.PickUp or StepVerb.Butcher or StepVerb.Hunt
+                or StepVerb.Fire or StepVerb.Explore or StepVerb.Eat or StepVerb.Drink or StepVerb.Rest or StepVerb.Wait or StepVerb.Follow
+                => throw new ArgumentOutOfRangeException(nameof(by), by.Verb, "Only a detour's verb breaks in"),
         });
     }
 
