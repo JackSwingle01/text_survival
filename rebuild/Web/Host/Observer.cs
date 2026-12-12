@@ -85,7 +85,7 @@ public sealed class Observer
         var features = LocationFeatures.At(w, t).Select(f => new TileFeatureDto(f.Kind.ToString().ToLowerInvariant(), Verbs.NameOf(w, f),
             f.Kind == LocationFeatureKind.Pool && !w.Agents.Values.Any(a => Fauna.HasHands(a) && Pools.Knows(w, a.Id, new PoolId(t, f.Index))))).ToList();
         var actors = w.Agents.Values.Where(a => a.Tile == t && Sim.IsAlive(a))
-            .Select(a => new ActorDetailDto(a.Id.Value, Names.Cap(Cause.Describe(w, a.Id)), LiveView.Doing(a), LiveView.Insides(w, a))).ToList();
+            .Select(a => new ActorDetailDto(a.Id.Value, Fauna.HasHands(a) ? Names.Person(w, a.Id) : Names.Title(a.Species), LiveView.Doing(a), LiveView.Insides(w, a))).ToList();
         var fire = Fire.PitAt(w, t) is FireId id ? ViewBuilder.FireOf(w.Fires[id]) : null;
         return JsonSerializer.Serialize(new TileDto(x, y, Map.Describe(m, t), Names.Title(m.TerrainAt(t)), Map.DiscoveryText(w, t), fire, features, actors),
             HostJson.Default.TileDto);

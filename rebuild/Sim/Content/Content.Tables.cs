@@ -43,6 +43,7 @@ internal sealed record ContentTables(
     IReadOnlyList<Recipe> MakeRecipes,
     IReadOnlyDictionary<Enum, string> Names,
     IReadOnlyDictionary<Resource, IReadOnlyList<string>> PieceWords,
+    IReadOnlyDictionary<Species, GroupWords> GroupWords,
     IReadOnlyList<string> PersonNames,
     IReadOnlyDictionary<string, string> ActivityNames,
     ForagingTables Foraging,
@@ -186,6 +187,7 @@ public static partial class Content
         var draws = Keyed<Terrain, IReadOnlyList<DiscoveryDraw>>(discoveries.Terrains, "discoveries.json terrains", problems);
         var detailDraws = Keyed<Terrain, IReadOnlyList<string>>(discoveries.DetailDraws, "discoveries.json detailDraws", problems);
         var pieceWords = PieceWordTable(nameRows, items.Resources, problems);
+        var groupWords = GroupWordTable(nameRows, species.Species, problems);
         var names = NameTable(nameRows, problems);
         var personNames = PersonNames(nameRows, problems);
         var activityNames = ActivityNameTable(nameRows, problems);
@@ -261,7 +263,7 @@ public static partial class Content
             new DiscoveryTables(new ReadOnlyDictionary<string, FindDef>(discoveries.Finds), new ReadOnlyDictionary<string, FindDef>(discoveries.Details),
                 ReadOnly(draws), discoveries.Cave, discoveries.CavePerMap, ReadOnly(detailDraws), discoveries.ExamineOnly),
             new ReadOnlyDictionary<string, IReadOnlyList<Accident>>(accidents),
-            makeRecipes, ReadOnly(names), ReadOnly(pieceWords), personNames, ReadOnly(activityNames),
+            makeRecipes, ReadOnly(names), ReadOnly(pieceWords), ReadOnly(groupWords), personNames, ReadOnly(activityNames),
             new ForagingTables(foraging.Quality, foraging.Failure, ReadOnly(luck), ReadOnly(hints), ReadOnly(tutorials), foraging.SearchBands),
             new InjuryHealing(ReadOnly(healDays), ReadOnly(skinDays)),
             injuries.Infection,
@@ -347,7 +349,7 @@ public static partial class Content
             if (f.SearchBands[i].BelowPct <= f.SearchBands[i - 1].BelowPct) yield return "foraging.json searchBands: not rising";
     }
 
-    const string PiecesTable = "Pieces", PeopleTable = "People", ActivityTable = "Activity";
+    const string PiecesTable = "Pieces", GroupsTable = "Groups", PeopleTable = "People", ActivityTable = "Activity";
 
     /// names.json Activity: an activity's own name by its save key, as a watcher reads one doing it with no plan's step to read.
     /// That every activity has one, and no other key, is WhereThingsGoTests': the activities are not content.
@@ -388,11 +390,31 @@ public static partial class Content
         return table;
     }
 
+    /// names.json Groups: "noun|plural" for every animal species, the noun empty where its kind has none, and for nothing else.
+    static Dictionary<Species, GroupWords> GroupWordTable(Dictionary<string, Dictionary<string, string>> rows,
+        Dictionary<string, SpeciesRow> species, List<string> problems)
+    {
+        var table = new Dictionary<Species, GroupWords>();
+        var words = rows.GetValueOrDefault(GroupsTable) ?? [];
+        foreach (var s in Enum.GetValues<Species>())
+        {
+            bool animal = species.TryGetValue(s.ToString(), out var row) && row.Role != Role.Human;
+            if (!words.TryGetValue(s.ToString(), out var w)) { if (animal) problems.Add($"names.json Groups: no words for {s}"); continue; }
+            if (!animal) problems.Add($"names.json Groups: {s} is not an animal");
+            var both = w.Split('|');
+            if (both.Length != 2 || both.Any(x => x != x.Trim()) || string.IsNullOrWhiteSpace(both[1])) problems.Add($"names.json Groups.{s}: '{w}' is not 'noun|plural'");
+            else table[s] = new GroupWords(both[0].Length == 0 ? null : both[0], both[1]);
+        }
+        foreach (var key in words.Keys)
+            if (!Enum.GetNames<Species>().Contains(key, StringComparer.Ordinal)) problems.Add($"names.json Groups: no Species '{key}'");
+        return table;
+    }
+
     /// names.json: every value of every enum Names.Tables lists, and nothing else, each with its words.
     static Dictionary<Enum, string> NameTable(Dictionary<string, Dictionary<string, string>> rows, List<string> problems)
     {
         var table = new Dictionary<Enum, string>();
-        foreach (var name in rows.Keys.Where(n => n is not (PiecesTable or PeopleTable or ActivityTable)))
+        foreach (var name in rows.Keys.Where(n => n is not (PiecesTable or GroupsTable or PeopleTable or ActivityTable)))
             if (!Survival.Names.Tables.Any(t => t.Name == name)) problems.Add($"names.json: {name} is not a table of names (Names.Tables)");
         foreach (var type in Survival.Names.Tables)
         {

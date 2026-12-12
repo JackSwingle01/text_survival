@@ -3,6 +3,8 @@
 // One row for every value of each enum listed here, no more (Names.Tables): a value added in code
 // without its words fails at load. Gear and recipes are named in items.json and recipes.json.
 // People is not an enum's table: the names a person may be called, in key order, one picked by their birth (Npc.Name).
+// Groups is not an enum's table either: an animal species' group, "noun|plural", the noun empty where its kind has no word
+// for its group: "flock|ravens" reads "a flock of ravens" (Cause.Describe).
 // Activity is not an enum's table either: an activity's own name by its save key, as a watcher sees one at it (Names.Doing).
 // Stat and StepVerb name a plan's stat and step as a watcher reads them: "waiting for food".
 // EffectKind and Deprivation read after "You are" ("You are shivering", "You are in pain", "You are hungry").
@@ -11,6 +13,22 @@
 // combat round's rework settles them.
 {
  "People": { "1": "Grog", "2": "Ubik", "3": "Olar", "4": "Tesk", "5": "Vela", "6": "Marn", "7": "Sura", "8": "Dorn", "9": "Hesk", "10": "Ilva", "11": "Rok", "12": "Anu" },
+ "Groups": {
+  "Wolf": "pack|wolves",
+  "Bear": "|bears",
+  "CaveBear": "|cave bears",
+  "SaberTooth": "|sabre-tooths",
+  "Hyena": "pack|hyenas",
+  "Caribou": "herd|caribou",
+  "Megaloceros": "herd|giant deer",
+  "Bison": "herd|bison",
+  "Mammoth": "herd|mammoths",
+  "Hare": "|hares",
+  "Fox": "|foxes",
+  "Raven": "flock|ravens",
+  "Ptarmigan": "flock|ptarmigan",
+  "GroundSquirrel": "colony|ground squirrels"
+ },
  // A discrete resource's piece, one and many: "1 stone", "3 stones" (Names.Pieces).
  "Pieces": {
   "Chaga": "chaga|chagas",

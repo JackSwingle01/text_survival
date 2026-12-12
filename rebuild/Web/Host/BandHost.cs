@@ -87,19 +87,45 @@ public sealed class BandHost
 
     IEnumerable<TileId> Sight(Agent a) => Survival.Sight.InView(W, a);
 
-    /// A tile the leader clicked, in the band's sight: each member there with the player's side panels and their mind, anyone
-    /// else as observer mode tells them.
+    /// A tile the leader clicked: what the band knows of the tile, as the player's tile sheet tells it, then who is there, each
+    /// member and, in the band's sight, anyone or anything else, one row apiece with the player's side panels and their mind.
     public string Inspect(int x, int y)
     {
         var t = new TileId(x, y);
         var m = Map.Of(W);
         if (!m.InBounds(t)) throw new ArgumentException($"Tile {x},{y} is off the map");
         bool seen = Sight().Contains(t);
-        var here = W.Agents.Values.Where(a => a.Tile == t && Sim.IsAlive(a)).OrderBy(a => a.Id).ToList();
         var members = Band.Members(W);
-        var shown = here.Where(a => members.Contains(a.Id) || seen)
-            .Select(a => new ViewBuilder(W, 0, a.Id).Panel(NameOf(a), members.Contains(a.Id) ? MindOf(a) : OthersMind(a))).ToList();
-        return JsonSerializer.Serialize(new BandTileDto(x, y, Map.Describe(m, t), Names.Title(m.TerrainAt(t)), shown), HostJson.Default.BandTileDto);
+        var groups = Company.GroupsAt(W, t).Select(g => g.Where(Sim.IsAlive).ToList())
+            .Where(g => g.Count > 0 && (seen || members.Contains(g[0].Id))).ToList();
+        var ofKind = groups.SelectMany(g => g).Where(a => !Fauna.HasHands(a)).GroupBy(a => a.Species).ToDictionary(k => k.Key, k => k.ToList());
+        var actors = groups.SelectMany(g => g.Select(a => Actor(a, g.Count, ofKind))).ToList();
+        return JsonSerializer.Serialize(new BandTileDto(x, y, Map.Describe(m, t), Names.Title(m.TerrainAt(t)), SheetOf(t), actors), HostJson.Default.BandTileDto);
+    }
+
+    /// One on the tile, by name: a person's own, an animal's species, numbered where more than one of its kind is there, never its
+    /// group's words; an animal's group as how many it is one of.
+    BandActorDto Actor(Agent a, int groupCount, Dictionary<Species, List<Agent>> ofKind)
+    {
+        bool member = Band.Members(W).Contains(a.Id);
+        string name = Fauna.HasHands(a) ? Names.Person(W, a.Id)
+            : ofKind[a.Species] is { Count: > 1 } kind ? $"{Names.Title(a.Species)} {kind.IndexOf(a) + 1}" : Names.Title(a.Species);
+        string? group = Fauna.HasHands(a) || groupCount < 2 ? null
+            : Names.Group(a.Species) is { Noun: { } noun } ? $"One of {Names.A(noun)} of {groupCount}" : $"One of {groupCount} {Names.Group(a.Species).Plural}";
+        var panel = new ViewBuilder(W, 0, a.Id).Panel(name, member ? MindOf(a) : OthersMind(a));
+        return new BandActorDto(a.Id.Value, Words.SpeciesIcon(a.Species), name, Names.Cap(LiveView.Doing(a)), group, member, panel);
+    }
+
+    /// The tile as the player's sheet tells it, through the eyes of a member who sees it now, else one who has seen it; who is there
+    /// is the actor list's, so the sheet's own sightings are left off.
+    TileSheetDto? SheetOf(TileId t)
+    {
+        var living = Band.Members(W).Select(W.Agent).Where(Sim.IsAlive).ToList();
+        var by = living.FirstOrDefault(a => a.Tile == t || Survival.Sight.InSight(W, a, t))
+            ?? living.Where(a => MapView.Explored(W, a, t)).MaxBy(a => Memory.Of(a).Explored!.At(t)?.SeenMinute ?? long.MinValue);
+        if (by == null) return null;
+        var sheet = TileSheet.Of(W, by, t);
+        return sheet with { Groups = [.. sheet.Groups.Where(g => g.Title != TileSheet.AnimalsGroup)] };
     }
 
     /// What a member has in mind: the duty and how it stands, what they want, the plan they are on and its steps, and the activity.
@@ -120,8 +146,6 @@ public sealed class BandHost
         if (mind.LastDecision is { Serves: { } served }) lines.Add($"Last chose for: {BandWords.Need(served)}");
         return lines;
     }
-
-    string NameOf(Agent a) => Fauna.HasHands(a) ? Names.Person(W, a.Id) : Names.Cap(Cause.Describe(W, a.Id));
 
     /// Someone not of the band, or an animal: what the observer reads of them, then the plan they are on and its steps.
     List<string> OthersMind(Agent a)
@@ -171,7 +195,7 @@ public sealed class BandHost
         {
             var line = e is DutyClosed c ? new LogDto(c.Minute, $"{Names.Person(W, c.Who)}: {BandWords.Duty(W, W.Agent(c.Who).Mind.Duty!)}: {c.Reason}.", "good", "")
                 : Journal.Files(e) && near.Exists(t => Math.Abs(t.X - e.Tile.X) + Math.Abs(t.Y - e.Tile.Y) <= 1) && Narration.Of(W, e) is { } told ? Words.Log(told) : null;
-            if (line != null) _log.Add(new ObserverLogDto(e.Tile.X, e.Tile.Y, line));
+            if (line != null) _log.Add(new ObserverLogDto(e.Tile.X, e.Tile.Y, line, (e as DutyClosed)?.Who.Value));
         }
         if (_log.Count > Observer.LogShown) _log.RemoveRange(0, _log.Count - Observer.LogShown);
     }

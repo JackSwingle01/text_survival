@@ -112,6 +112,9 @@ public static class Names
 
     public static string GearWords(string kind) => Gear(kind).ToLowerInvariant();
 
+    public static GroupWords Group(Species s) =>
+        Content.Tables.GroupWords.TryGetValue(s, out var g) ? g : throw new KeyNotFoundException($"No group words for {s} in names.json Groups");
+
     public static string A(string words) => ("aeiou".Contains(char.ToLowerInvariant(words[0])) ? "an " : "a ") + words;
 
     public static string Person(World world, AgentId who) =>
@@ -217,3 +220,6 @@ public static class Names
 
     public static string Pct(double share) => (share * 100).ToString("0", CultureInfo.InvariantCulture) + "%";
 }
+
+/// Noun: what a group of its kind is called, "flock"; null where its kind has none. Plural: "ravens".
+public sealed record GroupWords(string? Noun, string Plural);

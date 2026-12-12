@@ -5,7 +5,7 @@ namespace Survival.Tests;
 public class OccupiedTests
 {
     static readonly AgentId P = AgentId.Player;
-    const string PackHoldsIt = "a wolf pack occupies it";
+    const string PackHoldsIt = "a pack of wolves occupies it";
 
     /// The player's own kill at camp at noon, a knife in hand, and a fed wolf pack on it.
     static (World W, LocationFeature Kill, List<AgentId> Pack) AKillWithAPackOnIt()

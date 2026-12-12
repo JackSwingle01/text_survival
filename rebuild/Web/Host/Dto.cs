@@ -276,8 +276,8 @@ public sealed record ObserverViewDto(long Minute, ClockDto Clock, IReadOnlyList<
 /// State: an animal's last choice, by its activity's name. Predator: Fauna.IsPredator. ToX/ToY/CrossingPct: a crossing under way, for the page to draw it moving.
 public sealed record ActorDto(int Id, string Kind, string Icon, string Name, int X, int Y, int Count, string Doing, string? State, bool Predator,
     int? ToX = null, int? ToY = null, double? CrossingPct = null);
-/// A narrated world event and the tile it happened on.
-public sealed record ObserverLogDto(int X, int Y, LogDto Line);
+/// A narrated world event and the tile it happened on. Who: the one it is about, where a band's line names one.
+public sealed record ObserverLogDto(int X, int Y, LogDto Line, int? Who = null);
 
 /// A tile as a person standing on it would find it: the place, its story, its fire, the things on it
 /// in Verbs.At's words, and who is there. Undiscovered: a pool nobody has found yet.
@@ -303,8 +303,12 @@ public sealed record BandWatchDto(ObserverViewDto Live, bool Dusk, bool FirstLig
 /// Anyone on the map as the player's side panels show the player, and what is on their mind in words. An animal carries no pack.
 public sealed record PersonPanelDto(int Id, string Name, IReadOnlyList<VitalDto> Vitals, IReadOnlyList<AlertDto> Alerts, BodyDto Body, PackDto? Pack,
     IReadOnlyList<string> Mind);
-/// A tile the leader clicked: the band's people on it, and anyone or anything else there the band can see.
-public sealed record BandTileDto(int X, int Y, string Place, string Terrain, IReadOnlyList<PersonPanelDto> People);
+/// A tile the leader clicked: what the band knows of it, as the player's tile sheet, none on ground none of them has seen; and who
+/// is there: the band's people on it, and anyone or anything else there the band can see.
+public sealed record BandTileDto(int X, int Y, string Place, string Terrain, TileSheetDto? Sheet, IReadOnlyList<BandActorDto> Actors);
+/// One on the tile, a row of the list: its map icon, its name, what it is doing, and an animal's group as how many it is one of;
+/// Panel, what selecting it shows.
+public sealed record BandActorDto(int Id, string Icon, string Name, string Doing, string? Group, bool Member, PersonPanelDto Panel);
 public sealed record DayDto(IReadOnlyList<DutyDto> Duties);
 public sealed record DutyDto(int Who, string Kind, int? X = null, int? Y = null, string? Focus = null, string? Recipe = null, string? Technology = null);
 

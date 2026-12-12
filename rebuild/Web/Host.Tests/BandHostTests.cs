@@ -73,19 +73,48 @@ public class BandHostTests
         Assert.Throws<InvalidOperationException>(() => host.Watch(30));
     }
 
-    /// Clicking where a member stands gives them as the player's side panels show the player, with what is on their mind.
+    /// Clicking where a member stands gives the tile as the player's sheet tells it, then them in its list, with the player's side
+    /// panels and what is on their mind.
     [Fact]
-    public void A_members_tile_shows_their_vitals_pack_and_mind()
+    public void A_members_tile_shows_the_tile_then_them_with_their_vitals_pack_and_mind()
     {
         var host = new BandHost();
         var dawn = View(host.New(3));
         var first = dawn.People[0];
         var tile = JsonSerializer.Deserialize(host.Inspect(first.X, first.Y), HostJson.Default.BandTileDto)!;
-        var panel = Assert.Single(tile.People, p => p.Name == first.Name);
-        Assert.Contains(panel.Vitals, v => v.Stat == "food");
-        Assert.True(panel.Pack!.CapacityKg > 0);
-        Assert.StartsWith("Duty: free for the day", panel.Mind[0]);
-        Assert.Contains(panel.Mind, l => l.StartsWith("Wants ") || l.StartsWith("Needs "));
+        Assert.Contains(tile.Sheet!.Groups, g => g.Title == "The place" && g.Entries.Count > 0);
+        Assert.DoesNotContain(tile.Sheet.Groups, g => g.Title == "Animals");
+        var row = Assert.Single(tile.Actors, a => a.Name == first.Name);
+        Assert.True(row.Member);
+        Assert.Null(row.Group);
+        Assert.False(string.IsNullOrEmpty(row.Doing));
+        Assert.Contains(row.Panel.Vitals, v => v.Stat == "food");
+        Assert.True(row.Panel.Pack!.CapacityKg > 0);
+        Assert.StartsWith("Duty: free for the day", row.Panel.Mind[0]);
+        Assert.Contains(row.Panel.Mind, l => l.StartsWith("Wants ") || l.StartsWith("Needs "));
+    }
+
+    /// Four ravens and a cave bear on one tile: each is a row of its own, named by its species and told apart, the ravens each one of
+    /// a flock of 4; never the group's words on one animal's stats.
+    [Fact]
+    public void Animals_on_a_tile_are_each_their_own_row_named_by_species_with_their_group_beside()
+    {
+        var host = new BandHost();
+        var dawn = View(host.New(3));
+        var w = host.World;
+        var at = w.Agent(new AgentId(dawn.People[0].Id)).Tile;
+        var ravens = Agents.SpawnGroup(w, Species.Raven, at, 4);
+        var bear = Agents.SpawnGroup(w, Species.CaveBear, at, 1)[0];
+        var tile = JsonSerializer.Deserialize(host.Inspect(at.X, at.Y), HostJson.Default.BandTileDto)!;
+        var birds = tile.Actors.Where(a => ravens.Contains(new AgentId(a.Id))).ToList();
+        Assert.Equal(["Raven 1", "Raven 2", "Raven 3", "Raven 4"], birds.Select(b => b.Name));
+        Assert.All(birds, b => Assert.Equal("One of a flock of 4", b.Group));
+        Assert.All(birds, b => Assert.Equal("animals/raven", b.Icon));
+        Assert.All(birds, b => Assert.Equal(b.Name, b.Panel.Name));
+        var cave = Assert.Single(tile.Actors, a => a.Id == bear.Value);
+        Assert.Equal("Cave bear", cave.Name);
+        Assert.Null(cave.Group);
+        Assert.DoesNotContain(tile.Actors, a => a.Name.Contains("flock") || a.Name.Contains("pack"));
     }
 
     /// The map is the band's: tiles none of them has seen are unknown, and the live view holds only what they can see.
@@ -130,7 +159,7 @@ public class BandHostTests
         var beast = w.Agents.Values.First(a => Sim.IsAlive(a) && !Fauna.HasHands(a) && a.Crossing == null);
         beast.Tile = w.Agent(new AgentId(dawn.People[0].Id)).Tile;
         var tile = JsonSerializer.Deserialize(host.Inspect(beast.Tile.X, beast.Tile.Y), HostJson.Default.BandTileDto)!;
-        var panel = Assert.Single(tile.People, p => p.Id == beast.Id.Value);
+        var panel = Assert.Single(tile.Actors, p => p.Id == beast.Id.Value).Panel;
         Assert.Contains(panel.Vitals, v => v.Stat == "food");
         Assert.Null(panel.Pack);
         Assert.Contains(panel.Mind, l => l.StartsWith("Herd: "));

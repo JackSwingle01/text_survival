@@ -4,6 +4,8 @@ namespace Survival.Web;
 /// only the person's memory and the map, which never changes, so nothing done there since reaches it (clean-room decision 7).
 static class TileSheet
 {
+    public const string AnimalsGroup = "Animals";
+
     public static TileSheetDto Of(World world, Agent person, TileId t)
     {
         var m = Map.Of(world);
@@ -17,7 +19,7 @@ static class TileSheet
         return new TileSheetDto(t.X, t.Y, Map.PlaceName(m, t) ?? Names.Title(Map.LandformOf(m, t, minute)), seen?.SeenMinute, [
             new("The place", true, Place(m, person, t, minute, ground, passable)),
             new("Here", true, Here(world, person, t, inSight, mem)),
-            new("Animals", true, Animals(world, person, t)),
+            new(AnimalsGroup, true, Animals(world, person, t)),
             new("Forage", true, Forage(mem, t == person.Tile)),
             new("Ground", false, passable ? GroundOf(m, t, minute, ground) : []),
             new("Shelter from the weather", false, Shelter(m, t)),

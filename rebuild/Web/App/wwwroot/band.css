@@ -71,26 +71,44 @@ body.band {
 }
 .band-inspect {
   margin-bottom: 14px;
-  padding: 10px;
   background: var(--ink);
   border: 1px solid var(--ember);
 }
-.band-inspect-head {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 8px;
+.band-inspect .side-head {
+  padding: 10px 12px 8px;
 }
-.band-inspect-head .band-btn {
-  margin-left: auto;
-}
-.band-inspect-name {
-  margin: 10px 0 6px;
-  font-size: 15px;
+.band-inspect .side-head h2 {
+  margin: 0;
+  font-size: 18px;
   color: var(--bone);
 }
-.band-inspect .panel {
-  margin-bottom: 8px;
+.band-inspect-body {
+  display: grid;
+  gap: 12px;
+  padding: 10px 12px 12px;
+}
+.band-actor {
+  grid-template-columns: 24px 1fr auto;
+}
+.band-actor small + small {
+  color: var(--bone-2);
+}
+.band-chev {
+  color: var(--bone-3);
+  transition: transform 0.15s;
+}
+.band-actor[aria-expanded="true"] {
+  background: var(--success-hover-bg);
+  border-color: var(--health-green);
+}
+.band-actor[aria-expanded="true"] .band-chev {
+  transform: rotate(90deg);
+}
+.band-detail {
+  display: grid;
+  gap: 8px;
+  padding: 4px 0 10px 12px;
+  border-left: 2px solid var(--health-green);
 }
 .band-mind {
   font-size: 13px;
