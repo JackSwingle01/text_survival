@@ -93,6 +93,8 @@ jobs:
       - name: Publish
         id: publish
         if: steps.need.outputs.build == 'true'
+        env:
+          PLAYLOG_URL: https://text-survival-collector.onrender.com/chunks # where the page posts its play log
         run: bash rebuild/Web/tools/web-build.sh
       - name: Push to web-dist
         id: push

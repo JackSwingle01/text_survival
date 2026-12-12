@@ -14,4 +14,7 @@ if build="$(git -C "$here" rev-parse HEAD 2>/dev/null)"; then
   git -C "$here" diff --quiet HEAD || build="$build+dirty"
 fi
 echo "${build:-unknown}" >"$out/wwwroot/build.txt"
+# Where the page posts its play log (App/wwwroot/playtest.js). Only the deploy, deploy-web.yml, sets PLAYLOG_URL,
+# so a local or CI build posts nothing; the file is written either way, as the page reads it.
+echo "${PLAYLOG_URL:-}" >"$out/wwwroot/playlog.txt"
 echo "published: $out/wwwroot"

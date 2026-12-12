@@ -349,7 +349,7 @@
 12 rebuild/Web/App/wwwroot/observe-core.js
 6 rebuild/Web/App/wwwroot/observe-map.js
 7 rebuild/Web/App/wwwroot/observe.js
-8 rebuild/Web/App/wwwroot/playtest.js
+7 rebuild/Web/App/wwwroot/playtest.js
 1 rebuild/Web/App/wwwroot/saves.js
 8 rebuild/Web/App/wwwroot/sound.js
 1 rebuild/Web/App/wwwroot/terrain-worker.js
