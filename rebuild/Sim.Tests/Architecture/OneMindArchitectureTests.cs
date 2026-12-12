@@ -145,10 +145,10 @@ public class OneMindArchitectureTests
         Sim.Advance(w, 1);
         Assert.NotNull(caribou.Mind.Plan);
         var runner = new PlanRunner(w, caribou, new WorldView(w, caribou.Mind.Memory), new StubStepper());
-        Assert.Throws<InvalidOperationException>(() => runner.Adopt(new Plan(Stat.Rest, Priority.Need, w.Minute, 60)));
+        Assert.Throws<InvalidOperationException>(() => runner.Adopt(new Plan(Goal.Rest, Priority.Need, w.Minute, 60)));
         runner.ClearPlan(PlanRunner.Done);
         Assert.Equal(PlanRunner.Done, runner.Ended);
-        runner.Adopt(new Plan(Stat.Rest, Priority.Need, w.Minute, 60));
+        runner.Adopt(new Plan(Goal.Rest, Priority.Need, w.Minute, 60));
     }
 
     /// A busy valley lives a few hours: every person and animal in it takes each new plan only after its last one ended

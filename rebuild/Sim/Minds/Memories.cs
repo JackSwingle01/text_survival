@@ -111,10 +111,10 @@ public static class Memories
     static Sighting SightingOf(World world, List<Agent> group)
     {
         var first = group[0];
-        var (stat, step, activity, walking) = DoingOf(world, group);
+        var (goal, step, activity, walking) = DoingOf(world, group);
         return new(first.Tile, first.Species, group.Count, world.Minute)
         {
-            Stat = stat,
+            Goal = goal,
             Step = step,
             Activity = activity,
             Toward = walking ? Company.Destination(first) : null,
@@ -124,18 +124,18 @@ public static class Memories
 
     /// By its first, or fighting while any of it is held: a held mind keeps its last choice. Never the step's target, only
     /// what it visibly does; a walk to a step reads as the walk, unless the step is itself a way of moving.
-    static (Stat? Stat, StepVerb? Step, string? Activity, bool Walking) DoingOf(World world, List<Agent> group)
+    static (Goal? Goal, StepVerb? Step, string? Activity, bool Walking) DoingOf(World world, List<Agent> group)
     {
         if (group.Any(a => Sim.Held(world, a.Id))) return (null, null, Activities.Save<Fight>(), false);
         var agent = group[0];
         var activity = Sim.ActivityOf(agent) ?? agent.Mind.Choice;
         if (!Sim.Looks(agent, activity)) return (null, null, Activities.Save<Sleep>(), false);
-        var stat = agent.Mind.Plan?.Stat;
+        var goal = agent.Mind.Plan?.Goal;
         bool walking = activity is Travel || activity == null && Company.Destination(agent) != null;
         if (agent.Mind.Steps is [var step, ..])
         {
-            if (walking && step.At != agent.Tile) return (stat, step.Verb is StepVerb.Flee or StepVerb.Follow or StepVerb.Hunt ? step.Verb : StepVerb.Go, null, true);
-            if (step.Verb == StepVerb.Wait ? activity is null or Wait or Rest : step.At == agent.Tile && !walking) return (stat, step.Verb, null, false);
+            if (walking && step.At != agent.Tile) return (goal, step.Verb is StepVerb.Flee or StepVerb.Follow or StepVerb.Hunt ? step.Verb : StepVerb.Go, null, true);
+            if (step.Verb == StepVerb.Wait ? activity is null or Wait or Rest : step.At == agent.Tile && !walking) return (goal, step.Verb, null, false);
         }
         return activity != null ? (null, null, Activities.Of(activity).Save, walking) : (null, null, null, false);
     }

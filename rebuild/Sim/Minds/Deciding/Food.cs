@@ -15,14 +15,14 @@ internal sealed partial class Deciding
         if ((PeopleAsQuarry() ?? EatenHere() ?? Carrion()) is { } meat) return meat;
         if (priority == Priority.Want)
         {
-            if (Hands) return AtCamp && MealRoomKcal() >= Verbs.MealKcal && EatToHand() is { } meal ? meal : StockCamp(FoodStock, Stat.Food);
-            bool eating = mind.Plan?.Stat == Stat.Food;
+            if (Hands) return AtCamp && MealRoomKcal() >= Verbs.MealKcal && EatToHand() is { } meal ? meal : StockCamp(FoodStock, Goal.Food);
+            bool eating = mind.Plan?.Goal == Goal.Food;
             return WhereItLies && Fauna.Grazes(agent.Species).Count > 0 && Fauna.Hunger(agent) > (eating ? StopsEatingHunger : StartsEatingHunger)
                 ? FromWhereItLies(priority) : default;
         }
         if (WhereItLies) return FromWhereItLies(priority) ?? WaitOn();
         if ((EatToHand() ?? AskHere(Stat.Food, priority)) is { } eat) return eat;
-        if (GatherSite(FoodReq(MealKcal()), Stat.Food, priority) is not var (tile, leaf))
+        if (GatherSite(FoodReq(MealKcal()), Goal.Food, priority) is not var (tile, leaf))
             return LookFor("food", priority);
         var step = tile == Here ? Do(leaf) : WalkTo(tile);
         double trip = FromHere().Minutes[tile] + (ToSite(Camp).Reaches(tile) ? ToSite(Camp).Minutes[tile] : 0) + leaf.WorkMinutes + CookMinutes(leaf);
@@ -30,7 +30,7 @@ internal sealed partial class Deciding
     }
 
     /// The leaf that pays its units fastest over its work, on each tile: the planner's choice.
-    (TileId Tile, Leaf Leaf)? GatherSite(Req req, Stat stat, Priority priority, TileId? site = null)
+    (TileId Tile, Leaf Leaf)? GatherSite(Req req, Goal goal, Priority priority, TileId? site = null)
     {
         var here = FromHere();
         ToSite(Camp);
@@ -49,7 +49,7 @@ internal sealed partial class Deciding
         }
         static double Rate(Leaf l) => l.Units / Math.Max(1, l.WorkMinutes);
         bool Passes(TileId t) => Survives(t, LeafAt(t)!.WorkMinutes, HoldFor(LeafAt(t)!), Camp);
-        var plan = Planner.Choose(world, Id, View, Ask(stat, priority, req.Amount), t => LeafAt(t) is { } l ? new Source(Rate(l)) : null,
+        var plan = Planner.Choose(world, Id, View, Ask(goal, priority, req.Amount), t => LeafAt(t) is { } l ? new Source(Rate(l)) : null,
             accept: Passes);
         return plan.At is TileId at ? (at, LeafAt(at)!) : null;
     }
@@ -82,7 +82,7 @@ internal sealed partial class Deciding
                 {
                     if (PutOnFire(r) is not var (put, refused)) continue;
                     if (refused == null) return AtTheFire(put);
-                    if (IsFull(refused) && PrioritiesNow[Stat.Water] < Priority.Need && MeltSet(st) && StopWork(MeltRecipe) is { } stop) return stop;
+                    if (IsFull(refused) && PrioritiesNow[Goal.Water] < Priority.Need && MeltSet(st) && StopWork(MeltRecipe) is { } stop) return stop;
                 }
         }
         if (ReadyFood(pack, cookable: false) is Resource food) return Eat(food);
@@ -127,11 +127,11 @@ internal sealed partial class Deciding
         var hunting = Combat.Hunts(agent.Species) ? Fauna.Hunting(world, agent) with { Together = PackReady(priority) } : default;
         Source? FoodAt(TileId t, bool smallGame = true) => Fauna.FoodAt(world, agent, mind, t, hunting, smallGame && priority >= Priority.Need,
             failed: k => Runner.Failed(StepVerb.Eat, t, (int)k));
-        if (Stats.Cohesion > 0 && PackmatesTrip() is TileId joining && Planner.Toward(world, Id, View, Stat.Food, priority, joining) is { } join)
+        if (Stats.Cohesion > 0 && PackmatesTrip() is TileId joining && Planner.Toward(world, Id, View, Goal.Food, priority, joining) is { } join)
             return EatStep(join with { PerMinute = FoodAt(joining)?.PerMinute ?? 0 }, hunting);
         TileId? lead = priority < Priority.Critical && Fauna.IsPrey(agent.Species) && Stats.Cohesion > 0 && Led() ? Here : null;
         double best = Math.Max(Math.Max(Stats.GrazeKcalPerMinute, Fauna.IsPrey(agent.Species) ? 0 : Fauna.FeedKcalPerMinute), Fauna.RichestBiteKcal(agent.Species));
-        var ask = Ask(Stat.Food, priority, Fauna.RoomKcal(agent)) with { BestPerMinute = best };
+        var ask = Ask(Goal.Food, priority, Fauna.RoomKcal(agent)) with { BestPerMinute = best };
         bool routeAway = CanMove && (Stats.GrazeKcalPerMinute > 0 || Fauna.FoodKnown(memory).Any());
         var pick = Planner.Choose(world, Id, View, ask, t => FoodAt(t), routeAway, lead);
         if ((pick.At == null || pick.PerMinute < Fauna.BurnKcalPerMinute(Body)) && CanMove && Roams && hunting.Together)
@@ -221,7 +221,7 @@ internal sealed partial class Deciding
     {
         if (priority == Priority.Critical || !Fauna.ShunsStrangers(agent.Species)) return true;
         foreach (var k in KinBeside())
-            if (!Fauna.FoodDue(k) || k.Mind.Plan is { Stat: not Stat.Food }) return false;
+            if (!Fauna.FoodDue(k) || k.Mind.Plan is { Goal: not Goal.Food }) return false;
         return !KinComing();
     }
 
@@ -245,7 +245,7 @@ internal sealed partial class Deciding
     TileId? PackmatesTrip()
     {
         foreach (var k in KinBeside())
-            if (k.Mind.Plan is { Stat: Stat.Food } && Company.Destination(k) is TileId at && at != Here) return at;
+            if (k.Mind.Plan is { Goal: Goal.Food } && Company.Destination(k) is TileId at && at != Here) return at;
         return null;
     }
 
@@ -272,14 +272,14 @@ internal sealed partial class Deciding
                 if (map.InBounds(t) && map.TerrainAt(t).IsPassable() && map.CaveAt(t) == Cave.None && !View.Threat(t)) target = t;
             }
         }
-        return target is TileId to ? Planner.Toward(world, Id, View, Stat.Food, priority, to) : null;
+        return target is TileId to ? Planner.Toward(world, Id, View, Goal.Food, priority, to) : null;
     }
 
     /// A herd's follower: kin on its tile, lower in id order, already seeing to food.
     bool Led()
     {
         foreach (var k in Nearby.At(world, Here))
-            if (k.Id.CompareTo(Id) < 0 && k.Mind.Plan is { Stat: Stat.Food } && Company.IsKin(agent, k)) return true;
+            if (k.Id.CompareTo(Id) < 0 && k.Mind.Plan is { Goal: Goal.Food } && Company.IsKin(agent, k)) return true;
         return false;
     }
 

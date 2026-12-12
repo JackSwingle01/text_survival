@@ -156,7 +156,7 @@ public class NpcStockTests(ITestOutputHelper output)
             TestKit.Observe(w, npc);
             Minds.Decide(w, npc, []);
             MindOf(npc).Plan = null;
-            return MindOf(npc).LastDecision!.Ranked.Where(x => x.Stat == Stat.Warmth).Select(x => x.Priority).FirstOrDefault();
+            return MindOf(npc).LastDecision!.Ranked.Where(x => x.Goal == Goal.Warmth).Select(x => x.Priority).FirstOrDefault();
         }
         for (int i = 0; i < 40 && Warmth() == Priority.Need; i++) TestKit.Give(Items.PileAt(w, camp), Resource.OakBranch, 1);
         Assert.Equal(Priority.Want, Warmth());
@@ -181,18 +181,18 @@ public class NpcStockTests(ITestOutputHelper output)
         var camp = MindOf(npc).Camp!.Value;
         TestKit.Give(Items.PileAt(w, camp), Resource.Water, Npc.WaterStockL);
         var berries = Remember(w, npc, East(w, camp, 4), (Resource.Berries, 40));
-        LiveUntil(w, npc, 60, () => npc.Tile != camp && MindOf(npc).Plan is { Stat: Stat.Food, Priority: Priority.Want });
-        Assert.Equal(Stat.Food, MindOf(npc).Plan?.Stat);
+        LiveUntil(w, npc, 60, () => npc.Tile != camp && MindOf(npc).Plan is { Goal: Goal.Food, Priority: Priority.Want });
+        Assert.Equal(Goal.Food, MindOf(npc).Plan?.Goal);
         Assert.NotEqual(camp, npc.Tile);
 
         npc.Body.HydrationMl = 0.3 * Body.MaxHydrationMl;
         long thirsty = w.Minute;
         LiveUntil(w, npc, 120, () => npc.Tile == berries);
         Assert.Equal(berries, npc.Tile);
-        Assert.False(MindOf(npc).LastDecision is { Serves: Stat.Water } early && early.Minute > thirsty, "a Need cut into the walk");
-        LiveUntil(w, npc, 30, () => MindOf(npc).LastDecision is { Serves: Stat.Water });
-        Assert.True(MindOf(npc).LastDecision is { Serves: Stat.Water }, $"{MindOf(npc).LastDecision}");
-        Assert.NotEqual(Stat.Food, MindOf(npc).Plan?.Stat);
+        Assert.False(MindOf(npc).LastDecision is { Serves: Goal.Water } early && early.Minute > thirsty, "a Need cut into the walk");
+        LiveUntil(w, npc, 30, () => MindOf(npc).LastDecision is { Serves: Goal.Water });
+        Assert.True(MindOf(npc).LastDecision is { Serves: Goal.Water }, $"{MindOf(npc).LastDecision}");
+        Assert.NotEqual(Goal.Food, MindOf(npc).Plan?.Goal);
     }
 
     [Fact]
@@ -202,9 +202,9 @@ public class NpcStockTests(ITestOutputHelper output)
         var (w, npc) = Met(DryCamp(ConservationWorlds.Bare(15)));
         var camp = MindOf(npc).Camp!.Value;
         var berries = Remember(w, npc, East(w, camp, 3), (Resource.Berries, 40));
-        LiveUntil(w, npc, 60, () => npc.Tile != camp && MindOf(npc).Plan is { Stat: Stat.Food, Priority: Priority.Want });
+        LiveUntil(w, npc, 60, () => npc.Tile != camp && MindOf(npc).Plan is { Goal: Goal.Food, Priority: Priority.Want });
         var held = MindOf(npc).Plan;
-        Assert.Equal(Stat.Food, held?.Stat);
+        Assert.Equal(Goal.Food, held?.Goal);
 
         // Thirsty, with no water remembered and every tile seen: the Need has no step to take.
         var m = Map.Of(w);
@@ -215,7 +215,7 @@ public class NpcStockTests(ITestOutputHelper output)
         npc.Body.HydrationMl = 0.4 * Body.MaxHydrationMl;
         var log = LiveUntil(w, npc, 60, () => npc.Tile == berries);
         log.AddRange(LiveUntil(w, npc, 5, () => false));
-        Assert.Contains(log, e => e is NeedDropped { Stat: Stat.Water } d && d.Who == npc.Id);
+        Assert.Contains(log, e => e is NeedDropped { Goal: Goal.Water } d && d.Who == npc.Id);
         Assert.Equal(held!.StartedMinute, MindOf(npc).Plan?.StartedMinute);
 
         log.AddRange(LiveUntil(w, npc, 120, () => Kcal(Items.PileAt(w, camp)) > 0));

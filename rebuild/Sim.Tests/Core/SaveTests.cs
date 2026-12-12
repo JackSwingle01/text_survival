@@ -200,7 +200,7 @@ public class SaveFixtureTests
         Opinion.Set(w.Agent(npc), w.Agent(P), 0.8); // thinks well of the player, as a companion does
         // A plan under way: its steps, a failed source, and where it last looked about from.
         var mind = w.Agent(npc).Mind;
-        mind.Plan = new Plan(Stat.Warmth, Priority.Need, w.Minute, 120);
+        mind.Plan = new Plan(Goal.Warmth, Priority.Need, w.Minute, 120);
         var east = new TileId(camp.X + 1, camp.Y);
         mind.Steps.Add(new PlanStep(StepVerb.PickUp, east, w.Minute + 60, (int)Resource.Stick, ForageFocus.Fuel, 2, 1, null, [Resource.Stick], [Resource.Stick, Resource.Tinder]));
         mind.Steps.Add(new PlanStep(StepVerb.Fire, camp, w.Minute + 90));
@@ -290,7 +290,7 @@ public class SaveFixtureTests
         var hareGround = new TileId(camp.X - 1, camp.Y);
         SmallGame.Take(w, hareGround, SmallGame.GroundAt(w, hareGround)!); // the hare taken from its ground's stock
         hare.EatenBy = [Species.Fox]; // a fox's marks on it
-        (w.Agent(npc).Mind).Plan = new Plan(Stat.Warmth, Priority.Need, w.Minute, 90); // a committed plan, saved by name
+        (w.Agent(npc).Mind).Plan = new Plan(Goal.Warmth, Priority.Need, w.Minute, 90); // a committed plan, saved by name
         // A path trodden beside camp, and seen: a route in memory.
         w.Trails[new EdgeId(camp, new TileId(camp.X, camp.Y + 1))] = new EdgeTrodden(Tracks.PathAt + 0.05, w.Minute);
         // Camp's ground grazed, noticed underfoot: a held sign with how much of the ground is used.
@@ -304,9 +304,9 @@ public class SaveFixtureTests
         var caribou = caribouAgent.Mind;
         // A third of the way across to the first tile of its plan: a crossing's progress.
         caribouAgent.Crossing = new Crossing { From = caribouAgent.Tile, Dir = Direction.East, Covered = Crossing.Whole / 3, ElapsedMinutes = 2 };
-        caribou.Plan = new Plan(Stat.Water, Priority.Need, w.Minute, 120);
+        caribou.Plan = new Plan(Goal.Water, Priority.Need, w.Minute, 120);
         // When it chose, and how its stats stood then: a stat worse since stops what it chose.
-        (caribou.DecidedMinute, caribou.DecidedPriorities) = (w.Minute, new StatPriorities(Priority.None, Priority.Need, Priority.Want, Priority.None));
+        (caribou.DecidedMinute, caribou.DecidedPriorities) = (w.Minute, new GoalPriorities(new StatPriorities(Priority.None, Priority.Need, Priority.Want, Priority.None)));
         caribou.Steps.Add(new PlanStep(StepVerb.Drink, new TileId(camp.X + 17, camp.Y), w.Minute + 90, WorkMinutes: 20, PerMinute: 40));
         caribou.Route = [new TileId(camp.X + 16, camp.Y), new TileId(camp.X + 17, camp.Y)];
         var wolf = Fauna.AnimalsAt(w, den).First();
@@ -360,7 +360,7 @@ public class SaveFixtureTests
         };
         // The pack remembered as last seen waiting on its food: its plan's stat and step.
         var pack = Fauna.AnimalsAt(w, den).Select(a => a.Id).ToList();
-        Memory.Of(w.Agent(P)).Sightings[pack[0]] = new Sighting(den, Species.Wolf, pack.Count, w.Minute - 40) { Threat = true, Stat = Stat.Food, Step = StepVerb.Wait, Others = [.. pack.Skip(1)] };
+        Memory.Of(w.Agent(P)).Sightings[pack[0]] = new Sighting(den, Species.Wolf, pack.Count, w.Minute - 40) { Threat = true, Goal = Goal.Food, Step = StepVerb.Wait, Others = [.. pack.Skip(1)] };
         // The companion remembered walking home with fuel before it slept, by her activity's own name, and which way.
         Memory.Of(w.Agent(P)).Sightings[npc] = new Sighting(new TileId(camp.X + 3, camp.Y), Species.Human, 1, w.Minute - 25) { Activity = Activities.Save<Travel>(), Toward = camp };
         return w;

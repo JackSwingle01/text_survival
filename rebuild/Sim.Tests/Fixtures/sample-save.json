@@ -1113,7 +1113,7 @@
               "Count": 2,
               "Minute": 128,
               "Threat": true,
-              "Stat": "Food",
+              "Goal": "Food",
               "Step": "Wait",
               "Others": [
                 3
@@ -1812,7 +1812,7 @@
           ]
         },
         "Plan": {
-          "Stat": "Warmth",
+          "Goal": "Warmth",
           "Priority": "Need",
           "StartedMinute": 166,
           "TimeLimitMinutes": 90
@@ -2329,16 +2329,17 @@
         },
         "DecidedMinute": 144,
         "DecidedPriorities": {
-          "Warmth": "None",
-          "Water": "Want",
-          "Food": "Want",
-          "Rest": "None",
-          "Dirty": "None",
-          "Health": "None",
-          "Company": "None",
+          "Stats": {
+            "Warmth": "None",
+            "Water": "Want",
+            "Food": "Want",
+            "Rest": "None",
+            "Dirty": "None",
+            "Health": "None",
+            "Company": "None"
+          },
           "Job": "None",
-          "Kit": "None",
-          "Worst": "Want"
+          "Kit": "None"
         }
       },
       "Crossing": null
@@ -2667,16 +2668,17 @@
         },
         "DecidedMinute": 166,
         "DecidedPriorities": {
-          "Warmth": "None",
-          "Water": "None",
-          "Food": "Want",
-          "Rest": "None",
-          "Dirty": "None",
-          "Health": "None",
-          "Company": "None",
+          "Stats": {
+            "Warmth": "None",
+            "Water": "None",
+            "Food": "Want",
+            "Rest": "None",
+            "Dirty": "None",
+            "Health": "None",
+            "Company": "None"
+          },
           "Job": "None",
-          "Kit": "None",
-          "Worst": "Want"
+          "Kit": "None"
         }
       },
       "Crossing": null,
@@ -2995,16 +2997,17 @@
         },
         "DecidedMinute": 166,
         "DecidedPriorities": {
-          "Warmth": "None",
-          "Water": "None",
-          "Food": "Want",
-          "Rest": "None",
-          "Dirty": "None",
-          "Health": "None",
-          "Company": "None",
+          "Stats": {
+            "Warmth": "None",
+            "Water": "None",
+            "Food": "Want",
+            "Rest": "None",
+            "Dirty": "None",
+            "Health": "None",
+            "Company": "None"
+          },
           "Job": "None",
-          "Kit": "None",
-          "Worst": "Want"
+          "Kit": "None"
         }
       },
       "Crossing": null,
@@ -3306,7 +3309,7 @@
       ],
       "Mind": {
         "Plan": {
-          "Stat": "Water",
+          "Goal": "Water",
           "Priority": "Need",
           "StartedMinute": 168,
           "TimeLimitMinutes": 120
@@ -3348,16 +3351,17 @@
         "LastFedMinute": 168,
         "DecidedMinute": 168,
         "DecidedPriorities": {
-          "Warmth": "None",
-          "Water": "Need",
-          "Food": "Want",
-          "Rest": "None",
-          "Dirty": "None",
-          "Health": "None",
-          "Company": "None",
+          "Stats": {
+            "Warmth": "None",
+            "Water": "Need",
+            "Food": "Want",
+            "Rest": "None",
+            "Dirty": "None",
+            "Health": "None",
+            "Company": "None"
+          },
           "Job": "None",
-          "Kit": "None",
-          "Worst": "Need"
+          "Kit": "None"
         }
       },
       "Crossing": {

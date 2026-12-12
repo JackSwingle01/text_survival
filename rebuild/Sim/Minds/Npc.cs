@@ -49,7 +49,7 @@ public static class Npc
         {
             Stat.Water => Deciding.WaterStock,
             Stat.Food => Deciding.FoodStock,
-            Stat.Warmth or Stat.Rest or Stat.Dirty or Stat.Health or Stat.Company or Stat.Job or Stat.Kit => throw new ArgumentOutOfRangeException(nameof(stat), stat, "Only water and food are asked for"),
+            Stat.Warmth or Stat.Rest or Stat.Dirty or Stat.Health or Stat.Company => throw new ArgumentOutOfRangeException(nameof(stat), stat, "Only water and food are asked for"),
         };
         double spare = -new Deciding(world, agent, []).StockShort(stock), asked = Math.Min(amount, spare);
         var spares = new List<(Resource, double)>();

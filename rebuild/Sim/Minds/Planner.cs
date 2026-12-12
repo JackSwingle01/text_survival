@@ -67,16 +67,16 @@ public readonly record struct GroundSeen(double SnowDepthM, double PondLiquidM);
 /// A forecast of what a source pays: units a minute (ml of water, sleep debt minutes repaid), kcal a unit, and minutes of work before it pays (a break-in), charged as travel.
 public readonly record struct Source(double PerMinute, double KcalPerUnit = 0, int SetupMinutes = 0);
 
-public sealed record Asking(Stat Stat, Priority Priority, double Amount, double EarnKcalPerMinute, double Cohesion, Func<TileId, bool> CompanyAt,
+public sealed record Asking(Goal Goal, Priority Priority, double Amount, double EarnKcalPerMinute, double Cohesion, Func<TileId, bool> CompanyAt,
     double BestPerMinute = double.PositiveInfinity, double Noise = Planner.Noise);
 
 /// The planner's answer: the source's tile, the tiles walked onto to it (none: here), the minutes walking there and what it pays; none: nothing pays.
 public sealed record Pick(
-    [property: JsonConverter(typeof(JsonStringEnumConverter<Stat>))] Stat Stat,
+    [property: JsonConverter(typeof(JsonStringEnumConverter<Goal>))] Goal Goal,
     [property: JsonConverter(typeof(JsonStringEnumConverter<Priority>))] Priority Priority,
     TileId? At, List<TileId> Route, double PerMinute = 0, double Minutes = 0);
 
-/// Priorities.Top picks the stat, its owner lists sources, Trip.Routes finds ways; here they are weighed in minutes.
+/// The ladder picks the goal, its owner lists sources, Trip.Routes finds ways; here they are weighed in minutes.
 public static class Planner
 {
     public const double StayFactor = 1.25;
@@ -105,7 +105,7 @@ public static class Planner
         }
         double stay = Total(here, 0);
         if (accept != null && !double.IsInfinity(stay) && !accept(here)) stay = double.PositiveInfinity;
-        Pick Stay() => double.IsInfinity(stay) ? new Pick(ask.Stat, ask.Priority, null, []) : new Pick(ask.Stat, ask.Priority, here, [], sourceAt(here)!.Value.PerMinute);
+        Pick Stay() => double.IsInfinity(stay) ? new Pick(ask.Goal, ask.Priority, null, []) : new Pick(ask.Goal, ask.Priority, here, [], sourceAt(here)!.Value.PerMinute);
         if (!routeAway) return Stay();
         double best = double.PositiveInfinity, bestMinutes = 0;
         TileId? bestTile = null;
@@ -118,11 +118,11 @@ public static class Planner
             return only != null;
         });
         if (bestTile is TileId source && best * StayFactor < stay)
-            return new Pick(ask.Stat, ask.Priority, source, [.. routes.RouteTo(source)], sourceAt(source)!.Value.PerMinute, bestMinutes);
+            return new Pick(ask.Goal, ask.Priority, source, [.. routes.RouteTo(source)], sourceAt(source)!.Value.PerMinute, bestMinutes);
         return Stay();
     }
 
-    public static Pick? Toward(World world, AgentId who, WorldView view, Stat stat, Priority priority, TileId to)
+    public static Pick? Toward(World world, AgentId who, WorldView view, Goal goal, Priority priority, TileId to)
     {
         var here = world.Agent(who).Tile;
         if (here == to) return null;
@@ -135,7 +135,7 @@ public static class Planner
                 (reached, walk) = (true, minutes);
                 return true;
             });
-        return reached ? new Pick(stat, priority, to, [.. routes.RouteTo(to)], Minutes: walk) : null;
+        return reached ? new Pick(goal, priority, to, [.. routes.RouteTo(to)], Minutes: walk) : null;
     }
 
     static Func<TileId, bool> Closed(WorldView view, TileId here)

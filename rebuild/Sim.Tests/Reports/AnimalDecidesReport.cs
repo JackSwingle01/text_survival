@@ -47,7 +47,7 @@ public class AnimalDecidesReport(ITestOutputHelper output)
                 animalMinutes++;
                 if (choices.TryGetValue(a.Id, out var was) && !ReferenceEquals(was, a.Mind.Choice)) decides++;
                 choices[a.Id] = a.Mind.Choice;
-                if (a.Mind.Plan is { Stat: Stat.Company } && plans.GetValueOrDefault(a.Id) is not { Stat: Stat.Company }) regroups++;
+                if (a.Mind.Plan is { Goal: Goal.Company } && plans.GetValueOrDefault(a.Id) is not { Goal: Goal.Company }) regroups++;
                 plans[a.Id] = a.Mind.Plan;
             }
             if (minute % 60 == 59 && HerdSpread(w) is double mean)

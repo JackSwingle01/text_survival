@@ -103,8 +103,8 @@ public class PrioritiesTests
         Minds.Decide(w, npc, []);
         var decided = (npc.Mind).LastDecision!.Ranked;
         var read = Priorities.Of(w, AgentId.Player);
-        foreach (var stat in Priorities.Ladder.Where(s => s != Stat.Warmth))
-            Assert.Equal((stat, read[stat]), (stat, decided.FirstOrDefault(x => x.Stat == stat).Priority));
+        foreach (var stat in Enum.GetValues<Stat>().Where(s => s != Stat.Warmth))
+            Assert.Equal((stat, read[stat]), (stat, decided.FirstOrDefault(x => x.Goal == Goals.Of(stat)).Priority));
     }
 
     /// A Want from a waking day of sleep debt (16 h), a Need once tiredness begins (18 h), Critical where a body may

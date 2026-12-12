@@ -29,7 +29,7 @@ internal sealed partial class Deciding
 
     AgentView? running, holdingGround;
 
-    StatPriorities? decidedAt;
+    GoalPriorities? decidedAt;
 
     PlanStep? PlanHead => Runner.PlanHead();
 }

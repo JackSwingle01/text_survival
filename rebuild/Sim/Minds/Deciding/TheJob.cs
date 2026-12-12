@@ -17,7 +17,7 @@ internal sealed partial class Deciding
         if (march != null) return MarchPriority();
         if (mind.Job is not { Closed: null } job || !Hands) return Priority.None;
         if (job.Kind != JobKind.ComeAlong) return Priority.Need;
-        return Lead(job) is { } lead && !Beside(lead) && (lead.Crossing != null || mind.Plan?.Stat == Stat.Job) ? Priority.Need : Priority.None;
+        return Lead(job) is { } lead && !Beside(lead) && (lead.Crossing != null || mind.Plan?.Goal == Goal.Job) ? Priority.Need : Priority.None;
     }
 
     Agent? Lead(Job job) => job.AskedBy is AgentId id && world.Agents.GetValueOrDefault(id) is { } lead && Travelling.Holds(agent, lead)
@@ -56,9 +56,9 @@ internal sealed partial class Deciding
     {
         if (mind.Job is not { Closed: null } job) return;
         var serves = mind.LastDecision?.Serves;
-        if (mind.OnTheJob && serves is Stat s && s != Stat.Job && PrioritiesNow[s] >= Priority.Need)
-            events.Add(new JobHeld(world.Minute, Id, Here, job.Kind, s, PrioritiesNow[s]));
-        mind.OnTheJob = serves == Stat.Job;
+        if (mind.OnTheJob && serves is Goal goal && Goals.StatOf(goal) is Stat s && PrioritiesNow[goal] >= Priority.Need)
+            events.Add(new JobHeld(world.Minute, Id, Here, job.Kind, s, PrioritiesNow[goal]));
+        mind.OnTheJob = serves == Goal.Job;
     }
 
     /// The day's job: walked to by a Go step, worked by the verbs offered there, its takings to the camp pile by dark. A refusal it
@@ -151,7 +151,7 @@ internal sealed partial class Deciding
     {
         int mouths = world.Agents.Values.Count(a => Sim.IsAlive(a) && Fauna.HasHands(a) && a.Mind.Camp == Camp);
         var stock = WaterStock with { Amount = Math.Max(1, mouths) * Npc.WaterStockL * WaterJobStocks };
-        if (StockCamp(stock, Stat.Water).Step is { } step) return step;
+        if (StockCamp(stock, Goal.Water).Step is { } step) return step;
         return Close(job, StockShort(stock) <= 1e-6 ? "the camp's water stocked" : "knew no spring or pool to fill a skin at");
     }
 

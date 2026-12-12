@@ -220,7 +220,7 @@ public class IndividualsTests(ITestOutputHelper output)
         foreach (var a in kin.Select(w.Agent).Append(lone)) TestKit.SetHunger(a, 0);
         if (waitingOnAPlan)
         {
-            lone.Mind.Plan = new Plan(Stat.Food, Priority.Need, w.Minute, 120);
+            lone.Mind.Plan = new Plan(Goal.Food, Priority.Need, w.Minute, 120);
             lone.Mind.Steps.Add(new PlanStep(StepVerb.Wait, tile, WorkMinutes: 45));
         }
         Assert.Equal(stops, Minds.SawSomethingToGoFor(w, lone));

@@ -89,9 +89,9 @@ public class NpcNeedTests(ITestOutputHelper output)
         npc.Body.CaloriesKcal = 0.1 * Body.CaloriesCapacityKcal(npc.Body);
         var (log, _) = Live(w, npc, 1);
         output.WriteLine(string.Join("\n", log.Where(e => e is NeedDropped or NeedStuck or Moved)));
-        var dropped = Assert.Single(log.OfType<NeedDropped>(), d => d.Who == npc.Id && d.Stat == Stat.Warmth);
+        var dropped = Assert.Single(log.OfType<NeedDropped>(), d => d.Who == npc.Id && d.Goal == Goal.Warmth);
         Assert.Contains("fire starter", dropped.Reason);
-        Assert.Equal(Stat.Food, MindOf(npc).Plan?.Stat);
+        Assert.Equal(Goal.Food, MindOf(npc).Plan?.Goal);
         Assert.Equal(berries, TargetOf(npc));
         Assert.DoesNotContain(log, e => e is NeedStuck);
     }
@@ -105,12 +105,12 @@ public class NpcNeedTests(ITestOutputHelper output)
         npc.Body.SleepDebtMinutes = SleepDebt.OnsetMinutes(SpeciesTable.Of(npc.Species)) + 60;
         npc.Body.CompanyPct = 0;
         Live(w, npc, 1);
-        Assert.Equal(Stat.Rest, MindOf(npc).Plan?.Stat);
+        Assert.Equal(Goal.Rest, MindOf(npc).Plan?.Goal);
         npc.Body.HydrationMl = (Priorities.WaterNeedPct - 0.05) * Body.MaxHydrationMlOf(npc.Body);
         var (log, _) = Live(w, npc, 240);
         output.WriteLine(string.Join("\n", log.Where(e => e is NeedDropped or SleptBadly)));
         Assert.True(log.Count(e => e is SleptBadly) >= 2, "it wakes from sleeping badly more than once");
-        Assert.Single(log.OfType<NeedDropped>(), d => d.Who == npc.Id && d.Stat == Stat.Water);
+        Assert.Single(log.OfType<NeedDropped>(), d => d.Who == npc.Id && d.Goal == Goal.Water);
     }
 
     // ---- the trip budget ----
@@ -120,7 +120,7 @@ public class NpcNeedTests(ITestOutputHelper output)
     [Fact]
     public void SettingOutAwayFromWater_ItTakesWaterFromCamp()
     {
-        var (w, npc) = Scene(Stat.Food, Where.TwoTiles);
+        var (w, npc) = Scene(Goal.Food, Where.TwoTiles);
         var camp = MindOf(npc).Camp!.Value;
         var pack = MindOf(npc).Pack;
         TestKit.Remove(pack, Resource.Water);
@@ -135,7 +135,7 @@ public class NpcNeedTests(ITestOutputHelper output)
     [Fact]
     public void SettingOutWithNoWaterAtCamp_ItGoesWithout()
     {
-        var (w, npc) = Scene(Stat.Food, Where.TwoTiles);
+        var (w, npc) = Scene(Goal.Food, Where.TwoTiles);
         var camp = MindOf(npc).Camp!.Value;
         TestKit.Remove(MindOf(npc).Pack, Resource.Water);
         long start = w.Minute;
@@ -217,8 +217,8 @@ public class NpcNeedTests(ITestOutputHelper output)
             var dropped = log.OfType<NeedDropped>().Where(e => e.Who == npc.Id).ToList();
             Assert.All(dropped, d => Assert.False(string.IsNullOrWhiteSpace(d.Reason), $"{s}: {d} has no reason"));
             foreach (var d in decisions)
-                foreach (var (stat, priority) in d.Ranked.TakeWhile(x => x.Stat != d.Serves).Where(x => x.Priority >= Priority.Need))
-                    Assert.True(d.Dropped.TryGetValue(stat, out var why) && dropped.Any(x => x.Minute <= d.Minute && x.Stat == stat && x.Priority == why.Priority && x.Reason == why.Reason),
+                foreach (var (stat, priority) in d.Ranked.TakeWhile(x => x.Goal != d.Serves).Where(x => x.Priority >= Priority.Need))
+                    Assert.True(d.Dropped.TryGetValue(stat, out var why) && dropped.Any(x => x.Minute <= d.Minute && x.Goal == stat && x.Priority == why.Priority && x.Reason == why.Reason),
                         $"{s}: at minute {d.Minute} it served {d.Serves?.ToString() ?? "nothing"} over {stat} at {priority} with no NeedDropped");
         }, iter: 60);
     }
@@ -247,10 +247,10 @@ public class NpcNeedTests(ITestOutputHelper output)
         throw new InvalidOperationException("no open water with dry ground east of it near camp");
     }
 
-    static (World, Agent) Scene(Stat stat, Where where)
+    static (World, Agent) Scene(Goal stat, Where where)
     {
         int tiles = where == Where.OneTile ? 1 : 2;
-        if (stat == Stat.Water && where != Where.Nowhere)
+        if (stat == Goal.Water && where != Where.Nowhere)
         {
             var probe = ConservationWorlds.Bare(-5);
             var water = WaterEdge(probe, tiles);
@@ -266,23 +266,23 @@ public class NpcNeedTests(ITestOutputHelper output)
         var home = MindOf(npc).Camp!.Value;
         var pack = MindOf(npc).Pack;
         TestKit.Give(pack, Resource.Tinder, 0.3);
-        if (stat != Stat.Water) TestKit.Give(pack, Resource.Water, 2);
-        if (stat != Stat.Food) TestKit.Give(pack, Resource.Berries, 1);
+        if (stat != Goal.Water) TestKit.Give(pack, Resource.Water, 2);
+        if (stat != Goal.Food) TestKit.Give(pack, Resource.Berries, 1);
         NoForage(w, home);
         switch (stat)
         {
-            case Stat.Warmth:
+            case Goal.Warmth:
                 npc.Body.CoreTempF = 97.0;
                 if (where != Where.Nowhere) RememberedPile(w, npc, home, tiles, Resource.Stick, 20);
                 break;
-            case Stat.Water:
+            case Goal.Water:
                 npc.Body.HydrationMl = 0.4 * Body.MaxHydrationMl;
                 break;
-            case Stat.Food:
+            case Goal.Food:
                 npc.Body.CaloriesKcal = 0;
                 if (where != Where.Nowhere) RememberedPile(w, npc, home, tiles, Resource.Berries, 3);
                 break;
-            case Stat.Rest:
+            case Goal.Rest:
                 // Its bed is camp, where it stands away from; nowhere it remembers: no ground seen between.
                 npc.Body.SleepDebtMinutes = 20 * 60;
                 npc.Tile = new TileId(home.X + tiles, home.Y);
@@ -292,10 +292,10 @@ public class NpcNeedTests(ITestOutputHelper output)
         return (w, npc);
     }
 
-    public static TheoryData<Stat, Where> Scenes()
+    public static TheoryData<Goal, Where> Scenes()
     {
-        var data = new TheoryData<Stat, Where>();
-        foreach (var stat in new[] { Stat.Warmth, Stat.Water, Stat.Food, Stat.Rest })
+        var data = new TheoryData<Goal, Where>();
+        foreach (var stat in new[] { Goal.Warmth, Goal.Water, Goal.Food, Goal.Rest })
             foreach (var where in Enum.GetValues<Where>())
                 data.Add(stat, where);
         return data;
@@ -305,7 +305,7 @@ public class NpcNeedTests(ITestOutputHelper output)
     [Theory]
     [Trait("Category", TestCategories.LongRun)]
     [MemberData(nameof(Scenes))]
-    public void AtNeed_ItDoesNotPace(Stat stat, Where where)
+    public void AtNeed_ItDoesNotPace(Goal stat, Where where)
     {
         var (w, npc) = Scene(stat, where);
         AssertNoPacing(w, npc);

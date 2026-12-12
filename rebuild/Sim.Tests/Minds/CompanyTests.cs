@@ -84,7 +84,7 @@ public class CompanyTests(ITestOutputHelper output)
         for (int i = 0; i < 120 && !Company.CompanyAt(w, straggler, straggler.Tile); i++)
         {
             Sim.Advance(w, 1);
-            followed |= straggler.Mind is { Plan.Stat: Stat.Company, Steps: [{ Verb: StepVerb.Follow }, ..] };
+            followed |= straggler.Mind is { Plan.Goal: Goal.Company, Steps: [{ Verb: StepVerb.Follow }, ..] };
         }
         output.WriteLine($"straggler {straggler.Tile}, herd {herd[0].Tile} and {herd[1].Tile}, minute {w.Minute}");
         Assert.True(followed, "no Follow step on a company plan");
@@ -104,8 +104,8 @@ public class CompanyTests(ITestOutputHelper output)
         straggler.Body.FatKg = straggler.Mind.TargetFatKg;
         straggler.Body.HydrationMl = Body.MaxHydrationMlOf(straggler.Body);
         Minds.Decide(w, straggler, []);
-        Assert.Equal(Priority.Need, straggler.Mind.DecidedPriorities!.Value[Stat.Company]);
-        Assert.True(Stat.Company == straggler.Mind.Plan?.Stat, $"{straggler.Mind.LastDecision}: {string.Join(", ", straggler.Mind.LastDecision!.Dropped)}");
+        Assert.Equal(Priority.Need, straggler.Mind.DecidedPriorities!.Value[Goal.Company]);
+        Assert.True(Goal.Company == straggler.Mind.Plan?.Goal, $"{straggler.Mind.LastDecision}: {string.Join(", ", straggler.Mind.LastDecision!.Dropped)}");
         Assert.True(straggler.Mind.Steps is [.., { Verb: StepVerb.Explore }], string.Join(", ", straggler.Mind.Steps));
     }
 
@@ -169,7 +169,7 @@ public class CompanyTests(ITestOutputHelper output)
         var (chose, _) = Minds.Decide(w, person, []);
 
         Assert.Equal(new Talk(person.Id, player.Id), chose);
-        Assert.Equal(Stat.Company, person.Mind.Plan?.Stat);
+        Assert.Equal(Goal.Company, person.Mind.Plan?.Goal);
     }
 
     /// Asleep with no company it repays less and wakes, and the player is told why; beside a friend it sleeps through.

@@ -18,7 +18,7 @@ internal sealed partial class Deciding
             bool hereServes = !canWalk || !full;
             if (full) FromHere();
             Source Rest(TileId t) => new(Fauna.RestPerMinute(agent, t) * Survival.Body.CoughSleepPct(Body));
-            var ask = Ask(Stat.Rest, priority, Body.SleepDebtMinutes);
+            var ask = Ask(Goal.Rest, priority, Body.SleepDebtMinutes);
             var plan = Planner.Choose(world, Id, View, ask, t => t == Camp || t == Here && hereServes ? Rest(t) : null, routeAway: CanMove && Camp != Here, only: Camp);
             if (plan.At == Camp && WalkTo(Camp) is { } home) return home with { ForecastMinutes = full ? walk : plan.Minutes, At = Camp };
             return SleepHere() is { } there ? there : Pursuit.Cannot("sleep here, too cold with no fire");

@@ -60,11 +60,11 @@ public sealed record Mind
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public SortedDictionary<AgentId, Ask>? Asked { get; set; }
 
-    /// When it last chose and how its stats stood then: a stat worse since stops what it chose, and a look since is news to read.
+    /// When it last chose and how its goals stood then: a goal worse since stops what it chose, and a look since is news to read.
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public long? DecidedMinute { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public StatPriorities? DecidedPriorities { get; set; }
+    public GoalPriorities? DecidedPriorities { get; set; }
 
     [JsonIgnore] public Decision? LastDecision { get; internal set; }
     [JsonIgnore] public Minds.Stage? DecidedBy { get; internal set; }

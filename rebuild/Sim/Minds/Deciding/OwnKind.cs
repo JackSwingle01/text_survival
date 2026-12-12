@@ -10,7 +10,7 @@ internal sealed partial class Deciding
         double gap = Math.Max(0.01, Survival.Priorities.CompanyHeldToPct - Body.CompanyPct);
         Source? CompanyAt(TileId t) => fillers.Where(k => MapGen.Chebyshev(k.At, t) <= 1).Select(k => k.Agent).ToList() is { Count: > 0 } there
             ? new Source(Company.Fill(agent, there)) : null;
-        var pick = Planner.Choose(world, Id, View, new Asking(Stat.Company, priority, gap, EarnKcalPerMinute, 0, _ => true), CompanyAt, CanMove);
+        var pick = Planner.Choose(world, Id, View, new Asking(Goal.Company, priority, gap, EarnKcalPerMinute, 0, _ => true), CompanyAt, CanMove);
         if (pick.At is not TileId at) return LookFor("its kind", priority);
         double minutes = Math.Max(1, gap / pick.PerMinute);
         if (at == Here) return Beside(minutes);

@@ -31,7 +31,7 @@ public sealed class PlanRunner(World world, Agent agent, WorldView view, ISteppe
 
     public void Adopt(Plan plan)
     {
-        if (Mind.Plan is { } inForce) throw new InvalidOperationException($"{agent.Id} took a {plan.Stat} plan over its {inForce.Stat} plan in force, with no news to end it");
+        if (Mind.Plan is { } inForce) throw new InvalidOperationException($"{agent.Id} took a {plan.Goal} plan over its {inForce.Goal} plan in force, with no news to end it");
         Mind.Plan = plan;
         KeepOnlyDetours();
     }
@@ -89,10 +89,10 @@ public sealed class PlanRunner(World world, Agent agent, WorldView view, ISteppe
 
     public bool Failed(StepVerb verb, TileId at, int index) => Mind.FailedSources.Exists(f => f.Verb == verb && f.At == at && f.Index == index);
 
-    /// The plan's stat worse, or eased but still at Need: the plan goes on at its priority now, its steps kept.
-    public void Retier(StatPriorities now)
+    /// The plan's goal worse, or eased but still at Need: the plan goes on at its priority now, its steps kept.
+    public void Retier(GoalPriorities now)
     {
-        if (Mind.Plan is { } plan && now[plan.Stat] != plan.Priority && now[plan.Stat] >= Priority.Need) Mind.Plan = plan with { Priority = now[plan.Stat] };
+        if (Mind.Plan is { } plan && now[plan.Goal] != plan.Priority && now[plan.Goal] >= Priority.Need) Mind.Plan = plan with { Priority = now[plan.Goal] };
     }
 
     public static readonly Interruption WorsePriority = new("a worse priority"), PastTimeLimit = new("the time limit"), Done = new("done"),
@@ -100,12 +100,12 @@ public sealed class PlanRunner(World world, Agent agent, WorldView view, ISteppe
 
     /// Why the plan ends here, off the way: a priority that displaces it with a step for it (hasAStepFor), its time limit, its goal
     /// met, or the mind's own news.
-    public Interruption? Interrupt(StatPriorities now, Func<Stat, bool> hasAStepFor)
+    public Interruption? Interrupt(GoalPriorities now, Func<Goal, bool> hasAStepFor)
     {
         if (Mind.Plan is not { } plan) return null;
         if (Priorities.Ladder.Any(s => Priorities.Displaces(s, now[s], plan) && hasAStepFor(s))) return WorsePriority;
         if (world.Minute - plan.StartedMinute > plan.TimeLimitMinutes) return PastTimeLimit;
-        if (now[plan.Stat] < plan.Priority) return Done;
+        if (now[plan.Goal] < plan.Priority) return Done;
         return Own(onTheWay: false);
     }
 
