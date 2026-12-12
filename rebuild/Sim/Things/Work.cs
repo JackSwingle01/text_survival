@@ -440,7 +440,7 @@ public static class Work
                 }
             case SearchBody sb:
                 {
-                    if (!world.Agents.TryGetValue(sb.Body, out var dead) || !Remains.Searchable(world, dead)) return new("no body to search");
+                    if (Remains.SearchableBody(world, sb.Body) is not { } dead) return new("no body to search");
                     if (Conditions.Refusal(world, agent.Id, LocationFeatures.OfAgent(world, dead.Id)) is { } barred) return barred;
                     return Remains.CarriesAnything(dead) ? null : new(Remains.NothingOnIt);
                 }
@@ -856,7 +856,7 @@ public static class Work
             case SearchBody sb:
                 {
                     if (s.Minutes < s.TargetMinutes) return null;
-                    if (!world.Agents.TryGetValue(sb.Body, out var dead) || !Remains.Searchable(world, dead)) return StopReason.Interrupted("the body is gone");
+                    if (Remains.SearchableBody(world, sb.Body) is not { } dead) return StopReason.Interrupted("the body is gone");
                     Remains.LayOutKit(world, dead, new Cause(dead.Id, $"what {Cause.Describe(world, dead.Id)} carried, searched from their body"));
                     return Searched;
                 }

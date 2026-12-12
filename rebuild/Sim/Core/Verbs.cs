@@ -358,11 +358,14 @@ public static class Verbs
         return menu;
     }
 
-    /// A person searches a body and never eats one; an animal eats at it, its feeding allowing or refusing it.
+    /// Hands search a body; a person never eats one, an animal's feeding allows or refuses it.
     static List<(string, Activity, int)> BodyVerbs(World world, Agent agent, LocationFeature t)
     {
-        if (!Remains.IsPerson(agent)) return [("Eat", EatAt(agent, t, Resource.RawMeat), 1)];
-        return Remains.Searchable(world, world.Agent(new AgentId(t.Index))) ? [("Search the body", new SearchBody(agent.Id, new AgentId(t.Index)), Work.SearchBodyMinutes)] : [];
+        var dead = new AgentId(t.Index);
+        var menu = new List<(string, Activity, int)>();
+        if (Fauna.HasHands(agent) && Remains.Searchable(world, world.Agent(dead))) menu.Add(("Search the body", new SearchBody(agent.Id, dead), Work.SearchBodyMinutes));
+        if (!Remains.IsPerson(agent)) menu.Add(("Eat", EatAt(agent, t, Resource.RawMeat), 1));
+        return menu;
     }
 
     static List<(string, Activity, int)> AgentVerbs(World world, Agent agent, AgentId other, Inventory? pack) =>

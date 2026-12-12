@@ -89,6 +89,18 @@ public class SearchBodyTests
     }
 
     [Fact]
+    public void The_PlayersBody_IsLeftWhole()
+    {
+        var w = KillChainTests.Bare();
+        var npc = Npc.Spawn(w, w.Agent(P).Tile);
+        w.Agent(P).Body.Worn.Add(Items.Make("bear_hide_chest"));
+        TestKit.BleedTo(w.Agent(P).Body, by: new Cause(null, "the cold"));
+        Body.MarkDead(w.Agent(P).Body, w.Minute, new Cause(null, "the cold"));
+        Assert.DoesNotContain(BodyHere(w, npc, P).Menu, v => v.Activity is SearchBody);
+        Assert.Equal("no body to search", Sim.Refusal(w, new SearchBody(npc, P))?.Reason);
+    }
+
+    [Fact]
     public void A_Person_IsOfferedNoEat_OnABody_AndEatingOneIsRefused()
     {
         var (w, dead) = DeadHere();

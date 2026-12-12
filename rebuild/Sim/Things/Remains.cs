@@ -35,8 +35,7 @@ public static class Remains
     /// By Spoiling's air bands, so a carcass and the meat cut from it age alike.
     public static double HoursPerMinute(double airF) => Effects.AirFactor(ItemEffects.SpoilingGrowth, airF) / 60;
 
-    /// The Animal a dead person's scattered bones are named.
-    public const string Human = "Human";
+    public const string Human = nameof(Species.Human);
     public const string NothingOnIt = "there is nothing on it";
     public static readonly Refusal NoOneEatsAPerson = new("no one eats a person", Never: true),
         NoOneButchersAPerson = new("no one butchers a person", Never: true);
@@ -47,8 +46,12 @@ public static class Remains
 
     public static bool IsAPersons(Carcass c) => c.Animal == Human;
 
-    /// Until it scatters: a skeleton still wears what it wore.
-    public static bool Searchable(World world, Agent dead) => LiesAsBody(dead) && StageOf(world, dead) is RemainsStage.Flesh or RemainsStage.Skeletal;
+    /// Until it scatters: a skeleton still wears what it wore. The player's body is left whole for the run's end, as Fauna.Pickable leaves it.
+    public static bool Searchable(World world, Agent dead) =>
+        dead.Id != AgentId.Player && LiesAsBody(dead) && StageOf(world, dead) is RemainsStage.Flesh or RemainsStage.Skeletal;
+
+    public static Agent? SearchableBody(World world, AgentId id) =>
+        world.Agents.TryGetValue(id, out var dead) && Searchable(world, dead) ? dead : null;
 
     public static bool CarriesAnything(Agent dead) =>
         dead.Body.Worn.Count > 0 || Items.PackOf(dead) is { } pack && !Items.IsEmpty(pack);
