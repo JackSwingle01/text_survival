@@ -130,10 +130,13 @@ public class DutyTests
     }
 
     [Fact]
-    public void TheDuskReport_SaysWhatKilledAPerson_AndWhere()
+    public void TheDuskReport_SaysWhatKilledAPerson_AndWhere_ByDayOrInTheNight()
     {
         var (w, person, _) = Morning();
-        var day = new BandDay(w.Minute, [new PersonDay(person.Id, null, null, "a wolf pack", AtCamp: false)], 0, 0, 0, 0);
-        Assert.Contains(BandWords.Report(w, day), line => line.EndsWith(": died away from camp: a wolf pack."));
+        var day = new BandDay(w.Minute, [new PersonDay(person.Id, null, null, "a wolf pack", AtCamp: false)], 0, 0, 0, 0,
+            Night: [new PersonDay(person.Id, null, null, "the cold", AtCamp: true)]);
+        var report = BandWords.Report(w, day).ToList();
+        Assert.Contains(report, line => line.EndsWith(": died away from camp: a wolf pack."));
+        Assert.Contains(report, line => line.StartsWith("  In the night, ") && line.EndsWith(" died at camp: the cold."));
     }
 }

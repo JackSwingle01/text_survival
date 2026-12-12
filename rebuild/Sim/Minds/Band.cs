@@ -65,8 +65,9 @@ public static class Band
         var events = Sim.Advance(world, Weather.MinutesUntilDark(world, world.Minute) + DuskMinutes);
         var (food, fuel) = Stores(world, camp);
         var day = new BandDay(began, [.. living.Select(m => Told(world, m, camp, events))], foodBefore, food, fuelBefore, fuel);
-        Sim.Advance(world, Math.Max(1, Weather.MinutesUntilDaylight(world, world.Minute)));
-        return day;
+        var awake = day.People.Where(p => p.DiedOf == null).Select(p => p.Who).ToList();
+        var night = Sim.Advance(world, Math.Max(1, Weather.MinutesUntilDaylight(world, world.Minute)));
+        return day with { Night = [.. awake.Where(m => !Sim.IsAlive(world.Agent(m))).Select(m => Told(world, m, camp, night))] };
     }
 
     static PersonDay Told(World world, AgentId who, TileId camp, IReadOnlyList<WorldEvent> events)

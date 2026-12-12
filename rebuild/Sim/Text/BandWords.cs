@@ -34,17 +34,21 @@ public static class BandWords
         foreach (var p in day.People)
             yield return $"  {Names.Person(world, p.Who)}: {Line(world, p)}";
         yield return $"  Camp pile: food {Kcal(day.FoodKcalBefore)} → {Kcal(day.FoodKcalAfter)} kcal, fuel {Kg(day.FuelKgBefore)} → {Kg(day.FuelKgAfter)} kg";
+        foreach (var p in day.Night ?? [])
+            yield return $"  In the night, {Names.Person(world, p.Who)} {Died(p)}";
     }
 
     static string Line(World world, PersonDay p)
     {
-        if (p.DiedOf is { } what) return $"died {(p.AtCamp ? "at camp" : "away from camp")}: {what}.";
+        if (p.DiedOf != null) return Died(p);
         string duty = p.Duty is { } d ? Duty(world, d) : "free for the day";
         string outcome = p.Duty?.Closed is { } closed ? $": {closed}" : p.Duty != null ? ": still at it when night fell" : "";
         string held = p.HeldFor is { } stat ? $"; turned aside for {Need(stat)}" : "";
         string away = p.AtCamp ? "" : "; out of camp at nightfall";
         return $"{duty}{outcome}{Brought(p)}{held}{away}.";
     }
+
+    static string Died(PersonDay p) => $"died {(p.AtCamp ? "at camp" : "away from camp")}: {p.DiedOf}.";
 
     static string Brought(PersonDay p)
     {
