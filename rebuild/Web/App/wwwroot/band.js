@@ -121,7 +121,7 @@ function personPanel(p) {
   const bars = p.vitals
     .map((v) => {
       const [kind, glyph, name] = VITALS[v.stat];
-      return `<div class="survival-stat" title="${esc(v.details.join(' · '))}"><span class="stat-icon">${sym(glyph, '')}</span>
+      return `<div class="survival-stat" title="${esc(v.details.join('\n'))}"><span class="stat-icon">${sym(glyph, '')}</span>
         <span class="band-vital">${name}</span><div class="bar bar--${kind}"><div class="bar__fill ${LOW(v.pct)}" style="width:${Math.round(v.pct * 100)}%"></div></div>
         <span class="num band-vital-v">${pct(v.pct)}</span></div>`;
     })
