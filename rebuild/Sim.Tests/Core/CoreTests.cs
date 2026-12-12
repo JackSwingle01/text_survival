@@ -29,6 +29,7 @@ public class CoreTests
     }
 
     [Fact]
+    [Trait("Category", TestCategories.LongRun)]
     public void SaveRoundTrips_AndResumesRngExactly()
     {
         var world = Play(42);

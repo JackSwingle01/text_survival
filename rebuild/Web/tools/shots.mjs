@@ -4,6 +4,8 @@
 //   node shots.mjs <wwwroot> --run                 the scripted run: walk, fire, forage, make a staff, save, load
 //   node shots.mjs <wwwroot> --shot fire [--shot make ...] [--phone]   one state each, named in STATES
 //   node shots.mjs <wwwroot> --all [--phone]        every state
+//   node shots.mjs <wwwroot> --all --shard 2/4      every fourth state from the second: the nightly run splits --all --phone
+//                                                   four ways, as one run of it takes over an hour
 //   node shots.mjs <wwwroot> --run --replay         the scripted run with the playtest log on, then
 //                                                   its log replayed on a fresh page: the same world, or fail
 //   node shots.mjs <wwwroot> --steady [--twice] [--report <dir>]   the everyday moves by real input, on the desktop and
@@ -349,8 +351,9 @@ const STATES = {
       `new Promise(r => setTimeout(() => r(true), 800))`,
     ],
   },
-  // asleep: fails if the sleep has ended or the map is not nearly black
-  asleep: { steps: [page.run(`v.kind === 'sleep'`), ASLEEP_DARK] },
+  // asleep: fails if the sleep has ended or the map is not nearly black. Spent, so the sleep lasts: the rested
+  // start wakes within minutes, which the AOT page plays in under the two seconds the check waits.
+  asleep: { scenario: 'spent', steps: [page.run(`v.kind === 'sleep'`), ASLEEP_DARK] },
   // waking eases out of the sleep's dark: the shot waits it out, to read the body as it is
   sleep: { steps: [page.run(`v.kind === 'sleep'`), page.idle, `new Promise(r => setTimeout(() => r(true), 1500))`] },
   // The sleep picker in winter: the core forecast after the length chosen, with no fire and then by one.
@@ -1609,14 +1612,18 @@ try {
     console.log('steadiness');
     if ((await steady(cdp)).length) failed = true;
   }
-  if (phone)
+  const [shard, shards] = opt('--shard', '1/1').split('/').map(Number);
+  if (!(shards >= 1 && shard >= 1 && shard <= shards))
+    throw new Error(`--shard ${opt('--shard')}: want k/n, 1 <= k <= n`);
+  // The taps are checked once, by the first shard.
+  if (phone && shard === 1)
     for (const p of await phoneTaps(cdp)) {
       console.error(`  taps: ${p}`);
       failed = true;
     }
-  const wanted = args.includes('--all')
-    ? Object.keys(STATES)
-    : args.flatMap((a, i) => (a === '--shot' ? [args[i + 1]] : []));
+  const wanted = (
+    args.includes('--all') ? Object.keys(STATES) : args.flatMap((a, i) => (a === '--shot' ? [args[i + 1]] : []))
+  ).filter((_, i) => i % shards === shard - 1);
   for (const name of wanted) {
     const st = STATES[name];
     if (!st) throw new Error(`No state '${name}': ${Object.keys(STATES).join(', ')}`);
