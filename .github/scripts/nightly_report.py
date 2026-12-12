@@ -46,7 +46,8 @@ value), or it would skip, delete or loosen a test.
 """
 
 
-# The result folders a needs job id writes, where they differ from the id (the test job is a matrix).
+# The result folders a needs job id writes, where they differ from the id (the test job is a matrix). Any other
+# matrix job writes one folder per entry, named for the job, a dash and the entry.
 JOB_FOLDERS = {"test": ["slow", "property-search"]}
 
 
@@ -104,7 +105,7 @@ def failed_outside_tests(needs, tests_failed, broken):
         if info.get("result") in ("success", "skipped"):
             continue
         folders = JOB_FOLDERS.get(job, [job])
-        if not any(f in tests_failed or f in broken for f in folders):
+        if not any(f in folders or f.startswith(f"{job}-") for f in tests_failed | set(broken)):
             out.append((job, info.get("result")))
     return out
 

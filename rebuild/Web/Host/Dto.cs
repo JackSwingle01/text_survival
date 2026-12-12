@@ -10,7 +10,7 @@ namespace Survival.Web;
 /// Advance: run the job under way for up to this many game minutes.
 /// Stop: drop the job under way, keeping what it did so far.
 /// Minutes: with a Verb that offers Durations, how long to run it.
-/// Look: a tile to read the sheet of, in this view and every one after; it runs no time.
+/// Look: a tile to read the menu of, in this view and every one after; it runs no time.
 public sealed record ActDto(string? Verb = null, int? Advance = null, bool? Stop = null, CellDto? To = null, int? Minutes = null, int? Choice = null,
     CellDto? Look = null, int? Wait = null);
 
@@ -42,9 +42,9 @@ public sealed record ViewDto(
     IReadOnlyList<LogDto> Log,
     string Outcome,
     DeathDto? Death,
-    TileSheetDto? Sheet = null);
+    TileMenuDto? Look = null);
 
-/// The sheet of the tile last looked at, while it is known: every fact the player has of it, in its groups. Title: its
+/// A known tile's sheet: every fact the player has of it, in its groups. Title: its
 /// name, or its terrain. SeenMinute: when last seen, out of sight; null in
 /// sight, where it shows the present. Out of sight it is built from memory and the map alone.
 public sealed record TileSheetDto(int X, int Y, string Title, long? SeenMinute, IReadOnlyList<SheetGroupDto> Groups);
@@ -303,12 +303,12 @@ public sealed record BandWatchDto(ObserverViewDto Live, bool Dusk, bool FirstLig
 /// Anyone on the map as the player's side panels show the player, and what is on their mind in words. An animal carries no pack.
 public sealed record PersonPanelDto(int Id, string Name, IReadOnlyList<VitalDto> Vitals, IReadOnlyList<AlertDto> Alerts, BodyDto Body, PackDto? Pack,
     IReadOnlyList<string> Mind);
-/// A tile the leader clicked: what the band knows of it, as the player's tile sheet, none on ground none of them has seen; and who
-/// is there: the band's people on it, and anyone or anything else there the band can see.
-public sealed record BandTileDto(int X, int Y, string Place, string Terrain, TileSheetDto? Sheet, IReadOnlyList<BandActorDto> Actors);
+/// A tile clicked on a map, as its menu: the place, unexplored on ground never seen, and its terrain; the viewer's sheet
+/// of it, none on ground never seen; and who is there among those the viewer is shown.
+public sealed record TileMenuDto(int X, int Y, string Place, string? Terrain, TileSheetDto? Sheet, IReadOnlyList<TileActorDto> Actors);
 /// One on the tile, a row of the list: its map icon, its name, what it is doing, and an animal's group as how many it is one of;
-/// Panel, what selecting it shows.
-public sealed record BandActorDto(int Id, string Icon, string Name, string Doing, string? Group, bool Member, PersonPanelDto Panel);
+/// Panel, what selecting it shows; Opinion, a person's of the player while they stand together.
+public sealed record TileActorDto(int Id, string Icon, string Name, string Doing, string? Group, PersonPanelDto Panel, OpinionDto? Opinion = null);
 public sealed record DayDto(IReadOnlyList<BandJobDto> Jobs);
 public sealed record BandJobDto(int Who, string Kind, int? X = null, int? Y = null, string? Focus = null, string? Recipe = null, string? Technology = null);
 
@@ -325,5 +325,5 @@ public sealed record BandJobDto(int Who, string Kind, int? X = null, int? Y = nu
 [JsonSerializable(typeof(BandChoiceDto))]
 [JsonSerializable(typeof(DayDto))]
 [JsonSerializable(typeof(BandWatchDto))]
-[JsonSerializable(typeof(BandTileDto))]
+[JsonSerializable(typeof(TileMenuDto))]
 public partial class HostJson : JsonSerializerContext;

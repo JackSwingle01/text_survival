@@ -2,7 +2,8 @@
 // valley's map, and reads the dusk report. It talks to the game only through client.js's band calls, which BandHost answers;
 // every word but the job menu and the controls is the host's. The map is Observer mode's.
 import { createClient } from './client.js';
-import { clock, deg, esc, img, pct, sheetHtml, sym } from './util.js';
+import { clock, esc, img } from './util.js';
+import { pickOf, tileMenuBody, tileMenuChips } from './tile-menu.js';
 import { createObserverMap } from './observe-map.js';
 import { zoomAt, panBy, cellAt, createPacer } from './observe-core.js';
 
@@ -108,104 +109,26 @@ function render() {
     $('people').insertAdjacentHTML('beforeend', '<p class="band-need">No one is left. Start a new band.</p>');
 }
 
-/** The bar colours and glyphs of the player's survival panel, by vital. */
-const VITALS = {
-  vitality: ['health', 'monitor_heart', 'Vitality'],
-  warmth: ['temp', 'thermostat', 'Warmth'],
-  food: ['food', 'restaurant', 'Food'],
-  water: ['water', 'water_drop', 'Water'],
-  rest: ['energy', 'bolt', 'Rest'],
-};
-const LOW = (p) => (p < 0.15 ? 'danger' : p < 0.35 ? 'warning' : '');
-const panel = (glyph, title, body) =>
-  `<div class="panel"><div class="panel__header">${sym(glyph)}${esc(title)}</div>${body}</div>`;
-const row = (label, value) =>
-  `<div class="stat-row"><span class="stat-row__label">${esc(label)}</span><span class="stat-row__value">${value}</span></div>`;
-/** A panel only when it has something to hold: an empty list is no panel, not one that says "None". */
-const panelOf = (glyph, title, items) => (items.length ? panel(glyph, title, items.join('')) : '');
-
-/** One on the tile as the player's side panels show the player: mind, vitals and alerts, then effects, injuries, capacities and
- *  pack where there are any. */
-function actorDetail(a) {
-  const p = a.panel;
-  const bars = p.vitals
-    .map((v) => {
-      const [kind, glyph, name] = VITALS[v.stat];
-      return `<div class="survival-stat" title="${esc(v.details.join('\n'))}"><span class="stat-icon">${sym(glyph, '')}</span>
-        <span class="band-vital">${name}</span><div class="bar bar--${kind}"><div class="bar__fill ${LOW(v.pct)}" style="width:${Math.round(v.pct * 100)}%"></div></div>
-        <span class="num band-vital-v">${pct(v.pct)}</span></div>`;
-    })
-    .join('');
-  const b = p.body;
-  const pack = p.pack && [
-    ...p.pack.stacks.map((x) => row(x.name, `${x.kg} kg`)),
-    ...p.pack.gear.map((g) => row(g.name, g.holds ?? pct(g.conditionPct))),
-  ];
-  return `<div class="band-detail">
-    ${panel('psychology', 'Mind', p.mind.map((l) => `<div class="band-mind">${esc(l)}</div>`).join(''))}
-    ${panel(
-      'favorite',
-      'Survival',
-      `${bars}${p.alerts.map((x) => `<div class="effect-item ${x.kind === 'danger' ? 'danger' : 'warning'}">${esc(x.text)}</div>`).join('')}
-      ${row('Body', deg(b.coreTempF))}${row('Stomach', `${Math.round(b.caloriesKcal)} kcal`)}${row('Water', `${(b.hydrationMl / 1000).toFixed(1)} L`)}${row('Clothing', `${b.clothingClo} clo`)}`,
-    )}
-    ${panelOf(
-      'error',
-      'Effects',
-      b.effects.map(
-        (e) =>
-          `<div class="effect-item ${e.severity >= 0.5 ? 'danger' : 'warning'}"><span>${esc(e.name)}</span> <span>${pct(e.severity)}</span></div>`,
-      ),
-    )}
-    ${panelOf(
-      'healing',
-      'Injuries',
-      b.injuries.map(
-        (i) => `<div class="injury-item moderate">${esc(i.name)} <span class="muted">${pct(i.severity)}</span></div>`,
-      ),
-    )}
-    ${panelOf(
-      'accessibility_new',
-      'Capacities',
-      b.impaired.map((c) => row(c.name, pct(c.pct))),
-    )}
-    ${pack ? panelOf('backpack', `Pack ${p.pack.packKg.toFixed(1)} / ${p.pack.capacityKg} kg`, pack) : ''}
-  </div>`;
-}
-
-/** A row of the tile's list: the map's icon, the name, what they are doing and an animal's group; it only opens, so a chevron. */
-const actorRow = (a, open) =>
-  `<button class="mi band-actor" data-actor="${a.id}" aria-expanded="${open}">${img(a.icon)}<span>${esc(a.name)}<small>${esc(a.doing)}</small>${a.group ? `<small>${esc(a.group)}</small>` : ''}</span>${sym('chevron_right', 'band-chev')}</button>`;
-
-/** The tile clicked, as a menu: the tile first, then who is there, and the one selected opened beneath its row. A sheet's group
- *  with nothing in it is left off. */
-function tileMenu(d) {
-  const sheet = d.sheet && { ...d.sheet, groups: d.sheet.groups.filter((g) => g.entries.length) };
-  const chosen = d.actors.find((a) => a.id === picked);
-  const list = d.actors.length
-    ? `<div class="sec"><div class="sec-h"><span class="label">Who is here</span></div><div class="menu">${d.actors.map((a) => actorRow(a, a === chosen) + (a === chosen ? actorDetail(a) : '')).join('')}</div></div>`
-    : '';
-  return `<div class="side-head">${img('ui/location', 'ico x2')}<h2>${esc(d.place)}</h2>${d.place !== d.terrain ? `<span class="terrain-chip">${esc(d.terrain)}</span>` : ''}<span class="num muted">${d.x},${d.y}</span>
+/** The tile clicked, as its menu, with the band's header. */
+const tileMenu = (d) =>
+  `<div class="side-head">${img('ui/location', 'ico x2')}<h2>${esc(d.place)}</h2>${tileMenuChips(d)}
     <button class="xbtn" id="closeInspect" aria-label="Close">ESC</button></div>
-    <div class="band-inspect-body">
-    ${sheet?.groups.length ? sheetHtml(sheet, S.view?.minute ?? 0) : sheet ? '' : '<p class="note">None of the band has seen this ground.</p>'}
-    ${list}</div>`;
-}
+    ${tileMenuBody(d, { now: S.view?.minute ?? 0, picked, unseen: 'None of the band has seen this ground.' })}`;
 
 let inspected = null,
   inspectedAt = 0,
   /** The actor selected on the inspected tile, by id: kept while they are there. */
-  picked = null,
+  picked,
   shownTile = null;
 async function inspect(t, who = null) {
   const fresh = inspected?.x !== t.x || inspected?.y !== t.y || who != null;
-  if (fresh) picked = who;
+  if (fresh) picked = who ?? undefined;
   inspected = t;
   inspectedAt = performance.now();
   S.selected = t;
   const d = await call(() => band.inspect(t.x, t.y));
   if (inspected !== t) return;
-  if (!d.actors.some((a) => a.id === picked)) picked = d.actors.length === 1 ? d.actors[0].id : null;
+  picked = pickOf(d.actors, picked);
   shownTile = d;
   showInspect();
   if (fresh) $('inspect').scrollIntoView({ block: 'start' });
@@ -221,7 +144,7 @@ function showInspect() {
 
 function closeInspect() {
   inspected = null;
-  picked = null;
+  picked = undefined;
   shownTile = null;
   S.selected = null;
   $('inspect').hidden = true;

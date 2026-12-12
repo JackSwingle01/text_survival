@@ -81,11 +81,10 @@ public class BandHostTests
         var host = new BandHost();
         var dawn = View(host.New(3));
         var first = dawn.People[0];
-        var tile = JsonSerializer.Deserialize(host.Inspect(first.X, first.Y), HostJson.Default.BandTileDto)!;
+        var tile = JsonSerializer.Deserialize(host.Inspect(first.X, first.Y), HostJson.Default.TileMenuDto)!;
         Assert.Contains(tile.Sheet!.Groups, g => g.Title == "The place" && g.Entries.Count > 0);
         Assert.DoesNotContain(tile.Sheet.Groups, g => g.Title == "Animals");
         var row = Assert.Single(tile.Actors, a => a.Name == first.Name);
-        Assert.True(row.Member);
         Assert.Null(row.Group);
         Assert.False(string.IsNullOrEmpty(row.Doing));
         Assert.Contains(row.Panel.Vitals, v => v.Stat == "food");
@@ -105,7 +104,7 @@ public class BandHostTests
         var at = w.Agent(new AgentId(dawn.People[0].Id)).Tile;
         var ravens = Agents.SpawnGroup(w, Species.Raven, at, 4);
         var bear = Agents.SpawnGroup(w, Species.CaveBear, at, 1)[0];
-        var tile = JsonSerializer.Deserialize(host.Inspect(at.X, at.Y), HostJson.Default.BandTileDto)!;
+        var tile = JsonSerializer.Deserialize(host.Inspect(at.X, at.Y), HostJson.Default.TileMenuDto)!;
         var birds = tile.Actors.Where(a => ravens.Contains(new AgentId(a.Id))).ToList();
         Assert.Equal(["Raven 1", "Raven 2", "Raven 3", "Raven 4"], birds.Select(b => b.Name));
         Assert.All(birds, b => Assert.Equal("One of a flock of 4", b.Group));
@@ -158,7 +157,7 @@ public class BandHostTests
         var w = host.World;
         var beast = w.Agents.Values.First(a => Sim.IsAlive(a) && !Fauna.HasHands(a) && a.Crossing == null);
         beast.Tile = w.Agent(new AgentId(dawn.People[0].Id)).Tile;
-        var tile = JsonSerializer.Deserialize(host.Inspect(beast.Tile.X, beast.Tile.Y), HostJson.Default.BandTileDto)!;
+        var tile = JsonSerializer.Deserialize(host.Inspect(beast.Tile.X, beast.Tile.Y), HostJson.Default.TileMenuDto)!;
         var panel = Assert.Single(tile.Actors, p => p.Id == beast.Id.Value).Panel;
         Assert.Contains(panel.Vitals, v => v.Stat == "food");
         Assert.Null(panel.Pack);

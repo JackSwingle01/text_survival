@@ -87,79 +87,29 @@ public sealed class BandHost
 
     IEnumerable<TileId> Sight(Agent a) => Survival.Sight.InView(W, a);
 
-    /// A tile the leader clicked: what the band knows of the tile, as the player's tile sheet tells it, then who is there, each
-    /// member and, in the band's sight, anyone or anything else, one row apiece with the player's side panels and their mind.
+    /// A tile the leader clicked, as its menu: what the band knows of the tile, then who is there, each member and, in the band's
+    /// sight, anyone or anything else; a member's mind opens on their job.
     public string Inspect(int x, int y)
     {
         var t = new TileId(x, y);
-        var m = Map.Of(W);
-        if (!m.InBounds(t)) throw new ArgumentException($"Tile {x},{y} is off the map");
+        if (!Map.Of(W).InBounds(t)) throw new ArgumentException($"Tile {x},{y} is off the map");
         bool seen = Sight().Contains(t);
         var members = Band.Members(W);
-        var groups = Company.GroupsAt(W, t).Select(g => g.Where(Sim.IsAlive).ToList())
-            .Where(g => g.Count > 0 && (seen || members.Contains(g[0].Id))).ToList();
-        var ofKind = groups.SelectMany(g => g).Where(a => !Fauna.HasHands(a)).GroupBy(a => a.Species).ToDictionary(k => k.Key, k => k.ToList());
-        var actors = groups.SelectMany(g => g.Select(a => Actor(a, g.Count, ofKind))).ToList();
-        return JsonSerializer.Serialize(new BandTileDto(x, y, Map.Describe(m, t), Names.Title(m.TerrainAt(t)), SheetOf(t), actors), HostJson.Default.BandTileDto);
+        List<string> mind(Agent a) => members.Contains(a.Id) ? [JobLine(a), .. TileMenu.Mind(W, a)] : TileMenu.Mind(W, a);
+        return JsonSerializer.Serialize(TileMenu.Of(W, t, SheetOf(t), a => seen || members.Contains(a.Id), mind), HostJson.Default.TileMenuDto);
     }
 
-    /// One on the tile, by name: a person's own, an animal's species, numbered where more than one of its kind is there, never its
-    /// group's words; an animal's group as how many it is one of.
-    BandActorDto Actor(Agent a, int groupCount, Dictionary<Species, List<Agent>> ofKind)
-    {
-        bool member = Band.Members(W).Contains(a.Id);
-        string name = Fauna.HasHands(a) ? Names.Person(W, a.Id)
-            : ofKind[a.Species] is { Count: > 1 } kind ? $"{Names.Title(a.Species)} {kind.IndexOf(a) + 1}" : Names.Title(a.Species);
-        string? group = Fauna.HasHands(a) || groupCount < 2 ? null
-            : Names.Group(a.Species) is { Noun: { } noun } ? $"One of {Names.A(noun)} of {groupCount}" : $"One of {groupCount} {Names.Group(a.Species).Plural}";
-        var panel = new ViewBuilder(W, 0, a.Id).Panel(name, member ? MindOf(a) : OthersMind(a));
-        return new BandActorDto(a.Id.Value, Words.SpeciesIcon(a.Species), name, Names.Cap(LiveView.Doing(a)), group, member, panel);
-    }
-
-    /// The tile as the player's sheet tells it, through the eyes of a member who sees it now, else one who has seen it; who is there
-    /// is the actor list's, so the sheet's own sightings are left off.
+    /// The tile as the player's sheet tells it, through the eyes of a member who sees it now, else one who has seen it.
     TileSheetDto? SheetOf(TileId t)
     {
         var living = Band.Members(W).Select(W.Agent).Where(Sim.IsAlive).ToList();
         var by = living.FirstOrDefault(a => a.Tile == t || Survival.Sight.InSight(W, a, t))
             ?? living.Where(a => MapView.Explored(W, a, t)).MaxBy(a => Memory.Of(a).Explored!.At(t)?.SeenMinute ?? long.MinValue);
-        if (by == null) return null;
-        var sheet = TileSheet.Of(W, by, t);
-        return sheet with { Groups = [.. sheet.Groups.Where(g => g.Title != TileSheet.AnimalsGroup)] };
+        return by == null ? null : TileSheet.Of(W, by, t);
     }
 
-    /// What a member has in mind: the job and how it stands, what they want, the plan they are on and its steps, and the activity.
-    List<string> MindOf(Agent a)
-    {
-        var mind = a.Mind;
-        var lines = new List<string>
-        {
-            mind.Job is not { } d ? "Job: free for the day" : d.Closed is { } why ? $"Job done: {BandWords.Job(W, d)}: {why}" : $"Job: {BandWords.Job(W, d)}",
-        };
-        var wants = BandWords.Wants(Priorities.Of(W, a.Id));
-        lines.Add(wants.Count > 0 ? Names.Cap(string.Join("; ", wants)) : "Wants nothing pressing");
-        if (mind.Plan is { } plan)
-            lines.Add($"Plan: {BandWords.Need(plan.Stat)} at {Words.Of(plan.Priority)}, {Ago(W.Minute - plan.StartedMinute)} in, {plan.TimeLimitMinutes} min allowed");
-        foreach (var step in mind.Steps.Take(4))
-            lines.Add($"  then {Words.Of(step.Verb)} at {BandWords.At(W, step.At)}{(step.WorkMinutes > 0 ? $", {step.WorkMinutes} min" : "")}");
-        lines.Add($"Doing: {LiveView.Doing(a)}");
-        if (mind.LastDecision is { Serves: { } served }) lines.Add($"Last chose for: {BandWords.Need(served)}");
-        return lines;
-    }
-
-    /// Someone not of the band, or an animal: what the observer reads of them, then the plan they are on and its steps.
-    List<string> OthersMind(Agent a)
-    {
-        var lines = LiveView.Insides(W, a).Where(l => Fauna.HasHands(a) ? l.StartsWith("Camp") : true).ToList();
-        if (a.Mind.Plan is { } plan)
-            lines.Add($"Plan: {BandWords.Need(plan.Stat)} at {Words.Of(plan.Priority)}, {Ago(W.Minute - plan.StartedMinute)} in");
-        foreach (var step in a.Mind.Steps.Take(4))
-            lines.Add($"  then {Words.Of(step.Verb)} at {BandWords.At(W, step.At)}{(step.WorkMinutes > 0 ? $", {step.WorkMinutes} min" : "")}");
-        lines.Add($"Doing: {LiveView.Doing(a)}");
-        return lines;
-    }
-
-    static string Ago(long minutes) => minutes < 60 ? $"{minutes} min" : $"{minutes / 60} h {minutes % 60} min";
+    string JobLine(Agent a) => a.Mind.Job is not { } d ? "Job: free for the day"
+        : d.Closed is { } why ? $"Job done: {BandWords.Job(W, d)}: {why}" : $"Job: {BandWords.Job(W, d)}";
 
     string Watched(bool dusk, bool firstLight) => JsonSerializer.Serialize(new BandWatchDto(Live(), dusk, firstLight), HostJson.Default.BandWatchDto);
 

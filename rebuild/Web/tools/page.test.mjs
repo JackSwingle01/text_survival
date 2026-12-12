@@ -2,6 +2,7 @@
 //   node --test tools/page.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { pickOf, tileMenuBody } from '../App/wwwroot/tile-menu.js';
 import {
   veilKey,
   paceMs,
@@ -958,4 +959,59 @@ test('a blow lands as hard as its worst new injury, and as hard as a blow can at
     1,
   );
   assert.equal(hurtNews(marks, view([[40, 0.9]])).severity, 0, 'no new blow');
+});
+
+// The clicked tile's menu: the sheet less its empty groups, then who is there, the one picked opened beneath its row.
+const body = {
+  coreTempF: 98,
+  caloriesKcal: 900,
+  hydrationMl: 2000,
+  clothingClo: 1.2,
+  effects: [],
+  injuries: [],
+  impaired: [],
+};
+const actor = (id, name, extra = {}) => ({
+  id,
+  icon: 'animals/caribou',
+  name,
+  doing: 'Grazing',
+  panel: { id, name, vitals: [{ stat: 'food', pct: 0.5, details: [] }], alerts: [], body, mind: ['Doing: graze'] },
+  ...extra,
+});
+const MENU = {
+  x: 3,
+  y: 4,
+  place: 'Forest',
+  terrain: 'Forest',
+  sheet: SHEET,
+  actors: [actor(1, 'Caribou 1'), actor(2, 'Caribou 2')],
+};
+
+test("the menu leaves off the sheet's empty groups and lists who is here, only the picked one opened", () => {
+  const html = tileMenuBody(MENU, { now: 600, picked: 2, unseen: 'Never seen.' });
+  assert.doesNotMatch(html, /Animals|Nothing noted/);
+  assert.match(html, /Who is here/);
+  assert.equal((html.match(/class="mi tile-actor"/g) ?? []).length, 2);
+  assert.match(html, /data-actor="1" aria-expanded="false"/);
+  assert.match(html, /data-actor="2" aria-expanded="true"/);
+  assert.equal((html.match(/class="tile-detail"/g) ?? []).length, 1);
+  assert.doesNotMatch(html, /Opinion of you/);
+});
+
+test('ground never seen says so, and a person standing with you opens on their opinion', () => {
+  assert.match(tileMenuBody({ ...MENU, sheet: null, actors: [] }, { now: 0, unseen: 'Never seen.' }), /Never seen\./);
+  const her = actor(5, 'Sura', { opinion: { value: 0.42, causes: [fact('You fed the fire at her camp', null, 570)] } });
+  const html = tileMenuBody({ ...MENU, actors: [her] }, { now: 600, picked: 5, unseen: '' });
+  assert.match(html, /Opinion of you[\s\S]*\+0\.42[\s\S]*class="opbar plus"[\s\S]*You fed the fire/);
+});
+
+test('one alone on the tile opens by itself; a closed list stays closed; one who leaves is let go', () => {
+  const one = [actor(1, 'Caribou')];
+  assert.equal(pickOf(one, undefined), 1);
+  assert.equal(pickOf(one, null), null);
+  assert.equal(pickOf(MENU.actors, undefined), null);
+  assert.equal(pickOf(MENU.actors, 2), 2);
+  assert.equal(pickOf(one, 2), 1);
+  assert.equal(pickOf(MENU.actors, 9), null);
 });

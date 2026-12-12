@@ -6,7 +6,9 @@ name: Nightly
 # - property-search: the rebuild's property tests (Gens.Check) on fresh CsCheck seeds at ten times
 #   the iterations, where CI walks one fixed seed so a push fails only when the code changes.
 # - web: the web page in headless Chrome (shots.mjs) against its AOT build: the scripted run with its
-#   log replayed, and every state on desktop and phones. Its checks join the run's issue as tests do.
+#   log replayed. Its checks join the run's issue as tests do.
+# - states: every state on desktop and phones, shots.mjs --all --phone, on the same build, a quarter to a job.
+#   Its checks join the issue too.
 # - steady: the same build played step by step by real input on each screen, each press also doubled
 #   (shots.mjs --steady --twice): what moved, what a double press did. Its checks join the issue too.
 # - quick-durations: no quick test over 5 s (a PR only warns). A breach goes into the run's issue like a failing test.
@@ -191,8 +193,8 @@ jobs:
           retention-days: 30
 
   # The web page in headless Chrome (rebuild/Web/tools/shots.mjs, rebuild/Web/README.md "Checking it"),
-  # against the AOT build the deploy serves (deploy-web.yml): the scripted run and its log replayed, then every state on
-  # desktop and phones. Too slow for a PR (a publish of minutes); its node suites run there instead.
+  # against the AOT build the deploy serves (deploy-web.yml): the scripted run and its log replayed; every state on
+  # desktop and phones is the states job's. Too slow for a PR (a publish of minutes); its node suites run there instead.
   web:
     name: web page
     runs-on: ubuntu-latest  # x64: Google Chrome is on the image, and the arm64 one has none
@@ -238,7 +240,6 @@ jobs:
             [ $code = 0 ] || { echo "::error::$name failed"; failed=1; }
           }
           check shots-run-replay --run --replay
-          check shots-all-phone --all --phone
           echo "failed=$failed" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v7
         if: always()
@@ -260,6 +261,60 @@ jobs:
         run: |
           echo "::error::The nightly web checks found failures; the report job files them as one issue."
           exit 1
+
+  # Every state on desktop and phones, shots.mjs --all --phone, a quarter to a job: one run of it all takes over an hour,
+  # past any one check's 25 minutes. It shoots the web job's build.
+  states:
+    name: web states (${{ matrix.shard }}/4)
+    needs: web
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v7
+        with:
+          name: web-build
+          path: web-out/wwwroot
+      # One .check file, as the web job's checks write them (.github/scripts/nightly_report.py).
+      - name: Check
+        shell: bash
+        run: |
+          set -uo pipefail
+          results="$RUNNER_TEMP/results" shard=${{ matrix.shard }} code=0
+          mkdir -p "$results"
+          args=(rebuild/Web/tools/shots.mjs web-out/wwwroot --all --phone --shard "$shard/4" --chrome /usr/bin/google-chrome)
+          cmd="node ${args[*]}"
+          # A page that never gets ready would wait forever (shots.mjs has no timeout of its own).
+          timeout 25m node "${args[@]}" --out "$RUNNER_TEMP/shots" > "$RUNNER_TEMP/states.log" 2>&1 || code=$?
+          [ $code = 124 ] && echo "Timed out after 25 minutes." >> "$RUNNER_TEMP/states.log"
+          cat "$RUNNER_TEMP/states.log"
+          { [ $code = 0 ] && echo passed || echo failed
+            echo "bash rebuild/Web/tools/web-build.sh && $cmd"
+            grep -v '\.png$' "$RUNNER_TEMP/states.log" | tail -n 80; } > "$results/shots-all-phone-$shard.check"
+          exit $code
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: nightly-results-states-${{ matrix.shard }}
+          path: ${{ runner.temp }}/results
+          if-no-files-found: ignore
+          retention-days: 7
+      # The screenshots, to look at: an exit code does not say whether a screen reads well.
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: web-shots-${{ matrix.shard }}
+          path: ${{ runner.temp }}/shots
+          if-no-files-found: ignore
+          retention-days: 7
 
   # The page held steady under real input (shots.mjs --steady --twice, documentation/ui-rules.md): every step of the
   # scripted scenes, each press also doubled, on each screen the rules name. A screen to a job, since one plays for
@@ -376,7 +431,7 @@ jobs:
 
   report:
     name: one issue for the run's failures
-    needs: [test, quick-durations, web, steady]
+    needs: [test, quick-durations, web, states, steady]
     if: failure() && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 10
