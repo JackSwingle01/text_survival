@@ -9,7 +9,7 @@ static class TestKit
         Fire.Minute(w, []);
     }
 
-    /// Bled to bloodPct the way the game bleeds a body (Body.Damage), so a death it brings is named as the game names one.
+    /// Bled to bloodPct the way the game bleeds a body, so a death it brings is named as the game names one.
     public static void BleedTo(BodyState body, double bloodPct = 0, Cause? by = null)
     {
         Body.Damage(body, new DamageInfo((body.BloodPct - bloodPct) * Body.BloodVolumeMl(body), DamageType.Bleed, BodyTarget.Blood, By: by), Rng.ForSystem(1, "bleed"));
@@ -35,7 +35,7 @@ static class TestKit
     }
 
     /// Changes the ground a tile reads from now on. Ground is kept per class, so this changes its whole ground
-    /// class (Ground.SetClassState): every tile sharing it reads the change.
+    /// class: every tile sharing it reads the change.
     public static void EditGround(World world, TileId tile, Action<GroundState, SubstrateProfile> edit)
     {
         var state = Ground.At(world, tile);
@@ -58,7 +58,7 @@ static class TestKit
     public static bool IsTreacherous(World world, TileId tile) =>
         Traversal.FallPct(Traversal.EffectiveHazardLevel(world, tile)) > Content.Tables.Footing.TreacherousAbovePct;
 
-    /// Below it a body is in severe hypothermia (89.6 F): the cold tests' line, which no rule in the Sim reads.
+    /// Below it a body is in severe hypothermia: the cold tests' line, which no rule in the Sim reads.
     public const double SevereHypothermiaThresholdF = 89.6;
 
     public static double TemperatureChangeFPerHour(BodyState body, SurvivalContext ctx) => Body.CalculateHeatBalance(body, ctx).DegreesFPerHour;
@@ -72,7 +72,7 @@ static class TestKit
 
     public static Rng TestRng() => Rng.ForSystem(1, "test");
 
-    /// A bare seed-17 world (TestWorlds.Bare) and its camp tile.
+    /// A bare seed-17 world and its camp tile.
     public static World Camp(out TileId camp)
     {
         var w = TestWorlds.Bare(17);
@@ -90,7 +90,7 @@ static class TestKit
     /// A person the Sim decides for.
     public static bool IsNpc(Agent a) => !a.Mind.FromInput && a.Species == Species.Human;
 
-    /// A look about and the tile underfoot taken in, as the minute loop does on arriving (Memories.Watch).
+    /// A look about and the tile underfoot taken in, as the minute loop does on arriving.
     public static void Observe(World world, Agent agent)
     {
         Memories.Glance(world, agent);
@@ -117,7 +117,7 @@ static class TestKit
     public static SurvivalContext Room() => new() { AirTempF = 70, ActivityFactor = 1.0 };
     public static SurvivalContext Asleep() => Room() with { ActivityFactor = 0.5, IsSleeping = true };
 
-    /// Snow of this water equivalent laid on the tile's ground class (EditGround): 0.1 m lies about a metre deep.
+    /// Snow of this water equivalent laid on the tile's ground class: 0.1 m lies about a metre deep.
     public static void SnowOn(World world, TileId tile, double waterEquivalentM = 0.1) =>
         EditGround(world, tile, (g, sub) => new Ground.Column(g, sub).AddSnow(waterEquivalentM));
 
@@ -128,22 +128,21 @@ static class TestKit
         foreach (var layer in RegionOf(b, region).Layers) Body.SetCondition(b, layer, condition);
     }
 
-    /// 15 January, 09:00: a minute when the lakes and rivers are ice (Map.IsFrozen). World minute 0, 1 July, is open water.
+    /// 15 January, 09:00: a minute when the lakes and rivers are ice. World minute 0, 1 July, is open water.
     public const long JanuaryMinute = 198 * 1440;
 
-    /// A body's five faculties, read with no surroundings (no dark, wet or load): what the world sees of its capacities.
+    /// A body's five faculties, read with no surroundings: what the world sees of its capacities.
     public static (double Strength, double Speed, double Dexterity, double Perception, double Vision) FacultiesOf(BodyState b) =>
         (Body.Strength(b), Body.Speed(b), Body.Dexterity(b), Body.Perception(b), Body.Vision(b));
 
-    /// Moves the clock on, five minutes at a time (an animal's sensing clock), until this species is about
-    /// (Fauna.ActiveNow), when it attends fully (Noticing).
+    /// Moves the clock on by an animal's sensing interval until this species is about, when it attends fully.
     public static void ToActiveHours(World w, Species species)
     {
         for (int i = 0; i < 1440 / 5 && !Fauna.ActiveNow(w, species); i++) w.Minute += 5;
         Assert.True(Fauna.ActiveNow(w, species), $"{species} is never about");
     }
 
-    /// Takes a tile's small game down to none, so an animal there has only what the test puts down (#697).
+    /// Takes a tile's small game down to none, so an animal there has only what the test puts down.
     public static void NoSmallGame(World w, TileId tile)
     {
         if (!w.Tiles.TryGetValue(tile, out var state)) w.Tiles[tile] = state = new TileState();
@@ -154,7 +153,7 @@ static class TestKit
     public static TileId? PlanTarget(Agent a) =>
         a.Mind.Plan != null && a.Mind.Steps.Find(s => s.Verb is not (StepVerb.Flee or StepVerb.Follow)) is { } step ? step.At : null;
 
-    /// A threat seen at a tile, written through the agent's memory as a look writes one (Memories).
+    /// A threat seen at a tile, written through the agent's memory as a look writes one.
     public static void SeeThreat(World w, Agent agent, TileId at, Species species = Species.Wolf) =>
         agent.Mind.Memory.Sighted([new AgentId(-1)], new Sighting(at, species, 1, w.Minute) { Threat = true }, matters: true);
 
@@ -168,7 +167,7 @@ static class TestKit
 
     public static bool Knows(Agent agent, Species species, TileId at) => SightingOf(agent, species, at) != null;
 
-    /// Running from someone (Fauna.StartFleeing), or, from null, no longer.
+    /// Running from someone, or, from null, no longer.
     public static void SetFleeing(World w, Agent animal, Agent? from)
     {
         var mind = animal.Mind;
@@ -176,25 +175,25 @@ static class TestKit
         else mind.Steps.RemoveAll(s => s.Verb == StepVerb.Flee);
     }
 
-    /// Sets an animal's hunger (Fauna.Hunger) by emptying its calorie store that far.
+    /// Sets an animal's hunger by emptying its calorie store that far.
     public static void SetHunger(Agent animal, double hunger)
     {
         foreach (var b in animal.Members) b.CaloriesKcal = Body.CaloriesCapacityKcal(b) * (1 - hunger);
     }
 
-    /// The old game's baseline adult (75 kg, 15% fat, 30% muscle) in the starting clothes: the body
+    /// The old game's baseline adult in the starting clothes: the body
     /// parity goldens were measured on. The rebuild's baseline is the species round's 68 kg man.
     public static BodyState OldBaselineHuman()
     {
         var b = BodyState.Create(BodyKind.Human, 75, 0.15, 0.30);
         b.Worn.AddRange(Items.StartingClothes());
-        // The old game made its leg wraps 60 of 60, whole; today's kit makes them 60 of their kind's 100, worn (#265).
+        // The old game made its leg wraps 60 of 60, whole; today's kit makes them 60 of their kind's 100, worn.
         var wraps = b.Worn.FindIndex(g => g.Kind == "fur_leg_wraps");
         b.Worn[wraps] = new Gear { Kind = "fur_leg_wraps", Durability = 60, MaxDurability = 60 };
         return b;
     }
 
-    /// The pieces today's recipes were written in (recipes.json's header); a resource left out is its range's middle.
+    /// The pieces recipes.json's header says today's recipes were written in; a resource left out is its range's middle.
     static readonly Dictionary<Resource, double> NominalKg = new()
     {
         [Resource.Stone] = 0.3,
@@ -227,7 +226,7 @@ static class TestKit
     };
 
     /// Kilos of r for setting a scene: an amount of a continuous resource, or as many nominal pieces of a discrete one
-    /// as make those kilos, split evenly (each inside the kind's range; less than the smallest piece gives nothing).
+    /// as make those kilos, split evenly, each piece inside the kind's range.
     public static void Give(Inventory inv, Resource r, double kg)
     {
         if (!Items.IsDiscrete(r)) { Items.Add(inv, r, kg); return; }
@@ -237,7 +236,7 @@ static class TestKit
         int n = Math.Max(1, (int)Math.Round(kg / nominal, MidpointRounding.AwayFromZero));
         while (kg / n > def.MaxPieceKg) n++;
         while (n > 1 && kg / n < def.MinPieceKg) n--;
-        if (kg / n < def.MinPieceKg) return; // less than one piece is none (the property tests draw any kilos)
+        if (kg / n < def.MinPieceKg) return; // the property tests draw any kilos, and less than one piece is none
         for (int i = 0; i < n; i++) Items.AddPiece(inv, r, kg / n);
     }
 
@@ -284,7 +283,7 @@ static class TestKit
         return world;
     }
 
-    /// The act offered the agent where it stands (Verbs.At) that matches, as a mind takes it; throws where none is offered.
+    /// The act offered the agent where it stands that matches, as a mind takes it; throws where none is offered.
     public static T Offered<T>(World w, AgentId who, Func<T, bool>? match = null) where T : Activity =>
         Verbs.At(w, who).All.Select(v => v.Activity).OfType<T>().FirstOrDefault(a => match == null || match(a))
             ?? throw new InvalidOperationException($"{who} is offered no {typeof(T).Name} here");
@@ -292,7 +291,7 @@ static class TestKit
     /// The offered Graze: eating the forage pool where it stands.
     public static Eat Graze(World w, AgentId who) => Offered<Eat>(w, who, e => e.From is { Kind: LocationFeatureKind.Pool });
 
-    /// The offered meal where food lies but forage (a kill, a body, a pile, a station, a cache): one it may take, else the first.
+    /// The offered meal where food lies but forage: one it may take, else the first.
     public static Eat Feed(World w, AgentId who)
     {
         var meals = Verbs.At(w, who).All.Where(v => v.Activity is Eat { From.Kind: not LocationFeatureKind.Pool }).ToList();
@@ -307,7 +306,7 @@ static class TestKit
     public static Eat Feeding(AgentId who, TileId tile) => new(who, Resource.RawMeat, 1, From: new LocationFeature(LocationFeatureKind.Carcass, tile, 0));
 }
 
-/// A warm-up world several tests build alike, built once per test run (even under parallel tests) and
+/// A warm-up world several tests build alike, built once per test run however many tests run at once, and
 /// handed to each test as its own save/load copy, so one test's changes never reach another. The copy loads
 /// through TestWorlds.Load, onto the seed's shared map.
 sealed class SharedWorld(Func<World> build)

@@ -1939,32 +1939,6 @@ button {
   color: var(--ochre);
   font-weight: 500;
 }
-.clues {
-  display: grid;
-  gap: 4px;
-}
-.clue {
-  display: grid;
-  grid-template-columns: 20px 1fr;
-  gap: 6px;
-  align-items: center;
-  text-align: left;
-  padding: 5px 8px;
-  font-size: 13px;
-  background: var(--ink-2);
-  border: 2px solid var(--seam);
-  clip-path: var(--notch-s);
-  cursor: pointer;
-  color: inherit;
-}
-.clue:not(:disabled):hover {
-  border-color: var(--bone-3);
-}
-.clue.still {
-  cursor: default;
-  border-color: transparent;
-  color: var(--bone-2);
-}
 /* An odds line: an Odds as one line under the buttons it bears on (fall risk, search speed). */
 .side-body > .odds-line,
 .sec > .odds-line {
@@ -2104,7 +2078,6 @@ button {
 .kv .ms,
 .pf .ms,
 .factor .ms,
-.clue .ms,
 .mi .ms,
 .it .ms,
 .found .ms,
@@ -2210,10 +2183,9 @@ button {
   background: transparent;
   border-color: var(--border-dim);
 }
-/* option buttons: menus, chips, clues, pack rows; a chosen one is the old selected green */
+/* option buttons: menus, chips, pack rows; a chosen one is the old selected green */
 .mi,
 .chip,
-.clue,
 .bag button.it,
 .fuel {
   background: var(--bg-surface);
@@ -2222,7 +2194,6 @@ button {
 }
 .mi:hover:not(:disabled),
 .chip:not(:disabled):hover,
-.clue:not(:disabled):hover,
 .bag button.it:hover {
   background: var(--hover-bg-light);
   border-color: var(--hover-border);
@@ -2236,10 +2207,6 @@ button {
 }
 .mi > span:nth-child(2) {
   color: var(--text-bright);
-}
-.clue.still {
-  background: transparent;
-  border-color: transparent;
 }
 .found .item,
 .preview,

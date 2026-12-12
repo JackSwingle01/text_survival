@@ -1,7 +1,7 @@
 namespace Survival;
 
 /// GLOSSARY: Refusal. Missing is what getting would help, as data a planner reads; null where nothing fetched would.
-/// Never: the asking body can do it at no time (a person grazing), so a page leaves it off.
+/// Never: the asking body can do it at no time, so a page leaves it off.
 public sealed record Refusal(string Reason, Missing? Missing = null, bool Never = false)
 {
     public override string ToString() => Reason;
@@ -29,13 +29,13 @@ public sealed record MissingState(Lack Lack, double? Need = null, double? Have =
 
 public enum Lack { Light, BurningFire, FireHeatF, FireRoomKg, PackRoomKg, FrostF, Shelter, Dry, StationRoom, MoundPit, Trees, DryMaterial, SnowM, WaterRoomKg }
 
-/// A faculty at zero (GLOSSARY: Crippled), and why: what would have to mend or be put down.
+/// A faculty at zero, as GLOSSARY's Crippled. Because holds what would have to mend or be put down.
 public sealed record MissingFaculty(Faculty Faculty, IReadOnlyList<CrippledBy> Because) : Missing;
 
-/// One thing a person can do now, ready to run (Sim.Step); one that stops itself gets a budget it never reaches, and a
+/// One thing a person can do now, ready to run; one that stops itself gets a budget it never reaches, and a
 /// refused one is still listed, so the player sees why. Trip is the one number dock and preview show; Risk, the crossing's
-/// injury odds; Durations, where how long is the person's choice, include Minutes; Seconds, a fight move's cost (its
-/// Minutes is the one minute Step lives for the round). Its activity's declaration fills the rest.
+/// injury odds; Durations, where how long is the person's choice, include Minutes; Seconds, a fight move's cost, whose
+/// Minutes is only the one minute Step lives for the round. Its activity's declaration fills the rest.
 public sealed record Verb(string Label, Activity Activity, int Minutes, Refusal? Refused, Odds? Odds = null, TripTime? Trip = null,
     MakeOdds? Outcomes = null, Odds? Risk = null, IReadOnlyList<int>? Durations = null, StationProgress? Progress = null,
     RemedyEffect? Remedy = null, Resource? Resource = null, string? Gear = null, IReadOnlyList<Variant>? Variants = null,
@@ -44,13 +44,13 @@ public sealed record Verb(string Label, Activity Activity, int Minutes, Refusal?
     public bool Allowed => Refused == null;
 }
 
-/// One way to do a verb, chosen at act time: how much to move, which material, which ingredient (Make.Prefer).
+/// One way to do a verb, chosen at act time: how much to move, which material, which ingredient.
 /// The verb's own Activity is what is done when none is chosen. Minutes: what this way runs for, as the verb's Minutes is for its own.
 public sealed record Variant(string Label, Activity Activity, Refusal? Refused, int Minutes);
 
-/// Conditions are outermost first. Action is the one shown (emergent-world-design §3.5): the outermost
+/// Conditions are outermost first. Action is the one shown, as emergent-world-design §3.5 lays down: the outermost
 /// blocking condition's clearing verb; otherwise the only verb its body could ever do; otherwise null, which is
-/// Interact when there are several (open Menu) and nothing to do when there are none. Worked out when first read.
+/// Interact when there are several and nothing to do when there are none. Worked out when first read.
 public sealed class LocationFeatureVerbs(LocationFeature locationFeature, Func<string> name, Func<IReadOnlyList<Condition>> conditions, Func<Offers> menu)
 {
     readonly Lazy<string> name = new(name, LazyThreadSafetyMode.None);
@@ -67,10 +67,10 @@ public sealed class LocationFeatureVerbs(LocationFeature locationFeature, Func<s
     List<Verb> Possible => [.. Menu.Where(v => v.Refused?.Never != true).Take(2)];
 }
 
-/// What a person can do where they stand (Verbs.At). Location features leave the person out, in LocationFeatures.At's order.
-/// Walk is a crossing each way. Tile is what needs nothing but the place (wait, sleep, fire, drink); Pack is what can be done with what is carried.
-/// Make lists every recipe, hidden none (a refused one says what it lacks), then structures (Shelters, until Make takes building over).
-/// Fight is the person's moves in the encounter they are in (Combat.Moves), empty outside one: Move is refused until its cell
+/// What a person can do where they stand. Location features leave the person out, in LocationFeatures.At's order.
+/// Walk is a crossing each way. Tile is what needs nothing but the place; Pack is what can be done with what is carried.
+/// Make lists every recipe, a refused one too so that it says what it lacks, then each begun piece of work to abandon.
+/// Fight is the person's moves in the encounter they are in, empty outside one: Move is refused until its cell
 /// is chosen, one variant per cell in reach. Each section is worked out when first read, as a mind reads one.
 public sealed class Here(AgentId who, TileId at, Func<IReadOnlyList<LocationFeatureVerbs>> locationFeatures, Func<Offers> walk,
     Func<Offers> tile, Func<Offers> pack, Func<Offers> make, Func<Offers> fight)
@@ -90,20 +90,20 @@ public sealed class Here(AgentId who, TileId at, Func<IReadOnlyList<LocationFeat
     public IEnumerable<Verb> All => LocationFeatures.SelectMany(t => t.Verbs).Concat(Walk).Concat(Tile).Concat(Pack).Concat(Make).Concat(Fight);
 }
 
-/// The one source of "what can I do here" (emergent-world-design §3.5), for everyone; reads only. A verb is listed when
+/// The one source of "what can I do here" for everyone, as emergent-world-design §3.5 lays down; reads only. A verb is listed when
 /// what it acts on is there; whether it can start now is its Refused.
 public static class Verbs
 {
     public const int WaitMinutes = 10, SleepMinutes = 8 * 60, ForageMinutes = 30, WorkMinutes = 4 * 60,
         ImproveMinutes = 10;
     public const int UntilDoneMinutes = 24 * 60;
-    /// One go at a stock (harvest, salvage, examine): a press works this long, or less if it is picked clean first.
+    /// One go at a stock: a press works this long, or less if it is picked clean first.
     public const int StockMinutes = 30;
     public static readonly IReadOnlyList<int> ForageDurations = [15, 30, 60];
     public static readonly IReadOnlyList<int> SleepDurations = [60, 2 * 60, 4 * 60, 6 * 60, SleepMinutes, 10 * 60];
     public const double FuelKg = 1.0;
     public const double TinderKg = 0.05, KindlingKg = 1.0;
-    /// The least an Eat verb offers: a meal. Past what the stomach holds it goes on as fat (Body.Eat).
+    /// The least an Eat verb offers: a meal. Past what the stomach holds it goes on as fat.
     public const double MealKcal = 500;
 
     public static Here At(World world, AgentId who)
@@ -118,7 +118,7 @@ public static class Verbs
             foreach (var t in LocationFeatures.At(world, agent.Tile))
                 if (Seen(world, who, t))
                     features.Add(new LocationFeatureVerbs(t, () => NameOf(world, t),
-                        // Buried is cleared by digging out, Frozen in by breaking it free (Work's DigOut, BreakFree).
+                        // Buried is cleared by digging out, Frozen in by breaking it free.
                         () => [.. Conditions.Of(world, who, t).Select(c => c.Kind switch
                         {
                             ConditionKind.Buried => c with { Clear = Ready(("Dig it out", new DigOut(who), Work.DigMinutes(world, t.Tile))) },
@@ -138,7 +138,7 @@ public static class Verbs
                 ("Wait", new Wait(who), WaitMinutes),
                 ("Sleep", new Sleep(who), SleepMinutes),
             };
-            // Every agent lies down to rest but the player, who is offered Sleep and Wait instead (VerbsTests).
+            // Every agent lies down to rest but the player, who is offered Sleep and Wait instead.
             if (who != AgentId.Player) tile.Add(("Rest", new Rest(who), WaitMinutes));
             if (pack != null)
             {
@@ -278,7 +278,7 @@ public static class Verbs
 
     const int MostPieceChoices = 8;
 
-    /// Each piece to choose by (#436) where their effects differ: most affected first, of many the extremes; alike ones are one.
+    /// Each piece to choose by where their effects differ: most affected first, of many the extremes; alike ones are one.
     static IEnumerable<(string Label, ChosenPieces Pieces)> PieceChoices(Inventory inv, Resource r)
     {
         if (!Items.IsDiscrete(r)) return [];
@@ -311,7 +311,7 @@ public static class Verbs
             && p.Places.GetValueOrDefault(t.Tile)?.Signs?.Any(s => s.LocationFeature == t) == true,
     };
 
-    /// What a thing on a tile is called, the same whoever looks (and with no one there to look).
+    /// What a thing on a tile is called, the same whoever looks or whether anyone does.
     public static string NameOf(World world, LocationFeature t) => t.Kind switch
     {
         LocationFeatureKind.Agent => Cause.Describe(world, new AgentId(t.Index)),
@@ -330,8 +330,8 @@ public static class Verbs
         LocationFeatureKind.Bedding => Shelters.Bedding(world, t).Name.ToLowerInvariant(),
     };
 
-    /// Another agent of another kind offers a hunt (of a herd, its weakest), a person the proposals; food lying here offers Eat to every body, its
-    /// feeding allowing or refusing it (Feeding); location features nobody can act on yet (prints, trodden ground) have no verbs.
+    /// Another agent of another kind offers a hunt, a person the proposals; food lying here offers Eat to every body, its
+    /// feeding allowing or refusing it; location features nobody can act on yet have no verbs.
     static List<(string Label, Activity Activity, int Minutes)> Describe(World world, Agent agent, LocationFeature t, Inventory? pack)
     {
         var who = agent.Id;
@@ -359,7 +359,7 @@ public static class Verbs
         : !Fauna.HasHands(world.Agent(other)) ? []
         : Proposals.To(world, agent.Id, other, pack);
 
-    /// Its setter checks or takes up a snare; a catch it holds is food to any body, to take (breaking the snare: Snares.Taken).
+    /// Its setter checks or takes up a snare; a catch it holds is food to any body, to take.
     static List<(string, Activity, int)> SnareVerbs(World world, Agent agent, LocationFeature t)
     {
         var id = new SnareId(t.Index);
@@ -374,7 +374,7 @@ public static class Verbs
     static Eat EatAt(Agent agent, LocationFeature t, Resource food) =>
         new(agent.Id, food, Math.Max(Body.CaloriesCapacityKcal(agent.Body) - agent.Body.CaloriesKcal, MealKcal) / Math.Max(1, Items.Resources[food].KcalPerKg), From: t);
 
-    /// The first of its diet's foods on a pile, cache, or a station where no pile is (with the pile, one store), else the first food.
+    /// The first of its diet's foods on a pile, cache, or a station where no pile is, since a pile and the station beside it are one store; else the first food.
     static Resource? StoreFood(World world, Agent agent, LocationFeature t)
     {
         var eats = Fauna.Eats(agent.Species);
@@ -439,7 +439,7 @@ public static class Verbs
         return forage.Items[0].Resource;
     }
 
-    /// A general search (worded by the ground once foraged here), one per focus that grows here, and Keep Walking.
+    /// A general search, one per focus that grows here, and Keep Walking.
     static List<(string, Activity, int)> ForageVerbs(World world, AgentId who, LocationFeature t, ForagePool def)
     {
         var place = (world.Agent(who).Mind.Memory as Memory)?.Places.GetValueOrDefault(t.Tile);

@@ -2,30 +2,30 @@ using System.Text.Json;
 namespace Survival.Web;
 
 /// Development only: drives a game into a state that is slow or chancy to reach by play, so the
-/// page can be screenshotted there (tools/shots.mjs --shot) and tests can check the view. Not part
+/// page can be screenshotted there and tests can check the view. Not part
 /// of the boundary a player's client uses; the page calls it only for ?scenario=.
 public static class Scenarios
 {
     public static readonly IReadOnlyList<string> Names = ["supplied", "fight", "dead", "won", "winter", "trails", "bleeding", "frostbite", "fall", "nauseous", "teas", "sore", "cough", "cuts", "wet", "carcass", "frozen", "dusk", "nightfire", "buried", "frozenin", "occupied", "fed", "sheet", "remains", "found", "used", "used-winter", "opinion", "asked", "cold", "spent", "working", "prowler"];
 
-    /// Prints laid for a scenario lie this near the player, where a few animals' fresh prints are noticed (Noticing).
+    /// Prints laid for a scenario lie this near the player, where a few animals' fresh prints are noticed.
     const double PrintsNoticedTiles = 2;
 
     static bool Near(TileId t, TileId c) => Math.Sqrt((t.X - c.X) * (t.X - c.X) + (t.Y - c.Y) * (t.Y - c.Y)) <= PrintsNoticedTiles;
 
     /// The cold scenario's core: shivering hard and mildly hypothermic.
     const double ColdScenarioCoreF = 93.5;
-    /// The spent scenario's sleep debt, as a share of the way from tired to fully spent: under where collapse begins (SleepDebt).
+    /// The spent scenario's sleep debt, as a share of the way from tired to fully spent: under where collapse begins.
     const double SpentScenarioPctOfRamp = 0.55;
 
     /// Draws the found scenario tries for a wolf's kill; how often one comes up is FoundCarcasses.Lay's cause draw.
     const int FoundScenarioMaxDraws = 50;
 
-    /// 15 January, 09:00: the clock's start (1 July) plus 198 days.
+    /// 15 January, 09:00, counted from the clock's start.
     const long WinterMinute = 198 * 1440;
 
-    /// A new game's clock moved on to mid-January before anything has happened: the ground has lived
-    /// the autumn and winter (Ground catches a tile up from the sky alone).
+    /// A new game's clock moved on to mid-January before anything has happened. Ground catches a tile up
+    /// from the sky alone, so the ground has lived the autumn and winter.
     static void ToWinter(World w)
     {
         if (w.Minute != 0) throw new InvalidOperationException($"Winter moves a new game's clock, not one at minute {w.Minute}");
@@ -55,17 +55,17 @@ public static class Scenarios
                     Fauna.BeginHunt(w, AgentId.Player, wolf);
                     break;
                 }
-            // Bled out from a wolf's deep cut to the left leg: the blood already near the line, the wolf gone (#603).
+            // Bled out from a wolf's deep cut to the left leg: the blood already near the line, the wolf gone.
             case "dead":
                 {
                     var wolf = new Cause(new AgentId(int.MaxValue), "a wolf");
                     Body.Damage(p.Body, new DamageInfo(2.0, DamageType.Sharp, BodyTarget.LeftLeg, wolf), w.Rng("scenario", AgentId.Player));
-                    p.Body.WoundedBy = wolf; // as a fight's blow leaves it (Combat.Hurt)
+                    p.Body.WoundedBy = wolf; // as a fight's blow leaves it
                     p.Body.BloodPct = 0.55;
                     for (int i = 0; i < 120 && Body.IsAlive(p.Body); i++) Sim.Step(w, new Wait(AgentId.Player), 1);
                     break;
                 }
-            // Two bleeding cuts, a moss bandage and a handful of sphagnum: the remedies on offer (#346).
+            // Two bleeding cuts, a moss bandage and a handful of sphagnum: the remedies on offer.
             case "bleeding":
                 {
                     var rng = w.Rng("scenario", AgentId.Player);
@@ -76,7 +76,7 @@ public static class Scenarios
                     Items.Add(pack, Resource.SphagnumMoss, 0.05);
                     break;
                 }
-            // A step from the end of a crossing east whose fall is certain: the next walk east lands an injury (#773).
+            // A step from the end of a crossing east whose fall is certain: the next walk east lands an injury.
             case "fall":
                 {
                     if (Traversal.Blocked(w, p, p.Tile, Map.Step(p.Tile, Direction.East)) is { } blocked)
@@ -84,7 +84,7 @@ public static class Scenarios
                     p.Crossing = new Crossing { From = p.Tile, Dir = Direction.East, Covered = Crossing.Whole - 1, RiskPct = 1 };
                     break;
                 }
-            // Mid-January, after two hours bare-handed and barefoot in a felt -30F wind, the body kept warm (#349). The two hours
+            // Mid-January, after two hours bare-handed and barefoot in a felt -30F wind, the body kept warm. The two hours
             // pass on the clock's one minute, which is the frostbite's Dealt.
             case "frostbite":
                 {
@@ -98,7 +98,7 @@ public static class Scenarios
                     Sim.Step(w, new Wait(AgentId.Player), 1);
                     break;
                 }
-            // Sick from a bad meal, with meat nearly fresh and well spoiled in the pack and juniper to chew (#350, #429).
+            // Sick from a bad meal, with meat nearly fresh and well spoiled in the pack and juniper to chew.
             case "nauseous":
                 {
                     var pack = Items.Pack(w, AgentId.Player);
@@ -108,7 +108,7 @@ public static class Scenarios
                     Effects.Set(p.Body, EffectKind.Nauseous, 0.7);
                     break;
                 }
-            // Tinder, sticks and a hide come in out of the rain at different wetness (#435): the pack says how wet.
+            // Tinder, sticks and a hide come in out of the rain at different wetness: the pack says how wet.
             case "wet":
                 {
                     var pack = Items.Pack(w, AgentId.Player);
@@ -126,7 +126,7 @@ public static class Scenarios
                     Items.AddKg(pack, Resource.Water, 1.5);
                     break;
                 }
-            // Three cuts of meat, fresh, middling and well spoiled: the pack offers each to eat or move (#436).
+            // Three cuts of meat, fresh, middling and well spoiled: the pack offers each to eat or move.
             case "cuts":
                 {
                     var pack = Items.Pack(w, AgentId.Player);
@@ -135,7 +135,7 @@ public static class Scenarios
                     Items.AddPiece(pack, Resource.RawMeat, 0.5, ItemEffects.SpoilingAt(0.6));
                     break;
                 }
-            // In pain and feverish, with a cup of each tea and willow bark to chew (#351).
+            // In pain and feverish, with a cup of each tea and willow bark to chew.
             case "teas":
                 {
                     var pack = Items.Pack(w, AgentId.Player);
@@ -146,7 +146,7 @@ public static class Scenarios
                     Effects.Set(p.Body, EffectKind.Fever, 0.5);
                     break;
                 }
-            // Sore from days of chopping and stiff from a night on bare ground (#447).
+            // Sore from days of chopping and stiff from a night on bare ground.
             case "sore":
                 Effects.Set(p.Body, EffectKind.Sore, 0.4);
                 Effects.Set(p.Body, EffectKind.Stiff, 0.5);
@@ -159,7 +159,7 @@ public static class Scenarios
                     Effects.Set(p.Body, EffectKind.Cough, 0.5);
                     break;
                 }
-            // A hare dead eight hours at a thaw on the player's tile: its line says how spoiled it is (#430).
+            // A hare dead eight hours at a thaw on the player's tile: its line says how spoiled it is.
             case "carcass":
                 {
                     var hare = Carcasses.Create(w, p.Tile, "Hare", BodyState.Create(BodyKind.Quadruped, 2.06, 0.1, 0.5), w.Minute);
@@ -167,7 +167,7 @@ public static class Scenarios
                     hare.Effects = ItemEffects.SpoilingAt(0.35);
                     break;
                 }
-            // Mid-January: a hare part frozen on the player's tile, and two cuts carried, one frozen through (#434).
+            // Mid-January: a hare part frozen on the player's tile, and two cuts carried, one frozen through.
             case "frozen":
                 {
                     ToWinter(w);
@@ -188,7 +188,7 @@ public static class Scenarios
                     Sim.Step(w, new Wait(AgentId.Player), 1);
                     break;
                 }
-            // Mid-January on a found hidden stock under deeper snow than it stands (#467): buried, with digging out its action.
+            // Mid-January on a found hidden stock under deeper snow than it stands: buried, with digging out its action.
             case "buried":
                 {
                     ToWinter(w);
@@ -204,7 +204,7 @@ public static class Scenarios
                     Sim.Step(w, new Wait(AgentId.Player), 1);
                     break;
                 }
-            // Mid-January, a caribou dead a day beside the player, frozen through and to the ground (#469): breaking it free is
+            // Mid-January, a caribou dead a day beside the player, frozen through and to the ground: breaking it free is
             // its action, refused for want of a stone or a blade.
             case "frozenin":
                 {
@@ -215,7 +215,7 @@ public static class Scenarios
                     Sim.Step(w, new Wait(AgentId.Player), 1);
                     break;
                 }
-            // A caribou carcass on the player's tile with a fed wolf pack attending it (#468): "occupied", its verbs refused.
+            // A caribou carcass on the player's tile with a fed wolf pack attending it: "occupied", its verbs refused.
             case "occupied":
                 {
                     Carcasses.Create(w, p.Tile, "Caribou", SpeciesTable.NewBody(Species.Caribou, w.Rng("scenario")), w.Minute);
@@ -223,7 +223,7 @@ public static class Scenarios
                         foreach (var b in w.Agent(id).Members) b.CaloriesKcal = Body.CaloriesCapacityKcal(b);
                     break;
                 }
-            // Mid-January, the core down to 93.5F: shivering hard and going hypothermic, the map closing in blue (body-fx.js).
+            // Mid-January, the core down to 93.5F: shivering hard and going hypothermic, the map closing in blue.
             case "cold":
                 {
                     ToWinter(w);
@@ -257,7 +257,7 @@ public static class Scenarios
                     Sim.Step(w, new Wait(AgentId.Player), 1);
                     break;
                 }
-            // Around camp, one of each mark the map draws, each stood on and taken in, the player back at camp (#601): a cold
+            // Around camp, one of each mark the map draws, each stood on and taken in, the player back at camp: a cold
             // pit and a rack, a carcass with meat beside bones, a dead person, a cache beside a pile, a hidden stock discovered,
             // and bones far off, seen and walked away from, drawn dimmed as last seen.
             case "remains":
@@ -274,7 +274,7 @@ public static class Scenarios
                     w.Fires[new FireId(w.NextFireId++)] = new FireState { Tile = pitTile };
                     w.Racks[new RackId(w.NextRackId++)] = new RackState { Tile = pitTile };
                     var kill = Open(1, 2);
-                    var bitten = SpeciesTable.Average(Species.Caribou); // a wolf's kill, a fox at it since (#605)
+                    var bitten = SpeciesTable.Average(Species.Caribou); // a wolf's kill, a fox at it since
                     Body.Damage(bitten, new DamageInfo(1, DamageType.Pierce, Maker: new WoundMaker(Species.Wolf)), w.Rng("scenario"));
                     Carcasses.Create(w, kill, nameof(Species.Caribou), bitten, w.Minute).EatenBy = [Species.Wolf, Species.Fox];
                     Lay(kill, Species.Caribou).EffectiveHours = Remains.GoneHours / 2;
@@ -324,7 +324,7 @@ public static class Scenarios
                     Sim.Step(w, new Wait(AgentId.Player), 1);
                     break;
                 }
-            // Used ground on forest, plain, marsh and hills (#607); used-winter: the same in mid-January's snow.
+            // Used ground on forest, plain, marsh and hills; used-winter: the same in mid-January's snow.
             case "used":
             case "used-winter":
                 if (name == "used-winter") ToWinter(w);
@@ -363,8 +363,8 @@ public static class Scenarios
                         Sim.Step(w, new Wait(AgentId.Player), 1);
                     }
                     (p.Tile, p.Crossing) = (c, null);
-                    // Prints on the nearest ground in sight, open ground before forest (where they show only
-                    // between the trees), never water: a person heading east, a wolf pack heading north,
+                    // Prints on the nearest ground in sight, never water, and open ground first, since forest
+                    // shows them only between the trees: a person heading east, a wolf pack heading north,
                     // caribou crossing every way.
                     Sim.Step(w, new Wait(AgentId.Player), 1);
                     var open = Sight.InView(w, p)
@@ -383,7 +383,7 @@ public static class Scenarios
                     Sim.Step(w, new Wait(AgentId.Player), 1);
                     break;
                 }
-            // Mid-January, for the tile sheet (#602): an old camp two tiles off with a cold fire pit, a lean-to and a caribou
+            // Mid-January, for the tile sheet: an old camp two tiles off with a cold fire pit, a lean-to and a caribou
             // dead six hours, which the player has stood on; four wolves' prints and a caribou herd in sight; the player back
             // at their own camp, in the winter's snow.
             case "sheet":
@@ -406,13 +406,13 @@ public static class Scenarios
                     Shelters.Place(w, camp, new ShelterDef("Lean-to", ShelterKind.LeanTo));
                     Carcasses.Create(w, camp, "Caribou", SpeciesTable.NewBody(Species.Caribou, w.Rng("scenario")), w.Minute - 6 * 60);
                     (p.Tile, p.Crossing) = (camp, null);
-                    // A snare set there (#698), known as set: the sheet and the map show it as last checked.
+                    // A snare set there, known as set: the sheet and the map show it as last checked.
                     Items.Pack(w, AgentId.Player).Gear.Add(Items.Make("simple_snare"));
                     Sim.Step(w, new SetSnare(AgentId.Player, "simple_snare"), Snares.SetMinutes);
                     Sim.Step(w, new Wait(AgentId.Player), 1); // stood on it: everything there is remembered
                     if (Sim.Refusal(w, new HuntSmallGame(AgentId.Player)) is { } refused)
                         throw new InvalidOperationException($"The sheet scenario hunts small game at the old camp; seed {w.Seed} refuses it: {refused.Reason}");
-                    Sim.Step(w, new HuntSmallGame(AgentId.Player), 1); // and its small game, hunted (#694)
+                    Sim.Step(w, new HuntSmallGame(AgentId.Player), 1); // and its small game, hunted
                     (p.Tile, p.Crossing) = (c, null);
                     for (int i = 0; i < 4; i++) Tracks.RecordMove(w, Map.Step(prints, Direction.South), prints, Species.Wolf);
                     Agents.SpawnGroup(w, Species.Caribou, herd, 6);
@@ -448,7 +448,7 @@ public static class Scenarios
                     break;
                 }
             // The companion beside the player at camp has seen them lay a stick in a cold pit there and, a minute on, put one on
-            // the pile (#759): her opinion of them and its two causes on the camp's sheet. Both while she is still at camp,
+            // the pile: her opinion of them and its two causes on the camp's sheet. Both while she is still at camp,
             // since an hour on her foraging may have taken her elsewhere.
             case "opinion":
                 {
@@ -463,7 +463,7 @@ public static class Scenarios
                     Sim.Step(w, new Wait(AgentId.Player), 1);
                     break;
                 }
-            // The companion, thirsty with no water to hand, asks the player, who carries some (#761): the line and "Give <name> water".
+            // The companion, thirsty with no water to hand, asks the player, who carries some: the line and "Give <name> water".
             case "asked":
                 {
                     var person = w.Agents.Values.First(a => a.Mind is { FromInput: false } && Fauna.HasHands(a) && a.Tile == p.Tile);
@@ -503,7 +503,7 @@ public static class Scenarios
 
     /// The player at the nearest place to camp with forest, plain, marsh and hills close by: on each terrain's nearest
     /// tiles in sight, worked ground, then grazed, felled, picked, felled with worked, and all four, each where the tile
-    /// has the ground for it (felling needs trees, picking a stock, found in the picking). Written as the pools' own
+    /// has the ground for it. Written as the pools' own
     /// state, then stood on and read, the player back at that place.
     static void UsedGround(World w, Agent p)
     {

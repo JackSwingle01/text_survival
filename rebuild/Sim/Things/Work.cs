@@ -7,7 +7,7 @@ public enum WashedIn { Water, Snow, CarriedWater }
 public enum ForageFocus { General, Fuel, Food, Medicine, Materials }
 
 /// One step of work in progress: what Begin worked out, and what the minutes have added up to.
-/// An NPC's is saved with what it is doing (Agent.Doing); the player's lives for one Sim.Step, or across one job's steps when held.
+/// An NPC's is saved with what it is doing; the player's lives for one Sim.Step, or across one job's steps when held.
 public sealed class WorkSession
 {
     public required Activity Activity { get; init; }
@@ -17,12 +17,9 @@ public sealed class WorkSession
     public Inventory Dropped { get; init; } = new();
     public PoolId? Pool { get; init; }
     public double TargetMinutes { get; init; }
-    /// A forage's luck, rolled once when it begins (Pools.RollLuck); 0 for other work.
+    /// A forage's luck, rolled once when it begins; 0 for other work.
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public double LuckFactor { get; init; }
-    /// The clues a forage began with, by their index in the clue table (Clues.At).
-    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
-    public List<int>? Clues { get; init; }
     /// Every find as it turned up, after focus and yield, for the forage screen; not saved, as the host saves no job part-way.
     [System.Text.Json.Serialization.JsonIgnore] public List<Find> Finds { get; } = [];
 }
@@ -33,7 +30,7 @@ public readonly record struct Find(long Minute, Resource Resource, double Kg);
 public static class Work
 {
     public const double MaxDrinkLiters = 1.0;
-    /// A meal of food that is not frozen; frozen food takes longer (EatMinutesOf).
+    /// A meal of food that is not frozen; frozen food takes longer.
     public const int EatMinutes = 10, DrinkMinutes = 2;
 
     /// The meal's time: longer by each frozen kilo, by how frozen it is.
@@ -72,7 +69,7 @@ public static class Work
     public static int BreakFreeMinutes(Carcass c) => Math.Max(MinBreakFreeMinutes, (int)Math.Ceiling(
         ItemEffects.Freezing.BreakFreeMinutes * Math.Cbrt(Carcasses.LyingKg(c) / ItemEffects.Freezing.BreakFreeAtKg) - 1e-9));
 
-    /// Each opens a work session (Begin), lives it a minute at a time and settles it at the end, however it stopped.
+    /// Each opens a work session, lives it a minute at a time and settles it at the end, however it stopped.
     internal static readonly ActivityDef[] Activities =
     [
         Worked<Gather>("gather", "gather", null, Chunking.HeldInChunks, (world, agent, g, v) =>
@@ -135,7 +132,7 @@ public static class Work
             Page = _ => page,
             Offer = offer,
         };
-    /// Keep Walking: five minutes walking the ground to notice new clues.
+    /// Keep Walking: five minutes walking the ground, searching it for what lies hidden there.
     public const int WalkAboutMinutes = 5;
 
     // ---- light and ability ----
@@ -153,7 +150,7 @@ public static class Work
     public static readonly StopReason TooDarkStop = StopReason.Interrupted(TooDark), PackFullStop = StopReason.Interrupted(PackFull),
         NeedsABladeStop = StopReason.Interrupted(NeedsABlade), NoWashingWaterStop = StopReason.Interrupted(NoWashingWater);
 
-    /// Whether the agent is searching the ground of its tile this minute: foraging (Noticing raises its attention there).
+    /// Whether the agent is searching the ground of its tile this minute: foraging, which raises its attention there.
     public static bool Searches(World world, Agent agent) =>
         Sim.ActivityOf(agent) is Gather g && Pools.At(world, agent.Tile) is var pools && g.Pool < pools.Count && pools[g.Pool] is ForagePool;
 
@@ -183,11 +180,10 @@ public static class Work
         if (Refusal(world, g) != null) return new SortedDictionary<Resource, double>();
         var id = new PoolId(agent.Tile, g.Pool);
         if (NeedsLight(Pools.Def(world, id))) minutes = Math.Min(minutes, MinutesUntilTooDark(world, agent));
-        var clues = Pools.Def(world, id) is ForagePool ? [.. Survival.Clues.At(world, agent.Id).Select(c => c.Index)] : new List<int>();
-        return Expected(world, agent, id, g, minutes, ForageYield(world, agent).TotalPct, rememberedDensity: null, clues);
+        return Expected(world, agent, id, g, minutes, ForageYield(world, agent).TotalPct, rememberedDensity: null);
     }
 
-    /// A forecast: minutes until a stock's every unit this agent can take is taken (null for other work); dark or pack may stop it sooner.
+    /// A forecast: minutes until a stock's every unit this agent can take is taken, or null for other work; dark or pack may stop it sooner.
     public static int? StockMinutesLeft(World world, Agent agent, Gather g)
     {
         var id = new PoolId(agent.Tile, g.Pool);
@@ -204,8 +200,8 @@ public static class Work
     static int Takeable(StockItem item, int units, Inventory? pack) => Items.InContainers(item.Resource) && pack != null
         ? Math.Min(units, (int)Math.Ceiling(Math.Max(0, Items.WaterRoomKg(pack)) / item.KgPerUnit - 1e-9)) : units;
 
-    /// The same for a pool elsewhere, starting there in startInMinutes, on the ground as remembered (null: as it is).
-    /// What only being there can refuse (trees all felled, the pool unseen) is the caller's to know; the tool and the pack's
+    /// The same for a pool elsewhere, starting there in startInMinutes, on the ground as remembered, or as it is when nothing is remembered.
+    /// What only being there can refuse is the caller's to know; the tool and the pack's
     /// room for a trunk's next piece refuse it here as there, so a place does not look better from a step away.
     public static IReadOnlyDictionary<Resource, double> ExpectedGatherAt(World world, Agent agent, PoolId id, ForageFocus focus, int minutes,
         int startInMinutes, double? rememberedDensity)
@@ -216,11 +212,10 @@ public static class Work
             return new SortedDictionary<Resource, double>();
         if (NeedsLight(def)) minutes = Math.Min(minutes, MinutesUntilTooDarkAt(world, agent, id.Tile, startInMinutes));
         double perception = Body.Perception(agent.Body, new AbilityContext(Items.EncumbrancePct(agent), 1 - Weather.SeeingPct(Weather.SkyLightLevel(world, id.Tile, world.Minute + startInMinutes))));
-        return Expected(world, agent, id, g, minutes, ForageYield(agent, pack, perception).TotalPct, rememberedDensity, []); // a place out of sight shows no clues
+        return Expected(world, agent, id, g, minutes, ForageYield(agent, pack, perception).TotalPct, rememberedDensity);
     }
 
-    static SortedDictionary<Resource, double> Expected(World world, Agent agent, PoolId id, Gather g, int minutes, double yieldPct, double? rememberedDensity,
-        IReadOnlyList<int> clues)
+    static SortedDictionary<Resource, double> Expected(World world, Agent agent, PoolId id, Gather g, int minutes, double yieldPct, double? rememberedDensity)
     {
         var kg = new SortedDictionary<Resource, double>();
         double effectivePct = 1 / ImpairmentFactor(world, agent, id.Tile, g), workMinutes = minutes * effectivePct;
@@ -228,10 +223,10 @@ public static class Work
         {
             case ForagePool:
                 foreach (var (r, found) in Pools.ExpectedForage(world, id, minutes, effectivePct, rememberedDensity, g.Focus))
-                    kg[r] = found * yieldPct * FocusFactor(r, g.Focus) * Survival.Clues.YieldFactor(clues, g.Focus, r);
+                    kg[r] = found * yieldPct * FocusFactor(r, g.Focus);
                 break;
             case TreePool:
-                // The axe felling would pick up (Items.Axe), at its rate.
+                // The axe felling would pick up, at its rate.
                 double chopFactor = Items.PackOf(agent) is { } axePack ? Items.ChopFactor(Items.Axe(axePack)) : 1;
                 foreach (var (r, got) in Pools.ExpectedChop(world, id, workMinutes * chopFactor)) kg[r] = got;
                 break;
@@ -276,7 +271,7 @@ public static class Work
 
     static bool NeedsLight(PoolDef def) => def is not ForagePool;
 
-    /// The body's slowing, dim light's (work that needs to see), and a frozen carcass's: read every minute,
+    /// The body's slowing, dim light's on work that needs to see, and a frozen carcass's: read every minute,
     /// so splitting the work cannot change it.
     static double ImpairmentFactor(World world, Agent agent, Activity activity) => ImpairmentFactor(world, agent, agent.Tile, activity);
 
@@ -304,7 +299,7 @@ public static class Work
 
     public static double ButcherTimeFactor(Agent agent) => TimeFactor(agent, Faculty.Dexterity);
 
-    /// Dim light slows work that needs to see by the body's own curve (TimeFactor), what is seen standing for the share:
+    /// Dim light slows work that needs to see by the body's own curve, what is seen standing for the share:
     /// nearly twice as long at the edge of dark. A modifying condition; only the dark refuses.
     public static double LightTimeFactor(World world, TileId tile) => TimeFactor(Weather.SeeingPct(Weather.LightLevel(world, tile)));
 
@@ -317,7 +312,7 @@ public static class Work
         return TimeFactor(share);
     }
 
-    /// The whole-body time over (a half plus half the share): twice at none, four thirds at a half, once whole.
+    /// The whole-body time over a half plus half the share: twice at none, four thirds at a half, once whole.
     public static double TimeFactor(double share) => 1 / (0.5 + 0.5 * share);
 
     // ---- refusal: before any time passes ----
@@ -435,7 +430,7 @@ public static class Work
                     var carcass = new LocationFeature(LocationFeatureKind.Carcass, agent.Tile, f.Carcass);
                     var conditions = Conditions.Of(world, agent.Id, carcass);
                     if (conditions.FirstOrDefault(c => c.Kind == ConditionKind.FrozenIn) is not { } frozenIn) return new(NotFrozenIn);
-                    // Anything else in the way (who occupies it) bars breaking it free as it bars butchering.
+                    // Anything else in the way bars breaking it free as it bars butchering.
                     if (conditions.FirstOrDefault(c => c.Blocking && c.Kind != ConditionKind.FrozenIn) is { } other) return new(other.Reason!, other.Missing);
                     return frozenIn.Missing is { } missing ? new(NothingToBreakItFreeWith, missing) : null;
                 }
@@ -509,7 +504,7 @@ public static class Work
     public static Refusal WaterFull(Inventory pack) =>
         new(Names.WaterFull(Items.WaterContainers(pack)), new MissingState(Lack.WaterRoomKg, Have: Math.Max(0, Items.WaterRoomKg(pack))));
 
-    /// A put-in or bury moves whole pieces only (Items.Move), so a least piece too big for the cache's room refuses.
+    /// A put-in or bury moves whole pieces only, so a least piece too big for the cache's room refuses.
     static Refusal? CacheRoomRefusal(Inventory pack, Resource r, ChosenPieces? chosen, double roomKg, string cache) =>
         Items.LightestKg(pack, r, chosen) is double pieceKg && pieceKg > roomKg + 1e-9 ? new($"no room in {cache} for a whole {Names.PieceWord(r)}") : null;
 
@@ -533,7 +528,7 @@ public static class Work
         if (moved > 0) events.Add(new PutOnPile(world.Minute, agent.Id, agent.Tile, r, moved, had - Items.Count(pack, r)));
     }
 
-    /// The tool a pool's work needs whatever is there: an axe for trees. A stock's items each say their own (Pools.CanWork).
+    /// The tool a pool's work needs whatever is there: an axe for trees. A stock's items each say their own.
     static Refusal? ToolRefusal(PoolDef def, Inventory pack) => def switch
     {
         TreePool => Items.Tool(pack, ToolType.Axe) == null ? new("you need an axe to fell trees", new MissingTool(ToolType.Axe)) : null,
@@ -551,7 +546,7 @@ public static class Work
             && Map.Blocked(m, tile, n) == null);
     }
 
-    /// Water a person can drink here: open water (HasOpenWater) or an unfrozen pond standing on the tile.
+    /// Water a person can drink here: open water or an unfrozen pond standing on the tile.
     /// A wash takes off dirt and blood: it helps only while there is some.
     public static bool WashWouldHelp(BodyState body) => Effects.Severity(body, EffectKind.Dirty) > 0 || Effects.Severity(body, EffectKind.Bloody) > 0;
 
@@ -572,7 +567,7 @@ public static class Work
         return false;
     }
 
-    /// Melting snow (80 kcal a litre) and warming it to the body's heat (37).
+    /// Melting snow takes 80 kcal a litre, and warming it to the body's 37 °C another 37.
     public const double SnowKcalPerMl = 0.117;
     public const double OpenWaterDrinkPctPerMinute = 0.05, SnowDrinkPctPerMinute = 0.01, MinStandingWaterM = 0.02, MinSnowM = 0.02;
 
@@ -609,7 +604,7 @@ public static class Work
 
     // ---- the session ----
 
-    /// Starts work Refusal allowed. Instant work (putting down, wear, eating and drinking) happens here.
+    /// Starts work Refusal allowed. Instant work happens here.
     public static WorkSession Begin(World world, Activity activity, List<WorldEvent> events)
     {
         if (Refusal(world, activity) is { } refused) throw new InvalidOperationException($"Work.Begin on a refused activity: {refused}");
@@ -619,17 +614,12 @@ public static class Work
         switch (activity)
         {
             case Gather g when Pools.Def(world, new PoolId(agent.Tile, g.Pool)) is ForagePool:
+                return new WorkSession
                 {
-                    var clues = Survival.Clues.At(world, agent.Id);
-                    if (agent.Id == AgentId.Player && clues.Count > 0) Tutorials.Show(world, agent, Tutorial.FirstClue, events);
-                    return new WorkSession
-                    {
-                        Activity = activity,
-                        Pool = new PoolId(agent.Tile, g.Pool),
-                        LuckFactor = Pools.RollLuck(world.Rng("work", agent.Id)),
-                        Clues = [.. clues.Select(c => c.Index)],
-                    };
-                }
+                    Activity = activity,
+                    Pool = new PoolId(agent.Tile, g.Pool),
+                    LuckFactor = Pools.RollLuck(world.Rng("work", agent.Id)),
+                };
             case Gather g:
                 return new WorkSession { Activity = activity, Pool = new PoolId(agent.Tile, g.Pool) };
             case WalkAbout:
@@ -643,7 +633,7 @@ public static class Work
             case Eat e:
                 {
                     var eaten = new Inventory();
-                    // A cut of meat is eaten whole; the player's pieces are theirs to choose (their input), anyone else's follow the eating order.
+                    // A cut of meat is eaten whole; the player's pieces are theirs to choose, anyone else's follow the eating order.
                     double kg = Items.Move(pack, eaten, e.Food, e.Kg, order: agent.Id == AgentId.Player ? null : Nausea.EatingOrder, chosen: e.Pieces);
                     var def = Items.Resources[e.Food];
                     double kcal = kg * def.KcalPerKg;
@@ -782,15 +772,14 @@ public static class Work
                                 var pieceRng = world.Rng("yield", agent.Id);
                                 foreach (var (r, kg) in Focus(finds, g.Focus, world.Rng("focus", agent.Id)))
                                 {
-                                    double factor = yieldFactor * Survival.Clues.YieldFactor(s.Clues ?? [], g.Focus, r);
                                     if (!Items.IsDiscrete(r))
                                     {
-                                        Items.Add(got, r, kg * factor);
-                                        s.Finds.Add(new Find(world.Minute, r, kg * factor));
+                                        Items.Add(got, r, kg * yieldFactor);
+                                        s.Finds.Add(new Find(world.Minute, r, kg * yieldFactor));
                                         continue;
                                     }
-                                    int pieces = (int)Math.Floor(factor); // the factor counts pieces, never sizes them
-                                    if (pieceRng.NextDouble() < factor - pieces) pieces++;
+                                    int pieces = (int)Math.Floor(yieldFactor); // the factor counts pieces, never sizes them
+                                    if (pieceRng.NextDouble() < yieldFactor - pieces) pieces++;
                                     for (int i = 0; i < pieces; i++)
                                     {
                                         Items.AddPiece(got, r, kg);
@@ -862,7 +851,7 @@ public static class Work
         }
     }
 
-    /// A minute of foraging against an unhindered search: eyes and light (no better than whole), axe and shovel +10% each, then practice.
+    /// A minute of foraging against an unhindered search: eyes and light, never better than whole, then axe, shovel and practice.
     public static Odds ForageYield(Agent agent, Inventory pack, double perceptionPct, string eyesWhy = "") =>
         new("Search", 1.0, Odds.Moving(
             OddsTerm.Scale(eyesWhy.Length > 0 ? $"Eyes ({eyesWhy})" : "Eyes", Math.Min(perceptionPct, 1.0)),
@@ -882,7 +871,6 @@ public static class Work
         if (s.Activity is Butcher b) EndButcher(world, agent, b, s, events);
         bool foraged = s.Minutes > 0 && s.Pool is PoolId searched && Pools.Def(world, searched) is ForagePool;
         if (foraged) EndForage(world, agent, s, events);
-        if (s.Activity is WalkAbout && s.Minutes > 0) Survival.Clues.Redraw(world, agent.Tile);
         LuckTier? luck = foraged ? Pools.TierOf(s.LuckFactor) : null;
         double? density = foraged ? Pools.ForageDensity(world, s.Pool!.Value) : null;
         if (!Items.IsEmpty(s.Got))
@@ -894,7 +882,7 @@ public static class Work
     /// Cuts at the carcass's Spoiling and this minute's hands; what is ready goes in the pack now, the rest waits on the carcass.
     static StopReason? CutMinute(World world, Agent agent, Butcher b, WorkSession s, List<WorldEvent> events)
     {
-        // Old bones can weather away under the knife (Remains.Hour settles them before this minute).
+        // Old bones can weather away under the knife, settled before this minute.
         if (Carcasses.Find(world, agent.Tile, b.Carcass) is not Carcass c) return StopReason.Interrupted("there's nothing left to butcher");
         double effective = 1.0 / ImpairmentFactor(world, agent, b);
         var mode = c.Mode!.Value;
@@ -959,10 +947,9 @@ public static class Work
         return kept;
     }
 
-    /// A forage's end: the clues move on, tutorials come up.
+    /// A forage's end: tutorials come up.
     static void EndForage(World world, Agent agent, WorkSession s, List<WorldEvent> events)
     {
-        Survival.Clues.Redraw(world, agent.Tile);
         if (agent.Id != AgentId.Player || Items.PackOf(agent) is not { } pack) return;
         if (Items.Tool(pack, ToolType.Axe) != null) Tutorials.Show(world, agent, Tutorial.Axe, events);
         if (Items.Tool(pack, ToolType.Shovel) != null) Tutorials.Show(world, agent, Tutorial.Shovel, events);
@@ -980,6 +967,6 @@ public static class Work
         if (s.LuckFactor <= 0) return null;
         var tier = Pools.TierOf(s.LuckFactor);
         bool shows = tier == LuckTier.Lean || (tier != LuckTier.Normal && (Items.HasResources(s.Got) || Items.HasResources(s.Dropped)));
-        return shows ? Survival.Clues.Table.Luck[tier] : null;
+        return shows ? Content.Tables.Foraging.Luck[tier] : null;
     }
 }

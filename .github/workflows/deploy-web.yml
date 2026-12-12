@@ -1,0 +1,170 @@
+name: Deploy the web page
+
+# Publishes the web page (AOT) from main and hands it to the Render static site text-survival-rebuild,
+# https://text-survival-rebuild.onrender.com. Render serves the branch web-dist, which holds only the published
+# page under wwwroot/, one commit, force-pushed: Render's build does nothing but copy it, so it costs Render's
+# build minutes seconds a deploy where its own publish cost minutes and ran them out (2026-12-06). This runner's
+# minutes are free: the repo is public.
+#
+# A push builds only when something the page is published from changed since the build web-dist holds
+# (.github/scripts/web_inputs.sh, the list CI's web build check reads too), or when the last deploy failed. A build
+# the same as the live one, file for file but its build.txt, is not pushed, so a comment-only change to the Sim
+# costs Render nothing. Runs queue one at a time, and a newer push replaces a waiting one.
+#
+# Each build is a GitHub deployment of main's commit to the `web-page` environment: in progress while it builds,
+# then a success once Render reports it live (asked with the RENDER_API_KEY secret), or a failure. A failure keeps
+# one `deploy-red` issue open (.github/scripts/deploy_red.sh), which does not hold the build queue back.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "Publish and deploy even when nothing the page is built from changed"
+        type: boolean
+        default: false
+
+concurrency:
+  group: deploy-web
+  cancel-in-progress: false
+
+env:
+  RENDER_SERVICE: srv-dc453pvf3r2c73aamti0
+  SITE: https://text-survival-rebuild.onrender.com
+  DIST: web-dist
+
+jobs:
+  deploy:
+    name: web page
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      actions: write # dispatches triage for a deploy-red issue
+      contents: write # pushes web-dist
+      deployments: write
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Whether to build
+        id: need
+        shell: bash
+        env:
+          FORCE: ${{ inputs.force }}
+        run: |
+          set -euo pipefail
+          build=true
+          red=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --label deploy-red --limit 1 --json number --jq '.[0].number // empty')
+          if git fetch --depth=1 origin "$DIST"; then
+            live=$(git show FETCH_HEAD:wwwroot/build.txt 2>/dev/null || true)
+            echo "$DIST holds the build of ${live:-an unknown commit}."
+            if [ "$FORCE" = true ]; then
+              echo "Forced."
+            elif [ -n "$red" ]; then
+              echo "The last deploy failed (#$red): building, and pushing even a build the same as $DIST's."
+            else
+              # The build to compare with, so one the same is not pushed. Not on a retry: what web-dist holds may
+              # never have gone live.
+              mkdir -p "$RUNNER_TEMP/live" && git archive FETCH_HEAD wwwroot | tar -x -C "$RUNNER_TEMP/live"
+              if git cat-file -e "${live}^{commit}" 2>/dev/null && ! bash .github/scripts/web_inputs.sh "$live" HEAD; then
+                build=false
+              fi
+            fi
+          else
+            echo "No $DIST branch yet: building."
+          fi
+          echo "build=$build" >> "$GITHUB_OUTPUT"
+      - name: Start a deployment
+        id: deployment
+        if: steps.need.outputs.build == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          id=$(jq -n --arg ref "$GITHUB_SHA" '{ref: $ref, environment: "web-page", auto_merge: false, required_contexts: [],
+                 description: "Publish and hand to Render"}' |
+               gh api "repos/$GITHUB_REPOSITORY/deployments" --input - --jq .id)
+          gh api "repos/$GITHUB_REPOSITORY/deployments/$id/statuses" -f state=in_progress -f log_url="$RUN_URL" \
+            -f environment_url="$SITE" --silent
+          echo "id=$id" >> "$GITHUB_OUTPUT"
+      - name: Publish
+        id: publish
+        if: steps.need.outputs.build == 'true'
+        env:
+          PLAYLOG_URL: https://text-survival-collector.onrender.com/chunks # where the page posts its play log
+        run: bash rebuild/Web/tools/web-build.sh
+      - name: Push to web-dist
+        id: push
+        if: steps.need.outputs.build == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -d "$RUNNER_TEMP/live/wwwroot" ] && diff -rq --exclude=build.txt web-out/wwwroot "$RUNNER_TEMP/live/wwwroot" > /dev/null; then
+            echo "The same build as the one live, but its build.txt: nothing to deploy."
+            echo "pushed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          # One commit with no parent, built from a scratch index so the checkout is left alone.
+          mkdir -p "$RUNNER_TEMP/dist" && cp -r web-out/wwwroot "$RUNNER_TEMP/dist/"
+          export GIT_INDEX_FILE="$RUNNER_TEMP/dist.index" GIT_WORK_TREE="$RUNNER_TEMP/dist"
+          export GIT_AUTHOR_NAME="github-actions[bot]" GIT_AUTHOR_EMAIL="41898282+github-actions[bot]@users.noreply.github.com"
+          export GIT_COMMITTER_NAME="$GIT_AUTHOR_NAME" GIT_COMMITTER_EMAIL="$GIT_AUTHOR_EMAIL"
+          git add -A --force # past .gitignore, which names build output
+          commit=$(git commit-tree "$(git write-tree)" -m "The web page, published from $GITHUB_SHA")
+          unset GIT_INDEX_FILE GIT_WORK_TREE
+          bash .github/scripts/retry.sh git push --force origin "$commit:refs/heads/$DIST"
+          echo "Pushed $commit to $DIST."
+          { echo "pushed=true"; echo "commit=$commit"; } >> "$GITHUB_OUTPUT"
+      # Render deploys each new commit on web-dist. Its own build is a copy, so a minute or two covers a queue;
+      # a deploy that never shows is a Render that is not watching web-dist, or refused to build.
+      - name: Wait for Render
+        id: render
+        if: steps.push.outputs.pushed == 'true'
+        shell: bash
+        env:
+          RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
+          COMMIT: ${{ steps.push.outputs.commit }}
+        run: |
+          set -euo pipefail
+          [ -n "$RENDER_API_KEY" ] || { echo "::error::No RENDER_API_KEY secret: Render cannot be asked whether the page went live."; exit 1; }
+          status=none
+          for i in $(seq 80); do
+            status=$(curl -fsS -H "Authorization: Bearer $RENDER_API_KEY" -H "Accept: application/json" \
+                       "https://api.render.com/v1/services/$RENDER_SERVICE/deploys?limit=20" |
+                     jq -r --arg c "$COMMIT" 'first(.[] | .deploy | select(.commit.id == $c) | .status) // "none"') || status=unreachable
+            case $status in
+              live) echo "Live: $SITE"; exit 0 ;;
+              build_failed | update_failed | pre_deploy_failed | canceled | deactivated)
+                echo "::error::Render's deploy of $COMMIT ended $status. Its log is on the static site's Events page in Render's dashboard."
+                exit 1 ;;
+              none) [ "$i" -lt 20 ] || { echo "::error::Render started no deploy of $COMMIT in 5 minutes: is the static site's branch $DIST?"; exit 1; } ;;
+            esac
+            sleep 15
+          done
+          echo "::error::Render's deploy of $COMMIT was still $status after 20 minutes."
+          exit 1
+      - name: Report
+        if: always() && steps.need.outputs.build == 'true'
+        shell: bash
+        env:
+          DEPLOYMENT: ${{ steps.deployment.outputs.id }}
+          PUBLISHED: ${{ steps.publish.outcome }}
+          PUSHED: ${{ steps.push.outcome }}
+          LIVE: ${{ steps.render.outcome }}
+        run: |
+          set -euo pipefail
+          if [ "$PUBLISHED" != success ]; then
+            kind=publish state=failure description="The page did not publish"
+          elif [ "$PUSHED" != success ] || [ "$LIVE" = failure ] || [ "$LIVE" = cancelled ]; then
+            kind=live state=failure description="Published, but not live"
+          else
+            kind=green state=success description="Live"
+          fi
+          if [ -n "$DEPLOYMENT" ]; then
+            gh api "repos/$GITHUB_REPOSITORY/deployments/$DEPLOYMENT/statuses" -f state="$state" -f log_url="$RUN_URL" \
+              -f environment_url="$SITE" -f description="$description" --silent
+          fi
+          bash .github/scripts/deploy_red.sh "$kind"

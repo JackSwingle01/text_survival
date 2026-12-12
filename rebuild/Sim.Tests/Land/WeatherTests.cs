@@ -1,7 +1,7 @@
 namespace Survival.Tests;
 
 /// Old Weather, WeatherFront, FrontPatterns and Location wind chill, ported. Formula values are
-/// exact outputs of the old code; front sequences cannot match (the old RNG is System.Random), so
+/// exact outputs of the old code. Front sequences cannot match, since the old code drew them from System.Random, so
 /// the generator is pinned statistically against the old generator's measured behaviour.
 public class WeatherTests
 {
@@ -12,8 +12,8 @@ public class WeatherTests
         new(minute, cond, c, wind, precip, cloud, WindDirection.North);
 
     // ---- exact: old Location.GetTemperatureBreakdown(Idle) on an exposed tile, no features ----
-    // Minutes are counted from the old GameContext.StartTime (July 1, 09:00).
-    // Rebuild (#444): no wind chill. The wind cools a body once, in its heat loss (WindTests), so only the calm case
+    // Minutes are counted from the old GameContext.StartTime.
+    // The rebuild has no wind chill. The wind cools a body once, in its heat loss, so only the calm case
     // still matches the old air; every other case's air is the same as in a calm.
 
     public static readonly TheoryData<long, double, double, double, double, WeatherCondition> ExposedCases = new()
@@ -92,7 +92,7 @@ public class WeatherTests
         Assert.Equal(Season.Spring, Weather.SeasonAt((365 - 182 + 80) * 1440L)); // Mar 21
     }
 
-    /// Twilight is the 3 h either side of the light coming (05:00) and going (21:00), to the minute:
+    /// Twilight is the 3 h either side of the light coming and going, to the minute:
     /// the same width before as after.
     [Theory]
     [InlineData(1, 59, false)]
@@ -178,8 +178,8 @@ public class WeatherTests
         Assert.Equal(5, Weather.At(TestWorlds.Load(Save.ToJson(world)), 9).TemperatureC);
     }
 
-    /// The old cold snap's last state could be skipped, and AdvanceFront then indexed past the end
-    /// (ArgumentOutOfRange; the next minute moved on). The port ends the front after its second state.
+    /// The old cold snap's last state could be skipped, and AdvanceFront then indexed past the end.
+    /// The port ends the front after its second state.
     [Fact]
     public void ColdSnapThatSkipsItsLastState_EndsEarly()
     {
@@ -219,8 +219,8 @@ public class WeatherTests
         Assert.True(opening.Start < 0 || opening.FrontIndex > 1, $"opening spell {opening}");
     }
 
-    // Old: 2000 seeds of new Weather(-10, StartTime - 30 d) ticked hourly to StartTime, as Settle did
-    // (tmp harness p2fix/oldopen). Initial front still active 0; Clear+Cloudy 0.788; ClearSpell 0.529,
+    // Old: 2000 seeds of new Weather(-10, StartTime - 30 d) ticked hourly to StartTime, as Settle did.
+    // Initial front still active 0; Clear+Cloudy 0.788; ClearSpell 0.529,
     // StormSystem 0.276, Warming 0.195; mean 5.75 °C.
     [Fact]
     public void Opening_DistributionMatchesOldSettledStart()
@@ -287,9 +287,9 @@ public class WeatherTests
     }
 
     // ---- statistical: a year from game start, against the old generator ----
-    // Old values: 200 seeded years of old Weather.Update per minute from GameContext.StartTime
-    // (tmp harness), catching the old cold-snap skip crash and carrying on as the old game's next
-    // minute would. (season, mean °C, precipitating fraction, blizzard fraction, storm fronts per 30 d, fronts per 30 d)
+    // Old values: 200 seeded years of old Weather.Update per minute from GameContext.StartTime,
+    // catching the old cold-snap skip crash and carrying on as the old game's next minute would.
+    // Each row: season, mean °C, precipitating fraction, blizzard fraction, storm fronts per 30 d, fronts per 30 d.
     public static readonly TheoryData<Season, double, double, double, double, double> OldYear = new()
     {
         { Season.Summer, 2.54, 0.225, 0.0666, 7.44, 24.34 },
@@ -343,7 +343,7 @@ public class WeatherTests
 
     // ---- wiring into Sim.Surroundings ----
 
-    /// The wind reaches the body's wind (camp's 0.4, open plain's 1.2), not its air: the air is no wind chill (#444).
+    /// The wind reaches the body's wind, scaled by its tile, not its air: the air holds no wind chill.
     [Fact]
     public void Surroundings_PutsTheWindInTheBodysWind_NotItsAir()
     {
@@ -357,7 +357,7 @@ public class WeatherTests
         world.Agent(P).Tile = TileOf(Map.Of(world), Terrain.Plain);
         ctx = Sim.Surroundings(world, world.Agent(P), new Wait(P));
         Assert.Equal(14, ctx.AirTempF, Digits);
-        // Tile wind reaches the body (decision 2026-11-21).
+        // Tile wind reaches the body.
         Assert.Equal(0.5 * 1.2, ctx.WindLevel, Digits);
     }
 
@@ -381,7 +381,7 @@ public class WeatherTests
         double campF = Sim.Surroundings(world, world.Agent(P), new Wait(P)).AirTempF;
         world.Agent(P).Tile = pass;
         double passF = Sim.Surroundings(world, world.Agent(P), new Wait(P)).AirTempF;
-        // -15 °F of its own in the air; its wind (twice the sky's, against camp's 0.4) is in the body's heat loss.
+        // -15 °F of its own in the air; its wind is in the body's heat loss.
         Assert.Equal(Exposure.WeatheredAirF(Weather.At(world, 0), 0, -15), passF, Digits);
         Assert.True(passF < campF - 12, $"pass {passF:F1} F vs camp {campF:F1} F");
     }
@@ -405,7 +405,7 @@ public class WeatherTests
         }
         double underTrees = Wetness(forest), inTheOpen = Wetness(plain);
         Assert.True(underTrees < inTheOpen - 0.1, $"forest {underTrees:F3} vs plain {inTheOpen:F3}");
-        // The canopy (0.5) halves the precipitation's cooling and the sun's warming; forest wind 0.3.
+        // The canopy dulls the precipitation's cooling and the sun's warming.
         var sky = Weather.At(world, 0);
         Assert.Equal(Exposure.WeatheredAirF(sky, 0.5, 0), Exposure.Walking(world, forest, sky).AirF, Digits);
         Assert.NotEqual(Exposure.WeatheredAirF(sky), Exposure.Walking(world, forest, sky).AirF);
@@ -428,8 +428,8 @@ public class WeatherTests
     [InlineData(WeatherCondition.Stormy, Precipitation.Rain)]
     [InlineData(WeatherCondition.Blizzard, Precipitation.Blizzard)]
     [InlineData(WeatherCondition.LightSnow, Precipitation.Snow)]
-    [InlineData(WeatherCondition.HeavySnow, Precipitation.Snow)]    // old game: None (bug, fixed)
-    [InlineData(WeatherCondition.FreezingRain, Precipitation.Rain)] // old game: None (bug, fixed)
+    [InlineData(WeatherCondition.HeavySnow, Precipitation.Snow)]
+    [InlineData(WeatherCondition.FreezingRain, Precipitation.Rain)]
     [InlineData(WeatherCondition.Clear, Precipitation.None)]
     public void Precipitation_MapsWhatFallsOnAPerson(WeatherCondition cond, Precipitation expected)
     {
@@ -460,14 +460,14 @@ public class WeatherTests
         dry.FixedWeather = Sky(0, 2, 0.2, 0, 1, WeatherCondition.Cloudy);
         Sim.Step(rain, new Wait(P), 60);
         Sim.Step(dry, new Wait(P), 60);
-        // Not zero for the dry control: thawed ground under it is damp, and that wets too (Ground),
+        // Not zero for the dry control: thawed ground under it is damp, and that wets too,
         // but only as far as your boots.
         double wetInRain = Effects.Severity(rain.Agent(P).Body, EffectKind.Wet), wetDry = Effects.Severity(dry.Agent(P).Body, EffectKind.Wet);
         Assert.True(wetDry <= 0.1 + 1e-9, $"dry {wetDry}");
         Assert.True(wetInRain > wetDry + 0.1, $"rain {wetInRain} vs dry {wetDry}");
     }
 
-    // ---- precipitation phase follows temperature. old game: July fronts snowed at +15 °C (bug, fixed) ----
+    // ---- precipitation phase follows temperature ----
 
     [Theory]
     [InlineData(WeatherCondition.LightSnow, 10, WeatherCondition.Rainy)]
