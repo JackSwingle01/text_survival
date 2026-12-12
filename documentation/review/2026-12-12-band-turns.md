@@ -1,6 +1,6 @@
 Last modified: 2026-12-12
 
-# Dawn Council: a tribe game on the existing sim
+# Band: a tribe game in turns on the existing sim
 
 *A direction for the game, from a brainstorm with Jack on 2026-12-12. Nothing here is decided or
 built. It is for review: keep, change or drop.*
@@ -185,7 +185,7 @@ From the same brainstorm, for whoever reopens this:
 
 A band of four in the current valley, on 30-day seasons, from autumn through winter:
 
-- the dawn council with five goals: forage, trap, hunt, build, process;
+- the dawn: duties set with five goals: forage, trap, hunt, build, process;
 - a dusk report that gives reasons;
 - one research line: drying rack → smoking;
 - two camp structures: lean-to and storage pit.
