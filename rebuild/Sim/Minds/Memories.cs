@@ -106,6 +106,8 @@ public static class Memories
         return [.. Of(person).Sightings.Where(s => s.Key != person.Id && !inView.Any(id => Holds(s, id))).Concat(now).OrderBy(s => s.Key)];
     }
 
+    public static Sighting SightingOf(World world, Agent a) => SightingOf(world, [a]);
+
     static Sighting SightingOf(World world, List<Agent> group)
     {
         var first = group[0];

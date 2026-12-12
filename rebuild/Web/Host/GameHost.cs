@@ -31,7 +31,7 @@ public sealed class GameHost
     // Sim looks around on the first minute awake, which falls in whatever the player does next, so
     // the minute sleep ended is what tells that look's news is the morning's.
     long? _sleptUntil;
-    // The tile whose sheet each view carries (ActDto.Look).
+    // The tile whose menu each view carries (ActDto.Look).
     TileId? _look;
 
     public const int MaxLog = 80;
@@ -298,12 +298,25 @@ public sealed class GameHost
         var player = W.Agent(AgentId.Player);
         var view = b.Build(_job, _receipt, _log, _encounterLog) with
         {
-            Sheet = _look is { } t && MapView.Explored(W, player, t) ? TileSheet.Of(W, player, t) : null,
+            Look = _look is { } t ? Look(player, t) : null,
         };
         foreach (var (id, verb) in b.Verbs) _verbs[id] = (_, minutes, choice) => JobFor(verb, minutes, choice);
         foreach (var (id, fight) in b.CombatVerbs) _verbs[id] = (to, _, _) => CombatJob(fight, to);
         _receipt = null; // shown once
         return view;
+    }
+
+    /// The tile looked at as its menu: who is there only while the player sees the tile, and of them only the groups the player
+    /// notices, as the map shows them; never the player, whose panels are the page's own; a person's opinion of the player while
+    /// they stand together.
+    TileMenuDto Look(Agent player, TileId t)
+    {
+        bool inSight = t == player.Tile || Sight.InSight(W, player, t);
+        var noticing = Noticing.Of(W, player);
+        var noticed = inSight ? Company.GroupsAt(W, t).Where(g => noticing.Notices(g[0])).SelectMany(g => g).Select(a => a.Id).ToHashSet() : [];
+        var sheet = MapView.Explored(W, player, t) ? TileSheet.Of(W, player, t) : null;
+        return TileMenu.Of(W, t, sheet, a => a.Id != player.Id && noticed.Contains(a.Id), a => TileMenu.Mind(W, a),
+            a => TileSheet.OpinionOfYou(W, player, a.Id, t));
     }
 
     /// The move as the verbs offer it; a Move takes the cell clicked, refused as Step would refuse it.

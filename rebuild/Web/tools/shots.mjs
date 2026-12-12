@@ -446,7 +446,7 @@ const STATES = {
     scenario: 'snare-broken',
     steps: [`window.ui.openSheet(window.ui.S.view.place.x, window.ui.S.view.place.y).then(() => true)`],
   },
-  // The companion's opinion of you on the camp's sheet: the number, the bar and the two things she saw you do.
+  // The companion's opinion of you, opened under her row in the camp's menu: the number, the bar and the two things she saw you do.
   'sheet-opinion': {
     scenario: 'opinion',
     steps: [
@@ -475,7 +475,7 @@ const STATES = {
       `(() => { const t = window.ui.S.view.map.tracks.find(t => t.maker === 'wolf'); return window.ui.openSheet(t.x, t.y).then(() => true); })()`,
     ],
   },
-  // A caribou herd in sight: its sheet gives count, activity and when seen, each a line; the map's hover names what it is doing.
+  // A caribou herd in sight: its menu lists each animal, one of the herd, doing what the map's hover names.
   'sheet-herd': {
     scenario: 'sheet',
     steps: [
@@ -489,7 +489,7 @@ const STATES = {
     window.ui.hoverTile(h, { clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 }); return true; })()`,
     ],
   },
-  // The companion walking back to camp with firewood: the map's hover over her, and her sheet, say what she is doing.
+  // The companion walking back to camp with firewood: the map's hover over her, and her tile's menu, say what she is doing.
   'hover-person': {
     scenario: 'working',
     steps: [

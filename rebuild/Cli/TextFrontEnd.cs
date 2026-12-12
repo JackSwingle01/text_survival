@@ -195,7 +195,7 @@ sealed class TextFrontEnd
         _out.WriteLine($"Loaded {path}");
     }
 
-    /// `look [X Y]`: the sheet the page opens on a tile clicked, here without X Y.
+    /// `look [X Y]`: the menu the page opens on a tile clicked, here without X Y.
     void Look(string[] parts)
     {
         var (x, y) = parts.Length == 1 ? (_view.Place.X, _view.Place.Y)
@@ -203,7 +203,7 @@ sealed class TextFrontEnd
         if (x < 0 || y < 0 || x >= _view.Map.Width || y >= _view.Map.Height)
             throw new ArgumentException($"{x},{y} is off the map: x 0 to {_view.Map.Width - 1}, y 0 to {_view.Map.Height - 1}");
         Show(_host.Act(Json(new ActDto(Look: new CellDto(x, y)))));
-        if (_view.Sheet is { } sheet) Print(ViewText.Sheet(_view, sheet));
+        if (_view.Look is { Sheet: not null } menu) Print(ViewText.Menu(_view, menu));
         else _out.WriteLine($"  {x},{y}: never seen");
     }
 
