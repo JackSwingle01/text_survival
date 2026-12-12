@@ -83,6 +83,20 @@ public class CompanyTests(ITestOutputHelper output)
         Assert.True(Company.CompanyAt(w, straggler, straggler.Tile), $"the straggler stopped at {straggler.Tile}");
     }
 
+    /// A Need it cannot meet holds nothing back: with none of its kind in reach the mind ranks it a Want.
+    [Theory]
+    [InlineData(true, Priority.Need)]
+    [InlineData(false, Priority.Want)]
+    public void AtNeed_ItIsANeedOnlyWithItsKindInReach(bool kinInReach, Priority expected)
+    {
+        var w = Strip();
+        if (kinInReach) Fed(w, Species.Caribou, T(16));
+        var straggler = Fed(w, Species.Caribou, T(10));
+        straggler.Body.CompanyPct = 0.1;
+        Minds.Decide(w, straggler, []);
+        Assert.Equal(expected, straggler.Mind.DecidedPriorities!.Value[Stat.Company]);
+    }
+
     /// Talking a quarter hour fills both, the one talked to resting on through it.
     [Fact]
     public void Talk_FillsBothInAQuarterHour()
