@@ -473,7 +473,9 @@ public class Phase2GateTests(ITestOutputHelper output)
         var straight = Run(17).World;
         var half = NewWorld(17);
         var tally = new Tally();
-        for (int day = 0; day < 15; day++) PlayDay(half, tally);
+        // Stops at a death as Run does: PlayDay goes on hand-feeding a dead camper, which Run never does.
+        for (int day = 0; day < 15 && Alive(half); day++) PlayDay(half, tally);
+        Assert.True(Alive(half), $"the camper died on day {Weather.DayNumber(half.Minute)}, before the save at day 15");
         var resumed = Run(17, fromDay: 15, start: TestWorlds.Load(Save.ToJson(half))).World;
         Assert.Equal(Save.ToJson(straight), Save.ToJson(resumed));
     }
