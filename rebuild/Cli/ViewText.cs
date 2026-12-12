@@ -246,8 +246,22 @@ static class ViewText
         return new string(ruler).TrimEnd();
     }
 
-    /// The sheet of a looked-at tile (ViewDto.Sheet): its groups, each fact on its line, the facts beneath it indented.
-    public static IEnumerable<string> Sheet(ViewDto v, TileSheetDto s)
+    /// A known tile's menu (ViewDto.Look): its sheet, then who is there, each with what they are doing and what is on their mind.
+    public static IEnumerable<string> Menu(ViewDto v, TileMenuDto menu)
+    {
+        foreach (var line in Sheet(v, menu.Sheet ?? throw new ArgumentException("A tile never seen has no sheet", nameof(menu)))) yield return line;
+        if (menu.Actors.Count == 0) yield break;
+        yield return "  [Who is here]";
+        foreach (var a in menu.Actors)
+        {
+            yield return $"    {a.Name}: {a.Doing}{(a.Group is { } group ? $" ({group})" : "")}";
+            if (a.Opinion is { } o) foreach (var line in Opinion(v, o)) yield return line;
+            foreach (var line in a.Panel.Mind) yield return $"      {line}";
+        }
+    }
+
+    /// The sheet of a looked-at tile: its groups, each fact on its line, the facts beneath it indented.
+    static IEnumerable<string> Sheet(ViewDto v, TileSheetDto s)
     {
         yield return $"{s.Title} at {s.X},{s.Y}{(s.SeenMinute is long seen ? $", as you last saw it ({Clock(v, seen)})" : ", in sight")}";
         foreach (var g in s.Groups.Where(g => g.Entries.Count > 0))
@@ -257,11 +271,15 @@ static class ViewText
             {
                 yield return $"    {Fact(v, e.Fact)}";
                 foreach (var line in e.Lines) yield return $"      {Fact(v, line)}";
-                if (e.Opinion is not { } o) continue;
-                yield return $"      Opinion of you: {(o.Value > 0 ? "+" : "")}{o.Value.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)}";
-                foreach (var cause in o.Causes) yield return $"      {Fact(v, cause)}";
+                if (e.Opinion is { } o) foreach (var line in Opinion(v, o)) yield return line;
             }
         }
+    }
+
+    static IEnumerable<string> Opinion(ViewDto v, OpinionDto o)
+    {
+        yield return $"      Opinion of you: {(o.Value > 0 ? "+" : "")}{o.Value.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)}";
+        foreach (var cause in o.Causes) yield return $"      {Fact(v, cause)}";
     }
 
     static string Fact(ViewDto v, SheetFactDto f) => $"{f.Label}{(f.Value is { } value ? $": {value}" : "")}{(f.Minute is long at ? $" ({Clock(v, at)})" : "")}";
