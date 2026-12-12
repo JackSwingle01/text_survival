@@ -6,6 +6,7 @@ internal sealed partial class Deciding
 {
     Pursuit ForWarmth(Priority priority)
     {
+        if (priority == Priority.Want && CampToMake() is { } make) return make;
         var plan = FirePlan(FireSite, HoursWanted(priority));
         var step = AtFire(plan, priority) ?? NextLeaf(plan, end: StepVerb.Fire);
         if (step == null && priority >= Priority.Need && plan.Impossible is { } impossible) return Pursuit.Cannot($"a fire, without {impossible}");
@@ -71,13 +72,13 @@ internal sealed partial class Deciding
         return best.Who is { } kept ? Memories.CampOf(world, kept) : null;
     }
 
-    /// Only on purpose: with no camp, or its camp out of reach before a cold night (by day, no way home it knows, or the
-    /// walk home ends after dark with its core forecast at or below ColdLineF). Not with a kept camp, a march or a job.
-    Next? MakeCamp()
-    {
-        if (!Hands || march != null || mind.Job != null || PrioritiesNow.Worst >= Priority.Need || Allowed<Make>(m => MakesIt(m, Recipes.MakeCamp.Id)) is not { } make) return null;
-        return mind.Camp != null && !CampOutOfReachTonight() ? null : new(make, Verbs.UntilDoneMinutes, Recipes.MakeCamp.Minutes);
-    }
+    /// Tonight's warmth plan starts by making camp here, on purpose, when it has no camp to keep tonight's fire at.
+    Next? CampToMake() => NoCampTonight && Allowed<Make>(m => MakesIt(m, Recipes.MakeCamp.Id)) is { } make
+        ? new(make, Verbs.UntilDoneMinutes, Recipes.MakeCamp.Minutes) : null;
+
+    /// No camp, or its camp out of reach before a cold night: by day, no way home it knows, or the walk home ends after dark with
+    /// its core forecast at or below ColdLineF. Not with a kept camp, a march or a job.
+    bool NoCampTonight => Hands && march == null && mind.Job == null && (mind.Camp == null || CampOutOfReachTonight());
 
     bool CampOutOfReachTonight()
     {

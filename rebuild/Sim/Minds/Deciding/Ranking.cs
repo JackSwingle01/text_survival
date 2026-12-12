@@ -46,12 +46,12 @@ internal sealed partial class Deciding
         return rest < Priority.Need && owed && !Fauna.ActiveNow(world, agent.Species) ? Priority.Need : rest;
     }
 
-    /// The core and the fire at the fire site; short of tonight's fire, a Need only when gathering the shortfall takes the light left.
+    /// The core and tonight's fire, none with no camp to keep it at; short of tonight, a Need once gathering it takes the light left.
     Priority WarmthNow()
     {
         var site = FireSite;
         bool seeingTo = mind.Plan?.Stat == Stat.Warmth, needHeld = seeingTo && mind.Plan!.Priority >= Priority.Need;
-        double fireHours = RememberedLeftAt(site) + ForecastAt(site, 0).Hours, tonightHours = TonightHours() - NightSlackHours;
+        double fireHours = NoCampTonight ? 0 : RememberedLeftAt(site) + ForecastAt(site, 0).Hours, tonightHours = TonightHours() - NightSlackHours;
         int lightLeftMinutes = Weather.MinutesUntilDark(world, world.Minute);
         double gatheringMinutes = fireHours < tonightHours && lightLeftMinutes > 0 && !needHeld ? GatheringMinutes(site) : 0;
         return WarmthPriority(site == Here ? Body.CoreTempF : CoreAtCampF(), seeingTo, fireHours, tonightHours, lightLeftMinutes, gatheringMinutes, needHeld);

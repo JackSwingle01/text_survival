@@ -164,7 +164,6 @@ internal sealed partial class Deciding(World world, Agent agent, List<WorldEvent
         foreach (var (stat, priority) in ranked.Where(x => x.Priority >= Priority.Need))
             if (InHand(stat) is { } quick) return Chose(quick, stat, MetFirst[stat]);
         if (AskFirst() is { } ask) return Chose(ask.Next, ask.Stat, null);
-        if (MakeCamp() is { } make) return Chose(make, null, "nothing at Need");
         if (ComeForPeople() is { } come) return Chose(come.Steps != null ? WalkWithNoGoal(come) : come, Stat.Food, "someone to come for");
         var kept = mind.Plan;
         if (kept != null && WorkSteps() is { } onward) return Chose(onward, kept.Stat, HeldTo[kept.Stat]);
