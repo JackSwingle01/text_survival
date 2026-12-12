@@ -430,3 +430,10 @@ the last step, not the first: it needs every branch above it given a home, or a 
 into a plan stops doing so. A sensible order is C11 and the detours first, C4, C14, C17 and C29, cheap and
 close to unchanged behaviour; then the goals, C1, C12 and C16, each judged on the benches as the one-mind
 decision allows; then C13 and C2 as one stage.
+
+## Jack's calls on company
+
+Company becomes a stat on the ladder. It fills fast: about an hour on a tile with company fills it from
+empty, and for people a new Talk verb fills it in about 15 minutes. Its Want starts well below full, so
+topping it up never crowds out the other needs. It drains apart at a rate set by cohesion. Open: what low
+company costs the player, and whether talking moves opinion.
