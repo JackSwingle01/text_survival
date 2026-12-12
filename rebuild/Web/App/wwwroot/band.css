@@ -69,6 +69,11 @@ body.band {
   min-height: 0;
   overflow-y: auto;
 }
+.band-col h2 {
+  margin: 0 0 10px;
+  font-size: 16px;
+  color: var(--bone-2);
+}
 .band-inspect {
   margin-bottom: 14px;
   background: var(--ink);
@@ -124,11 +129,6 @@ body.band {
   font-size: 13px;
 }
 .band-want {
-  color: var(--bone-2);
-}
-.band-col h2 {
-  margin: 0 0 10px;
-  font-size: 16px;
   color: var(--bone-2);
 }
 .band-person {
