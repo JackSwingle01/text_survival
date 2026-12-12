@@ -37,7 +37,7 @@ public class FootingTests
     public void Treacherous_IsWhereTheCrossingIsHazardous()
     {
         var w = TestWorlds.Bare(17);
-        w.Minute = 198 * 1440; // mid-January
+        w.Minute = Weather.MinuteOn(15); // mid-January
         var m = Map.Of(w);
         int treacherous = 0, others = 0;
         for (int x = 0; x < m.Width; x += 2)

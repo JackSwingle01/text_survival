@@ -39,8 +39,7 @@ public static partial class Body
     public const double HyperthermiaThresholdF = 100.0;
     public const double SweatingThresholdF = 99.0;
 
-    /// What a kilo of reserve holds on the slow clock: a body's stores rise and fall Factor times as fast
-    /// as their physical kcal would make them.
+    /// On the slow clock a body's stores rise and fall Factor times as fast as their physical kcal would make them.
     public const double KcalPerKgFat = 7700 / SlowClock.Factor;
     public const double KcalPerKgMuscle = 1320 / SlowClock.Factor;
     /// Forbes' rule: the muscle share of each kilogram a starving body loses is F₀ / (F₀ + fat kg).

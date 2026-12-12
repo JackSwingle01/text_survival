@@ -77,7 +77,7 @@ public class WastingTests
     }
 
     /// Till death: fat and muscle stay above zero, the heart is harmed only once the store is empty and muscle is
-    /// under half of fresh, and death comes between days 45 and 75 of starvation.
+    /// under half of fresh, and death comes between calendar days 45 and 75 of starvation, on the slow clock.
     [Theory]
     [Trait("Category", TestCategories.LongRun)]
     [InlineData(Sex.Male)]
@@ -95,7 +95,7 @@ public class WastingTests
             heart = Heart(body);
         });
         Assert.Equal("starvation", Body.CauseOfDeath(b).What);
-        Assert.InRange(day, 45, 75);
+        Assert.InRange(day * SlowClock.Factor, 45, 75);
     }
 
     static double Heart(BodyState b) => b.Regions.SelectMany(r => r.Organs).Single(o => o.Name == "Heart").Condition;

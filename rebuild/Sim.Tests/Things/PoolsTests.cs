@@ -60,7 +60,7 @@ public class PoolsTests
     public void APuddle_ReadsAsTheGroundsStandingWater_NotTheCalendar()
     {
         var w = PlannerTests.Strip(sky: new WeatherSample(0, WeatherCondition.Rainy, 12, 0.1, 0.8, 0.8, WindDirection.North));
-        w.Minute = 115 * 1440; // about October 24th
+        w.Minute = Weather.MinuteOn(297); // October 24th
         Sim.Advance(w, 2 * 1440);
         var at = new TileId(20, 1);
         Assert.True(Map.IsIceSeason(w.Minute) && Ground.Within(w, at).WaterDepthM > 0 && !Ground.Within(w, at).Iced);
@@ -194,7 +194,7 @@ public class PoolsTests
     }
 
     [Fact]
-    public void ForageDensity_ThinsAsWorked_AndRegrowsOverFourWeeks()
+    public void ForageDensity_ThinsAsWorked_AndRegrowsOverFourCalendarWeeks()
     {
         // Abundant enough that every minute finds something: the old ground only thinned when a
         // search turned something up (kept quirk), so a sparse table thins far slower than 1/(1 + 2h).
@@ -204,9 +204,9 @@ public class PoolsTests
         for (int i = 0; i < 60; i++) Pools.Forage(w, id, 1.0 / 60, rng);
         double thinned = Pools.ForageDensity(w, id);
         Assert.Equal(1.0 / 3, thinned, 9);
-        w.Minute += 336 * 60;
-        Assert.Equal(thinned + 0.5 * (1 - thinned), Pools.ForageDensity(w, id), 9);
-        w.Minute += 400 * 60;
+        w.Minute += (long)(Pools.ForageRespawnHours / 2 * 60);
+        Assert.Equal(thinned + 0.5 * (1 - thinned), Pools.ForageDensity(w, id), 3); // to the whole minute
+        w.Minute += (long)(Pools.ForageRespawnHours * 0.6 * 60);
         Assert.Equal(1.0, Pools.ForageDensity(w, id), 9);
     }
 
@@ -231,8 +231,8 @@ public class PoolsTests
         var w = WithPools(new ForagePool("test", 1.0, Pools.MixedForest));
         Pools.SetGrazed(w, Camp(w), Resource.Berries, 0.5);
         Assert.Equal(0.5, Pools.GrazedLevel(w, Camp(w), Resource.Berries));
-        w.Minute += 336 * 60 / 2;
-        Assert.Equal(0.25, Pools.GrazedLevel(w, Camp(w), Resource.Berries), 9);
+        w.Minute += (long)(Pools.ForageRespawnHours / 4 * 60);
+        Assert.Equal(0.25, Pools.GrazedLevel(w, Camp(w), Resource.Berries), 3); // to the whole minute
         Assert.Equal(0, Pools.GrazedLevel(w, Camp(w), Resource.Roots));
     }
 

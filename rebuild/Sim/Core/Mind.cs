@@ -25,7 +25,6 @@ public sealed record Mind
     /// Its last decision worked at its duty: a duty held for a stat is told once, as it turns away.
     [JsonIgnore] internal bool Serving { get; set; }
 
-    /// The technologies it knows, and the minutes it has studied each it does not know yet.
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public SortedSet<string>? Knows { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]

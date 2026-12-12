@@ -642,10 +642,11 @@ public class TracksGoldenTests
 
     [Theory]
     // Re-captured after the weather pre-roll and phase fix moved every seed's sky (old accumulator
-    // fed the rebuild's sky, tmp harness p2fix/golden-tracks); the derivation still matches it to 1e-7.
+    // fed the rebuild's sky, tmp harness p2fix/golden-tracks); the derivation still matches it to 1e-7. Seed 2048's
+    // re-captured on the slow clock, whose 30 days reach into autumn.
     [InlineData(17, 137185.90247788394)]
     [InlineData(42, 161908.29485801823)]
-    [InlineData(2048, 163690.55805103504)]
+    [InlineData(2048, 161158.55805098984)]
     public void Erosion_After30SeededDays_MatchesTheOldAccumulator(int seed, double old) =>
         Assert.Equal(old, Tracks.ErosionAt(new World { Seed = seed }, 30 * 1440), 1e-6);
 

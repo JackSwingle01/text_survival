@@ -136,7 +136,7 @@
 2 rebuild/Sim.Tests/Minds/NpcSmallGameTests.cs
 3 rebuild/Sim.Tests/Minds/NpcStockTests.cs
 7 rebuild/Sim.Tests/Minds/NpcTests.cs
-5 rebuild/Sim.Tests/Minds/NpcWashTests.cs
+4 rebuild/Sim.Tests/Minds/NpcWashTests.cs
 1 rebuild/Sim.Tests/Minds/OneMemoryTests.cs
 2 rebuild/Sim.Tests/Minds/OpinionTests.cs
 4 rebuild/Sim.Tests/Minds/OpinionWriterTests.cs

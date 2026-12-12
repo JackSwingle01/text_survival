@@ -38,7 +38,6 @@ public static class Priorities
     public const double FatFloorPct = 0.10; // below it the body pays for leanness (Body.Speed, Body.ColdResistance)
     /// About a week of a person's starving before hunger harms the heart (Body.LethalMuscleOfFreshPct).
     public const double StarvingMuscleOfFreshPct = Body.LethalMuscleOfFreshPct + 0.1;
-    /// About a day's eating, and a third of one: kcal, so they hold on the slow clock where a kilo of fat holds fewer.
     public const double WantedShortfallKcal = 2310, SatisfiedShortfallKcal = 770;
     public const double SpareFireHours = 12;
 

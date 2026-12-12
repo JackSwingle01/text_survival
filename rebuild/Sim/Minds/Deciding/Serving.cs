@@ -6,7 +6,6 @@ internal sealed partial class Deciding
 {
     /// Less room than this in the pack, and a duty that fills it goes back to camp to put its takings down.
     const double PackFullRoomKg = 1;
-    /// Back at camp this long before dark.
     const int DuskSlackMinutes = 30;
     static readonly Interruption OnDuty = new("on its duty");
 
@@ -25,7 +24,6 @@ internal sealed partial class Deciding
         if (mind.Duty is not { Closed: null } duty || !Hands) return null;
         bool dusk = Weather.IsDarkOut(world, world.Minute)
             || Weather.MinutesUntilDark(world, world.Minute) <= ToSite(Camp).MinutesTo(Here, double.PositiveInfinity) + DuskSlackMinutes;
-        // Back at camp at dusk the day's takings go down and the duty closes, whatever else it sees to: a minute's work.
         if (dusk && AtCamp) return PutDownSpare(new HashSet<Resource>()) ?? Close(duty, "back at camp at dusk");
         if (ranked is [var (stat, priority), ..] && priority >= Priority.Need)
         {
@@ -46,7 +44,6 @@ internal sealed partial class Deciding
             DutyKind.Research => Technologies.Knows(mind, duty.Technology!)
                 ? Close(duty, $"learned {Technologies.Get(duty.Technology!).Name.ToLowerInvariant()}")
                 : Do<Study>(duty, st => st.Technology == duty.Technology, Technologies.Get(duty.Technology!).StudyMinutes, Technologies.NoRack),
-            _ => throw new InvalidOperationException($"{Id} has a {duty.Kind} duty, which no mind works"),
         };
     }
 
@@ -54,7 +51,6 @@ internal sealed partial class Deciding
 
     static bool IsSnare(Gear g) => Items.Def(g).Tool == ToolType.Snare;
 
-    /// One off the camp pile, else one made: what it sets is what it carries out.
     Next? SnareToTake() =>
         Allowed<PickUpGear>(p => Items.GearKinds[p.Gear].Tool == ToolType.Snare) is { } take ? new(take, 1, 1)
         : Allowed<Make>(m => m.Target == null && m.Prefer == null && Recipes.Get(m.Recipe).Result.Gear is string kind && Items.GearKinds[kind].Tool == ToolType.Snare) is { } make
@@ -102,7 +98,6 @@ internal sealed partial class Deciding
         return Close(duty, "nothing left to process");
     }
 
-    /// The offered act matching, done for minutes; refused, waited out or the duty closed.
     Next? Do<T>(Duty duty, Func<T, bool> match, int minutes, string unoffered = "nothing to do there") where T : Activity
     {
         if (Pick(match) is not { } offered) return Close(duty, unoffered);

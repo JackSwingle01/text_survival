@@ -8,8 +8,8 @@ public static class Band
     const double BandOpinion = 0.8;
     /// The autumn's first day: a band starts with one season to make ready for winter.
     public const int StartDayOfYear = 266;
-    /// Past dark, for those walking home to arrive before the report.
     const int DuskMinutes = 60;
+    const int GroundsReach = 12;
 
     /// A new band at the camp at first light on autumn's first day, the camp bare of shelter so a lean-to can go up.
     public static World Start(int seed)
@@ -17,7 +17,7 @@ public static class Band
         var world = World.New(seed);
         Agents.Remove(world, AgentId.Player);
         var camp = Map.Of(world).Camp;
-        world.Shelters.Remove(camp);
+        Shelters.Remove(world, camp);
         long day = Weather.MinuteOn(StartDayOfYear);
         world.Minute = day - Weather.MinuteOfDay(day);
         world.WeatherCache = null;
@@ -38,9 +38,9 @@ public static class Band
         return world;
     }
 
-    /// Everyone the band has had, the dead included: a world with no player holds no one else with hands.
+    /// Everyone the band has had, the dead included: a band's world has no player.
     public static IReadOnlyList<AgentId> Members(World world) =>
-        [.. world.Agents.Values.Where(a => a.Species == Species.Human && !a.Mind.FromInput).Select(a => a.Id).Order()];
+        [.. world.Agents.Values.Where(a => a.Species == Species.Human).Select(a => a.Id).Order()];
 
     public static void Assign(World world, AgentId who, Duty duty)
     {
@@ -50,8 +50,7 @@ public static class Band
         person.Mind.Duty = duty with { Closed = null };
     }
 
-    /// The duties set, every other living member free for the day: lives the day to an hour past dark, tells it, then
-    /// lives the night to first light.
+    /// Every member not set a duty is free for the day; the report is an hour past dark, when those walking home are in.
     public static BandDay Day(World world, IReadOnlyDictionary<AgentId, Duty> duties)
     {
         var camp = Map.Of(world).Camp;
@@ -74,7 +73,6 @@ public static class Band
         return new PersonDay(who, person.Mind.Duty, held?.Stat, Sim.IsAlive(person), person.Tile == camp);
     }
 
-    /// Food in kcal and fuel in kg on the camp's pile.
     public static (double FoodKcal, double FuelKg) Stores(World world, TileId camp)
     {
         var kg = Items.KgByResource(Items.PileAt(world, camp));
@@ -87,8 +85,10 @@ public static class Band
     {
         var map = Map.Of(world);
         var camp = map.Camp;
-        return [.. Members(world).SelectMany(m => Memory.Of(world.Agent(m)).Places.Keys).Distinct()
-            .Where(t => t != camp && map.TerrainAt(t).IsPassable())
+        var memories = Members(world).Select(m => Memories.Of(world.Agent(m))).ToList();
+        return [.. Enumerable.Range(-GroundsReach, 2 * GroundsReach + 1).SelectMany(dx => Enumerable.Range(-GroundsReach, 2 * GroundsReach + 1)
+                .Select(dy => new TileId(camp.X + dx, camp.Y + dy)))
+            .Where(t => t != camp && map.InBounds(t) && map.TerrainAt(t).IsPassable() && memories.Any(m => m.Place(world, t) != null))
             .OrderBy(t => Math.Max(Math.Abs(t.X - camp.X), Math.Abs(t.Y - camp.Y))).ThenBy(t => t)
             .GroupBy(map.TerrainAt).Select(g => (g.First(), g.Key))];
     }
