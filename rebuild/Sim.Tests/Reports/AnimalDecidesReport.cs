@@ -25,6 +25,8 @@ public class AnimalDecidesReport(ITestOutputHelper output)
         var plans = new Dictionary<AgentId, Plan?>();
         var species = new Dictionary<AgentId, Species>();
         var died = new SortedDictionary<Species, int>();
+        var killed = new SortedDictionary<Species, int>();
+        var moved = new SortedDictionary<Species, int>();
         long decides = 0, animalMinutes = 0, regroups = 0, herdMinutes = 0, jobPlans = 0;
         double spread = 0, centre = 0;
         int centreReads = 0;
@@ -33,8 +35,12 @@ public class AnimalDecidesReport(ITestOutputHelper output)
         for (int minute = 0; minute < hours * 60; minute++)
         {
             foreach (var a in w.Agents.Values.Where(TestKit.IsAnimal)) species.TryAdd(a.Id, a.Species);
-            foreach (var e in Sim.Advance(w, 1).OfType<Died>())
-                if (species.TryGetValue(e.Who, out var s)) died[s] = died.GetValueOrDefault(s) + 1;
+            foreach (var e in Sim.Advance(w, 1))
+            {
+                if (e is Died d && species.TryGetValue(d.Who, out var s)) died[s] = died.GetValueOrDefault(s) + 1;
+                if (e is Killed k && k.Species != Species.Human) killed[k.Species] = killed.GetValueOrDefault(k.Species) + 1;
+                if (e is Moved mv && w.Agents.TryGetValue(mv.Who, out var mover) && TestKit.IsAnimal(mover)) moved[mover.Species] = moved.GetValueOrDefault(mover.Species) + 1;
+            }
             foreach (var a in w.Agents.Values.Where(a => TestKit.IsAnimal(a) && Sim.IsAlive(a)))
             {
                 animalMinutes++;
@@ -58,7 +64,8 @@ public class AnimalDecidesReport(ITestOutputHelper output)
         }
         return $"seed {seed}, {hours} h: {decides} animal decides over {animalMinutes} animal-minutes ({1000.0 * decides / animalMinutes:F1} a thousand), {regroups} company plans, "
             + $"herd spread {spread / Math.Max(1, spreadReads):F2} tiles, {centre / Math.Max(1, centreReads):F2} from the herd's centre, "
-            + $"{regroups / Math.Max(1.0, herdMinutes / 1440.0):F2} company plans and {jobPlans / Math.Max(1.0, herdMinutes / 1440.0):F2} job plans a herd animal-day, died: {string.Join(", ", died.Select(d => $"{d.Key} {d.Value}"))}; "
+            + $"{regroups / Math.Max(1.0, herdMinutes / 1440.0):F2} company plans and {jobPlans / Math.Max(1.0, herdMinutes / 1440.0):F2} job plans a herd animal-day, died: {string.Join(", ", died.Select(d => $"{d.Key} {d.Value}"))}; killed: {string.Join(", ", killed.Select(d => $"{d.Key} {d.Value}"))}; "
+            + $"moves: {string.Join(", ", moved.Select(d => $"{d.Key} {d.Value}"))}; "
             + $"{clock.Elapsed.TotalSeconds:F0} s";
     }
 
