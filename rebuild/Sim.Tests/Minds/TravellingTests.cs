@@ -234,4 +234,22 @@ public class TravellingTests(ITestOutputHelper output)
         output.WriteLine($"person {person.Tile} doing {person.Doing?.Activity}; minute {w.Minute}");
         Assert.Equal(goal, person.Tile);
     }
+    /// A lead standing still a tile off pulls no one back from their own Wants; the job rises to Need once it is on the move.
+    [Fact]
+    public void ALeadStandingStill_LeavesTheComeAlongJobDown_UntilItMoves()
+    {
+        var w = Strip();
+        var player = PlayerAt(w, new TileId(CampTile.X + 1, CampTile.Y));
+        var person = Person(w);
+        Travelling.Agree(w, player.Id, person.Id);
+
+        for (int i = 0; i < 60; i++)
+        {
+            Sim.Step(w, new Wait(player.Id), 1);
+            Assert.NotEqual(Stat.Job, person.Mind.Plan?.Stat);
+        }
+        Assert.Equal(CampTile, person.Tile);
+        for (int i = 0; i < 10 && person.Mind.Plan?.Stat != Stat.Job; i++) Sim.Step(w, new Travel(player.Id, Direction.East), 1);
+        Assert.Equal(new Plan(Stat.Job, Priority.Need, 0, 0), person.Mind.Plan! with { StartedMinute = 0, TimeLimitMinutes = 0 });
+    }
 }

@@ -10,14 +10,14 @@ internal sealed partial class Deciding
     const double PackFullRoomKg = 1;
     const int DuskSlackMinutes = 30;
 
-    /// The job's place on the ladder: Need while a job is open and, for one asked to come along, while its lead is off its tile;
-    /// a marcher's is the march's own. Never above Need but on the march, and last at every tie.
+    /// The job's place on the ladder: Need while a job is open; a marcher's is the march's own. Come along is Need once its lead
+    /// is on the move away from it, held until it is beside them: a lead standing still pulls no one back from their own Wants.
     Priority JobPriority()
     {
         if (march != null) return MarchPriority();
         if (mind.Job is not { Closed: null } job || !Hands) return Priority.None;
         if (job.Kind != JobKind.ComeAlong) return Priority.Need;
-        return Lead(job) is { } lead && !Beside(lead) ? Priority.Need : Priority.None;
+        return Lead(job) is { } lead && !Beside(lead) && (lead.Crossing != null || mind.Plan?.Stat == Stat.Job) ? Priority.Need : Priority.None;
     }
 
     Agent? Lead(Job job) => job.AskedBy is AgentId id && world.Agents.GetValueOrDefault(id) is { } lead && Travelling.Holds(agent, lead)

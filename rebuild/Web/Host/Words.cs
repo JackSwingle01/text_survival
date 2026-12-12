@@ -138,6 +138,7 @@ static class Words
         Answered => "ui/part",
         Asked => "ui/ask",
         GoesFor => "ui/follow",
+        JobClosed => "ui/gear",
         _ => throw new ArgumentOutOfRangeException(nameof(e), e.GetType().Name, "Narration tells of it, but it has no icon"),
     };
 }
