@@ -39,3 +39,15 @@ Play, is already LongRun. Tagged LongRun the same.
 Revised: on current main the cohesion gate on seed 123, AnimalTests.ThirtyPopulatedDays_StayCheap's allocation
 (25,651 MB against 31,700) and the property search's seed dYrzXL7GLl74 pass; they went green between a905cabe
 and 9cbeba58 without this branch.
+
+Revised: in the nightly run on this branch the four shards finished in time, but shard 1 failed on `asleep`, "the
+sleep was over before the map could be read asleep". The timeout had always stopped the run before that state, so
+this failure was never seen on CI. The rested start wakes from a sleep within minutes, which the AOT page plays in
+under the check's two seconds. The state now starts spent, as the `spent` state does; locally 44 minutes of an 8-hour
+sleep have played at two seconds, dark.
+
+Follow-up: RenewalTests.A_PackLongUnfed_StarvesFromItsBodies_TheLeanestFirst failed in the branch's nightly (and the
+12-08 nightly on main), not in #709's list; not looked into.
+Follow-up: quick-durations flagged KillChainTests.A_DeadPerson_GoesToASkeletonThenBones_AndLeavesTheWorld and
+Frost_KeepsACarcass_FarLonger at 8.1-8.5 s alone on the branch run, 3.99 and 4.43 s alone on main's 12-11 run: the
+runner's speed varies by about two times.

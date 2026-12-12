@@ -351,8 +351,9 @@ const STATES = {
       `new Promise(r => setTimeout(() => r(true), 800))`,
     ],
   },
-  // asleep: fails if the sleep has ended or the map is not nearly black
-  asleep: { steps: [page.run(`v.kind === 'sleep'`), ASLEEP_DARK] },
+  // asleep: fails if the sleep has ended or the map is not nearly black. Spent, so the sleep lasts: the rested
+  // start wakes within minutes, which the AOT page plays in under the two seconds the check waits.
+  asleep: { scenario: 'spent', steps: [page.run(`v.kind === 'sleep'`), ASLEEP_DARK] },
   // waking eases out of the sleep's dark: the shot waits it out, to read the body as it is
   sleep: { steps: [page.run(`v.kind === 'sleep'`), page.idle, `new Promise(r => setTimeout(() => r(true), 1500))`] },
   // The sleep picker in winter: the core forecast after the length chosen, with no fire and then by one.
