@@ -5,24 +5,24 @@ public enum StationKind { Fire, Rack }
 
 public enum StationDriver { Heat, Drying }
 
-/// GLOSSARY: Transformation. Keeps the very thing put on (a piece, or an amount), so taking it back returns it as it was.
+/// GLOSSARY: Transformation. Keeps the very piece or amount put on, so taking it back returns it as it was.
 public sealed class Transformation
 {
     public required string Recipe { get; init; }
     public required Resource Input { get; init; }
     public required double InputKg { get; init; }
-    /// The input's effects, stepped each minute while it is worked (ItemEffects), which what it makes keeps: heat does not
+    /// The input's effects, stepped each minute while it is worked, which what it makes keeps: heat does not
     /// undo rot. Null for none.
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public HeldEffect[]? InputEffects { get; set; }
-    /// Times the recipe's time, set when it is put on: a frozen piece cooks slower (Stations.WorkFactorOf). Null is 1.
+    /// Times the recipe's time, set when it is put on: a frozen piece cooks slower. Null is 1.
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public double? WorkFactor { get; init; }
     public required AgentId SetBy { get; init; }
     public double DonePct { get; set; }
 }
 
-/// GLOSSARY: Transformation, one with no input held (melting snow): each full share of the work takes the tile's snow and adds its result.
+/// GLOSSARY: Transformation, one with no input held: each full share of the work takes the tile's snow and adds its result.
 public sealed class Ongoing
 {
     public required string Recipe { get; init; }
@@ -35,7 +35,7 @@ public sealed class StationState
     public List<Transformation> Working { get; init; } = [];
     public List<Ongoing> Ongoing { get; init; } = [];
     public Inventory Ready { get; set; } = new();
-    /// The places finished amounts (dried berries) hold: amounts merge in Ready, and each still takes its place.
+    /// The places finished amounts hold: amounts merge in Ready, and each still takes its place.
     public int ReadyAmounts { get; set; }
 }
 
@@ -68,15 +68,15 @@ public sealed record StationProgress(long? FinishMinute, Slowed? Why, Sped? Fast
 [System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter<StationMark>))]
 public enum StationMark { Working, Ready }
 
-/// Fires and curing racks. A fire is asked only for its temperature. Every station with work lives each world minute
-/// (Scheduler.Minute), so a finish's minute does not depend on who watches or how the world steps.
+/// Fires and curing racks. A fire is asked only for its temperature. Every station with work lives each world minute,
+/// so a finish's minute does not depend on who watches or how the world steps.
 public static class Stations
 {
-    /// A good fire: the smallest steady fire of the coolest wood (pine, 800 °F at 0.85 of its size) is above it.
+    /// A good fire: the smallest steady fire of the coolest wood is above it.
     public const double ReferenceTempF = 650;
-    /// Embers: low but above zero, below the weakest flame (sticks at half its size, 300 °F, 0.46).
+    /// Embers: low but above zero, below the weakest flame.
     public const double EmberRatePct = 0.25;
-    /// Drying: each DryingSpanF above the reference (−10 °C, where winter's and spring's skies overlap), fire heat
+    /// Drying: the reference air sits where winter's and spring's skies overlap. Each DryingSpanF above it, fire heat
     /// included, adds 1, so a steady fire doubles it there; a gale adds a little.
     public const double DryingReferenceAirF = 14, DryingSpanF = 36, GaleDryingDelta = 0.2, MaxDryingFactor = 2;
     public const int RackRoom = 4;
@@ -86,7 +86,7 @@ public static class Stations
 
     public const string NoFire = "no fire here", NoRack = "no such rack here", NoSnow = "there is no snow here to melt";
 
-    /// Each is one instant act at a station (Act): the station works on by itself, on the clock.
+    /// Each is one instant act at a station: the station works on by itself, on the clock.
     internal static readonly ActivityDef[] Activities =
     [
         Tended<PutOn>("puton", p => FromSnow(p.Recipe) ? "melt" : "puton", (world, agent, o, v) =>
@@ -107,12 +107,12 @@ public static class Stations
         Offer = offer,
     };
 
-    /// A station-worked recipe's one input: one piece of it, or up to InputCapKg of it (the loader's rule).
+    /// A station-worked recipe's one input: one piece of it, or up to InputCapKg of it.
     public static Resource InputOf(Recipe r) => r.Materials[0].AnyOf[0];
 
     public static double InputCapKg(Recipe r) => r.Materials[0].Kg;
 
-    /// Takes nothing held but the tile's snow: set going, it works until its Result.CapKg waits at the station (the loader's rule).
+    /// Takes nothing held but the tile's snow: set going, it works until its Result.CapKg waits at the station.
     public static bool FromSnow(Recipe r) => r.Materials.Count == 0;
     public static bool FromSnow(string recipe) => FromSnow(Recipes.Get(recipe));
 
@@ -168,7 +168,7 @@ public static class Stations
         return Fire.PitAt(world, tile) is FireId id ? new(new(LocationFeatureKind.Fire, tile, id.Value), At(world, id), Room(world, id)) : null;
     }
 
-    /// One minute of work at this rate (1 the recipe's time): whether it is done. The world's minute and the forecast both take it.
+    /// One minute of work at a rate that takes the recipe's time at 1: whether it is done. The world's minute and the forecast both take it.
     static bool Advance(ref double donePct, double rate, Recipe r)
     {
         donePct += rate / r.Minutes;
@@ -190,7 +190,7 @@ public static class Stations
     }
 
     /// GLOSSARY: Forecast. On a rack under the sky and shelter as they are now, beside the pit as its own forecast burns
-    /// it down; null if it will not finish. The minute now has already been worked. A piece too wet to work (Wetness.TooWetToWork)
+    /// it down; null if it will not finish. The minute now has already been worked. A piece too wet to work
     /// dries first, by the item step's rule, and cures only after.
     static long? RackFinishMinute(World world, TileId tile, Recipe r, Transformation t)
     {
@@ -236,7 +236,7 @@ public static class Stations
     public static Slowed? SlowedBy(FireState fire) =>
         fire.HasEmbers ? Slowed.Embers : !Fire.IsActive(fire) ? Slowed.FireOut : HeatRatePct(fire) < 1 ? Slowed.FireLow : null;
 
-    /// Work going on at the fire here (snow melting): when it will be done.
+    /// Work going on at the fire here: when it will be done.
     public static StationProgress? Progress(World world, AgentId who, StopWork a)
     {
         if (Fire.PitAt(world, world.Agent(who).Tile) is not FireId pit || At(world, pit).Ongoing.FirstOrDefault(o => o.Recipe == a.Recipe) is not { } o) return null;
@@ -410,7 +410,7 @@ public static class Stations
             ? Items.PiecesOf(taken, input).Single() : new(Items.Take(pack, input, InputCapKg(r), out var effects), effects);
     }
 
-    /// How much the piece this PutOn would take slows the recipe (Transformation.WorkFactor), before it is on; 1 for the recipe's own time.
+    /// How much the piece this PutOn would take slows the recipe, before it is on; 1 for the recipe's own time.
     public static double WorkFactorIfPut(Inventory pack, Recipe r, ChosenPieces? chosen = null) =>
         WorkFactorOf(r, TakePiece(Items.CopyResources(pack), r, chosen).Effects) ?? 1;
 
@@ -463,7 +463,7 @@ public static class Stations
         return all ?? pile;
     }
 
-    /// Tiles whose stations hold anything, and no pile (Items.PileTilesOf has those).
+    /// Tiles with no pile whose stations hold anything.
     public static IEnumerable<TileId> FoodTiles(World world)
     {
         var seen = new HashSet<TileId>();
@@ -481,7 +481,7 @@ public static class Stations
         return null;
     }
 
-    /// An animal's bite past the pile (Items.TakeFrom), as a pile's is torn: a piece being worked keeps working, smaller;
+    /// What an animal bites once the pile is gone, torn as a pile's is: a piece being worked keeps working, smaller;
     /// a finished amount eaten away frees its places.
     internal static List<(StationKind At, double Kg)> Eat(World world, TileId tile, Resource r, double kg)
     {
@@ -509,11 +509,11 @@ public static class Stations
         return took;
     }
 
-    /// A finished amount made from an input (dried berries, tallow); a melt's water holds no place.
+    /// A finished amount made from an input; a melt's water holds no place.
     static bool HoldsAnAmount(StationState s) =>
         Items.Totals(s.Ready).Any(x => !Items.IsDiscrete(x.Resource) && Recipes.All.Any(rc => !FromSnow(rc) && rc.Result.Resource == x.Resource));
 
-    /// After the fires' minute (Fire.Minute): wentOut, the pits that lost their heat in it. Cooking pays the setter, if alive.
+    /// Runs after the fires' minute. wentOut: the pits that lost their heat in it. Cooking pays the setter, if alive.
     internal static void Minute(World world, IReadOnlySet<FireId> wentOut, List<WorldEvent> events)
     {
         foreach (var (id, s) in world.Stations)
@@ -550,7 +550,7 @@ public static class Stations
         foreach (var t in s.Working.ToList())
         {
             var r = Recipes.Get(t.Recipe);
-            // A hide too wet to work dries where it is before it cures (Wetness.TooWetToWork).
+            // A hide too wet to work dries where it is before it cures.
             if (Wetness.TooWetToWork(Effects.Severity(t.InputEffects ?? [], EffectKind.Wet))) continue;
             double done = t.DonePct;
             bool finished = Advance(ref done, rate / (t.WorkFactor ?? 1), r);

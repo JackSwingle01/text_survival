@@ -1,10 +1,11 @@
 namespace Survival;
 
-/// A crossing's minutes as terms that add up to the total exactly (ui-design: every time in the dock equals the preview).
+/// A crossing's minutes as terms that add up to the total exactly, so every time in the dock equals the preview.
 /// Each slowing is the extra minutes over the stage before it, per segment, rounded as the crossing rounds them.
-/// Terrain is the ground's shape, Weather strong wind and heavy precipitation, Pace the body's own speed (negative
-/// for a quick one). Edge is an authored edge (a ravine, a game trail). Ground is today's snow, water and mud, with
-/// the sum's rounding up; Shortest is what the five-minute floor adds. Those are the crossing over the bare tiles; Trail is what the edge's trodden snow changes of it (negative).
+/// Terrain is the ground's shape, Weather strong wind and heavy precipitation, Pace the body's own speed, negative
+/// for a quick one. Edge is an authored edge. Ground is today's snow, water and mud, with the sum's rounding up;
+/// Shortest is what the floor on a crossing adds. Those are the crossing over the bare tiles; Trail is what the edge's
+/// trodden snow takes off it.
 public sealed record TripTime(int WalkingMinutes, int TerrainMinutes, int WeatherMinutes, int PaceMinutes, int LoadMinutes,
     int EdgeMinutes, int TrailMinutes, int GroundMinutes, int ShortestMinutes)
 {
@@ -30,7 +31,7 @@ public static class Trip
             Items.EncumbrancePct(agent), agent.Species);
     }
 
-    /// species: the walker's, whose fresh body sets the floor under its speed (SpeciesTable.WalkingSpeed).
+    /// species: the walker's, whose fresh body sets the floor under its speed.
     public static TripTime Terms(World world, BodyState body, TileId from, TileId to, WeatherSample sky,
         double encumbrancePct = 0, Species species = Species.Human)
     {
@@ -60,7 +61,7 @@ public static class Trip
         }
     }
 
-    /// The minutes to walk into a tile and out the other side over this ground (Surface.TraversalFactor), in still air at
+    /// The minutes to walk into a tile and out the other side over this ground, in still air at
     /// this speed: two of its halves, joined as a crossing joins them. Seen at minute, for the ice the date gives.
     public static int AcrossMinutes(GeneratedMap m, TileId tile, long minute, double speed, double groundFactor)
     {
@@ -88,7 +89,7 @@ public static class Trip
     static int TroddenTotal(World world, TileId from, TileId to, double speed, WeatherSample sky, int edge) =>
         Total(Join(HalfOf(world, from, to, speed, sky), HalfOf(world, to, from, speed, sky), edge));
 
-    /// Prices one agent's crossings under one sky: the same total Terms gives (Join), without its breakdown. Given a
+    /// Prices one agent's crossings under one sky: the same total Terms gives, without its breakdown. Given a
     /// search's scratch, each bare tile's half is priced once however many crossings share it; a trodden edge's
     /// halves are priced each time.
     sealed class Pricer(World world, Agent agent, WeatherSample sky, RouteScratch? scratch = null)
@@ -115,7 +116,7 @@ public static class Trip
         }
     }
 
-    /// One search's working state, flat by tile and kept on World between searches (World.RouteScratch, never saved).
+    /// One search's working state, flat by tile and kept on World between searches, never saved.
     /// A cell counts for this search only where its stamp is this search's Generation, so starting a search clears nothing.
     internal sealed class RouteScratch(int width, int height)
     {
@@ -146,7 +147,7 @@ public static class Trip
     }
 
     /// A forecast for planners: the minutes who's crossing from a tile to its neighbour takes now, by the rule
-    /// Traversal.Begin crosses by (Terms, or a flyer's flat minutes). Kept for the minute, so a route search pays
+    /// Traversal.Begin crosses by. Kept for the minute, so a route search pays
     /// for each crossing once however often it asks, and the answer is the same after a load.
     public static int StepMinutes(World world, AgentId who, TileId from, TileId to)
     {
@@ -163,12 +164,12 @@ public static class Trip
     }
 
     /// The minutes the whole crossing would take at this minute's body, load and sky: what each minute of a crossing
-    /// covers one over (Traversal.Advance), and what StepMinutes forecasts. Asks nothing of the way being open: a
+    /// covers one over, and what StepMinutes forecasts. Asks nothing of the way being open: a
     /// crossing under way finishes.
     internal static int MinutesNow(World world, Agent agent, TileId from, TileId to) =>
         new Pricer(world, agent, Weather.At(world, world.Minute)).Minutes(from, to);
 
-    /// A crossing of this edge priced this minute was priced before it was trodden (Tracks.RecordMove): only its prices go.
+    /// A crossing of this edge priced this minute was priced before it was trodden: only its prices go.
     internal static void Forget(World world, TileId a, TileId b)
     {
         if (world.StepMinutesCache is not { } cache) return;
@@ -181,8 +182,8 @@ public static class Trip
     /// Tiles settle in order of minutes, then tile id, and of two equal ways in the one through
     /// the tile settled first is kept, so the answer never depends on the order anything was looked at.
     /// maxMinutes: nothing farther is reached. until: told each tile as it settles, with its minutes; true ends the
-    /// search there (the nearest of some goals, or travel past the best total a planner has found so far).
-    /// A lame agent (Traversal.CannotWalk) reaches only the origin. refused: tiles the caller won't route through (never the origin). into: route into this tile from
+    /// search there.
+    /// A lame agent reaches only the origin. refused: tiles the caller won't route through; the origin is never refused. into: route into this tile from
     /// everywhere instead, each crossing priced in the direction it would be walked. anyGround: a person routes over ground it has not seen.
     public static RouteMap Routes(World world, AgentId who, int maxMinutes = int.MaxValue, Func<TileId, int, bool>? until = null,
         Func<TileId, bool>? refused = null, TileId? into = null, bool anyGround = false)
@@ -196,7 +197,7 @@ public static class Trip
         int search = scratch.Generation;
         var pricer = new Pricer(world, agent, Weather.At(world, world.Minute), scratch);
         var origin = into ?? agent.Tile;
-        // Ground it does not know (IMemory.KnowsGround) it plans no way over: with none known yet, it reaches only where it stands.
+        // Ground it does not know it plans no way over: with none known yet, it reaches only where it stands.
         var memory = agent.Mind.Memory;
         bool Open(TileId t) => anyGround || t == agent.Tile || memory.KnowsGround(t);
         bool lame = Traversal.CannotWalk(agent) != null;
@@ -247,7 +248,7 @@ public static class Trip
     public static Odds Risk(World world, AgentId who, Direction dir)
     {
         var agent = world.Agent(who);
-        // A crossing under way this way keeps the risk fixed when it began (Traversal.Begin resumes it).
+        // A crossing under way this way keeps the risk fixed when it began.
         if (agent.Crossing is { } c && c.Dir == dir && c.From == agent.Tile)
             return new Odds("As you set out", c.RiskPct, []);
         return Traversal.InjuryOdds(Traversal.EffectiveHazardLevel(world, Map.Step(agent.Tile, dir), agent.Tile), Traversal.PaceBody(agent), Weather.At(world, world.Minute));
@@ -255,8 +256,8 @@ public static class Trip
 }
 
 /// What Trip.Routes found: the minutes to every tile it settled, the calories the walk burns, and the way.
-/// Routes into a site (Into) run backward: each leads from a tile to the site.
-/// Held as arrays in settle order (settled: tile indexes; previous: the position the way came from, -1 at the origin).
+/// Routes into a site run backward: each leads from a tile to the site.
+/// Held as arrays in settle order: settled holds tile indexes, previous the position the way came from, -1 at the origin.
 public sealed class RouteMap(TileId origin, bool into, int width, int[] settled, int[] minutes, int[] previous, double kcalPerMinute)
 {
     /// Most maps are read once for one route: scanning is cheaper than an index until a map is asked this often.
@@ -271,9 +272,9 @@ public sealed class RouteMap(TileId origin, bool into, int width, int[] settled,
     public IReadOnlyDictionary<TileId, int> Minutes => byTile ??= Enumerable.Range(0, settled.Length).ToDictionary(k => TileOf(settled[k]), k => minutes[k]);
     public IEnumerable<TileId> Reached => Minutes.Keys;
     public bool Reaches(TileId t) => PositionOf(t) >= 0;
-    /// Otherwise (infinite unless given) where the search did not reach.
+    /// otherwise where the search did not reach.
     public double MinutesTo(TileId t, double otherwise = double.PositiveInfinity) => PositionOf(t) is var k and >= 0 ? minutes[k] : otherwise;
-    /// The walk's burn at the body's rate now (Traversal.KcalPerMinute).
+    /// The walk's burn at the body's rate now.
     public double? Kcal(TileId t) => PositionOf(t) is var k and >= 0 ? minutes[k] * kcalPerMinute : null;
 
     TileId TileOf(int i) => new(i % width, i / width);

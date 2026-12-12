@@ -122,7 +122,6 @@
 4 rebuild/Sim.Tests/Land/TripTests.cs
 1 rebuild/Sim.Tests/Land/TroddenEdgesTests.cs
 2 rebuild/Sim.Tests/Land/TroddenTilesTests.cs
-19 rebuild/Sim.Tests/Land/WeatherTests.cs
 2 rebuild/Sim.Tests/Land/WindTests.cs
 4 rebuild/Sim.Tests/Minds/CampTests.cs
 1 rebuild/Sim.Tests/Minds/MemoryContractTests.cs
@@ -164,14 +163,12 @@
 6 rebuild/Sim.Tests/Things/BuiltCacheTests.cs
 6 rebuild/Sim.Tests/Things/CampBuildsTests.cs
 3 rebuild/Sim.Tests/Things/CarcassSpoilingTests.cs
-19 rebuild/Sim.Tests/Things/CarcassTests.cs
 2 rebuild/Sim.Tests/Things/ForageRestoreTests.cs
 1 rebuild/Sim.Tests/Things/FrozenTests.cs
 12 rebuild/Sim.Tests/Things/ItemsTests.cs
 15 rebuild/Sim.Tests/Things/MakeTests.cs
 1 rebuild/Sim.Tests/Things/PackOverflowTellsTests.cs
 1 rebuild/Sim.Tests/Things/PieceChoiceTests.cs
-22 rebuild/Sim.Tests/Things/PoolsTests.cs
 14 rebuild/Sim.Tests/Things/RenewalTests.cs
 3 rebuild/Sim.Tests/Things/RepairTests.cs
 3 rebuild/Sim.Tests/Things/RotSmellTests.cs
@@ -193,7 +190,6 @@
 6 rebuild/Sim.Tests/Verification/ConservationMakeTests.cs
 3 rebuild/Sim.Tests/Verification/ConservationWorlds.cs
 4 rebuild/Sim.Tests/Verification/DeprivationPropertyTests.cs
-21 rebuild/Sim.Tests/Verification/Gens.cs
 3 rebuild/Sim.Tests/Verification/ItemEffectsPropertyTests.cs
 1 rebuild/Sim.Tests/Verification/StationSteppingTests.cs
 1 rebuild/Sim.Tests/Verification/TestHolder.cs
@@ -253,9 +249,7 @@
 2 rebuild/Sim/Core/StopReason.cs
 8 rebuild/Sim/Core/World.cs
 12 rebuild/Sim/Core/WorldEvent.cs
-19 rebuild/Sim/Fire/Fire.cs
 1 rebuild/Sim/Fire/FireForecastCache.cs
-21 rebuild/Sim/Fire/Stations.cs
 1 rebuild/Sim/Land/Caches.cs
 3 rebuild/Sim/Land/Conditions.cs
 5 rebuild/Sim/Land/Exposure.cs
@@ -271,14 +265,12 @@
 3 rebuild/Sim/Land/Surface.cs
 9 rebuild/Sim/Land/Tracks.cs
 8 rebuild/Sim/Land/Travel.cs
-20 rebuild/Sim/Land/Trip.cs
 5 rebuild/Sim/Land/Weather.cs
 7 rebuild/Sim/Minds/Company.cs
 1 rebuild/Sim/Minds/Deciding/ComingFor.cs
 2 rebuild/Sim/Minds/Deciding/Cooking.cs
 9 rebuild/Sim/Minds/Deciding/Deciding.cs
 2 rebuild/Sim/Minds/Deciding/Flight.cs
-22 rebuild/Sim/Minds/Deciding/Food.cs
 7 rebuild/Sim/Minds/Deciding/Gathering.cs
 2 rebuild/Sim/Minds/Deciding/Health.cs
 3 rebuild/Sim/Minds/Deciding/Keeping.cs
@@ -321,7 +313,6 @@
 6 rebuild/Sim/Things/Carcass.cs
 5 rebuild/Sim/Things/ItemEffects.cs
 17 rebuild/Sim/Things/Items.cs
-20 rebuild/Sim/Things/Make.cs
 2 rebuild/Sim/Things/Remains.cs
 12 rebuild/Sim/Things/SmallGame.cs
 6 rebuild/Sim/Things/Snares.cs
@@ -379,7 +370,6 @@
 1 rebuild/Web/tools/ambience.test.mjs
 1 rebuild/Web/tools/body.test.mjs
 1 rebuild/Web/tools/finds.test.mjs
-19 rebuild/Web/tools/page.test.mjs
 4 rebuild/Web/tools/playtest-align.mjs
 1 rebuild/Web/tools/playtest-align.test.mjs
 1 rebuild/Web/tools/playtest.test.mjs

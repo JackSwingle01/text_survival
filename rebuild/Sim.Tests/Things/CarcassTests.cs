@@ -1,15 +1,14 @@
 namespace Survival.Tests;
 
-/// Carcasses and butchering (old CarcassFeature, ButcherStrategy). Goldens are exact outputs of the
-/// old CarcassFeature on the same animal bodies (harness golden3a: old AnimalFactory bodies, their
-/// kg copied here). Old CarcassFeatureButcheringOverflowTests ported.
+/// Carcasses and butchering. Goldens are exact outputs of the old CarcassFeature on the old
+/// AnimalFactory's bodies, their kg copied here. Old CarcassFeatureButcheringOverflowTests ported.
 public class CarcassTests
 {
     static readonly AgentId P = AgentId.Player;
     static readonly WeatherSample Mild = new(0, WeatherCondition.Cloudy, 5, 0.1, 0, 0.8, WindDirection.North);
     const int Digits = 9;
 
-    /// Old AnimalFactory bodies: weight, muscle, fat (kg), bird, megafauna.
+    /// Old AnimalFactory bodies: weight, muscle and fat in kg, bird, megafauna.
     static readonly Dictionary<string, (double W, double Muscle, double Fat, bool Bird, bool Mega)> Animals = new()
     {
         ["Hare"] = (2.062641801423291, 1.0313209007116455, 0.2062641801423291, false, false),
@@ -43,7 +42,7 @@ public class CarcassTests
         { "Caribou", [48.53416723230828, 7.777911415434017, 12.44465826469443, 6.222329132347215, 11.200192438224986, 0], [134, 267, 401] },
         { "Wolf", [16.195981622728624, 2.0764079003498224, 4.1528158006996465, 2.0764079003498233, 4.983378960839576, 0], [56, 112, 167] },
         { "Bear", [80.79364757930091, 8.474858137688908, 22.599621700503754, 11.299810850251877, 40.67931906090675, 0], [241, 481, 721] },
-        // Megafauna caps meat, fat and bone but not sinew (old quirk, kept: 317 kg of sinew).
+        // Megafauna caps meat, fat and bone but not sinew, as the old game did: a quirk kept.
         { "Mammoth", [80, 8, 0, 317.20048898399347, 15, 0], [619, 1238, 1857] },
         { "Ptarmigan", [0.21504061125140772, 0.034461636418494826, 0, 0.027569309134795862, 0.04962475644263255, 0.04411089461567338], [16, 32, 47] },
     };
@@ -53,7 +52,7 @@ public class CarcassTests
     {
         var (_, c) = Make(animal);
         Resource[] order = [Resource.RawMeat, Resource.Bone, Resource.Hide, Resource.Sinew, Resource.RawFat, Resource.Feather];
-        // The old ledger was a careful butcher's yield; this one is full processing's (Carcasses.ThoroughFactor).
+        // The old ledger was a careful butcher's yield; this one is full processing's.
         for (int i = 0; i < order.Length; i++) Assert.Equal(kg[i] * Carcasses.ThoroughFactor(order[i]), c.Remaining.GetValueOrDefault(order[i]), Digits);
         Assert.Equal(minutes, new[] { ButcherMode.QuickStrip, ButcherMode.Careful, ButcherMode.FullProcessing }.Select(m => Carcasses.RemainingMinutes(c, m)));
     }
@@ -85,7 +84,7 @@ public class CarcassTests
     }
 
     /// Old CarcassFeature.Harvest had no setup in it: the cut alone, all of it in one go, read off the
-    /// carcass's yield ledger (what Sim.Step carries off a minute at a time).
+    /// carcass's yield ledger.
     static Inventory CutAll(Carcass c, double minutes, bool knife, bool handsImpaired, ButcherMode mode)
     {
         Carcasses.Cut(c, minutes, knife, handsImpaired, mode);
@@ -134,7 +133,7 @@ public class CarcassTests
         // Whole pieces come off as they are ready; the rest of a part-cut stack waits on the carcass.
         Assert.Equal(4.505415162454874, Items.Have(f, Resource.RawMeat) + full.Pending.GetValueOrDefault(Resource.RawMeat), Digits);
         Assert.Equal(0.6301279947489334, Items.Have(f, Resource.Sinew) + full.Pending.GetValueOrDefault(Resource.Sinew), Digits);
-        // Old 78.90653121028166 kg of the careful ledger; this ledger is full processing's (ThoroughFactor), cut at the old rate.
+        // Old 78.90653121028166 kg of the careful ledger; this ledger is full processing's, cut at the old rate.
         Assert.Equal(85.515309275547125, Carcasses.TotalRemainingKg(full), Digits);
 
         var (_, mammoth) = Make("Mammoth");
@@ -143,9 +142,7 @@ public class CarcassTests
     }
 
     /// Cutting never yields more than it takes off the carcass, by resource: in any mode, fresh or
-    /// spoiling, steady or clumsy, with a blade or without, at the most practice there is. Old game: full
-    /// processing gave 107% of the careful ledger it cut (bug, fixed); the review found the skill factor
-    /// lifting every yield past the cut as well (120% careful, 128.8% full at level 20).
+    /// spoiling, steady or clumsy, with a blade or without, at the most practice there is.
     [Trait("Category", TestCategories.Slow)]
     [Fact]
     public void Cutting_ConservesMass_AtMaxSkill_InEveryMode()
@@ -180,9 +177,8 @@ public class CarcassTests
         }
     }
 
-    /// old game: decay read the air a person feels, wind chill included, so a gale over a thaw kept
-    /// meat as if it were freezing (bug, fixed): meat rots at the air that reaches it. Rebuild (#444): there is no wind
-    /// chill now; the wind is in a body's heat loss, which no carcass has.
+    /// Meat rots at the air that reaches it, so a gale over a thaw does not keep it as if it were freezing:
+    /// the wind is in a body's heat loss, which no carcass has.
     [Fact]
     public void Decay_ReadsTheAirNotTheWindChill()
     {
@@ -207,7 +203,7 @@ public class CarcassTests
         Assert.Equal((Work.ButcheredReason, 34), (r.Stop, r.MinutesElapsed));
         Assert.Contains(r.Events, e => e is Butchered { Finished: true });
         // All of it, less the decay at the camp's air when each minute's cut came off: the setup
-        // takes the first 30 minutes, the cutting the last 4 (decay costs meat only).
+        // takes the first 30 minutes, the cutting the last 4.
         double Meat(int minute) => 0.6703585854625697 * (1 - 0.8 * CarcassRot.Level(minute / 60.0 * CarcassRot.Factor(Exposure.Walking(w, Map.Of(w).Camp, Mild).AirF)));
         Assert.InRange(Items.Have(Items.Pack(w, P), Resource.RawMeat), Meat(34), Meat(30));
         Assert.Null(w.Tiles.GetValueOrDefault(Map.Of(w).Camp)?.Carcasses); // the emptied list goes, so the tile can clean up
@@ -232,7 +228,7 @@ public class CarcassTests
         Assert.InRange(c.Pending.Values.Sum(), total - 20, total - 9); // ~10 kg taken, the rest of the meat's loss is decay
         Assert.Contains(c, w.Tiles[Map.Of(w).Camp].Carcasses!);
         Assert.Equal(Work.PackFull, Sim.Step(w, new Butcher(P, c.Id), 60).InterruptedReason); // refused: no room, nothing to cut
-        Items.Pack(w, P).Gear.Add(Items.Make("large_bag")); // the hide comes whole, 12 kg: room for it beside what the pack holds (#142)
+        Items.Pack(w, P).Gear.Add(Items.Make("large_bag")); // the hide comes whole, 12 kg: room for it beside what the pack holds
         for (int i = 0; i < 40 && !Carcasses.IsButchered(c); i++)
         {
             Sim.Step(w, new PutDown(P, Resource.RawMeat, 99), 1);
@@ -243,8 +239,7 @@ public class CarcassTests
         Assert.True(Carcasses.IsButchered(c));
     }
 
-    /// old game: a frozen carcass's 50% time penalty lengthened the session but the harvest credited
-    /// the inflated minutes, so a partial session on frozen meat took off more, not less (bug, fixed).
+    /// A frozen carcass takes longer to cut, so a session of the same minutes takes less off it.
     [Fact]
     public void AFrozenCarcass_ButchersSlower()
     {
@@ -292,8 +287,8 @@ public class CarcassTests
         Assert.Equal(Carcasses.TotalRemainingKg(c1), Carcasses.TotalRemainingKg(c2), 9);
         Assert.Equal(c1.ScentBonus, c2.ScentBonus, 12);
         Assert.Equal(Effects.Severity(one.Agent(P).Body, EffectKind.Bloody), Effects.Severity(hours.Agent(P).Body, EffectKind.Bloody), 12);
-        // Three hours elbow-deep. Blood on you now dries as you go (body review A5, 2026-11-21), so careful
-        // butchering's 0.15 an hour settles near 0.15 rather than piling up: was > 0.3.
+        // Three hours elbow-deep. Blood on you dries as you go, so careful butchering's blood settles
+        // rather than piling up.
         Assert.True(Effects.Severity(one.Agent(P).Body, EffectKind.Bloody) > 0.1);
 
         var a = Sim.Step(one, new Butcher(P, c1.Id), 600);
@@ -394,7 +389,7 @@ public class CarcassTests
         }
         Assert.Null(Carcasses.Find(small, Map.Of(small).Camp, c2.Id));
         // Bone and fat are cut at half weight in a quick strip, and do not rot: what was put back
-        // must not be halved again. (Meat rots in the hours between, so it is not compared.)
+        // must not be halved again. Meat rots in the hours between, so it is not compared.
         Assert.Equal(Items.Have(bigPack, Resource.Bone), Items.Have(pile, Resource.Bone), 9);
         Assert.Equal(Items.Have(bigPack, Resource.RawFat), Items.Have(pile, Resource.RawFat), 9);
     }
@@ -424,9 +419,8 @@ public class CarcassTests
         Assert.Equal(1, loaded.NextCarcassId);
     }
 
-    /// Review: after the ledger was scaled up to full processing's (ThoroughFactor), scavengers ate off the
-    /// scaled ledger: a carcass fed wolves 10% longer, and each kilo a wolf ate cost a careful butcher 1/1.1
-    /// of a kilo. Animals eat in careful kilograms, so both are as they were before the rescale.
+    /// Animals eat in careful kilograms, though the ledger holds full processing's: a carcass feeds wolves as long
+    /// as a careful butcher's meat lasts, and each kilo a wolf eats costs a careful butcher a kilo.
     [Fact]
     public void Scavengers_EatWhatACarefulButcherWouldCut()
     {
@@ -457,7 +451,7 @@ public class CarcassTests
         return CutAll(c, Carcasses.RemainingMinutes(c, ButcherMode.Careful), true, false, ButcherMode.Careful);
     }
 
-    /// A mammoth's 15 kg of hide comes off in pieces of the hide's largest size, 3 kg (#287), not as one piece.
+    /// A mammoth's hide comes off in pieces of the hide's largest size, not as one piece.
     [Fact]
     public void AMammothsHide_ComesOffInFivePiecesOfThreeKilos()
     {
@@ -467,8 +461,7 @@ public class CarcassTests
     }
 
     /// Bare hands finish what bare hands can cut: the tusks and the great hide are not torn off by
-    /// hand, so they wait on the carcass for a blade rather than keep the work from ever ending. Old
-    /// game: bare hands on a mammoth never finished (bug, fixed).
+    /// hand, so they wait on the carcass for a blade rather than keep the work from ever ending.
     [Fact]
     public void BareHands_FinishWhatTheyCanCut_AndTheTrophiesWaitForABlade()
     {
