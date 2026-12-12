@@ -238,7 +238,7 @@
 18 rebuild/Sim/Combat/Combat.cs
 6 rebuild/Sim/Combat/CombatAI.cs
 2 rebuild/Sim/Combat/CombatAftermath.cs
-3 rebuild/Sim/Combat/CombatUnit.cs
+1 rebuild/Sim/Combat/CombatUnit.cs
 3 rebuild/Sim/Combat/ICombatObserver.cs
 15 rebuild/Sim/Content/Content.Tables.cs
 9 rebuild/Sim/Content/Content.cs
