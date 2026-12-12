@@ -282,7 +282,7 @@ public static class Weather
         return (int)((minHours - 1 + average) * 60);
     }
 
-    static (double Min, double Max, double SnowRatio) SeasonalRanges(Season season) => season switch
+    static (double Min, double Max, double SnowChancePct) SeasonalRanges(Season season) => season switch
     {
         Season.Winter => (-30, -5, 0.95),
         Season.Spring => (-15, 5, 0.6),
@@ -330,9 +330,9 @@ public static class Weather
 
     static (FrontType, List<State>) StormSystem(Rng r, Season season)
     {
-        var (lo, hi, snowRatio) = SeasonalRanges(season);
+        var (lo, hi, snowChancePct) = SeasonalRanges(season);
         var building = new State(WeatherCondition.HeavySnow, (lo - 2, hi), (0.3, 0.6), (0.3, 0.5), (0.6, 0.9), TriangularMinutes(r, 4, 8));
-        bool blizzard = season == Season.Winter || r.NextDouble() < snowRatio;
+        bool blizzard = season == Season.Winter || r.NextDouble() < snowChancePct;
         return (FrontType.StormSystem, [
             building,
             new(blizzard ? WeatherCondition.Blizzard : WeatherCondition.Stormy, (lo - 5, hi - 2), (0.7, 1.0), (0.7, 1.0), (0.9, 1.0), TriangularMinutes(r, 2, 6)),
