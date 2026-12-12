@@ -4,13 +4,13 @@ using Survival.Web;
 
 namespace Survival.Cli;
 
-/// The band as text, over BandHost: the leader reads the band and sets each person a duty for the day.
+/// The band as text, over BandHost: the leader reads the band and sets each person a job for the day.
 sealed class BandFrontEnd
 {
     public const string Commands = """
         Band commands (--band), one to an argument (or a line of stdin):
           band                 the day, the people and their needs, the grounds the band knows, what can be built and studied
-          day DUTY...          sets each named person a duty and plays the day to dusk and the night to dawn; DUTY is
+          day JOB...          sets each named person a job and plays the day to dusk and the night to dawn; JOB is
                                NAME=KIND[:ARG][@X,Y]. KIND forage (ARG food, fuel, materials...), trap, hunt, build (ARG any
                                recipe, a camp's listed by band), process, research (ARG a technology), water (fetch water
                                for the camp from wherever they know it). X,Y is where; left out, a forager, trapper or
@@ -43,7 +43,7 @@ sealed class BandFrontEnd
             case "help": _out.WriteLine(Commands); return true;
             case "quit": return false;
             case "day":
-                _view = Read(_host.Day(JsonSerializer.Serialize(new DayDto([.. words.Skip(1).Select(Duty).OfType<DutyDto>()]), HostJson.Default.DayDto)));
+                _view = Read(_host.Day(JsonSerializer.Serialize(new DayDto([.. words.Skip(1).Select(Job).OfType<BandJobDto>()]), HostJson.Default.DayDto)));
                 foreach (var l in _view.Report) _out.WriteLine(l);
                 if (_view.Over) _out.WriteLine("No one is left.");
                 return !_view.Over;
@@ -52,7 +52,7 @@ sealed class BandFrontEnd
     }
 
     /// Null for the dead, told so: a script set before a death goes on.
-    DutyDto? Duty(string word)
+    BandJobDto? Job(string word)
     {
         int eq = word.IndexOf('=');
         if (eq < 1) throw new FormatException($"'{word}' is not NAME=KIND");
@@ -61,7 +61,7 @@ sealed class BandFrontEnd
             ?? throw new ArgumentException($"No one in the band is called {name}");
         if (!who.Alive)
         {
-            _out.WriteLine($"{who.Name} is dead: no duty.");
+            _out.WriteLine($"{who.Name} is dead: no job.");
             return null;
         }
         int? x = null, y = null;
@@ -75,10 +75,10 @@ sealed class BandFrontEnd
         string kind = parts[0], arg = parts.Length > 1 ? parts[1] : "";
         return kind.ToLowerInvariant() switch
         {
-            "forage" => new DutyDto(who.Id, kind, x, y, Focus: arg.Length > 0 ? arg : null),
-            "build" => new DutyDto(who.Id, kind, x, y, Recipe: arg),
-            "research" => new DutyDto(who.Id, kind, x, y, Technology: arg),
-            _ => new DutyDto(who.Id, kind, x, y),
+            "forage" => new BandJobDto(who.Id, kind, x, y, Focus: arg.Length > 0 ? arg : null),
+            "build" => new BandJobDto(who.Id, kind, x, y, Recipe: arg),
+            "research" => new BandJobDto(who.Id, kind, x, y, Technology: arg),
+            _ => new BandJobDto(who.Id, kind, x, y),
         };
     }
 

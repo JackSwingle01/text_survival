@@ -150,7 +150,7 @@ public class SubstrateTests
         w.Agent(P).Tile = east;
         TestKit.GivePieces(Items.Pack(w, P), Resource.PineBranch, 6);
         var r = Sim.Step(w, new Make(P, "lean_to"), 60);
-        Assert.True(w.Shelters.ContainsKey(east), $"{r.InterruptedReason} at {w.Minute}");
+        Assert.True(w.Shelters.ContainsKey(east), $"{r.Reason} at {w.Minute}");
         Assert.Equal(new Cause(P, "built by the player"), w.Shelters[east].Cause);
     }
 

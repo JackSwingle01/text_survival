@@ -12,11 +12,11 @@ internal sealed partial class Deciding
         if (!Fauna.SideFoughtThisMinute(world, agent) && PersonHere() is Agent person && HuntOf(person.Id) is { } hunt) return hunt;
         double hunger = Fauna.Hunger(agent);
         if (hunger <= StalksHunger || !CanMove) return null;
-        if (HeadedForPeople) return FollowSteps();
+        if (HeadedForPeople) return WorkSteps();
         return GoToNearest(PeopleSensed());
     }
 
-    /// What its last look turned up that Decide would set out for: someone to come for, carrion, or company as Follow walks to it.
+    /// What its last look turned up that Choose would set out for: someone to come for, carrion, or company as KeepWithCompany walks to it.
     internal bool SawSomethingToGoFor() => CanMove && (ComesForPeople && !HeadedForPeople && (PersonHere() != null || Fauna.Hunger(agent) > StalksHunger && PeopleSensed().Count > 0)
         || (mind.Plan == null && mind.Steps.Count == 0 || mind.Steps is [{ Verb: StepVerb.Wait }, ..]) && Scavenges && Fauna.Attractor(world, agent) is TileId t && t != Here
         || mind.Plan == null && mind.TravellingWith == null && Stats.Cohesion > 0 && !Company.CompanyAt(world, agent, Here)
@@ -27,7 +27,7 @@ internal sealed partial class Deciding
     bool ComesForPeople => Fauna.BehaviorOf(agent.Species) == SpeciesBehavior.Pack && mind.Fear <= Fauna.AfraidLevel
         && Fauna.Hunger(agent) is var hunger && hunger > ComesForPeopleHunger && (Fauna.ActiveNow(world, agent.Species) || hunger > StalksHunger);
 
-    /// Someone it would come for in sight: walking on is weighed again (Decide), as a hunt here or a stalk.
+    /// Someone it would come for in sight: walking on is weighed again (Choose), as a hunt here or a stalk.
     bool WouldComeForSomeone() => ComesForPeople && PeopleSensed().Count > 0;
 
     /// The person here it has the most resolve toward and would come for, first in id order.
@@ -81,10 +81,10 @@ internal sealed partial class Deciding
         return new(WaitHere, 1, minutes, goal, Steps: [new PlanStep(StepVerb.Go, goal)], Route: [.. routes.RouteTo(goal)], RouteMinutes: minutes);
     }
 
-    /// A walk of its own: no plan, its steps followed until done or a plan replaces them.
-    Next WalkOfItsOwn(Next walk)
+    /// A walk with no goal: no plan, its steps followed until done or a plan replaces them.
+    Next WalkWithNoGoal(Next walk)
     {
-        ClearPlan(PlanRunner.WalkOfItsOwn);
+        ClearPlan(PlanRunner.WalkWithNoGoal);
         return ToNext(Runner.Commit([.. walk.Steps!], walk.Route, walk.RouteMinutes)) ?? walk;
     }
 }

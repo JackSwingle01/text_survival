@@ -63,7 +63,7 @@ public class TravellingTests(ITestOutputHelper output)
         return (theirs, joined);
     }
 
-    /// The other, with nothing due, follows by a Follow step on the goer to where it went (PlanRunner.Follow, as an animal's).
+    /// The other, with nothing due, follows by a Follow step on the goer to where it went (PlanRunner.KeepWithCompany, as an animal's).
     [Fact]
     public void AFollower_WalksToWhereItsCompanyWent()
     {

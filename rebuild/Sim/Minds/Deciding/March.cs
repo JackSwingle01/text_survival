@@ -6,7 +6,7 @@ internal sealed partial class Deciding
 {
     readonly SettlingPass? march = SettlingPass.MarchOf(world, agent.Id);
     const double MarchCampHours = 3, PassWaterSlackPct = 0.2;
-    const int KinSenseTiles = 16;
+    const int CompanySenseTiles = 16;
 
     bool OnTheMarch => march != null && Weather.MinutesUntilDark(world, world.Minute) > MarchCampHours * 60 && !Weather.IsDarkOut(world, world.Minute);
 
@@ -19,11 +19,11 @@ internal sealed partial class Deciding
         if (!committed)
         {
             if (Weather.IsDarkOut(world, world.Minute)) return null;
-            bool pulled = KinNear().Exists(k => routes.MinutesTo(k.Tile) < routes.MinutesTo(Here));
+            bool pulled = CompanyNear().Exists(k => routes.MinutesTo(k.Tile) < routes.MinutesTo(Here));
             if (!OnTheMarch && !pulled) return null;
             bool holds(Stat s) => pulled ? PrioritiesNow[s] == Priority.Critical
                 : PrioritiesNow[s] >= Priority.Need && !(s == Stat.Food && PrioritiesNow[s] == Priority.Need);
-            if (Ladder.Any(holds)) return null;
+            if (Survival.Priorities.Ladder.Any(holds)) return null;
         }
         IReadOnlyList<TileId> way = routes.Reaches(Here) ? routes.RouteBack(Here) : [];
         if (way is not [var to, ..]) return null;
@@ -32,8 +32,8 @@ internal sealed partial class Deciding
         return ToNext(Runner.WalkRoute(way));
     }
 
-    List<Agent>? kinNear;
+    List<Agent>? companyNear;
 
-    List<Agent> KinNear() => kinNear ??= march == null ? []
-        : [.. Nearby.People(world).Where(k => MapGen.Manhattan(k.Tile, Here) <= KinSenseTiles && Company.IsCompany(agent, k))];
+    List<Agent> CompanyNear() => companyNear ??= march == null ? []
+        : [.. Nearby.People(world).Where(k => MapGen.Manhattan(k.Tile, Here) <= CompanySenseTiles && Company.IsCompany(agent, k))];
 }

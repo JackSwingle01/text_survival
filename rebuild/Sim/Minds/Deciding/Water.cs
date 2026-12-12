@@ -86,7 +86,7 @@ internal sealed partial class Deciding
     {
         if (PileHere is not { } pile) return null;
         var shortfalls = CampShortfalls().ToList();
-        int RungOf(Resource r) => shortfalls.Where(x => x.CampShortUnits > 1e-6 && x.Req.AnyOf.Contains(r)).Select(x => Array.IndexOf(Ladder, x.Stat)).DefaultIfEmpty(int.MaxValue).Min();
+        int RungOf(Resource r) => shortfalls.Where(x => x.CampShortUnits > 1e-6 && x.Req.AnyOf.Contains(r)).Select(x => Array.IndexOf(Survival.Priorities.Ladder, x.Stat)).DefaultIfEmpty(int.MaxValue).Min();
         foreach (var (stat, req, shortUnits, _) in shortfalls.Where(x => x.ShortUnits > 1e-6))
             foreach (var r in req.AnyOf.Where(r => Items.Have(pile, r) > DustKg).OrderByDescending(req.PerKg).ThenBy(r => r))
             {
@@ -94,7 +94,7 @@ internal sealed partial class Deciding
                 if (Pick<PickUp>(p => p.Resource == r && p.From == null, p => p with { Kg = kg }) is not var (take, refused)) continue;
                 if (refused == null && RoomFor(r) > DustKg) return new(take, 1, 1);
                 if ((refused != null && refused.Missing is not MissingState { Lack: Lack.PackRoomKg }) || Items.InContainers(r)) continue;
-                int rung = Array.IndexOf(Ladder, stat);
+                int rung = Array.IndexOf(Survival.Priorities.Ladder, stat);
                 var lower = Items.KgByResource(pack).Where(x => SpareKg(x.Key) > DustKg && !Fire.IsStrikeMaking(x.Key) && RungOf(x.Key) > rung)
                     .OrderByDescending(x => RungOf(x.Key)).ThenByDescending(x => x.Value).ThenBy(x => x.Key).Select(x => x.Key).Cast<Resource?>().FirstOrDefault();
                 if (lower is not Resource down) continue;
@@ -139,7 +139,7 @@ internal sealed partial class Deciding
             return new(stat, priority, Math.Max(1, amount), EarnKcalPerMinute, Travelling.Cohesion, CompanyAt: t => Company.CompanyAt(world, agent, t));
         if (march != null)
         {
-            var kin = KinNear();
+            var kin = CompanyNear();
             return new(stat, priority, Math.Max(1, amount), EarnKcalPerMinute, Cohesion: kin.Count > 0 ? Travelling.Cohesion : 0,
                 CompanyAt: t => kin.Count == 0 || kin.Exists(k => MapGen.Manhattan(k.Tile, t) <= 1));
         }

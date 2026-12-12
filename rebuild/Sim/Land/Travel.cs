@@ -98,7 +98,7 @@ public static class Traversal
     public static StopReason? Advance(World world, Agent agent, List<WorldEvent> events)
     {
         var c = agent.Crossing ?? throw new InvalidOperationException($"{agent.Id} is not crossing");
-        if (CannotWalk(agent) is { } lame) return StopReason.Interrupted(lame.Reason);
+        if (CannotWalk(agent) is { } lame) return StopReason.Stopped(lame.Reason);
         if (Fauna.HasHands(agent) && agent.Members.Count == 1)
         {
             // A crossing walks out of one tile and into the next: half its searching is of each.

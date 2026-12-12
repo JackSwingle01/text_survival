@@ -1,6 +1,6 @@
 namespace Survival;
 
-/// GLOSSARY: Band. The people the player leads, from outside: the player is no agent in a band's world. Each is set a duty at
+/// GLOSSARY: Band. The people the player leads, from outside: the player is no agent in a band's world. Each is set a job at
 /// dawn; the day plays out by their own minds; the dusk report tells what came of it.
 public static class Band
 {
@@ -42,31 +42,31 @@ public static class Band
     public static IReadOnlyList<AgentId> Members(World world) =>
         [.. world.Agents.Values.Where(a => a.Species == Species.Human).Select(a => a.Id).Order()];
 
-    public static void Assign(World world, AgentId who, Duty duty)
+    public static void Assign(World world, AgentId who, Job job)
     {
         var person = world.Agent(who);
-        if (!Sim.IsAlive(person)) throw new InvalidOperationException($"{who} is dead and takes no duty");
-        if (!Fauna.HasHands(person)) throw new InvalidOperationException($"{who} has no hands to take a duty");
-        person.Mind.Duty = duty with { Closed = null };
+        if (!Sim.IsAlive(person)) throw new InvalidOperationException($"{who} is dead and takes no job");
+        if (!Fauna.HasHands(person)) throw new InvalidOperationException($"{who} has no hands to take a job");
+        person.Mind.Job = job with { Closed = null };
         person.Mind.Camp = Map.Of(world).Camp;
-        person.Mind.Serving = true;
+        person.Mind.OnTheJob = true;
     }
 
     /// The day lived whole: Dawn, the world on to the report, Dusk, then the night lived through to first light.
-    public static BandDay Day(World world, IReadOnlyDictionary<AgentId, Duty> duties)
+    public static BandDay Day(World world, IReadOnlyDictionary<AgentId, Job> jobs)
     {
-        var dawn = Dawn(world, duties);
+        var dawn = Dawn(world, jobs);
         var day = Dusk(world, dawn, Sim.Advance(world, (int)(dawn.ReportMinute - world.Minute)));
         return Night(world, day, Sim.Advance(world, (int)(FirstLight(world) - world.Minute)));
     }
 
-    /// Sets each member alive their duty, or none: free for the day. The report is an hour past dark, when those walking home are in.
-    public static BandDawn Dawn(World world, IReadOnlyDictionary<AgentId, Duty> duties)
+    /// Sets each member alive their job, or none: free for the day. The report is an hour past dark, when those walking home are in.
+    public static BandDawn Dawn(World world, IReadOnlyDictionary<AgentId, Job> jobs)
     {
         var living = Members(world).Where(m => Sim.IsAlive(world.Agent(m))).ToList();
         foreach (var who in living)
-            if (duties.TryGetValue(who, out var duty)) Assign(world, who, duty);
-            else world.Agent(who).Mind.Duty = null;
+            if (jobs.TryGetValue(who, out var job)) Assign(world, who, job);
+            else world.Agent(who).Mind.Job = null;
         return new BandDawn(world.Minute, living, Stores(world, Map.Of(world).Camp), world.Minute + Weather.MinutesUntilDark(world, world.Minute) + DuskMinutes);
     }
 
@@ -92,9 +92,9 @@ public static class Band
     static PersonDay Told(World world, AgentId who, TileId camp, IReadOnlyList<WorldEvent> events)
     {
         var person = world.Agent(who);
-        var held = events.OfType<DutyHeld>().LastOrDefault(h => h.Who == who);
+        var held = events.OfType<JobHeld>().LastOrDefault(h => h.Who == who);
         var brought = events.OfType<PutOnPile>().Where(p => p.Who == who && p.Tile == camp).Select(p => (p.Resource, p.Kg));
-        return new PersonDay(who, person.Mind.Duty, held?.Stat, Sim.IsAlive(person) ? null : Body.CauseOfDeath(person.Body).What, person.Tile == camp, StoresOf(brought));
+        return new PersonDay(who, person.Mind.Job, held?.Stat, Sim.IsAlive(person) ? null : Body.CauseOfDeath(person.Body).What, person.Tile == camp, StoresOf(brought));
     }
 
     public static CampStores Stores(World world, TileId camp) =>

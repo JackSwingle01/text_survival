@@ -177,7 +177,7 @@ public class OneMindArchitectureTests
     // ---- walking is not deciding ----
 
     /// No planner call while walking: from the minute a person and an animal set out until they arrive, each decision is
-    /// the walk's (Minds.Stage.OnTheWay), never a weighing of goals, and the plan and its steps are the ones it set out with.
+    /// the walk's (Minds.Stage.InForce), never a weighing of goals, and the plan and its steps are the ones it set out with.
     [Fact]
     public void AWalkOfSeveralTiles_WeighsNoGoals_ForAPersonAndAnAnimal()
     {
@@ -211,7 +211,7 @@ public class OneMindArchitectureTests
         }
         Assert.Equal(to, agent.Tile);
         Assert.NotEmpty(stages);
-        Assert.All(stages, s => Assert.Equal(Minds.Stage.OnTheWay, s.By));
+        Assert.All(stages, s => Assert.Equal(Minds.Stage.InForce, s.By));
     }
 
     // ---- saved ----

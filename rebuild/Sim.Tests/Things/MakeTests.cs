@@ -299,7 +299,7 @@ public class MakeTests
         TestKit.Give(pack, Resource.PineBranch, 2.0);
         Items.AddPiece(pack, Resource.Stone, 0.4);
         Items.Add(pack, Resource.PlantFiber, 0.05);
-        Assert.Null(Sim.Step(w, new Make(P, "stone_club"), 8).InterruptedReason);
+        Assert.Null(Sim.Step(w, new Make(P, "stone_club"), 8).Reason);
         var p = Assert.Single(pack.Projects!);
         Assert.Equal(8, p.MinutesDone, 9);
         Assert.Equal(2.0, Items.Have(p.Materials, Resource.PineBranch), 9); // the whole branch, never part of it
@@ -401,7 +401,7 @@ public class MakeTests
         pack.Gear.Add(Items.Make("flint_knife"));
         TestKit.Give(pack, Resource.PineBranch, 1.5);
         var step = Sim.Step(w, new Make(P, "wooden_spear"), Verbs.UntilDoneMinutes);
-        Assert.Equal("you need a fire burning here", step.InterruptedReason);
+        Assert.Equal("you need a fire burning here", step.Reason);
         var p = Assert.Single(pack.Projects!);
         Assert.True(p.MinutesDone > 0 && p.MinutesDone < 50, $"{p.MinutesDone} minutes done");
     }
@@ -418,7 +418,7 @@ public class MakeTests
 
     internal static World BegunIn(World w, string recipe)
     {
-        Assert.Null(Sim.Step(w, new Make(P, recipe), 1).InterruptedReason);
+        Assert.Null(Sim.Step(w, new Make(P, recipe), 1).Reason);
         return w;
     }
 
@@ -650,7 +650,7 @@ public class MakeTests
 
         pack.Gear.Add(Items.Make("bone_needle"));
         Assert.Null(Sim.Refusal(w, new Make(P, garment)));
-        Assert.Null(Sim.Step(w, new Make(P, garment), 1).InterruptedReason);
+        Assert.Null(Sim.Step(w, new Make(P, garment), 1).Reason);
         Assert.Equal(Making.MadeIt, Making.Complete(w, w.Agent(P), Recipes.Get(garment), null, []));
         Assert.Single(pack.Gear, g => g.Kind == garment);
         foreach (var r in new[] { Resource.HideStrip, Resource.CuredHide, Resource.CuredMammothHide, Resource.Sinew })
@@ -703,7 +703,7 @@ public class MakeTests
             pack.Gear.Add(Items.Make(tool));
         }
         Assert.Null(Sim.Refusal(w, new Make(P, recipe)));
-        Assert.Null(Sim.Step(w, new Make(P, recipe), 1).InterruptedReason);
+        Assert.Null(Sim.Step(w, new Make(P, recipe), 1).Reason);
         Assert.Equal(Making.MadeIt, Making.Complete(w, w.Agent(P), Recipes.Get(recipe), null, []));
 
         if (Enum.TryParse<Resource>(result, out var made)) Assert.True(Items.Have(pack, made) > 0, $"no {made}");
@@ -810,7 +810,7 @@ public class MakeTests
                 else if (!producers.TryGetValue(of, out var from) || !MakeOne(from, depth + 1, keep)) return false;
             }
             rack ??= Stations.Build(w, camp);
-            if (Sim.Step(w, new PutOn(P, r.Id, rack), 1).InterruptedReason is string refused) Assert.Fail($"{r.Id}: {refused}");
+            if (Sim.Step(w, new PutOn(P, r.Id, rack), 1).Reason is string refused) Assert.Fail($"{r.Id}: {refused}");
             bool done = false;
             for (int hours = 0; !done; hours++)
             {
@@ -858,7 +858,7 @@ public class MakeTests
                         && lootGear.FirstOrDefault(k => Items.GearKinds[k].Capabilities.Contains(cap)) is string found) pack.Gear.Add(Items.Make(found));
                 if (Sim.Refusal(w, new Make(P, r.Id)) != null) return false;
                 var step = Sim.Step(w, new Make(P, r.Id), 30);
-                Assert.True(step.Stop == StopReason.Done || step.Stop == Making.MadeIt || step.Stop == Making.Failed, $"{r.Id}: {step.InterruptedReason}");
+                Assert.True(step.Stop == StopReason.Done || step.Stop == Making.MadeIt || step.Stop == Making.Failed, $"{r.Id}: {step.Reason}");
                 if (step.Events.OfType<Made>().Any(e => e.Succeeded)) return true;
             }
             return false;
@@ -895,7 +895,7 @@ public class MakeTests
         var pit = w.Fires[Fire.PitAt(w, Map.Of(w).Camp)!.Value];
         if (Fire.IsActive(pit) && pit.UnburnedKg.Values.Sum() + pit.BurningKg.Values.Sum() > 4) return;
         TestKit.Give(pack, Resource.BirchBranch, 4);
-        Assert.Null(Sim.Step(w, new AddFuel(P, Resource.BirchBranch, 4), 1).InterruptedReason);
+        Assert.Null(Sim.Step(w, new AddFuel(P, Resource.BirchBranch, 4), 1).Reason);
     }
 
     // ---- review: saving on a resource result, worn-out tools, the cap, the real skill ----

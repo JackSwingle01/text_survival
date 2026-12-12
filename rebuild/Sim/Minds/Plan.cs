@@ -22,7 +22,7 @@ public sealed record PlanStep(
     int WorkMinutes = 0,
     double? CarryKg = null,
     IReadOnlyList<Resource>? Fetches = null,
-    IReadOnlyList<Resource>? Keep = null,
+    IReadOnlyList<Resource>? Keeps = null,
     TileId? From = null,
     double PerMinute = 0,
     bool Begun = false,

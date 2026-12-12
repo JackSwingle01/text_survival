@@ -569,7 +569,7 @@ public class AnimalTests(ITestOutputHelper output)
 
             var butchered = Sim.Step(w, new Butcher(P, carcass.Id), 240);
             double meat = Items.Have(pack, Resource.RawMeat);
-            Assert.True(meat > 1, $"butchering a caribou gave {meat:F2} kg of meat ({butchered.InterruptedReason})");
+            Assert.True(meat > 1, $"butchering a caribou gave {meat:F2} kg of meat ({butchered.Reason})");
             var ate = Sim.Step(w, new Eat(P, Resource.RawMeat, 0.5), 10).Events.OfType<Ate>().Single();
             Assert.True(ate.Kcal > 0);
             output.WriteLine($"seed {seed}: killed, butchered {meat:F1} kg of meat, ate {ate.Kcal:F0} kcal");

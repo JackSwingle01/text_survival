@@ -2,7 +2,7 @@ using static Survival.Priorities;
 
 namespace Survival;
 
-/// One decide for every agent: ranks its goals off its body, keeps a plan in force on the shared runner, and pursues each goal
+/// One decide for every agent: ranks its goals off its body, keeps a plan in force on the shared runner, and plans for each goal
 /// from the sources its body and memory give it. It reads the world only through verbs, refusals, forecasts and its memory.
 internal sealed partial class Deciding(World world, Agent agent, List<WorldEvent> events) : IStepper
 {
@@ -10,7 +10,7 @@ internal sealed partial class Deciding(World world, Agent agent, List<WorldEvent
     static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Mind, FireForecastCache> FireForecasts = new();
 
     const int MaxStintMinutes = 60, StintMinutes = 30, MinStintMinutes = 10;
-    const double KeepCampOpinion = 0.5;
+    const double LeadersCampOpinion = 0.5;
     const double NightSlackHours = 0.5;
     const double SharpenAtPct = 0.5;
     const double StrikesPerFire = 1.5, LeastStrikePct = 0.05;
@@ -113,14 +113,13 @@ internal sealed partial class Deciding(World world, Agent agent, List<WorldEvent
     bool WhereItLies => Feeding.WhereItLies(agent);
     bool CanMove => Survival.Body.Speed(Body) > 0;
 
-    /// Its camp moves with the march, or to where it has kept to, but never from the camp a duty was set from: before anything
-    /// else is weighed.
+    /// Before anything else is weighed, its camp moves with the march, or to the leader's camp, never from a job's camp.
     void Settle()
     {
         if (settled) return;
         settled = true;
         if (march != null) mind.Camp = Here;
-        else if (mind.Duty == null && KeptCamp() is TileId keptCamp) mind.Camp = keptCamp;
+        else if (mind.Job == null && LeadersCamp() is TileId leadersCamp) mind.Camp = leadersCamp;
     }
 
     bool settled;
@@ -132,29 +131,20 @@ internal sealed partial class Deciding(World world, Agent agent, List<WorldEvent
         return FleeThreats() is { } flee ? AsMove(Chose(flee, null, "a threat close by")) : null;
     }
 
-    public Move? KeepWith()
-    {
-        if (Follow() is not { } keepUp) return null;
-        ranked = Ranking();
-        return AsMove(Chose(keepUp, null, "keeping with its company"));
-    }
-
-    public Move? WalkOn() => OnTheWay() is { } along ? AsMove(along) : null;
-
-    public Move Pursue() => AsMove(Decide());
+    public Move Ladder() => AsMove(Choose());
 
     /// A stat at Need or Critical passed over is told (NeedDropped); no answer is a hole (NeedStuck), and it explores.
-    Next Decide()
+    Next Choose()
     {
         ranked = Ranking();
         if (PrioritiesNow[Stat.Health] == Priority.Critical && DressFromPack() is { } stanch) return Chose(stanch, Stat.Health, null);
         Runner.Retier(PrioritiesNow);
-        if (Runner.Interrupt(PrioritiesNow, ActsOn) is { } ends)
+        if (Runner.Interrupt(PrioritiesNow, HasAStepFor) is { } ends)
         {
             if (ends.Fires != null && mind.Plan is { } ended) remake = (ended.Stat, ended.Priority);
             ClearPlan(ends);
             (priorities, bodyWants) = (null, null);
-            if (ends == KinLeaving && LeavingFar() is { } lead) only = Company.Headed(lead);
+            if (ends == CompanyLeaving && LeavingFar() is { } lead) only = Company.Headed(lead);
         }
         ranked = Ranking();
         if (Hands && GoOnSharpening() is { } goOn) return Chose(goOn, null, "a sharpen begun holds the blade");
@@ -169,29 +159,29 @@ internal sealed partial class Deciding(World world, Agent agent, List<WorldEvent
             ClearPlan(MarchingOn);
             return Chose(on, null, "on toward the pass");
         }
-        if (Serve() is { } duty)
+        if (WorkTheJob() is { } job)
         {
-            ClearPlan(OnDuty);
-            return Chose(duty, null, "on its duty");
+            ClearPlan(OnTheJob);
+            return Chose(job, null, "on its job");
         }
-        if (ComeForPeople() is { } come) return Chose(come.Steps != null ? WalkOfItsOwn(come) : come, Stat.Food, "someone to come for");
+        if (ComeForPeople() is { } come) return Chose(come.Steps != null ? WalkWithNoGoal(come) : come, Stat.Food, "someone to come for");
         var kept = mind.Plan;
-        if (kept != null && FollowSteps() is { } onward) return Chose(onward, kept.Stat, HeldTo[kept.Stat]);
+        if (kept != null && WorkSteps() is { } onward) return Chose(onward, kept.Stat, HeldTo[kept.Stat]);
         // A wait in force (WaitOn): what else it does, its plan kept.
-        if (kept != null && mind.Steps is [{ Verb: StepVerb.Wait }, ..]) return Chose(Idling(), kept.Stat, HeldTo[kept.Stat]);
-        if (mind.Plan is { } still && Pursue(still.Stat, still.Priority).Step is { } step)
+        if (kept != null && mind.Steps is [{ Verb: StepVerb.Wait }, ..]) return Chose(NoPlan(), kept.Stat, HeldTo[kept.Stat]);
+        if (mind.Plan is { } still && PlanFor(still.Stat, still.Priority).Step is { } step)
             return Chose(Commit(step), still.Stat, HeldTo[still.Stat]);
         if (mind.Plan != null) ClearPlan(PlanRunner.StepsDone);
         if (ranked is [(Stat.Food, >= Priority.Need), ..]) Disperse();
         foreach (var (stat, priority) in remake is { } again ? ranked.Where(r => r.Stat != again.Stat).Prepend(again) : ranked)
         {
-            var pursuit = Pursue(stat, priority);
+            var pursuit = PlanFor(stat, priority);
             if (pursuit.Step is { } next)
             {
                 Runner.Adopt(new Plan(stat, priority, world.Minute, TimeLimit(next.ForecastMinutes)));
                 var first = SetOut(Commit(next), stat, priority);
-                // A Need that found nothing (a wait in force) runs from the threats it held its ground against (FlightView).
-                flightView = null;
+                // A Need that found nothing (a wait in force) runs from the threats it held its ground against (ThreatsToRunFrom).
+                threatsToRunFrom = null;
                 string? remade = remake?.Stat == stat ? "its plan remade on news of its own" : null;
                 if (mind.Steps is [{ Verb: StepVerb.Wait }, ..] && FleeThreats() is { } run) return Chose(run, stat, remade);
                 return Chose(first, stat, remade);
@@ -210,13 +200,12 @@ internal sealed partial class Deciding(World world, Agent agent, List<WorldEvent
             }
             Drop(stat, priority, "stuck, with nowhere to explore");
         }
-        return Chose(Idling(), null, "nothing else to do");
+        return Chose(NoPlan(), null, "nothing else to do");
     }
 
-    /// With no plan to act on: carrion, a walk of its own it is on, else what it keeps doing (Keep).
-    Next Idling() => Carrion() ?? (mind.Plan == null ? FollowSteps() : null) ?? Keep();
+    Next NoPlan() => Carrion() ?? (mind.Plan == null ? WorkSteps() : null) ?? NothingWanted();
 
-    /// Where its company has set out for (KinLeaving): the one tile a goal's planner weighs against staying.
+    /// Where its company has set out for (CompanyLeaving): the one tile a goal's planner weighs against staying.
     TileId? only;
 
     (Stat Stat, Priority Priority)? remake;

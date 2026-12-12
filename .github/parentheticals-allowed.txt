@@ -275,11 +275,10 @@
 7 rebuild/Sim/Minds/Company.cs
 1 rebuild/Sim/Minds/Deciding/ComingFor.cs
 2 rebuild/Sim/Minds/Deciding/Cooking.cs
-9 rebuild/Sim/Minds/Deciding/Deciding.cs
+8 rebuild/Sim/Minds/Deciding/Deciding.cs
 2 rebuild/Sim/Minds/Deciding/Flight.cs
 7 rebuild/Sim/Minds/Deciding/Gathering.cs
 2 rebuild/Sim/Minds/Deciding/Health.cs
-3 rebuild/Sim/Minds/Deciding/Keeping.cs
 1 rebuild/Sim/Minds/Deciding/Kit.cs
 1 rebuild/Sim/Minds/Deciding/March.cs
 1 rebuild/Sim/Minds/Deciding/Moving.cs
@@ -291,6 +290,7 @@
 6 rebuild/Sim/Minds/Deciding/Warmth.cs
 1 rebuild/Sim/Minds/Deciding/Wash.cs
 6 rebuild/Sim/Minds/Deciding/Water.cs
+3 rebuild/Sim/Minds/Deciding/WithCompany.cs
 2 rebuild/Sim/Minds/Decision.cs
 2 rebuild/Sim/Minds/IMemory.cs
 2 rebuild/Sim/Minds/IStepper.cs
@@ -367,8 +367,8 @@
 1 rebuild/Web/Host.Tests/SettlingHostTests.cs
 9 rebuild/Web/Host.Tests/TileSheetTests.cs
 14 rebuild/Web/Host/GameHost.cs
-7 rebuild/Web/Host/MapView.cs
 2 rebuild/Web/Host/LiveView.cs
+7 rebuild/Web/Host/MapView.cs
 4 rebuild/Web/Host/Observer.cs
 7 rebuild/Web/Host/TileSheet.cs
 11 rebuild/Web/Host/ViewBuilder.cs

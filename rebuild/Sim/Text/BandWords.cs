@@ -2,18 +2,18 @@ using System.Globalization;
 
 namespace Survival;
 
-/// The band's words: what a duty is called, and the dusk report.
+/// The band's words: what a job is called, and the dusk report.
 public static class BandWords
 {
-    public static string Duty(World world, Duty d) => d.Kind switch
+    public static string Job(World world, Job d) => d.Kind switch
     {
-        DutyKind.Forage => $"forage for {Names.Of(d.Focus)} at {Where(world, d.At)}",
-        DutyKind.Trap => $"set snares at {Where(world, d.At)}",
-        DutyKind.Hunt => $"hunt small game at {Where(world, d.At)}",
-        DutyKind.Build => $"build {Names.A(Names.Lower(Recipes.Get(d.Recipe!).Name))}",
-        DutyKind.Process => "work the meat and fish at the fire and racks",
-        DutyKind.Research => $"study {Names.Lower(Technologies.Get(d.Technology!).Name)}",
-        DutyKind.Water => "fetch water for the camp",
+        JobKind.Forage => $"forage for {Names.Of(d.Focus)} at {Where(world, d.At)}",
+        JobKind.Trap => $"set snares at {Where(world, d.At)}",
+        JobKind.Hunt => $"hunt small game at {Where(world, d.At)}",
+        JobKind.Build => $"build {Names.A(Names.Lower(Recipes.Get(d.Recipe!).Name))}",
+        JobKind.Process => "work the meat and fish at the fire and racks",
+        JobKind.Research => $"study {Names.Lower(Technologies.Get(d.Technology!).Name)}",
+        JobKind.Water => "fetch water for the camp",
     };
 
     /// A ground not picked yet is the person's to pick.
@@ -47,11 +47,11 @@ public static class BandWords
     static string Line(World world, PersonDay p)
     {
         if (p.DiedOf != null) return Died(p);
-        string duty = p.Duty is { } d ? Duty(world, d) : "free for the day";
-        string outcome = p.Duty?.Closed is { } closed ? $": {closed}" : p.Duty != null ? ": still at it when night fell" : "";
+        string job = p.Job is { } d ? Job(world, d) : "free for the day";
+        string outcome = p.Job?.Closed is { } closed ? $": {closed}" : p.Job != null ? ": still at it when night fell" : "";
         string held = p.HeldFor is { } stat ? $"; turned aside for {Need(stat)}" : "";
-        string away = p.AtCamp ? "" : p.Duty?.Closed == BackAtDusk ? "; out again after dusk" : "; out of camp at nightfall";
-        return $"{duty}{outcome}{Brought(p)}{held}{away}.";
+        string away = p.AtCamp ? "" : p.Job?.Closed == BackAtDusk ? "; out again after dusk" : "; out of camp at nightfall";
+        return $"{job}{outcome}{Brought(p)}{held}{away}.";
     }
 
     static string Died(PersonDay p) => $"died {(p.AtCamp ? "at camp" : "away from camp")}: {p.DiedOf}.";
@@ -63,7 +63,7 @@ public static class BandWords
         if (p.Brought.FuelKg >= 0.05) what.Add($"{Kg(p.Brought.FuelKg)} kg of fuel");
         if (p.Brought.WaterL >= 0.05) what.Add($"{Kg(p.Brought.WaterL)} L of water");
         if (what.Count > 0) return $"; brought {string.Join(" and ", what)}";
-        return p.Duty?.Kind is DutyKind.Forage or DutyKind.Hunt or DutyKind.Trap or DutyKind.Water ? "; brought nothing home" : "";
+        return p.Job?.Kind is JobKind.Forage or JobKind.Hunt or JobKind.Trap or JobKind.Water ? "; brought nothing home" : "";
     }
 
     public static string Need(Stat stat) => stat switch
