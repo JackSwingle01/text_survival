@@ -34,7 +34,8 @@ internal sealed partial class Deciding
         if (!Sim.LivesTheFullBody(agent.Species))
         {
             int owed = (int)Math.Min(int.MaxValue / 4, Body.SleepDebtMinutes / Math.Max(1e-6, Fauna.RestPerMinute(agent, Here)));
-            return new(sleep, 1, owed, Here, Steps: [new PlanStep(StepVerb.Rest, Here, WorkMinutes: owed)]);
+            int minutes = Math.Clamp(owed, MinSleepMinutes, MaxSleepMinutes);
+            return new(sleep, minutes, owed, Here, Steps: [new PlanStep(StepVerb.Rest, Here, WorkMinutes: owed)]);
         }
         if (BurningHere)
         {
