@@ -4,8 +4,8 @@ namespace Survival;
 
 public enum OutcomeKind { Succeed, Fail }
 
-/// One effect an outcome has (emergent-world-design §3.7). A closed list: a new kind is a code and
-/// loader change. An Amount of an input is whole pieces of a discrete one, or a share (0-1] of a continuous one's kilos.
+/// One effect an outcome has. A closed list: a new kind is a code and loader change. An Amount of an input is whole
+/// pieces of a discrete one, or a share of a continuous one's kilos, above 0 and at most 1.
 public abstract record Effect;
 public sealed record WasteMaterial(Resource Input, double Amount) : Effect;
 /// That much of the input named comes back to the pack instead of going into the result.
@@ -19,7 +19,7 @@ public sealed record BreakTool(Capability Capability, int? Uses) : Effect;
 /// BasePct is before skill and hands. Text is the outcome as written, alternatives resolved.
 public sealed record Outcome(OutcomeKind Kind, IReadOnlyList<Effect> Effects, double BasePct, string Text)
 {
-    /// Skill makes these rarer and clumsy hands likelier; the rest are success bonuses (§3.7).
+    /// Skill makes these rarer and clumsy hands likelier; the rest are success bonuses.
     public bool FailureLike => Kind == OutcomeKind.Fail || Effects.Any(e => e is SelfInjury or BreakTool);
 
     public string Words => Names.Outcome(this);
@@ -138,7 +138,7 @@ public enum MakeCategory { FireStarting, CuttingTool, HuntingWeapon, Lighting, P
 /// What the place must have for the work to start, and to go on: a closed list. Wet or cold hands
 /// and impairment never block; they slow the work and worsen the odds. Tent: one carried, to start. MoundPit: a
 /// mound fire pit here, its fire out. Trees: a standing tree on the tile.
-/// DryMaterials: what it takes is dry enough to work (Wetness.TooWetToWork), checked before it is taken.
+/// DryMaterials: what it takes is dry enough to work, checked before it is taken.
 public enum Requirement { Light, Fire, Frost, Shelter, Dry, NoShelter, Tent, MoundPit, Trees, DryMaterials }
 
 /// Count pieces of the discrete alternatives or Kg of the continuous ones, the first listed tried first.
@@ -149,8 +149,8 @@ public sealed record MaterialInput(IReadOnlyList<Resource> AnyOf, double Kg, int
 }
 
 /// A gear kind; Kg of a continuous resource, or SharePct of the inputs' actual weight; Count pieces of a discrete one,
-/// together SharePct of that weight; placed on the tile: a shelter (ShelterName, or the tent; Replaces, a built one of that
-/// kind it takes down), a bedding (Camp: Make camp, the tile made the maker's camp), a rack, the fire pit's type or a cache; or a repair of one held piece.
+/// together SharePct of that weight; something placed on the tile; or a repair of one held piece. A placed shelter is the
+/// one ShelterName names, else the tent, and takes down a built one of the Replaces kind. Camp makes the tile the maker's camp.
 public sealed record RecipeResult(string? Gear, Resource? Resource, double Kg, ShelterKind? Shelter = null, string? ShelterName = null, BeddingKind? Bedding = null,
     int Count = 0, double SharePct = 0, double CapKg = 0, RepairResult? Repair = null, StationKind? Station = null, ShelterKind? Replaces = null, PitType? Pit = null, CacheKind? Cache = null, bool Camp = false)
 {
@@ -160,7 +160,7 @@ public sealed record RecipeResult(string? Gear, Resource? Resource, double Kg, S
 /// Works on one held piece of any of Kinds, restoring RestoresPct of its missing condition.
 public sealed record RepairResult(IReadOnlyList<string> Kinds, double RestoresPct);
 
-/// (GLOSSARY: Recipe). Items are gear kinds consumed into the result. Tools are capabilities: a
+/// GLOSSARY: Recipe. Items are gear kinds consumed into the result. Tools are capabilities: a
 /// required one gates the recipe and wears once per piece; a faster one only speeds it, by FasterFactor. Placed work in
 /// frozen ground goes FrozenGroundFactor times slower, in proportion to how frozen it is.
 public sealed record Recipe(
@@ -169,11 +169,11 @@ public sealed record Recipe(
     RecipeResult Result, IReadOnlyList<Outcome> Outcomes, double FasterFactor = Making.FasterToolFactor,
     StationKind? Station = null, StationDriver? Driver = null, double FrozenGroundFactor = 1, string? Technology = null)
 {
-    /// Worked by a person through Make, not by a station (Stations).
+    /// Worked by a person through Make, not by a station.
     public bool ByHand => Station == null;
 }
 
-/// A placed recipe's unfinished work (GLOSSARY: Project), on its tile for anyone there to go on with.
+/// GLOSSARY: Project. A placed recipe's unfinished work, on its tile for anyone there to go on with.
 public sealed class TileProject
 {
     public required string Recipe { get; init; }
@@ -190,7 +190,7 @@ public static class Recipes
     /// The recipes a person works through Make, in menu order.
     public static readonly IReadOnlyList<Recipe> ByHand = [.. All.Where(r => r.ByHand)];
 
-    /// The one recipe that makes camp (RecipeResult.Camp).
+    /// The one recipe that makes camp.
     public static readonly Recipe MakeCamp = All.Single(r => r.Result.Camp);
 
     public static Recipe Get(string id) => ById.TryGetValue(id, out var r) ? r : throw new KeyNotFoundException($"No recipe '{id}'");
@@ -217,8 +217,8 @@ public sealed record Built(long Minute, AgentId Who, TileId Tile, string Recipe,
 
 public sealed record ProjectAbandoned(long Minute, AgentId Who, TileId Tile, string Recipe, SortedDictionary<Resource, double> Lost, string? Target = null) : WorldEvent(Minute, Tile);
 
-/// One Make activity for everything made (emergent-world-design §3.7), shared by the player and
-/// NPCs. A placed result's project is on the tile (World.Projects), the rest in the pack.
+/// One Make activity for everything made, shared by the player and NPCs.
+/// A placed result's project is on the tile, the rest in the pack.
 public static class Making
 {
     public const double SkillPctPerLevel = 0.04;
@@ -275,7 +275,7 @@ public static class Making
 
     public static IEnumerable<Gear> Held(Agent agent, Inventory pack) => pack.Gear.Concat(agent.Body.Worn);
 
-    /// The most worn held piece of the kind, in the pack or worn, with condition to restore (a broken one too).
+    /// The most worn held piece of the kind, in the pack or worn, with condition to restore.
     public static Gear? RepairTarget(Agent agent, Inventory pack, string kind) =>
         Held(agent, pack).Where(g => g.Kind == kind && g.MaxDurability > 0 && g.Durability < g.MaxDurability)
             .OrderBy(Items.ConditionPct).FirstOrDefault();
@@ -553,7 +553,7 @@ public static class Making
     }
 
     /// For each input that may be any of several, the ones held in enough to cover it alone, pack and pile together: what a
-    /// maker can choose between (Make.Prefer), so the one chosen is the one taken. Inputs with no choice are left out.
+    /// maker can choose between, so the one chosen is the one taken. Inputs with no choice are left out.
     static IReadOnlyList<IReadOnlyList<Resource>> Alternatives(Stores from, Recipe r) =>
         [.. r.Materials.Select(i => (IReadOnlyList<Resource>)[.. i.AnyOf.Where(x => Covers(from, i, x))]).Where(alone => alone.Count > 1)];
 
@@ -565,7 +565,7 @@ public static class Making
     static bool Covers(Stores from, MaterialInput m, Resource r) =>
         Items.IsDiscrete(r) ? from.Count(r) >= m.Count : from.Have(r) >= m.Kg - 1e-9;
 
-    /// One take toward the recipe's input number Input: these pieces (lightest first), or Kg of a continuous Resource.
+    /// One take toward the recipe's input number Input: these pieces, or Kg of a continuous Resource.
     readonly record struct Draw(int Input, Resource Resource, Inventory Store, bool FromPile, IReadOnlyList<Piece>? Pieces, double Kg);
 
     /// What starting the work would take, and from where: per input, the chosen alternative first, then the pack's before
@@ -639,7 +639,7 @@ public static class Making
         if (pack.Projects.Count == 0) pack.Projects = null;
     }
 
-    /// Returns why the work stops: finished (made or spoiled), the body, place or tools no longer serving, or death by a slip.
+    /// Returns why the work stops: finished, the body, place or tools no longer serving, or death by a slip.
     public static StopReason? Minute(World world, Agent agent, Activity activity, List<WorldEvent> events)
     {
         if (activity is not Make m) return null; // abandoning was done at the start
@@ -692,8 +692,8 @@ public static class Making
         return Shelters.BuiltReason;
     }
 
-    /// Something carried slows by dexterity, something placed by speed and dexterity (Work.TimeFactor), work that needs light
-    /// by dim light (Work.LightTimeFactor), and by frozen ground (FrozenGroundFactor). Read every minute, so how the work is split into steps cannot change when it finishes.
+    /// Something carried slows by dexterity, something placed by speed and dexterity, work that needs light by dim light,
+    /// and work in frozen ground by how frozen it is. Read every minute, so how the work is split into steps cannot change when it finishes.
     public static double WorkPerMinute(World world, Agent agent, Inventory pack, Recipe r)
     {
         double work = 1.0;
@@ -781,7 +781,7 @@ public static class Making
         }
         else
         {
-            // A resource result: its share of the weight that went in (discrete: whole pieces), or a fixed amount less
+            // A resource result: its share of the weight that went in, or a fixed amount less
             // what was wasted. Saved material is a bonus over a full result.
             foreach (var (res, kg) in Items.Totals(materials)) spent[res] = spent.GetValueOrDefault(res) + kg;
             var made = r.Result.Resource!.Value;

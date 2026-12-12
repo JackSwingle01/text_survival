@@ -1,8 +1,6 @@
 namespace Survival.Tests;
 
-/// The merged resource pool (old ForageFeature, HarvestableFeature, WoodedAreaFeature, SalvageFeature,
-/// EnvironmentalDetail) and discovery (old HiddenFeature, DiscoveryGenerator). Old WoodedAreaFeatureTests
-/// ported; statistical goldens measured by running the old code (harness golden3a).
+/// The resource pools and discovery. Old WoodedAreaFeatureTests ported; statistical goldens measured by running the old code.
 public class PoolsTests
 {
     static readonly AgentId P = AgentId.Player;
@@ -68,7 +66,7 @@ public class PoolsTests
         Assert.Equal("Draw water", Pools.Look(w, new PoolId(at, 0)).Verb);
     }
 
-    /// The old discovery tables' natural shelters (rock overhang, ice cave, a cave's sleeping recess):
+    /// The old discovery tables' natural shelters:
     /// hidden until searched for, doing nothing until then, and on the tile for good once found.
     [Theory]
     [InlineData("Rock Overhang", ShelterKind.RockOverhang)]
@@ -117,7 +115,7 @@ public class PoolsTests
         var b = New();
         var tile = new TileId(Map.Of(a).Camp.X + 1, Map.Of(a).Camp.Y);
         Assert.Equal(Pools.At(a, tile), Pools.At(b, tile)); // records: value equality
-        // old game: drew terrain forage density from the process-wide RNG, so the same seed gave different tiles (bug, fixed).
+        // The same seed gives the same forage density on every tile, loaded or new.
         Assert.Equal(((ForagePool)Pools.At(a, tile)[0]).Density, ((ForagePool)Pools.At(TestWorlds.Load(Save.ToJson(a)), tile)[0]).Density);
         Assert.DoesNotContain("Pools", Save.ToJson(a));
         Assert.NotEqual(Pools.At(a, tile), Pools.At(TestWorlds.Bare(18), tile));
@@ -136,7 +134,7 @@ public class PoolsTests
     }
 
     /// Statistical golden: old DiscoveryGenerator over 20000 forest seeds spawned a berry bush 7.995%
-    /// of the time, revealed at a mean 1.0002 h (exponential, capped at ten times the expected).
+    /// of the time, revealed at a mean 1.0002 h.
     [Fact]
     public void Discoveries_SpawnAndRevealLikeTheOldPools()
     {
@@ -150,8 +148,7 @@ public class PoolsTests
         Assert.All(bushes, b => Assert.InRange(b.RevealAtHours, 0, 10.0));
     }
 
-    /// old game: the hunter's blind spear rolled durability as a share of an unlimited maximum (-1),
-    /// which always came to 0: every one was found broken (bug, fixed).
+    /// The spear in a hunter's blind is found with durability left, not broken.
     [Fact]
     public void AHuntersBlindSpear_IsFoundWhole()
     {
@@ -164,10 +161,8 @@ public class PoolsTests
 
     // ---- forage ----
 
-    /// Statistical golden: mixed forest at density 1.0, one call a minute, at #286's rates: 6.3682 kg in the first
-    /// hour (3.3063 branches, 0.3264 food), 8.6875 kg in hours 2-3. The first hour is the haul report's forest hour
-    /// (Report.HaulText). #152's, before food weighed 1.28x: 6.2968 (3.3063, 0.2550), 8.5891. The old ForageFeature's,
-    /// before the rates rose: 5.2956 (3.5905, 0.2575), 8.1236.
+    /// Statistical golden: mixed forest at density 1.0, one call a minute: the first hour's haul, its branches and its
+    /// food, and the haul of hours 2-3. The first hour is the haul report's forest hour.
     [Fact]
     public void Forage_YieldsAndThins_AtTheHaulRates()
     {
@@ -196,8 +191,8 @@ public class PoolsTests
     [Fact]
     public void ForageDensity_ThinsAsWorked_AndRegrowsOverFourCalendarWeeks()
     {
-        // Abundant enough that every minute finds something: the old ground only thinned when a
-        // search turned something up (kept quirk), so a sparse table thins far slower than 1/(1 + 2h).
+        // Abundant enough that every minute finds something: ground thins only when a search turns
+        // something up, so a sparse table thins far slower than this one.
         var w = WithPools(new ForagePool("test", 1.0, [new ForageItem(Resource.Stick, 600, 0.1, 0.1)]));
         var id = Camp(w);
         var rng = Rng.ForSystem(1, "test");
@@ -210,8 +205,7 @@ public class PoolsTests
         Assert.Equal(1.0, Pools.ForageDensity(w, id), 9);
     }
 
-    /// old game: a search kept the raw hours-foraged total and reset the regrowth clock, so one
-    /// minute's find on a fully regrown tile thinned it straight back to where it was (bug, fixed).
+    /// A search on a regrown tile thins it from the regrown density, not from the hours foraged before it regrew.
     [Fact]
     public void ASearchAfterRegrowth_StartsFromTheRegrownGround()
     {
@@ -236,7 +230,7 @@ public class PoolsTests
         Assert.Equal(0, Pools.GrazedLevel(w, Camp(w), Resource.Roots));
     }
 
-    /// Grazing that has grown back reads as none, so the hourly sweep (a crossing anywhere sets it off) drops
+    /// Grazing that has grown back reads as none, so the hourly sweep drops
     /// it, then a forage state with nothing left to say, then the tile: the save holds only what differs
     /// from the land as generated. A month of herds left two grazing records in three dead in the save.
     [Fact]
@@ -278,7 +272,7 @@ public class PoolsTests
         Assert.Equal(2, state.HoursForaged);
     }
 
-    // ---- stock (harvestables, salvage, details) ----
+    // ---- stock ----
 
     static StockPool Bush(double respawnHours = 168, ToolType? tool = null) =>
         new("Bush", "Pick berries", StockKind.Harvest, 5, [new StockItem(Resource.Berries, 5, 0.4, respawnHours, RequiresTool: tool)], RevealAtHours: 0);
@@ -319,7 +313,7 @@ public class PoolsTests
         Assert.Equal(2, Pools.UnitsNow(w, id)[0]);
     }
 
-    /// old game: a respawn time of 0 was meant as "never" but refilled the stock every tick (bug, fixed).
+    /// A respawn time of 0 means the stock never refills.
     [Fact]
     public void Stock_ThatNeverRegrows_StaysEmpty()
     {
@@ -329,7 +323,7 @@ public class PoolsTests
         Assert.Equal(0, Pools.UnitsNow(w, Camp(w))[0]);
     }
 
-    // ---- trees (old WoodedAreaFeatureTests) ----
+    // ---- trees ----
 
     [Fact]
     public void Chopping_AccumulatesAndPersists_FellsTheTree_ThenCutsItsTrunkPieceByPiece()
@@ -366,7 +360,7 @@ public class PoolsTests
     }
 
     /// Old WoodedAreaFeature: a limited stand counts down, and regrows only once cleared, a calendar week a tree,
-    /// and only to one tree (Update stops once a tree stands). Kept quirk.
+    /// and only to one tree. Kept quirk.
     [Fact]
     public void ALimitedStand_ClearsAndRegrowsOneTreeAWeek()
     {
@@ -388,8 +382,8 @@ public class PoolsTests
         Assert.False(Pools.HasTrees(w, id));
     }
 
-    /// Statistical golden: old WoodedAreaFeature.FellTree over 20000 mixed trees: 8.9956 logs (firewood now),
-    /// 24.307 kg of logs, 1.751 kg of sticks, 0.1376 kg of tinder; pine 39.7%, birch 35.1%, oak 25.2%.
+    /// Statistical golden: old WoodedAreaFeature.FellTree over 20000 mixed trees, the kilos of firewood, sticks and
+    /// tinder a tree gives and the share of each wood.
     [Fact]
     public void FelledTrees_YieldLikeTheOld()
     {
@@ -458,7 +452,7 @@ public class PoolsTests
     }
 }
 
-/// Named sites (Content/locations.json) as pools: the old site's features on the old tile.
+/// Named sites as pools: the old site's features on the old tile.
 public class SitePoolsTests
 {
     static readonly AgentId P = AgentId.Player;
