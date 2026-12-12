@@ -1,6 +1,6 @@
 // A clicked tile's menu, TileMenuDto from the host's TileMenu: the main game's drawer and the band's page both show it. The tile's
 // sheet first, its empty groups left off, then who is there, the one selected opening its side panels beneath its row.
-import { ago, deg, esc, img, opinionBar, opinionWord, pct, sheetHtml, sym } from './util.js';
+import { deg, esc, img, opinionHtml, pct, sheetHtml, sym } from './util.js';
 
 /** The bar colours and glyphs of the player's survival panel, by vital. */
 const VITALS = {
@@ -17,14 +17,6 @@ const row = (label, value) =>
   `<div class="stat-row"><span class="stat-row__label">${esc(label)}</span><span class="stat-row__value">${value}</span></div>`;
 /** A panel only when it has something to hold: an empty list is no panel, not one that says "None". */
 const panelOf = (glyph, title, items) => (items.length ? panel(glyph, title, items.join('')) : '');
-
-/** What a person standing with the player thinks of them, and what moved it, the latest first. */
-const opinionPanel = (o, now) =>
-  panel(
-    'handshake',
-    'Opinion of you',
-    `${row('Opinion', opinionWord(o.value))}${opinionBar(o.value)}${o.causes.map((c) => row(c.label, c.minute != null ? ago(now - c.minute) : '')).join('')}`,
-  );
 
 /** One on the tile as the player's side panels show the player: their opinion of the player where there is one, mind, vitals
  *  and alerts, then effects, injuries, capacities and pack where there are any. */
@@ -44,7 +36,7 @@ function actorDetail(a, now) {
     ...p.pack.gear.map((g) => row(g.name, g.holds ?? pct(g.conditionPct))),
   ];
   return `<div class="tile-detail">
-    ${a.opinion ? opinionPanel(a.opinion, now) : ''}
+    ${a.opinion ? `<div class="se">${opinionHtml(a.opinion, now)}</div>` : ''}
     ${panel('psychology', 'Mind', p.mind.map((l) => `<div class="tile-mind">${esc(l)}</div>`).join(''))}
     ${panel(
       'favorite',
