@@ -79,9 +79,8 @@ on: a flee, making room in the pack. Every other interrupt ends the plan instead
 _Avoid_: sub-plan
 
 **Interrupt**:
-An event that ends a step or a plan before its done test: a stat worse than the plan's goal, a
-Critical core, a failed step, the time limit, one it travels with setting out.
-The agent plans again.
+An event that ends a step or a plan before its done test, or stops an activity before its minutes
+run out. The agent decides again. The cases live in `PlanRunner.Interrupt` and `Scheduler.News`.
 _Avoid_: abort, cancel
 
 **Failed source**:

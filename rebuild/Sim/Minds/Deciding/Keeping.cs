@@ -32,7 +32,9 @@ internal sealed partial class Deciding
 
     bool LostCompany() => Unplanned && KeepsUp(out _, out _) && !Company.CompanyAt(world, agent, Here) && Company.CompanyNear(world, agent).Count > 0;
 
-    internal static bool AtAMeal(Mind mind) => mind.Choice is Eat { From.Kind: not LocationFeatureKind.Pool };
+    internal static bool KeepsUpWithCompany(World world, Agent agent) => new Deciding(world, agent, []).KeepsUp(out _, out _);
+
+    static bool AtAMeal(Mind mind) => mind.Choice is Eat { From.Kind: not LocationFeatureKind.Pool };
 
     Agent? LeavingFar() =>
         Company.SettingOut(world, agent) is { } lead && MapGen.Chebyshev(Company.Headed(lead), Here) > 1 ? lead : null;
