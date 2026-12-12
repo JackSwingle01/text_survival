@@ -21,8 +21,8 @@ public sealed record Mind
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Job? Job { get; set; }
-    /// Its last decision worked at its job, or the job is newly set: a job held for a stat is told once, as it turns away.
-    [JsonIgnore] internal bool OnTheJob { get; set; }
+    /// Its last choice off the ladder served its job, or the job is newly set: a job held for a stat is told once, as it turns away.
+    [JsonIgnore] public bool OnTheJob { get; internal set; }
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public SortedSet<string>? Knows { get; set; }
@@ -41,8 +41,6 @@ public sealed record Mind
     public SortedDictionary<Skill, SkillProgress> Skills { get; init; } = [];
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public TileId? Camp { get; set; }
-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public SortedSet<AgentId>? TravellingWith { get; set; }
 
     /// The fat this body is used to (Npc.AdaptTargetFat); 0: its kind's build, never adapted.
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]

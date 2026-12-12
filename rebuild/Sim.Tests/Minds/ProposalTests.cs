@@ -1,7 +1,7 @@
 using Survival;
 using static TestKit;
 
-/// The player's proposals to a person on its tile (issue #760): give, ask for, come with me and go your own way. The
+/// The player's proposals to a person on its tile (issue #760): give, ask for, come with me, would you...? and go your own way. The
 /// person decides from its own needs and its opinion of the player; each answer is a line in the log.
 public class ProposalTests
 {
@@ -146,13 +146,13 @@ public class ProposalTests
         var agreed = AnswerIn(Propose(w, new ComeWithMe(P, person.Id)));
 
         Assert.Equal(Answer.Agreed, agreed.Answer);
-        Assert.True(Travelling.With(person, P) && Travelling.With(w.Agent(P), person.Id));
+        Assert.True(Travelling.With(person, w.Agent(P)) && Travelling.With(w.Agent(P), person));
         Assert.NotNull(Sim.Refusal(w, new ComeWithMe(P, person.Id)));
 
         var parted = AnswerIn(Propose(w, new GoYourOwnWay(P, person.Id)));
 
         Assert.Equal(Proposal.GoYourOwnWay, parted.Proposal);
-        Assert.False(Travelling.With(person, P) || Travelling.With(w.Agent(P), person.Id));
+        Assert.False(Travelling.With(person, w.Agent(P)) || Travelling.With(w.Agent(P), person));
         Assert.NotNull(Sim.Refusal(w, new GoYourOwnWay(P, person.Id)));
     }
 
@@ -162,14 +162,14 @@ public class ProposalTests
         var (w, cold) = Met(opinion: 0.1);
         var tooLittle = AnswerIn(Propose(w, new ComeWithMe(P, cold.Id)));
         Assert.Equal(Answer.ThinksTooLittle, tooLittle.Answer);
-        Assert.False(Travelling.With(cold, P));
+        Assert.False(Travelling.With(cold, w.Agent(P)));
 
         var (w2, parched) = Met();
         parched.Body.HydrationMl = 0.1 * Body.MaxHydrationMl;
         Assert.Equal(Priority.Critical, Priorities.Of(w2, parched.Id).Worst);
         var critical = AnswerIn(Propose(w2, new ComeWithMe(P, parched.Id)));
         Assert.Equal(Answer.SeeingToItself, critical.Answer);
-        Assert.False(Travelling.With(parched, P));
+        Assert.False(Travelling.With(parched, w2.Agent(P)));
 
         Assert.NotEqual(LineOf(w, tooLittle), LineOf(w2, critical));
     }
@@ -197,9 +197,58 @@ public class ProposalTests
         Assert.Contains(menu, v => v.Activity is AskFor { For: Stat.Water });
         Assert.Contains(menu, v => v.Activity is AskFor { For: Stat.Food });
         Assert.Contains(menu, v => v.Activity is ComeWithMe);
+        Assert.Contains(menu, v => v.Activity is WouldYou && v.Variants!.Count > 1);
         Assert.All(menu, v => Assert.Equal(v.Refused, Sim.Refusal(w, v.Activity)));
 
         person.Tile = Map.Step(person.Tile, Direction.East);
         Assert.NotNull(Sim.Refusal(w, new ComeWithMe(P, person.Id)));
+    }
+
+    static readonly Job FetchWater = new(JobKind.Water, null);
+
+    /// Agreed, the job is theirs, asked by the player, its takings for the player's camp; Go your own way releases it.
+    [Fact]
+    public void WouldYou_IsAgreed_AtGoodOpinion_TheJobIsTheirs_AndGoYourOwnWay_ReleasesIt()
+    {
+        var (w, person) = Met();
+        MindOf(person).Camp = person.Tile;
+
+        var agreed = AnswerIn(Propose(w, new WouldYou(P, person.Id, FetchWater)));
+
+        Assert.Equal((Proposal.WouldYou, Answer.Agreed), (agreed.Proposal, agreed.Answer));
+        Assert.Equal(FetchWater with { AskedBy = P }, MindOf(person).Job);
+        Assert.Equal(w.Agent(P).Mind.Camp, MindOf(person).Camp);
+        Assert.Contains("fetch water", LineOf(w, agreed));
+        Assert.NotNull(Sim.Refusal(w, new WouldYou(P, person.Id, FetchWater)));
+        var menu = Verbs.At(w, P).LocationFeatures.Single(t => t.LocationFeature == LocationFeatures.OfAgent(w, person.Id)).Menu;
+        Assert.DoesNotContain(menu, v => v.Activity is WouldYou or ComeWithMe);
+
+        var released = Propose(w, new GoYourOwnWay(P, person.Id));
+
+        Assert.Null(MindOf(person).Job);
+        Assert.Equal("released", Assert.Single(released.Events.OfType<JobClosed>()).Reason);
+    }
+
+    /// Each no has its reason and its own line: thought too little of, its own Critical first, or a build it does not know.
+    [Fact]
+    public void WouldYou_IsRefused_AtLowOpinion_AtCritical_AndNotKnowingHow_EachWithItsOwnLine()
+    {
+        var (w, cold) = Met(opinion: 0.1);
+        var tooLittle = AnswerIn(Propose(w, new WouldYou(P, cold.Id, FetchWater)));
+
+        var (w2, parched) = Met();
+        parched.Body.HydrationMl = 0.1 * Body.MaxHydrationMl;
+        var critical = AnswerIn(Propose(w2, new WouldYou(P, parched.Id, FetchWater)));
+
+        var (w3, unskilled) = Met();
+        var smoking = new Job(JobKind.Build, null, Recipe: "smoke_meat");
+        var unknown = AnswerIn(Propose(w3, new WouldYou(P, unskilled.Id, smoking)));
+
+        Assert.Equal([Answer.ThinksTooLittle, Answer.SeeingToItself, Answer.DoesNotKnowHow], [tooLittle.Answer, critical.Answer, unknown.Answer]);
+        Assert.All([cold, parched, unskilled], p => Assert.Null(MindOf(p).Job));
+        Assert.Equal(3, new[] { LineOf(w, tooLittle), LineOf(w2, critical), LineOf(w3, unknown) }.Distinct().Count());
+
+        Technologies.Teach(MindOf(unskilled), "smoking");
+        Assert.Equal(Answer.Agreed, AnswerIn(Propose(w3, new WouldYou(P, unskilled.Id, smoking))).Answer);
     }
 }

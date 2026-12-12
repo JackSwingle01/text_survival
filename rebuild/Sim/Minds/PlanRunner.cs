@@ -99,12 +99,12 @@ public sealed class PlanRunner(World world, Agent agent, WorldView view, ISteppe
         StepsDone = new("its steps are done"), StepFailed = new("a step failed"), ThreatAtItsGoal = new("a threat where it was going"),
         WalkWithNoGoal = new("a walk of its own");
 
-    /// Why the plan ends here, off the way: a worse priority it has a step for (hasAStepFor), its time limit, its goal met, or the
-    /// mind's own news.
+    /// Why the plan ends here, off the way: a priority that displaces it with a step for it (hasAStepFor), its time limit, its goal
+    /// met, or the mind's own news.
     public Interruption? Interrupt(StatPriorities now, Func<Stat, bool> hasAStepFor)
     {
         if (Mind.Plan is not { } plan) return null;
-        if (Priorities.Ladder.Any(s => s != plan.Stat && now[s] > plan.Priority && hasAStepFor(s))) return WorsePriority;
+        if (Priorities.Ladder.Any(s => Priorities.Displaces(s, now[s], plan) && hasAStepFor(s))) return WorsePriority;
         if (world.Minute - plan.StartedMinute > plan.TimeLimitMinutes) return PastTimeLimit;
         if (now[plan.Stat] < plan.Priority) return Done;
         return Own(onTheWay: false);
@@ -139,15 +139,15 @@ public sealed class PlanRunner(World world, Agent agent, WorldView view, ISteppe
         return WorkSteps();
     }
 
-    /// Walking is not deciding: only a threat here, the time limits, a Critical over a lower plan (criticalOver) and the
-    /// mind's news read on the way stop it. The detours were read first.
-    public Move? GoOn(bool criticalOver)
+    /// Walking is not deciding: only a threat here, the time limits, a Critical over a lower plan or any own Need over the job
+    /// (outranked) and the mind's news read on the way stop it. The detours were read first.
+    public Move? GoOn(bool outranked)
     {
         if (Mind.Plan is not { } plan || Mind.Steps is not [var head, ..] || IsDetour(head) || Aimed(head) is not { } aimed || Here == aimed.At) return null;
         head = aimed;
         if (view.ThreatTo(Here) != null) return null;
         if (world.Minute - plan.StartedMinute > plan.TimeLimitMinutes || world.Minute > head.DueMinute) return null;
-        if (criticalOver || Own(onTheWay: true) != null) return null;
+        if (outranked || Own(onTheWay: true) != null) return null;
         return Along(head.At) ?? WalkTo(head.At);
     }
 

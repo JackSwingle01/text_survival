@@ -8,7 +8,7 @@ namespace Survival.Tests.Verification;
 
 /// What the player means to do, before it meets the world: Resolve turns it into a real activity
 /// chosen from what is on the tile, in the pack and in the fire at that moment.
-public enum Act { Wait, Rest, Sleep, Travel, Gather, StartFire, AddFuel, LightTorch, Eat, UseRemedy, Drink, Wash, PutDown, PickUp, Bury, RepairCache, DigOut, BreakFree, Butcher, Build, Improve, Fight, Make, Abandon, WalkAbout, PutOn, TakeFinished, TakeBack, StopWork, GatherCharcoal, Hunt, HuntSmallGame, SetSnare, CheckSnare, TakeUpSnare, PutDownGear, PickUpGear, PackTent, TakeOff, Wear, Give, AskFor, ComeWithMe, GoYourOwnWay, Study, Talk }
+public enum Act { Wait, Rest, Sleep, Travel, Gather, StartFire, AddFuel, LightTorch, Eat, UseRemedy, Drink, Wash, PutDown, PickUp, Bury, RepairCache, DigOut, BreakFree, Butcher, Build, Improve, Fight, Make, Abandon, WalkAbout, PutOn, TakeFinished, TakeBack, StopWork, GatherCharcoal, Hunt, HuntSmallGame, SetSnare, CheckSnare, TakeUpSnare, PutDownGear, PickUpGear, PackTent, TakeOff, Wear, Give, AskFor, ComeWithMe, GoYourOwnWay, Study, Talk, WouldYou }
 
 /// One scripted activity. Pick chooses among the valid options (a pool, a direction, a fuel); it is
 /// a plain int so that shrinking it walks toward the first option.
@@ -73,7 +73,7 @@ static class ActionGen
             (1, Gen.Const(Act.PutOn)), (1, Gen.Const(Act.TakeFinished)), (1, Gen.Const(Act.TakeBack)), (1, Gen.Const(Act.StopWork)),
             (1, Gen.Const(Act.GatherCharcoal)), (1, Gen.Const(Act.Hunt)), (1, Gen.Const(Act.HuntSmallGame)), (1, Gen.Const(Act.SetSnare)), (1, Gen.Const(Act.CheckSnare)), (1, Gen.Const(Act.TakeUpSnare)), (1, Gen.Const(Act.PutDownGear)), (1, Gen.Const(Act.PickUpGear)),
             (1, Gen.Const(Act.PackTent)), (1, Gen.Const(Act.TakeOff)), (1, Gen.Const(Act.Wear)),
-            (1, Gen.Const(Act.Give)), (1, Gen.Const(Act.AskFor)), (1, Gen.Const(Act.ComeWithMe)), (1, Gen.Const(Act.GoYourOwnWay)), (1, Gen.Const(Act.Study)), (1, Gen.Const(Act.Talk)))
+            (1, Gen.Const(Act.Give)), (1, Gen.Const(Act.AskFor)), (1, Gen.Const(Act.ComeWithMe)), (1, Gen.Const(Act.GoYourOwnWay)), (1, Gen.Const(Act.Study)), (1, Gen.Const(Act.Talk)), (1, Gen.Const(Act.WouldYou)))
         .SelectMany(act => Gen.Select(Gen.Int[0, 63], MinutesFor(act, scale), (pick, minutes) => new Intent(act, pick, minutes)));
 
     public static Gen<Script> ScriptGen(int minIntents, int maxIntents, double scale) =>
@@ -261,6 +261,7 @@ static class ActionGen
             case Act.ComeWithMe: return new ComeWithMe(P, PersonHere(w, pick));
             case Act.GoYourOwnWay: return new GoYourOwnWay(P, PersonHere(w, pick));
             case Act.Talk: return new Talk(P, PersonHere(w, pick));
+            case Act.WouldYou: return new WouldYou(P, PersonHere(w, pick), new Job(new[] { JobKind.Forage, JobKind.Hunt, JobKind.Trap, JobKind.Water, JobKind.Process }[pick % 5], null, ForageFocus.Fuel));
             case Act.Study: return new Study(P, PickOf([.. Technologies.All.Select(t => t.Id)], pick, "smoking")!);
             default: throw new NotSupportedException(i.Act.ToString());
         }

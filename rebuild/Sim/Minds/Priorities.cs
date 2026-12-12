@@ -1,13 +1,13 @@
 namespace Survival;
 
 /// GLOSSARY: Stat. Within a priority they rank in the ladder's order (Priorities.Ladder).
-public enum Stat { Warmth, Water, Food, Rest, Dirty, Health, Company }
+public enum Stat { Warmth, Water, Food, Rest, Dirty, Health, Company, Job }
 
 /// Least urgent first: a later priority outranks an earlier one (GLOSSARY: Priority). None: nothing to do, not even topping up.
 public enum Priority { None, Want, Need, Critical }
 
 public readonly record struct StatPriorities(Priority Warmth, Priority Water, Priority Food, Priority Rest, Priority Dirty = Priority.None, Priority Health = Priority.None,
-    Priority Company = Priority.None)
+    Priority Company = Priority.None, Priority Job = Priority.None)
 {
     public Priority this[Stat stat] => stat switch
     {
@@ -18,6 +18,7 @@ public readonly record struct StatPriorities(Priority Warmth, Priority Water, Pr
         Stat.Dirty => Dirty,
         Stat.Health => Health,
         Stat.Company => Company,
+        Stat.Job => Job,
         _ => throw new ArgumentOutOfRangeException(nameof(stat), stat, "Not a stat"),
     };
 
@@ -26,7 +27,7 @@ public readonly record struct StatPriorities(Priority Warmth, Priority Water, Pr
         get
         {
             var self = this;
-            return Priorities.Ladder.Max(s => self[s]);
+            return Priorities.Ladder.Max(s => s == Stat.Job ? Priority.None : self[s]);
         }
     }
 }
@@ -123,7 +124,11 @@ public static class Priorities
 
     public static double FatFloorKg(BodyState body, Species species) => FatFloorPct / Body.BaselineFatPct * SpeciesTable.Of(species).FatPct * body.WeightKg;
 
-    public static readonly Stat[] Ladder = [Stat.Health, Stat.Warmth, Stat.Water, Stat.Rest, Stat.Food, Stat.Company, Stat.Dirty];
+    public static readonly Stat[] Ladder = [Stat.Health, Stat.Warmth, Stat.Water, Stat.Rest, Stat.Food, Stat.Company, Stat.Dirty, Stat.Job];
+
+    /// A plan holds against a stat at its own priority, but the job holds against none: it is last at every tie.
+    public static bool Displaces(Stat stat, Priority priority, Plan plan) =>
+        stat != plan.Stat && (priority > plan.Priority || priority == plan.Priority && priority > Priority.None && plan.Stat == Stat.Job);
 
     /// The top-ranked stat at minimum or above (Outranks); null if none is.
     public static (Stat Stat, Priority Priority)? Top(StatPriorities priorities, Priority minimum)

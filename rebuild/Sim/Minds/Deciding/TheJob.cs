@@ -9,31 +9,49 @@ internal sealed partial class Deciding
     /// Less room than this in the pack, and a job that fills it goes back to camp to put its takings down; a build's go to its site.
     const double PackFullRoomKg = 1;
     const int DuskSlackMinutes = 30;
-    static readonly Interruption OnTheJob = new("on its job");
 
-    /// The day's job, while nothing of its own is at Need: walked to and worked at by the verbs offered there, its takings
-    /// put on the camp pile, and back at camp before dark. A refusal it can wait out leaves it to the rest of the mind; any
-    /// other closes the job with the refusal's reason.
-    Next? WorkTheJob()
+    /// The job's place on the ladder: Need while a job is open; a marcher's is the march's own. Come along is Need once its lead
+    /// is on the move away from it, held until it is beside them: a lead standing still pulls no one back from their own Wants.
+    Priority JobPriority()
     {
-        var work = NextForTheJob();
-        mind.OnTheJob = work != null;
-        return work;
+        if (march != null) return MarchPriority();
+        if (mind.Job is not { Closed: null } job || !Hands) return Priority.None;
+        if (job.Kind != JobKind.ComeAlong) return Priority.Need;
+        return Lead(job) is { } lead && !Beside(lead) && (lead.Crossing != null || mind.Plan?.Stat == Stat.Job) ? Priority.Need : Priority.None;
     }
 
-    Next? NextForTheJob()
+    Agent? Lead(Job job) => job.AskedBy is AgentId id && world.Agents.GetValueOrDefault(id) is { } lead && Travelling.Holds(agent, lead)
+        && Sim.InTheWorld(world, lead) ? lead : null;
+
+    bool Beside(Agent lead) => lead.Tile == Here && lead.Crossing?.From != Here;
+
+    /// The job's steps: the march's leg, the lead followed, or the band's day. No step names why, so the ladder passes it over.
+    Pursuit ForJob()
     {
-        if (mind.Job is not { Closed: null } job || !Hands) return null;
-        bool dusk = Weather.IsDarkOut(world, world.Minute)
-            || Weather.MinutesUntilDark(world, world.Minute) <= ToSite(Camp).MinutesTo(Here, double.PositiveInfinity) + DuskSlackMinutes;
-        if (dusk && AtCamp) return PutDownSpare(new HashSet<Resource>()) ?? Close(job, BandWords.BackAtDusk);
-        if (ranked is [var (stat, priority), ..] && priority >= Priority.Need)
-        {
-            if (mind.OnTheJob) events.Add(new JobHeld(world.Minute, Id, Here, job.Kind, stat, priority));
-            return null;
-        }
-        if (dusk) return WalkTo(Camp);
-        if (RoomKg < PackFullRoomKg && job.Kind != JobKind.Build) return AtCamp ? PutDownSpare(new HashSet<Resource>()) : WalkTo(Camp) ?? Close(job, "no way back to camp");
+        if (march != null) return ForMarch();
+        if (mind.Job is not { Closed: null } job) return Pursuit.Cannot("no job");
+        if (job.Kind == JobKind.ComeAlong) return Lead(job) is { } lead ? FollowStep(lead, Company.Headed(lead)) : Pursuit.Cannot("no one to come along with");
+        return Hands ? ForTheDay(job) : Pursuit.Cannot("no hands to work");
+    }
+
+    /// Told once, as the ladder turns from the job to a stat of its own at Need or worse.
+    void NoteTheJob()
+    {
+        if (mind.Job is not { Closed: null } job) return;
+        var serves = mind.LastDecision?.Serves;
+        if (mind.OnTheJob && serves is Stat s && s != Stat.Job && PrioritiesNow[s] >= Priority.Need)
+            events.Add(new JobHeld(world.Minute, Id, Here, job.Kind, s, PrioritiesNow[s]));
+        mind.OnTheJob = serves == Stat.Job;
+    }
+
+    /// The day's job: walked to by a Go step, worked by the verbs offered there, its takings to the camp pile by dark. A refusal it
+    /// can wait out leaves it to the rest of the ladder; any other closes the job with the refusal's reason.
+    Pursuit ForTheDay(Job job)
+    {
+        if (Dusk && AtCamp) return PutDownSpare(new HashSet<Resource>()) ?? Close(job, BandWords.BackAtDusk);
+        if (Dusk) return GoFor(job, Camp, "no way back to camp");
+        if (RoomKg < PackFullRoomKg && job.Kind != JobKind.Build)
+            return AtCamp ? PutDownSpare(new HashSet<Resource>()) ?? Pursuit.Cannot("a full pack and nothing to put down") : GoFor(job, Camp, "no way back to camp");
         if (job.Kind == JobKind.Trap && AtCamp && !pack.Gear.Any(IsSnare) && SnareToTake() is { } snare) return snare;
         if (job.Kind == JobKind.Water) return FetchWater(job);
         if (job.At is not { } at)
@@ -43,7 +61,7 @@ internal sealed partial class Deciding
             at = picked;
         }
         if (job.Kind == JobKind.Build && Here != at && BuildFetch(job, at) is { } fetching) return fetching;
-        if (Here != at) return WalkTo(at) ?? Close(job, "no way there");
+        if (Here != at) return GoFor(job, at, "no way there");
         return job.Kind switch
         {
             JobKind.Forage => Do<Gather>(job, g => g.Focus == job.Focus, Verbs.ForageMinutes),
@@ -55,9 +73,27 @@ internal sealed partial class Deciding
             JobKind.Research => Technologies.Knows(mind, job.Technology!)
                 ? Close(job, $"learned {Technologies.NameOf(job.Technology!)}")
                 : Do<Study>(job, st => st.Technology == job.Technology, Technologies.Get(job.Technology!).StudyMinutes, Technologies.NoRack),
+            JobKind.ComeAlong => throw new ArgumentOutOfRangeException(nameof(job), job.Kind, "Come along is followed, not worked"),
         };
     }
 
+    bool Dusk => Weather.IsDarkOut(world, world.Minute)
+        || Weather.MinutesUntilDark(world, world.Minute) <= ToSite(Camp).MinutesTo(Here, double.PositiveInfinity) + DuskSlackMinutes;
+
+    /// Back at camp at dusk, a day's job is ended in hand, whatever else is at Need: its takings put down, then closed.
+    Next? JobInHand()
+    {
+        if (!Hands || !AtCamp || mind.Job is not { Closed: null, Kind: not JobKind.ComeAlong } job || march != null || !Dusk) return null;
+        return PutDownSpare(new HashSet<Resource>()) ?? Close(job, BandWords.BackAtDusk).Step;
+    }
+
+    Pursuit GoFor(Job job, TileId to, string noWay)
+    {
+        var routes = FromHere();
+        if (!routes.Reaches(to)) return Close(job, noWay);
+        double minutes = routes.Minutes[to];
+        return new Next(WaitHere, 1, minutes, to, Steps: [new PlanStep(StepVerb.Go, to)], Route: [.. routes.RouteTo(to)], RouteMinutes: minutes);
+    }
 
     const int GroundStintMinutes = 120, GroundWalkMinutes = 120;
 
@@ -76,7 +112,6 @@ internal sealed partial class Deciding
         return best;
     }
 
-    /// For food, kcal; for anything else, kg of what the focus gathers.
     double Yield(Job job, TileId t, int startIn)
     {
         if (job.Kind != JobKind.Forage) return SmallGame.HuntForecastAt(world, agent, t, GroundStintMinutes, startIn).Kcal;
@@ -95,7 +130,7 @@ internal sealed partial class Deciding
 
     /// Water to last everyone who keeps this camp WaterJobStocks times what each keeps unasked: carried in the containers from
     /// the water they know, or melted at camp, as a person stocks it for themself.
-    Next? FetchWater(Job job)
+    Pursuit FetchWater(Job job)
     {
         int mouths = world.Agents.Values.Count(a => Sim.IsAlive(a) && Fauna.HasHands(a) && a.Mind.Camp == Camp);
         var stock = WaterStock with { Amount = Math.Max(1, mouths) * Npc.WaterStockL * WaterJobStocks };
@@ -113,24 +148,24 @@ internal sealed partial class Deciding
             ? new(make, Verbs.UntilDoneMinutes, Recipes.Get(make.Recipe).Minutes) : null;
 
     /// Each snare here checked once a day and each one carried set; then the snares are seen to.
-    Next? Trap(Job job)
+    Pursuit Trap(Job job)
     {
         bool checkedToday = memory.Place(world, Here)?.Snare is { } seen && seen.Minute >= world.Minute - Weather.MinuteOfDay(world.Minute);
-        if (!checkedToday && Allowed<CheckSnare>() is { } check) return new(check, Snares.CheckMinutes, Snares.CheckMinutes);
+        if (!checkedToday && Allowed<CheckSnare>() is { } check) return new Next(check, Snares.CheckMinutes, Snares.CheckMinutes);
         if (pack.Gear.Any(IsSnare)) return Do<SetSnare>(job, _ => true, Snares.SetMinutes);
         return Close(job, "snares seen to");
     }
 
     /// The recipe worked until it stands, what it lacks fetched first, by daylight; refused after working at it, it is done.
-    Next? Build(Job job)
+    Pursuit Build(Job job)
     {
         bool worked = mind.Choice is Make { } was && was.Recipe == job.Recipe;
         if (Pick<Make>(m => m.Recipe == job.Recipe && m.Target == null && m.Prefer == null) is not { } offered) return Close(job, "nothing to build there");
-        if (offered.Refused is not { } refused) return new(offered.Act, Verbs.UntilDoneMinutes, Recipes.Get(job.Recipe!).Minutes);
-        if (WaitsOut(refused)) return null;
+        if (offered.Refused is not { } refused) return new Next(offered.Act, Verbs.UntilDoneMinutes, Recipes.Get(job.Recipe!).Minutes);
+        if (WaitsOut(refused)) return Waits(refused);
         if (!worked && refused.Missing is MissingResource m)
         {
-            if (Weather.IsDarkOut(world, world.Minute)) return null;
+            if (Weather.IsDarkOut(world, world.Minute)) return Pursuit.Cannot("waits for light to fetch by");
             if (Build(Here, [Of(m) with { Counted = m.Count > 0 }]) is { Missing.Count: 0 } fetch && NextLeaf(fetch) is { } leaf) return leaf;
         }
         return Close(job, worked ? $"built the {Names.Lower(Recipes.Get(job.Recipe!).Name)}" : refused.Reason);
@@ -149,9 +184,9 @@ internal sealed partial class Deciding
 
     /// At the fire and racks here: what is finished taken off, then raw goods off the pile put on, each the way its result keeps
     /// longest and, of those, the quickest; a way refused, unknown or full, is passed over for the next.
-    Next? Process(Job job)
+    Pursuit Process(Job job)
     {
-        if (Allowed<TakeFinished>() is { } take) return new(take, Stations.HandlingMinutes, Stations.HandlingMinutes);
+        if (Allowed<TakeFinished>() is { } take) return new Next(take, Stations.HandlingMinutes, Stations.HandlingMinutes);
         var ways = Recipes.All.Where(r => r.Station != null && !Stations.FromSnow(r) && r.Result.Resource != null)
             .OrderBy(r => Items.Resources[r.Result.Resource!.Value].SpoilingRateFactor).ThenBy(r => r.Minutes).ThenBy(r => r.Id).ToList();
         var inputs = ways.Select(Stations.InputOf).Distinct().ToList();
@@ -160,31 +195,33 @@ internal sealed partial class Deciding
             foreach (var r in ways.Where(r => Stations.InputOf(r) == input))
                 if (Pick<PutOn>(p => p.Recipe == r.Id) is { } put)
                 {
-                    if (put.Refused == null) return new(put.Act, Stations.HandlingMinutes, Stations.HandlingMinutes);
+                    if (put.Refused == null) return new Next(put.Act, Stations.HandlingMinutes, Stations.HandlingMinutes);
                     if (put.Refused.Missing is MissingState { Lack: Lack.StationRoom }) full = true;
                 }
         if (full) return Close(job, "the racks and fire are full");
         foreach (var input in inputs)
             if (Items.Have(pack, input) <= Items.SliverKg && PileHere is { } pile && Items.Have(pile, input) is var kg and > Items.SliverKg
                 && Allowed<PickUp>(p => p.Resource == input && p.From == null, p => p with { Kg = Math.Min(kg, RoomKg) }) is { } pick)
-                return new(pick, 1, 1);
+                return new Next(pick, 1, 1);
         return Close(job, "nothing left to process");
     }
 
-    Next? Do<T>(Job job, Func<T, bool> match, int minutes, string unoffered = "nothing to do there") where T : Activity
+    Pursuit Do<T>(Job job, Func<T, bool> match, int minutes, string unoffered = "nothing to do there") where T : Activity
     {
         if (Pick(match) is not { } offered) return Close(job, unoffered);
-        if (offered.Refused is not { } refused) return new(offered.Act, minutes, minutes);
-        return WaitsOut(refused) ? null : Close(job, refused.Reason);
+        if (offered.Refused is not { } refused) return new Next(offered.Act, minutes, minutes);
+        return WaitsOut(refused) ? Waits(refused) : Close(job, refused.Reason);
     }
 
     /// Dark, a fire out or cold: the day may bring them round, and the rest of the mind may see to them.
     static bool WaitsOut(Refusal refused) => refused.Missing is MissingState { Lack: Lack.Light or Lack.BurningFire or Lack.FireHeatF };
 
-    Next? Close(Job job, string reason)
+    static Pursuit Waits(Refusal refused) => Pursuit.Cannot($"waits: {refused.Reason}");
+
+    Pursuit Close(Job job, string reason)
     {
         mind.Job = job with { Closed = reason };
         events.Add(new JobClosed(world.Minute, Id, Here, job.Kind, reason));
-        return null;
+        return Pursuit.Cannot(reason);
     }
 }

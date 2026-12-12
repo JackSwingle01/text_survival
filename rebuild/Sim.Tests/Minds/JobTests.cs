@@ -171,6 +171,28 @@ public class JobTests
         Assert.DoesNotContain("out of camp at nightfall", line);
     }
 
+    /// The walk to the ground is one plan for the job, walked tile by tile on its Go step, not chosen again on each tile.
+    [Fact]
+    public void AJob_WalksToItsGround_AsOnePlan_OnAGoStep()
+    {
+        var (w, person, sticks) = Morning();
+        Band.Assign(w, person.Id, new Job(JobKind.Forage, sticks, ForageFocus.Materials));
+        var plans = new HashSet<long>();
+        bool walkedOnTheWay = false, goStep = false;
+        for (int minute = 0; minute < 60 && person.Tile != sticks; minute++)
+        {
+            Sim.Advance(w, 1);
+            if (person.Tile == sticks) break;
+            plans.Add(Assert.IsType<Plan>(MindOf(person).Plan) is { Stat: Stat.Job } plan ? plan.StartedMinute : -1);
+            goStep |= MindOf(person).Steps.Exists(s => s.Verb == StepVerb.Go && s.At == sticks);
+            walkedOnTheWay |= MindOf(person).DecidedBy == Minds.Stage.InForce;
+        }
+        Assert.Equal(sticks, person.Tile);
+        Assert.Single(plans);
+        Assert.DoesNotContain(-1L, plans);
+        Assert.True(goStep && walkedOnTheWay, $"go step {goStep}, walked on {walkedOnTheWay}");
+    }
+
     /// A forage job that names no ground: the person picks the one they know whose forecast gives most for the walk.
     [Fact]
     public void AForageJob_WithNoGround_GoesToTheKnownGroundThatGivesWhatItIsFor()

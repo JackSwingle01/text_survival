@@ -143,7 +143,12 @@ internal sealed partial class Deciding(World world, Agent agent, List<WorldEvent
         });
     }
 
-    public Move Ladder() => AsMove(Choose());
+    public Move Ladder()
+    {
+        var next = Choose();
+        NoteTheJob();
+        return AsMove(next);
+    }
 
     /// A stat at Need or Critical passed over is told (NeedDropped); no answer is a hole (NeedStuck), and it explores.
     Next Choose()
@@ -164,16 +169,6 @@ internal sealed partial class Deciding(World world, Agent agent, List<WorldEvent
         if (Hands && PrioritiesNow.Worst < Priority.Need && BladeToSharpen() is { } edge)
             return Chose(edge, null, "nothing at Need");
         if (MakeCamp() is { } make) return Chose(make, null, "nothing at Need");
-        if (March() is { } on)
-        {
-            ClearPlan(MarchingOn);
-            return Chose(on, null, "on toward the pass");
-        }
-        if (WorkTheJob() is { } job)
-        {
-            ClearPlan(OnTheJob);
-            return Chose(job, null, "on its job");
-        }
         if (ComeForPeople() is { } come) return Chose(come.Steps != null ? WalkWithNoGoal(come) : come, Stat.Food, "someone to come for");
         var kept = mind.Plan;
         if (kept != null && WorkSteps() is { } onward) return Chose(onward, kept.Stat, HeldTo[kept.Stat]);

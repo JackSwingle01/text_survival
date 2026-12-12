@@ -68,10 +68,13 @@ trip's steps under the same plan. The plan in force is the one not yet ended; wa
 _Avoid_: goal, errand, task
 
 **Job**:
-The work a band's leader sets a person for the day: forage, trap, hunt, build, process, research or
-fetch water, at a tile. It ranks under the person's own Critical and Need and over everything else, so a
-person on the job turns aside to drink or warm up and comes back to it. At dusk, or when it is done or
-cannot be done, it closes with a reason the dusk report reads. In code, `Job`.
+The work another sets a person: a band's leader for the day, or one who asked "would you...?" or "come with
+me": forage, trap, hunt, build, process, research or fetch water at a tile, or **come along**. It is a goal
+on the ladder fixed at Need and last at every tie, so any Need of the person's own outranks it and every Want
+yields to it: a person on the job turns aside to drink or warm up and comes back to it. Its steps are
+planned once and walked as one plan. At dusk, when it is done, when it cannot be done or when the one who
+set it releases it, it closes with a reason. The march of the settling pass is one, Critical while kin are
+ahead. In code, `Job`.
 _Avoid_: duty, order, assignment
 
 **Step**:
@@ -483,23 +486,23 @@ of any species. People travelling together keep with each other by the same rule
 cohesion for every person.
 _Avoid_: herding instinct, sociality
 
-**Travelling together**:
-An agreement between two people to keep together, held by both and saved: no leader. While it holds,
-one setting out from the other's tile drops the other's company to Need, which interrupts it, asleep or
-not, and it follows to where the first is going; company fills only on the same tile, so one apart goes
-back to them; a trip to where none of them are costs more. A stat at Critical, or one at Need that ranks
-above company, is seen to first, and nothing stops a person eating, drinking or warming up. It ends when either thinks less than
+**Come along**:
+The job of travelling together, held by one person: asked "come with me" and agreed, it follows the one who asked
+until released. The job is at Need once the one it follows is on the move away from it, which interrupts
+it, asleep or not, and holds until it is beside them again; one standing still pulls it from nothing. Its
+company is the plain stat. Any Need of its own is seen to first. It ends when either thinks less than
 nothing of the other, when one dies or leaves the world, or when either ends it. Sharing a camp
 is not travelling together.
 _Avoid_: following, party, group
 
 **Proposal**:
 What one person puts to another on its tile: give it something, ask it for water or food, come with me,
-go your own way. A person at Need for water or food asks too, before going for its own: the player
+would you...?, go your own way. A person at Need for water or food asks too, before going for its own: the player
 is offered a give for ten minutes, and letting it lapse is the refusal. The other decides from its own needs and its opinion of the one proposing, at once, and
 its answer is a line in the log; when it says no, the line says why. A gift moves its opinion of the giver;
-asked, it hands over only what it holds beyond its camp's stock; it comes along
-only thinking well enough of the one asking and with nothing at Critical. Parting needs no consent.
+asked, it hands over only what it holds beyond its camp's stock; it comes along, or takes on
+a job, only thinking well enough of the one asking, with nothing at Critical and knowing how; a job's takings
+go to the asker's camp. Going its own way releases any job, and needs no consent.
 _Avoid_: command, order, request, invite
 
 **Camp**:
@@ -531,7 +534,7 @@ A step of making the world, run before the player's game begins and only when as
 out from the starting camp for the crossing and is simulated for ten days. Whoever reaches the far side
 leaves the world; the rest live on as ordinary NPCs, and the player arrives when it ends. A marcher
 walks by day when nothing but hunger is at Need, halts before dusk, starts into the
-pass only warm and watered, and stops for nothing once in it. The march belongs to the pass and ends
+pass only warm and watered, and stops for nothing but its own Critical once in it. The march belongs to the pass and ends
 with it: nothing of it is in a save.
 _Avoid_: migration, pre-simulation
 

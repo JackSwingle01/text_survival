@@ -97,6 +97,7 @@ public static class Narration
             ProjectAbandoned x => x.Who == me,
             Gave x => x.Who == me || x.To == me,
             Answered x => x.Who == me || x.To == me,
+            JobClosed x => world.Agents.GetValueOrDefault(x.Who)?.Mind.Job?.AskedBy == me,
             Asked x => x.Of == me,
             _ => false,
         };
@@ -162,7 +163,9 @@ public static class Narration
             UsedRemedy x => ($"{Does(x.Who, "put")} {Names.Dose(x.Remedy)} on {x.Injury}.", Tone.Good),
             Ate x => ($"{Does(x.Who, "eat")} {Names.Amount(x.Food, x.Kg, x.Pieces)}.", Tone.Plain),
             Gave x => ($"{Does(x.Who, "give")} {Whom(x.To)} {Names.Amount(x.Resource, x.Kg, x.Pieces)}.", Tone.Plain),
-            Answered x => AnswerLine(x, Who(x.Who), Whom(x.To)),
+            Answered x => AnswerLine(world, x, Who(x.Who), Whom(x.To)),
+            JobClosed x when world.Agents.GetValueOrDefault(x.Who)?.Mind.Job is { } job
+                => ($"{Who(x.Who)} is done with the work: {BandWords.Job(world, job)}, {x.Reason}.", Tone.Plain),
             Asked x => (Me(x.Of) ? $"{Who(x.Who)} asks if you can spare some {Asked(x.For)}." : $"{Who(x.Who)} asks {Who(x.Of)} for {Asked(x.For)}.", Tone.Plain),
             GoesFor x => ($"{Who(x.Who)} {GoesLine(x.For)}.", Tone.Plain),
             Washed x => ($"{Does(x.Who, "wash")} {x.In switch { WashedIn.Snow => "with snow", WashedIn.CarriedWater => "with carried water", WashedIn.Water => "in the water", _ => throw new NotSupportedException($"No words for washing in {x.In}") }}, and {(Me(x.Who) ? "are" : "is")} left damp.", Tone.Plain),
@@ -296,8 +299,12 @@ public static class Narration
             Items.GearKinds.Values.Any(g => g.Name == part) ? part.ToLowerInvariant() : part));
 
     /// The answer to a proposal, and when it is no, which reason it was.
-    static (string, Tone) AnswerLine(Answered x, string who, string to) => (x.Proposal, x.Answer) switch
+    static (string, Tone) AnswerLine(World world, Answered x, string who, string to) => (x.Proposal, x.Answer) switch
     {
+        (Proposal.WouldYou, Answer.Agreed) => ($"{who} agrees to {BandWords.Job(world, x.Job!)}.", Tone.Good),
+        (Proposal.WouldYou, Answer.ThinksTooLittle) => ($"{who} will not work for {to}: they do not think enough of {to}.", Tone.Bad),
+        (Proposal.WouldYou, Answer.SeeingToItself) => ($"{who} will not take on work: they have themselves to see to first.", Tone.Bad),
+        (Proposal.WouldYou, Answer.DoesNotKnowHow) => ($"{who} does not know how to {BandWords.Job(world, x.Job!)}.", Tone.Bad),
         (Proposal.ComeWithMe, Answer.Agreed) => ($"{who} agrees to come with {to}.", Tone.Good),
         (Proposal.GoYourOwnWay, _) => ($"{Names.Cap(to)} and {who} go separate ways.", Tone.Plain),
         (Proposal.ComeWithMe, Answer.ThinksTooLittle) => ($"{who} will not come with {to}: they do not think enough of {to}.", Tone.Bad),
@@ -320,6 +327,7 @@ public static class Narration
         Stat.Health => "goes to see to their wounds",
         Stat.Dirty => "goes to wash",
         Stat.Company => "goes to find company",
+        Stat.Job => throw new NotSupportedException("A job is not told as a stat gone for"),
     };
 
     /// The player's injury as it lands: "A bruise on your left hand, from a fall on rock."
