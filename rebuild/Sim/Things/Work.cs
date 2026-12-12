@@ -139,7 +139,7 @@ public static class Work
     // ---- stings ----
 
     /// A sting a cycle while the bees are awake, unless a flame is held or burns on the tile: its smoke calms them.
-    static Odds? StingOdds(World world, Agent agent, StockPool stock) => stock.Stings != null && Pools.Awake(world, stock)
+    static Odds? StingOdds(World world, Agent agent, StockPool stock) => stock.Stings != null && !Pools.IsDormant(world, stock)
         ? new("Stings", 1, Odds.Moving(OddsTerm.Scale("Smoke", Fire.HasLight(world, agent.Id) ? 0 : 1)))
         : null;
 
@@ -147,12 +147,8 @@ public static class Work
     {
         if (StingOdds(world, agent, stock) is not { TotalPct: > 0 }) return null;
         var stings = stock.Stings!;
-        double roll = world.Rng("stings", agent.Id).NextDouble() * stings.Hits.Sum(h => h.Weight);
-        var hit = stings.Hits[^1];
-        foreach (var h in stings.Hits)
-            if ((roll -= h.Weight) < 0) { hit = h; break; }
-        return Body.Injure(world, agent, agent.Tile, new DamageInfo(hit.Amount, hit.Type, hit.Target, By: new Cause(null, stings.By)), events,
-            hit.Effect, hit.Severity);
+        var hit = world.Rng("stings", agent.Id).Pick(stings.Hits, h => h.Weight);
+        return Body.Injure(world, agent, agent.Tile, hit, new Cause(null, stings.By), events);
     }
 
     /// Keep Walking: five minutes walking the ground, searching it for what lies hidden there.

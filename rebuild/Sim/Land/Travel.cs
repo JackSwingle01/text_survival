@@ -237,12 +237,7 @@ public static class Traversal
     static StopReason? Injure(World world, Agent agent, TileId tile, List<WorldEvent> events)
     {
         var weighted = AccidentPools(Map.Of(world), tile, world.Minute).SelectMany(p => p.Pool.Accidents.Select(a => (a, p.Pool.By, Weight: p.Weight * a.Weight))).ToList();
-        double roll = world.Rng("travel", agent.Id).NextDouble() * weighted.Sum(x => x.Weight);
-        var (accident, by, _) = weighted[^1];
-        foreach (var (a, cause, weight) in weighted)
-            if ((roll -= weight) < 0) { (accident, by) = (a, cause); break; }
-
-        return Body.Injure(world, agent, tile, new DamageInfo(accident.Amount, accident.Type, accident.Target, By: by), events,
-            accident.Effect, accident.Severity);
+        var (accident, by, _) = world.Rng("travel", agent.Id).Pick(weighted, x => x.Weight);
+        return Body.Injure(world, agent, tile, accident, by, events);
     }
 }

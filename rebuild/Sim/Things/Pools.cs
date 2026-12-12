@@ -12,7 +12,7 @@ public sealed record ForageItem(Resource Resource, double Abundance, double MinK
 public sealed record TreePool(string Name, Resource? Wood, double MinutesToFell, int? Trees = null, double RespawnHoursPerTree = 168) : PoolDef(Name);
 
 /// Each MinutesPerUnit cycle yields one unit of every item still there; salvage and details are one
-/// cycle holding everything. DormantInIceSeason: it neither regrows nor stings while the water is ice.
+/// cycle holding everything. Stings and DormantInIceSeason: discoveries.json's header.
 public sealed record StockPool(
     string Name, string Verb, StockKind Kind, int MinutesPerUnit, IReadOnlyList<StockItem> Items, double RevealAtHours,
     double PlacementHeightM = 0.6, IReadOnlyList<Gear>? Gear = null, IReadOnlyList<string>? Found = null, StockLook? Frozen = null,
@@ -868,7 +868,7 @@ public static class Pools
     static long GrownBy(StockPool def, long since, long minutes) =>
         def.DormantInIceSeason ? Weather.MinuteAfterDays(since, minutes, IsGrowingDay) : since + minutes;
 
-    public static bool Awake(World world, StockPool def) => !def.DormantInIceSeason || !Map.IsIceSeason(world.Minute);
+    public static bool IsDormant(World world, StockPool def) => def.DormantInIceSeason && Map.IsIceSeason(world.Minute);
 
     public static bool HasStock(World world, PoolId id) => UnitsNow(world, id).Any(u => u > 0);
 
