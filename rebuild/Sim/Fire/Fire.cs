@@ -17,7 +17,7 @@ public sealed record FireAsk(FireState? Pit, PitType NewPit, Inventory Fuel, Too
 /// Bridge: fuel on offer never gets hot enough to catch. Hours: everything catches, and it is not enough.
 public enum FireNeedKind { Starter, Tinder, Bridge, Hours }
 
-/// What a fire forecast says must be added: any one of AnyOf, Kg of the first (as Items.AddKg puts it in pieces).
+/// What a fire forecast says must be added: any one of AnyOf, Kg of the first.
 public sealed record FireNeed(FireNeedKind Kind, IReadOnlyList<Resource> AnyOf, double Kg);
 
 public readonly record struct FuelToAdd(Resource Fuel, double Kg);
@@ -25,23 +25,23 @@ public readonly record struct FuelToAdd(Resource Fuel, double Kg);
 public sealed record FireStrike(Resource Tinder, double TinderKg, double KindlingKg);
 
 /// StrikePct is 1 when the pit burns or glows. LeastHeatF is against 0 °F air.
-/// Missing is empty when the hours reach those wanted or nothing could help (a cold pit too full to strike, >200 kg).
+/// Missing is empty when the hours reach those wanted or nothing could help.
 public sealed record FireForecast(double StrikePct, double Hours, double LeastHeatF, IReadOnlyList<FireNeed> Missing, FuelToAdd? Next, FireStrike? Strike);
 
 public sealed record PitProps(int Room, double MaxFuelKg, double WindProtectionLevel, double FuelEfficiencyFactor);
 
-/// What flame does to an animal's resolve (Content/fire.json deterrence, read by Combat.FireDeterrence).
+/// What flame does to an animal's resolve, read by Combat.FireDeterrence.
 public sealed record DeterrenceProps(double FireFear, double TorchIntensityPct, double FullIntensityHeatF, double FullWithinM);
 
-/// A fire pit on a tile, or a torch carried by an agent (CarriedBy set; the two-mass fields are then unused).
+/// A fire pit on a tile, or a torch carried by an agent. A torch leaves the two-mass fields unused.
 public sealed class FireState
 {
     public required TileId Tile { get; set; }
     public PitType Pit { get; set; }
-    // Sorted, so the sums add up in one order however the fuels came and went (see World.Tiles).
+    // Sorted, so the sums add up in one order however the fuels came and went.
     public SortedDictionary<Resource, double> UnburnedKg { get; init; } = [];
     public SortedDictionary<Resource, double> BurningKg { get; init; } = [];
-    /// Each fuel's wetness (effects.json Wet), waiting and burning alike, mixed by weight as it goes on; null while it is all dry.
+    /// Each fuel's wetness, waiting and burning alike, mixed by weight as it goes on; null while it is all dry.
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public SortedDictionary<Resource, double>? WetLevel { get; set; }
     public bool HasEmbers { get; set; }
@@ -143,7 +143,7 @@ public static class Fire
         return burning > 0 ? f.BurningKg.Where(x => x.Value > 0).Max(x => Props[x.Key].PeakTempF) * TempSizeFactor(burning) : 0;
     }
 
-    /// A fuel's flame as wet as it is: wet fuel burns cooler (Wetness.HeatFactor).
+    /// A fuel's flame as wet as it is: wet fuel burns cooler.
     static double PeakTempF(FireState f, Resource fuel) => Props[fuel].PeakTempF * Wetness.HeatFactor(WetLevel(f, fuel));
 
     public static double WetLevel(FireState f, Resource fuel) => f.WetLevel?.GetValueOrDefault(fuel) ?? 0;
@@ -175,7 +175,7 @@ public static class Fire
         return burning > 0 ? Weighted(f, fuel => Props[fuel].BurnRateKgPerHour, fallback: 1.0) * BurnSizeFactor(burning) : 0;
     }
 
-    /// What someone judging how long wood will last reckons with (BurnSizeFactor runs 0.9-1.2).
+    /// What someone judging how long wood will last reckons with, inside BurnSizeFactor's range.
     public const double ReckonedBurnSizeFactor = 1.1;
 
     public static double EmberHoursLeft(FireState f) => f.HasEmbers ? f.EmberHoursRemaining : 0;
@@ -202,7 +202,7 @@ public static class Fire
         : f.CarriedBy != null ? Deterrence.TorchIntensityPct
         : Math.Min(1, HeatOutputF(f, ambientF: 0) / Deterrence.FullIntensityHeatF);
 
-    /// A burning pit (Holder null) or torch on a tile, and how fiercely it burns.
+    /// A burning pit or torch on a tile, and how fiercely it burns.
     public readonly record struct Flame(AgentId? Holder, double IntensityPct);
 
     public static List<Flame> FlamesOn(World world, TileId tile)
@@ -297,7 +297,7 @@ public static class Fire
     public static bool CanAddFuel(FireState f, Resource fuel) =>
         TotalKg(f) < MaxFuelKg(f.Pit) && CatchTemperatureF(f) >= Props[fuel].MinFireTempF;
 
-    /// Fuel catches over time; hot embers relight at once. Returns kg added (capped by pit capacity), 0 when refused.
+    /// Fuel catches over time; hot embers relight at once. Returns the kg added, no more than the pit has room for; 0 when refused.
     /// wetLevel: how wet it goes on, mixed by weight into the same fuel already there.
     public static double AddFuel(FireState f, Resource fuel, double kg, double wetLevel = 0)
     {
@@ -324,7 +324,7 @@ public static class Fire
         else if (f.WetLevel != null && f.WetLevel.Remove(fuel) && f.WetLevel.Count == 0) f.WetLevel = null;
     }
 
-    /// Fuel in the pit dries by the one rule (Wetness.DryingPerHour) in its own fire's heat, reckoned in freezing still
+    /// Fuel in the pit dries by the one rule in its own fire's heat, reckoned in freezing still
     /// air: the burn knows no weather, so a forecast of it is the minutes it will find. A fuel all gone takes its wetness.
     static void Dry(FireState f)
     {
@@ -381,7 +381,7 @@ public static class Fire
         return wentOut;
     }
 
-    /// Torches whose carrier died or left go out where they fell (Remains.Hour); Minute skips them.
+    /// Torches whose carrier died or left go out where they fell; Minute skips them.
     internal static void PutOutDroppedTorches(World world)
     {
         foreach (var (id, f) in world.Fires.ToList())
@@ -644,7 +644,7 @@ public static class Fire
         var tile = agent.Tile;
         var pack = Items.Pack(world, a.Who);
         double chance = StartOdds(world, agent, a.Tool, a.Tinder).TotalPct;
-        // A discrete tinder (chaga) is spent in whole pieces, no more than the pit has room for.
+        // A discrete tinder is spent in whole pieces, no more than the pit has room for.
         double roomKg = PitAt(world, tile) is FireId there ? RoomKg(world.Fires[there]) : MaxFuelKg(a.Pit);
         var tinder = TakeTinder(pack, a.Tinder, a.TinderKg, roomKg, a.Pieces);
         var tool = Items.Tool(pack, a.Tool)!;
@@ -664,7 +664,7 @@ public static class Fire
         var f = world.Fires[id];
         Kindle(f, pack, a.Tinder, tinder, a.KindlingKg);
         events.Add(new FireLit(world.Minute, id, tile, a.Who));
-        // A catching strike pays a miss's worth now, the rest when the fire takes wood (PayLighter), so tinder with no fuel to follow cannot farm levels.
+        // A catching strike pays a miss's worth now, the rest when the fire takes wood, so tinder with no fuel to follow cannot farm levels.
         Skills.Award(world, agent, Skill.Firecraft, Skills.FireFailureXp, events);
         f.LitBy = a.Who;
         PayLighter(world, f, events); // struck onto logs already in the pit
@@ -778,7 +778,7 @@ public static class Fire
         }
     }
 
-    /// A forecast: the minutes a flame lights the work here (a pit here or a torch in hand) if nobody tends it.
+    /// A forecast: the minutes a flame lights the work here, from a pit here or a torch in hand, if nobody tends it.
     public static int MinutesOfLightLeft(World world, AgentId who)
     {
         var tile = world.Agent(who).Tile;
@@ -809,7 +809,7 @@ public static class Fire
             .ThenBy(g => Starters.TakeWhile(t => t != Items.Def(g).Tool).Count()).FirstOrDefault();
     }
 
-    /// An offered strike at a forecast's amounts, from the pack alone: its tinder if the pack holds enough (else the pack's surest), the sticks it holds.
+    /// An offered strike at a forecast's amounts, from the pack alone: its tinder if the pack holds enough, else the pack's surest, and whatever sticks it holds.
     public static StartFire StrikeFromPack(StartFire offered, Inventory pack, FireStrike s) =>
         offered with
         {
@@ -856,7 +856,7 @@ public static class Fire
     const double MostFuelSearchedKg = 200;
     const double HoursSlack = 1e-9;
 
-    /// The surest tinder on offer whose lightest piece fits the pit (Refusal's rule), and a strike's kindling. Null without one.
+    /// The surest tinder on offer whose lightest piece fits the pit, and a strike's kindling. Null without one.
     static FireStrike? StrikeFrom(Inventory fuel, double roomKg) =>
         Tinders.Where(r => Items.Have(fuel, r) >= Verbs.TinderKg - 1e-9 && !(Items.LightestKg(fuel, r) > roomKg + 1e-9) && Lights(fuel, r)).Cast<Resource?>().FirstOrDefault() is Resource tinder
             ? new FireStrike(tinder, Verbs.TinderKg, Items.WouldMoveKg(fuel, Resource.Stick, Verbs.KindlingKg))
@@ -995,7 +995,7 @@ public static class Fire
         [.. Props.Keys.OrderByDescending(r => Props[r].PeakTempF).ThenBy(r => Props[r].BurnRateKgPerHour).ThenBy(r => r)];
 
     /// The tending a forecast assumes, and its Next: of the fuel on offer that the fire takes now and has room for, the
-    /// hottest (then the slowest burning), as much as fits. Null for a cold pit.
+    /// hottest, ties to the slowest burning, as much as fits. Null for a cold pit.
     internal static FuelToAdd? NextFuel(FireState f, Inventory fuel)
     {
         if (!IsActive(f) && !f.HasEmbers) return null;
@@ -1025,7 +1025,7 @@ public static class Fire
         EmberStartTempF = f.EmberStartTempF,
     };
 
-    /// Lit from flames on the tile or the torch already in hand (which it replaces); uses up the first torch in the pack.
+    /// Lit from flames on the tile or the torch already in hand; uses up the first torch in the pack.
     static StopReason? Torch(World world, LightTorch a, List<WorldEvent> events)
     {
         var tile = world.Agent(a.Who).Tile;
