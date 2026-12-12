@@ -22,3 +22,20 @@ About 100 states on eight screens at about 5 s a shot is over an hour. Split fou
 `states` matrix job on the web job's build, as steady is; phone taps checked by the first shard only. The report
 counted a matrix job's folders (states-2, steady-390x664) as not its own and would name the job again as failing
 outside its tests: it now reads job-* folders as the job's.
+
+Revised: the camper's death, behind Headless, the four reseeded salts and SaveAndLoadAtDay15, is thirst. Seed 17's
+camp has no snow to melt most days of the month (0 m at every wake from day 2 on most days, also before #685), and the
+script's only water was snow melted at camp; it then waited 40 minutes on a melt that could not go, a dozen times
+over. Before #685 it scraped through on what it had laid by; since #685 walking sweats about 120 ml/h and chopping
+290 more, and it dies on day 10. Open water lies four to six tiles from camp. The script now walks to the nearest
+water it can drink from when the camp has no snow, drinks to full and comes home. Headless, SaveAndLoadAtDay15 and
+salts 4, 33, 38, 43 pass. A script change, not a sim one: Jack's call whether the sim should instead let a body
+shed heat without sweating (#685's own follow-up).
+
+Revised: quick-durations flagged CoreTests.SaveRoundTrips_AndResumesRngExactly at 6.6 s alone on CI. It steps a
+populated world 27 hours to have something to save; its twin SameSeedAndActions_GiveIdenticalWorld, on the same
+Play, is already LongRun. Tagged LongRun the same.
+
+Revised: on current main the cohesion gate on seed 123, AnimalTests.ThirtyPopulatedDays_StayCheap's allocation
+(25,651 MB against 31,700) and the property search's seed dYrzXL7GLl74 pass; they went green between a905cabe
+and 9cbeba58 without this branch.
