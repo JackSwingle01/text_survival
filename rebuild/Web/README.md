@@ -98,8 +98,8 @@ to see it. Marks further apart in the log than in the recording are reported, as
 transcriber spelled the time out in words, it lists the lines that mention a mark: give one by hand with
 `--anchor 00:05=22:31:05`, the transcript time and then the mark as shown.
 
-The log stays in memory, and the chip's Log file downloads it whole. `?log=<url>` also posts it there, as the
-play log below does.
+The log stays in memory, and the chip's Log file downloads it whole. `?log=<url>`, an `http(s)://` address or a path
+such as `/playtest`, also posts it there, as the play log below does.
 
 Sim is deterministic from the seed, so the calls are the game: `replay(record, client)` runs a log's
 calls again on a **fresh** client, because verb ids count views from the host's first and a client that has
