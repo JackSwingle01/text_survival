@@ -143,6 +143,45 @@ internal sealed partial class Deciding(World world, Agent agent, List<WorldEvent
         });
     }
 
+    /// The plan in force, walked and worked as one: on the way PlanRunner.GoOn reads only the walk's quick checks; at its step, or
+    /// once one of them speaks, an interrupt ends it for the ladder, else its head step is worked, a wait in force leaves it to do
+    /// what else it does, and a plan out of steps but not done makes its next trip's.
+    public Move? InForce()
+    {
+        if (mind.Plan == null) return null;
+        Runner.Retier(PrioritiesNow);
+        if (Runner.GoOn(Outranked(mind.Plan)) is { } walk) return walk;
+        ranked = Ranking();
+        if (Runner.Interrupt(PrioritiesNow, HasAStepFor) is { } ends)
+        {
+            if (ends.Fires != null && mind.Plan is { } ended) remake = (ended.Stat, ended.Priority);
+            ClearPlan(ends);
+            (priorities, bodyWants) = (null, null);
+            return null;
+        }
+        heldAtItsStep = mind.Plan;
+        var plan = heldAtItsStep!;
+        var next = WorkSteps() is { } onward ? onward
+            : mind.Plan != null && mind.Steps is [{ Verb: StepVerb.Wait }, ..] ? NothingWanted()
+            : mind.Plan != null && PlanFor(plan.Stat, plan.Priority).Step is { } step ? Commit(step)
+            : (Next?)null;
+        if (next is not { } move)
+        {
+            if (mind.Plan != null) ClearPlan(PlanRunner.StepsDone);
+            return null;
+        }
+        Chose(move, plan.Stat, HeldTo[plan.Stat]);
+        NoteTheJob();
+        return AsMove(move);
+    }
+
+    /// A Critical over a lower plan, or any stat over the job, stops the walk for the interrupt check.
+    bool Outranked(Plan plan) => plan.Priority < Priority.Critical && PrioritiesNow.Worst == Priority.Critical
+        || plan.Stat == Stat.Job && Survival.Priorities.Ladder.Any(s => Displaces(s, PrioritiesNow[s], plan));
+
+    /// The plan in force that ended at its step this decide, its steps done or failed: what a NeedStuck tells it held.
+    Plan? heldAtItsStep;
+
     public Move Ladder()
     {
         var next = Choose();
@@ -150,24 +189,11 @@ internal sealed partial class Deciding(World world, Agent agent, List<WorldEvent
         return AsMove(next);
     }
 
-    /// A stat at Need or Critical passed over is told (NeedDropped); no answer is a hole (NeedStuck), and it explores.
+    /// With no plan in force, the top goal with a step becomes one. A stat at Need or Critical passed over is told, a NeedDropped;
+    /// no answer is a hole, a NeedStuck, and it explores.
     Next Choose()
     {
         ranked = Ranking();
-        Runner.Retier(PrioritiesNow);
-        if (Runner.Interrupt(PrioritiesNow, HasAStepFor) is { } ends)
-        {
-            if (ends.Fires != null && mind.Plan is { } ended) remake = (ended.Stat, ended.Priority);
-            ClearPlan(ends);
-            (priorities, bodyWants) = (null, null);
-        }
-        ranked = Ranking();
-        var kept = mind.Plan;
-        if (kept != null && WorkSteps() is { } onward) return Chose(onward, kept.Stat, HeldTo[kept.Stat]);
-        if (kept != null && mind.Steps is [{ Verb: StepVerb.Wait }, ..]) return Chose(NoPlan(), kept.Stat, HeldTo[kept.Stat]);
-        if (mind.Plan is { } still && PlanFor(still.Stat, still.Priority).Step is { } step)
-            return Chose(Commit(step), still.Stat, HeldTo[still.Stat]);
-        if (mind.Plan != null) ClearPlan(PlanRunner.StepsDone);
         foreach (var (stat, priority) in remake is { } again ? ranked.Where(r => r.Stat != again.Stat).Prepend(again) : ranked)
         {
             var pursuit = PlanFor(stat, priority);
@@ -184,7 +210,7 @@ internal sealed partial class Deciding(World world, Agent agent, List<WorldEvent
                 Drop(stat, priority, why);
                 continue;
             }
-            events.Add(new NeedStuck(world.Minute, Id, Here, stat, priority, kept));
+            events.Add(new NeedStuck(world.Minute, Id, Here, stat, priority, heldAtItsStep));
             if (Explore() is { } look)
             {
                 Runner.Adopt(new Plan(stat, priority, world.Minute, TimeLimit(look.ForecastMinutes)));

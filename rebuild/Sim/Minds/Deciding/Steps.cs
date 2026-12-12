@@ -59,17 +59,6 @@ internal sealed partial class Deciding
 
     double Carried(PlanStep step) => (step.Fetches ?? []).Sum(r => Items.Have(pack, r));
 
-    /// Walking is not deciding: only what PlanRunner.GoOn reads stops it.
-    public Move? GoOn()
-    {
-        if (mind.Plan is not { } plan) return null;
-        Runner.Retier(PrioritiesNow);
-        plan = mind.Plan;
-        bool outranked = plan.Priority < Priority.Critical && PrioritiesNow.Worst == Priority.Critical
-            || plan.Stat == Stat.Job && Survival.Priorities.Ladder.Any(s => Displaces(s, PrioritiesNow[s], plan));
-        return Runner.GoOn(outranked);
-    }
-
     Next? WorkSteps() => ToNext(Runner.WorkSteps());
 
     /// It crosses where its body may, the walk read without its forecasts (only hands are told the crossing's minutes).
