@@ -222,20 +222,40 @@ public class AnimalPlanTests(ITestOutputHelper output)
         Assert.True(caribou.Mind.Fear > 0);
     }
 
-    /// One of a herd of two goes to water; the other, not thirsty, follows to where its company went, by a Follow step.
+    /// One of a herd of two goes to water and the other stays: apart, their company drains, and one walks back to the other by its
+    /// company plan's Follow step.
     [Fact]
-    public void AFollower_WalksToWhereItsCompanyWent()
+    public void AHerdOfTwo_ParkedApart_RegroupsByAFollowStep()
     {
         var w = Strip(water: T(20));
         var thirsty = Caribou(w, T(12), hydrationPct: 0.4);
-        var follower = Caribou(w, T(12));
-        bool followed = false;
-        for (int i = 0; i < 6 * 60 && follower.Tile.X < 19; i++)
+        var stayer = Caribou(w, T(12));
+        bool followed = false, apart = false;
+        for (int i = 0; i < 6 * 60 && !(apart && MapGen.Chebyshev(thirsty.Tile, stayer.Tile) <= 1); i++)
         {
             Sim.Advance(w, 1);
-            followed |= follower.Mind.Steps is [{ Verb: StepVerb.Follow, Follows: var lead }, ..] && lead == thirsty.Id;
+            apart |= MapGen.Chebyshev(thirsty.Tile, stayer.Tile) > 2;
+            followed |= new[] { thirsty, stayer }.Any(a => a.Mind is { Plan.Stat: Stat.Company, Steps: [{ Verb: StepVerb.Follow }, ..] });
         }
-        Assert.True(followed, "no Follow step");
-        Assert.True(follower.Tile.X >= 18, $"the follower stopped at {follower.Tile}, its company at {thirsty.Tile}");
+        output.WriteLine($"thirsty {thirsty.Tile}, stayer {stayer.Tile}, minute {w.Minute}");
+        Assert.True(apart, "they never parted");
+        Assert.True(followed, "no Follow step on a company plan");
+        Assert.True(MapGen.Chebyshev(thirsty.Tile, stayer.Tile) <= 1, $"still apart: {thirsty.Tile} and {stayer.Tile}");
+    }
+
+    /// Lying up before dawn with sleep owed, it sleeps until its hours begin, not past them.
+    [Fact]
+    public void ASleep_EndsWhenItsHoursBegin()
+    {
+        var w = Strip();
+        w.Minute = 0;
+        while (Fauna.ActiveNow(w, Species.Caribou) || Fauna.ActivityPct(w, Species.Caribou, w.Minute + 60) < 0.5) w.Minute++;
+        var caribou = Caribou(w, T(12));
+        caribou.Body.SleepDebtMinutes = SleepDebt.WakingDayMinutes(SpeciesTable.Of(Species.Caribou));
+        var (sleep, minutes) = Minds.Decide(w, caribou, []);
+        Assert.IsType<Sleep>(sleep);
+        long woke = w.Minute + minutes;
+        Assert.True(Fauna.ActivityPct(w, Species.Caribou, woke) >= 0.5, $"wakes at {woke}, before its hours");
+        Assert.True(Fauna.ActivityPct(w, Species.Caribou, woke - 1) < 0.5, $"wakes at {woke}, after its hours began");
     }
 }

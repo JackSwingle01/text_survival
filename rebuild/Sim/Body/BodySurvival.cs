@@ -89,7 +89,7 @@ public static partial class Body
     static double WornClo(BodyState body, SurvivalContext ctx, double clo)
     {
         double wetness = Effects.Severity(body, EffectKind.Wet);
-        clo *= Math.Clamp(1 - wetness * 0.7, 0.1, 1.0); // soaked layers lose their air
+        clo *= Math.Clamp(1 - wetness * 0.7, 0.1, 1.0);
         double sealedLevel = Math.Clamp(ctx.WaterproofingLevel, 0, 1);
         return clo * (1 - Math.Min(MaxWindCutLevel, ClothingWind(ctx.WindLevel) * (1 - sealedLevel) * 0.5));
     }
@@ -164,7 +164,7 @@ public static partial class Body
 
         double burnKcalPerMinute = BurnKcalPerHour(body, ctx.ActivityFactor) / 60.0;
         d.CaloriesDeltaKcal = -burnKcalPerMinute * minutes;
-        d.SleepDebtDeltaMinutes = SleepDebt.DeltaPerMinute(Person, body.SleepDebtMinutes, ctx.IsSleeping, CoughSleepPct(body)) * minutes;
+        d.SleepDebtDeltaMinutes = SleepDebt.DeltaPerMinute(Person, body.SleepDebtMinutes, ctx.IsSleeping, CoughSleepPct(body) * AloneSleepPct(body)) * minutes;
         d.HydrationDeltaMl = -(WaterLossMlPerMinute(body, ctx.IsSleeping) + Effects.WaterLossMlPerHour(body) / 60) * minutes;
 
         ProcessTemperature(body, ctx, minutes, d);
@@ -322,6 +322,13 @@ public static partial class Body
 
     /// Per hour. Four hours at Hypothermia 0.2 is a cough of about 0.7, gone in a day and a half. Starting values.
     const double CoughPerHypothermiaHour = 1.0, CoughFadePerHour = 0.02;
+
+    /// Sleep with company under its Want line is lighter: it repays down to this share with none, and Company.Live wakes it more often.
+    const double AloneSleepLevel = 0.25;
+
+    public static double AloneSleepPct(BodyState body) => 1 - AloneSleepLevel * Lonely(body);
+
+    public static double Lonely(BodyState body) => Math.Clamp(1 - body.CompanyPct / Priorities.CompanyWantPct, 0, 1);
 
     public static double CoughSleepPct(BodyState body) => 1 - CoughSleepLevel * Effects.Severity(body, EffectKind.Cough);
 

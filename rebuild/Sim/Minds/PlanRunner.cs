@@ -97,7 +97,7 @@ public sealed class PlanRunner(World world, Agent agent, WorldView view, ISteppe
 
     public static readonly Interruption WorsePriority = new("a worse priority"), PastTimeLimit = new("the time limit"), Done = new("done"),
         StepsDone = new("its steps are done"), StepFailed = new("a step failed"), ThreatAtItsGoal = new("a threat where it was going"),
-        CompanyLeaving = new("its company set out"), WalkWithNoGoal = new("a walk of its own");
+        WalkWithNoGoal = new("a walk of its own");
 
     /// Why the plan ends here, off the way: a worse priority it has a step for (hasAStepFor), its time limit, its goal met, or the
     /// mind's own news.
@@ -143,7 +143,8 @@ public sealed class PlanRunner(World world, Agent agent, WorldView view, ISteppe
     /// mind's news read on the way stop it. The detours were read first.
     public Move? GoOn(bool criticalOver)
     {
-        if (Mind.Plan is not { } plan || Mind.Steps is not [var head, ..] || IsDetour(head) || Here == head.At) return null;
+        if (Mind.Plan is not { } plan || Mind.Steps is not [var head, ..] || IsDetour(head) || Aimed(head) is not { } aimed || Here == aimed.At) return null;
+        head = aimed;
         if (view.ThreatTo(Here) != null) return null;
         if (world.Minute - plan.StartedMinute > plan.TimeLimitMinutes || world.Minute > head.DueMinute) return null;
         if (criticalOver || Own(onTheWay: true) != null) return null;
@@ -166,7 +167,12 @@ public sealed class PlanRunner(World world, Agent agent, WorldView view, ISteppe
         {
             if (Detour(atTheStep: PlanHead() is { } next && Here == next.At) is var (_, detour)) return detour;
             if (Mind.Steps is not [var head, ..]) return null;
-            if (head.Verb == StepVerb.Follow) return null;
+            if (Aimed(head) is not { } aimed)
+            {
+                Mind.Steps.RemoveAt(0);
+                continue;
+            }
+            head = aimed;
             if (world.Minute > head.DueMinute) return Fail(head, stepper.IsSource(head));
             if (stepper.HandsBack(head)) return null;
             if (Here != head.At) return Along(head.At) ?? WalkTo(head.At) ?? Fail(head, stepper.IsSource(head));
@@ -183,6 +189,18 @@ public sealed class PlanRunner(World world, Agent agent, WorldView view, ISteppe
             Mind.Steps.RemoveAt(0);
         }
         return null;
+    }
+
+    /// A Follow step aimed afresh at where the one it follows is headed; null once it is with them (on their tile when agreed, else
+    /// within one) or they are gone. Any other step as it is.
+    PlanStep? Aimed(PlanStep step)
+    {
+        if (step is not { Verb: StepVerb.Follow, Follows: AgentId id }) return step;
+        if (world.Agents.GetValueOrDefault(id) is not { } lead || !Sim.InTheWorld(world, lead)) return null;
+        var to = Company.Headed(lead);
+        if (MapGen.Chebyshev(Here, to) <= (Travelling.Holds(agent, lead) ? 0 : 1)) return null;
+        if (to != step.At) Mind.Steps[0] = step = step with { At = to };
+        return step;
     }
 
     Move? Fail(PlanStep step, bool mark)
@@ -253,58 +271,6 @@ public sealed class PlanRunner(World world, Agent agent, WorldView view, ISteppe
     public static void FleeFrom(Mind mind, TileId from)
     {
         if (mind.Steps is not [{ Verb: StepVerb.Flee }, ..]) mind.Steps.Insert(0, new PlanStep(StepVerb.Flee, from));
-    }
-
-    // ---- company ----
-
-    public void StopKeepingWithCompany()
-    {
-        if (Mind.Steps is [{ Verb: StepVerb.Follow }, ..]) Mind.Steps.RemoveAt(0);
-    }
-
-    /// Keeping with company (Company): one it keeps with leaving its tile is followed by a Follow step to where it
-    /// is going, by that one's own way where it leaves from here. When the mind says to look: one under way within sight
-    /// while none is here is followed too; and alone (alone not null), it waits for one coming onto its tile (alone's move),
-    /// else follows the nearest it makes out. Within spread tiles of where they are going it is with them: a herd spreads to graze.
-    public Move? KeepWithCompany(bool look, Func<Move>? alone, int spread = 0)
-    {
-        if (Mind.Steps is [{ Verb: StepVerb.Follow, Follows: AgentId id } step, ..])
-        {
-            var lead = world.Agents.GetValueOrDefault(id);
-            TileId? target = lead != null && Sim.IsAlive(lead) ? Company.Destination(lead) ?? lead.Tile : null;
-            if (target is TileId t && MapGen.Chebyshev(Here, t) > spread)
-            {
-                if (t != step.At) Mind.Steps[0] = step with { At = t };
-                if ((Along(t) ?? WalkTo(t)) is { } on) return on;
-            }
-            Mind.Steps.RemoveAt(0);
-        }
-        if (Company.Following(world, agent) is var (way, leader))
-        {
-            var to = Company.Destination(leader) is TileId theirs && theirs != Here ? theirs : Map.Step(Here, way);
-            if (MapGen.Chebyshev(Here, to) <= spread) return null;
-            ClearPlan(CompanyLeaving);
-            if (leader.Mind.Route is [.., var end] && end == to && leader.Mind.Route.Contains(Map.Step(Here, way))) Mind.Route = [.. leader.Mind.Route];
-            Mind.Steps.Insert(0, new PlanStep(StepVerb.Follow, to, Follows: leader.Id));
-            return Along(to) ?? WalkTo(to) ?? stepper.Cross(way);
-        }
-        if (!look) return null;
-        var near = Company.CompanyNear(world, agent);
-        if (near.Count == 0) return null;
-        if (!near.Exists(k => k.Tile == Here) && near.Find(k => k.Crossing != null && Company.Destination(k) is TileId at && MapGen.Chebyshev(Here, at) > spread) is { } going
-            && FollowTo(going, Company.Destination(going)!.Value) is { } after) return after;
-        if (alone == null || Company.CompanyAt(world, agent, Here)) return null;
-        if (near.Exists(k => Company.ComingOnto(k, Here))) return alone();
-        var nearest = near.MinBy(k => MapGen.Manhattan(k.Tile, Here))!;
-        return FollowTo(nearest, nearest.Tile);
-    }
-
-    Move? FollowTo(Agent lead, TileId to)
-    {
-        if (WalkTo(to) is not { } go) return null;
-        ClearPlan(CompanyLeaving);
-        Mind.Steps.Insert(0, new PlanStep(StepVerb.Follow, to, Follows: lead.Id));
-        return go;
     }
 
     /// A Go step with no plan to the quickest reached of these tiles, ties to the lower: walked on by its route (WorkSteps), not sought again.

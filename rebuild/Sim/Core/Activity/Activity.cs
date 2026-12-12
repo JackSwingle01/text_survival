@@ -66,3 +66,4 @@ public sealed record Give(AgentId Who, AgentId To, Resource Resource, double Kg,
 public sealed record AskFor(AgentId Who, AgentId From, Stat For, double Amount) : Activity(Who);
 public sealed record ComeWithMe(AgentId Who, AgentId With) : Activity(Who);
 public sealed record GoYourOwnWay(AgentId Who, AgentId With) : Activity(Who);
+public sealed record Talk(AgentId Who, AgentId With) : Activity(Who);

@@ -6,9 +6,11 @@ internal sealed partial class Deciding
 {
     StatPriorities? bodyWants;
 
-    /// The body's own ladder; water and food are seen to (their hysteresis) only by a plan at Need: at Want it tops up where it is.
+    /// Water and food are seen to only by a plan at Need; company with none in reach is a Want, so a Need it cannot meet holds nothing back.
     StatPriorities BodyWants => bodyWants ??= Survival.Priorities.OfBody(Body, agent.Species, mind.FatUsedToKg(Body, agent.Species), world,
-        s => mind.Plan is { } p && p.Stat == s && (s is not (Stat.Water or Stat.Food) || p.Priority >= Priority.Need));
+        s => mind.Plan is { } p && p.Stat == s && (s is not (Stat.Water or Stat.Food) || p.Priority >= Priority.Need)) is var body
+        && body.Company > Priority.Want && Travelling.Companions(world, agent).Count == 0 && Company.CompanyNear(world, agent).Count == 0
+            ? body with { Company = Priority.Want } : body;
 
     /// The body's ladder read again once it has chosen: a plan taken holds its stat's hysteresis, as every later read will.
     internal StatPriorities BodyWantsNow()

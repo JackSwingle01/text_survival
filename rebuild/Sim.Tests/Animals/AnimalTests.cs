@@ -123,8 +123,8 @@ public class AnimalTests(ITestOutputHelper output)
         Assert.True(MapGen.Manhattan(Map.Step(tile, got.Heading!.Value), split.Tile) < MapGen.Manhattan(tile, split.Tile), "it ran the other way");
         Assert.Contains(Tracks.Read(w, split.Tile), s => s.Maker == Species.Caribou);
 
-        // It lives on its own mind, through the shared travel: it bolts on.
-        var events = Idle(w, 30);
+        // It lives on its own mind, through the shared travel: alone, its company drains and it walks back to its kind.
+        var events = Idle(w, 120);
         Assert.Contains(events.OfType<Moved>(), m => m.Who == escaped);
     }
 

@@ -340,7 +340,8 @@
   "Food": "food",
   "Rest": "rest",
   "Dirty": "a wash",
-  "Health": "healing"
+  "Health": "healing",
+  "Company": "company"
  },
  "StepVerb": {
   "Go": "walking",
@@ -405,7 +406,8 @@
   "give": "talking",
   "askfor": "talking",
   "comewithme": "talking",
-  "goyourownway": "talking"
+  "goyourownway": "talking",
+  "talk": "talking"
  },
  "Skill": {
   "Firecraft": "firecraft",

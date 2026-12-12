@@ -155,7 +155,6 @@ internal sealed partial class Deciding(World world, Agent agent, List<WorldEvent
             if (ends.Fires != null && mind.Plan is { } ended) remake = (ended.Stat, ended.Priority);
             ClearPlan(ends);
             (priorities, bodyWants) = (null, null);
-            if (ends == CompanyLeaving && LeavingFar() is { } lead) only = Company.Headed(lead);
         }
         ranked = Ranking();
         if (Hands && GoOnSharpening() is { } goOn) return Chose(goOn, null, "a sharpen begun holds the blade");
@@ -183,7 +182,6 @@ internal sealed partial class Deciding(World world, Agent agent, List<WorldEvent
         if (mind.Plan is { } still && PlanFor(still.Stat, still.Priority).Step is { } step)
             return Chose(Commit(step), still.Stat, HeldTo[still.Stat]);
         if (mind.Plan != null) ClearPlan(PlanRunner.StepsDone);
-        if (ranked is [(Stat.Food, >= Priority.Need), ..]) Disperse();
         foreach (var (stat, priority) in remake is { } again ? ranked.Where(r => r.Stat != again.Stat).Prepend(again) : ranked)
         {
             var pursuit = PlanFor(stat, priority);
@@ -213,9 +211,6 @@ internal sealed partial class Deciding(World world, Agent agent, List<WorldEvent
     }
 
     Next NoPlan() => Carrion() ?? (mind.Plan == null ? WorkSteps() : null) ?? NothingWanted();
-
-    /// Where its company has set out for (CompanyLeaving): the one tile a goal's planner weighs against staying.
-    TileId? only;
 
     (Stat Stat, Priority Priority)? remake;
 

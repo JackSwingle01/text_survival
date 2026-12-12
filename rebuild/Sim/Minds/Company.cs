@@ -1,51 +1,48 @@
 namespace Survival;
 
-/// Who an agent keeps with (those it agreed to travel with, and its kin by opinion) and where they are going, read the same way by every mind.
+/// Who an agent keeps with, where they are going, and its company stat: drained apart from them and filled beside them, read the same way by every mind.
 public static class Company
 {
     const int SenseTiles = 8;
+    const double FillPctPerMinute = 1.0 / 60;
+    /// Drained apart at this times its kind's cohesion to the fourth: a caribou alone at Need in about an
+    /// hour and a half and a person in about a day is a ratio no rate linear in cohesion gives.
+    const double DrainPctPerHourAtCohesionOne = 0.5;
+    const double WakingsPerHourAlone = 1;
 
-    public static bool KeepsWith(Agent me, Agent other) => Travelling.Holds(me, other) || Company.IsKin(me, other);
+    public static readonly StopReason WokeAlone = StopReason.Stopped("woke, alone");
+
+    public static bool KeepsWith(Agent me, Agent other) =>
+        Travelling.Holds(me, other) || FormsHerds(me.Species) == FormsHerds(other.Species) && IsCompany(me, other);
+
+    public static double DrainPctPerMinute(Species kind) => DrainPctPerHourAtCohesionOne / 60 * Math.Pow(SpeciesTable.Of(kind).Cohesion, 4);
+
+    /// An agreed companion setting out drops it to Need at once, so it follows that minute rather than an hour later.
+    internal static StopReason? Live(World world, Agent agent, bool sleeping, List<WorldEvent> events)
+    {
+        if (agent.Members is not [var body] || !Body.IsAlive(body)) return null;
+        double drain = DrainPctPerMinute(agent.Species);
+        if (drain <= 0 && agent.Mind.TravellingWith == null) return null;
+        var companions = agent.Mind.TravellingWith != null ? Travelling.Companions(world, agent) : [];
+        bool with = companions.Count > 0 ? companions.Exists(c => c.Tile == agent.Tile && !CrossingOutOf(c, agent.Tile)) : CompanyAt(world, agent, agent.Tile);
+        body.CompanyPct = with ? Math.Min(1, body.CompanyPct + FillPctPerMinute) : Math.Max(0, body.CompanyPct - drain);
+        if (companions.Count > 0 && Leaving(world, agent) != null)
+            body.CompanyPct = Math.Min(body.CompanyPct, Math.BitDecrement(Priorities.CompanyNeedPct));
+        double lonely = Body.Lonely(body);
+        if (!sleeping || lonely <= 0 || world.Rng("company", agent.Id).NextDouble() >= lonely * WakingsPerHourAlone / 60) return null;
+        events.Add(new SleptBadly(world.Minute, agent.Id, agent.Tile));
+        return WokeAlone;
+    }
 
     public static List<Agent> CompanyNear(World world, Agent me) => Nearby.Within(world, me.Tile, SenseTiles).Where(k => KeepsWith(me, k)).ToList();
-
-    public static bool ComingOnto(Agent other, TileId tile) => other.Crossing is { } c && Map.Step(c.From, c.Dir) == tile && other.Tile == c.From;
 
     public static TileId? Destination(Agent agent) => agent.Mind.Steps.Find(s => s.At != agent.Tile)?.At;
 
     public static TileId Headed(Agent agent) => Destination(agent) ?? (agent.Crossing is { } c ? Map.Step(agent.Tile, c.Dir) : agent.Tile);
 
-    /// Company leaving: one it keeps with setting out from its tile this minute or the last, read by the interrupt (CompanyLeaving, Npc.StopsForCompanyLeaving).
     public static Agent? Leaving(World world, Agent me) =>
-        Following(world, me) is (_, var lead) && (lead.Crossing is { ElapsedMinutes: <= 1 } || lead.LastLeft?.Minute >= world.Minute - 1) ? lead : null;
-
-    /// Run each decision by every agent with company, so counted, not listed; the first way in id order wins a tie. Company of another kind may go where it cannot.
-    public static (Direction Way, Agent Lead)? Following(World world, Agent me)
-    {
-        Span<int> going = stackalloc int[4];
-        (Direction Way, Agent Lead)? best = null;
-        static void Count(Span<int> going, ref (Direction Way, Agent Lead)? best, Direction dir, Agent other)
-        {
-            if (++going[(int)dir] > (best is var (b, _) ? going[(int)b] : 0)) best = (dir, best is var (d, l) && d == dir ? l : other);
-        }
-        var here = Nearby.At(world, me.Tile);
-        for (int i = 0; i < here.Count; i++)
-        {
-            var other = here[i];
-            if (CrossingOutOf(other, me.Tile) && KeepsWith(me, other) && !Sim.Held(world, other.Id) && CanFollow(world, me, other.Crossing!.Dir))
-                Count(going, ref best, other.Crossing!.Dir, other);
-        }
-        // Kin that just left (a flight ends within its own turn); those before it in id order see it a minute late.
-        foreach (var n in MapGen.Neighbors(me.Tile))
-            foreach (var other in Nearby.At(world, n))
-            {
-                if (other.LastLeft is { } left && left.From == me.Tile && left.Minute >= world.Minute - 1 && other.Tile == n
-                    && KeepsWith(me, other) && !Sim.Held(world, other.Id) && CanFollow(world, me, left.Dir)) Count(going, ref best, left.Dir, other);
-            }
-        return best;
-    }
-
-    static bool CanFollow(World world, Agent me, Direction dir) => Traversal.Blocked(world, me, me.Tile, Map.Step(me.Tile, dir)) == null;
+        Travelling.Companions(world, me).Where(c => CrossingOutOf(c, me.Tile) && c.Crossing!.ElapsedMinutes <= 1 && !Sim.Held(world, c.Id)
+            && Traversal.Blocked(world, me, me.Tile, Map.Step(me.Tile, c.Crossing.Dir)) == null).MinBy(c => c.Id);
 
     static bool CrossingOutOf(Agent me, TileId tile) => me.Crossing is { } c && c.From == tile && me.Tile == tile;
 

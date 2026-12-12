@@ -57,7 +57,6 @@ public class LazyCatchUpTests
         ["StationProgress.FinishMinute"] = "a forecast of when work finishes",
         ["CombatUnit.SignalExpiresMinute"] = "when a signal lapses",
         ["CombatUnit.LastSignalMinute"] = "when the last signal was given",
-        ["Departure.Minute"] = "when someone left",
         ["Find.Minute"] = "when something was found",
         ["Narrated.Minute"] = "when a line was told",
         ["WorldEvent.Minute"] = "when it happened",

@@ -16,11 +16,9 @@ internal sealed partial class Deciding
         return GoToNearest(PeopleSensed());
     }
 
-    /// What its last look turned up that Choose would set out for: someone to come for, carrion, or company as KeepWithCompany walks to it.
+    /// What its last look turned up that Choose would set out for: someone to come for, or carrion.
     internal bool SawSomethingToGoFor() => CanMove && (ComesForPeople && !HeadedForPeople && (PersonHere() != null || Fauna.Hunger(agent) > StalksHunger && PeopleSensed().Count > 0)
-        || (mind.Plan == null && mind.Steps.Count == 0 || mind.Steps is [{ Verb: StepVerb.Wait }, ..]) && Scavenges && Fauna.Attractor(world, agent) is TileId t && t != Here
-        || mind.Plan == null && mind.TravellingWith == null && Stats.Cohesion > 0 && !Company.CompanyAt(world, agent, Here)
-            && Company.CompanyNear(world, agent).Count > 0 && PrioritiesNow.Worst < Priority.Need);
+        || (mind.Plan == null && mind.Steps.Count == 0 || mind.Steps is [{ Verb: StepVerb.Wait }, ..]) && Scavenges && Fauna.Attractor(world, agent) is TileId t && t != Here);
 
     bool HeadedForPeople => mind.Plan == null && mind.Steps is [{ Verb: StepVerb.Go } head, ..] && PeopleSensed().Contains(head.At);
 

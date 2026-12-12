@@ -12,9 +12,18 @@ if another one could be added by editing a content file alone, it is a member.
 ## Needs
 
 **Stat**:
-One of the things a body must keep up: warmth, water, food, rest. Every person has
-all four; an animal has water, food and rest. A mind also ranks two that are not kept up but answered:
+One of the things a body must keep up: warmth, water, food, rest and company. Every person has
+all five; an animal has water, food, rest and company. A mind also ranks two that are not kept up but answered:
 Health, first, ranked by `Priorities.HealthPriority`, and Dirty, last and never above Want.
+
+**Company**:
+The stat for being with one's own kind. It drains apart from them, faster the higher the species'
+cohesion, so a caribou alone needs its herd within an hour and a half and a bear never does, and it fills
+in about an hour beside them, or in a quarter of an hour of two people talking. Its goal goes to its kind.
+Its Want starts at half and is held short of full, so topping it up never crowds out the rest; with none
+of its company in reach it is no more than a Want, since a Need it cannot meet would hold back the rest. Too little
+makes sleep lighter: it repays less and wakes the sleeper more often.
+_Avoid_: loneliness, morale, social need
 
 **Priority**:
 How urgent a stat is right now: Critical, Need or Want. Priority decides first; within a priority, stats
@@ -469,17 +478,17 @@ _Avoid_: group, flock
 
 **Cohesion**:
 How strongly an animal sticks with its group, from a bear's none to a caribou's strong pull: going
-somewhere its kin aren't costs it more, and under attack it holds with them. Its kin are its company,
+somewhere its kin aren't costs it more, apart from them its company drains faster, and under attack it holds with them. Its kin are its company,
 of any species. People travelling together keep with each other by the same rules, at one
 cohesion for every person.
 _Avoid_: herding instinct, sociality
 
 **Travelling together**:
 An agreement between two people to keep together, held by both and saved: no leader. While it holds,
-one setting out from the other's tile interrupts the other, asleep or not, and is followed to where it
-is going; one alone with nothing at Need waits for the other coming, or goes to the nearest within sight;
-a trip to where none of them are costs more. A stat at Critical, or a plan at Need, is seen to
-first, and nothing stops a person eating, drinking or warming up. It ends when either thinks less than
+one setting out from the other's tile drops the other's company to Need, which interrupts it, asleep or
+not, and it follows to where the first is going; company fills only on the same tile, so one apart goes
+back to them; a trip to where none of them are costs more. A stat at Critical, or one at Need that ranks
+above company, is seen to first, and nothing stops a person eating, drinking or warming up. It ends when either thinks less than
 nothing of the other, when one dies or leaves the world, or when either ends it. Sharing a camp
 is not travelling together.
 _Avoid_: following, party, group

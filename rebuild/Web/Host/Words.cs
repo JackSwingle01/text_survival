@@ -78,7 +78,7 @@ static class Words
         "hunt" or "huntsmallgame" or "setsnare" or "checksnare" => "ui/target",
         "make" or "abandon" => "ui/project",
         "puton" or "takefinished" or "takeback" or "stopwork" => "ui/meat",
-        "give" or "askfor" or "comewithme" or "goyourownway" => "ui/person",
+        "give" or "askfor" or "comewithme" or "goyourownway" or "talk" => "ui/person",
         _ => throw new ArgumentOutOfRangeException(nameof(save), save, "No icon for this activity"),
     };
 
@@ -102,7 +102,7 @@ static class Words
     {
         EffectStarted or EffectEnded or BleedingStarted or BleedingStopped or DeprivationStarted or DeprivationEnded => "ui/effects",
         Died => "body",
-        Exhausted or FullyRested => "ui/energy",
+        Exhausted or FullyRested or SleptBadly => "ui/energy",
         FireLit => "fire",
         FireStartFailed => "ui/fire",
         FuelAdded => "ui/fuel",
