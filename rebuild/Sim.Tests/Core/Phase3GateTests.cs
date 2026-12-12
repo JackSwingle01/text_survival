@@ -43,6 +43,10 @@ public class Phase3GateTests
             S(new Fight(P, acts.Contains(CombatAction.Attack) ? CombatAction.Attack : acts.Contains(CombatAction.Advance) ? CombatAction.Advance : CombatAction.Wait), 1);
             return;
         }
+        // Since #526 a wolf on a tile occupies it, refusing the felling and the butchering. The wolves this run
+        // brings in stay where their fight or their hunt left them, so those standing idle on the player's tile go.
+        foreach (var wolf in w.Agents.Values.Where(a => a.Species == Species.Wolf && a.Tile == tile && Combat.EncounterOf(w, a.Id) == null).Select(a => a.Id).ToList())
+            Agents.Remove(w, wolf);
         var camp = Map.Of(w).Camp;
         bool Burning() => Fire.PitAt(w, tile) is FireId f && Fire.IsActive(w.Fires[f]);
         switch (i % 10)

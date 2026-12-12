@@ -10,3 +10,8 @@ Revised: SaveAndLoadAtDay15 is no save bug. Seed 17's camper dies on day 10 (thi
 test's first 15 days did not, and PlayDay hand-fed the corpse (CaloriesKcal 2000, later FatKg). Day by day in
 lockstep, a run saved and loaded at day 15 matches a straight one exactly. Fix: the half run stops at a death as
 Run does, and says the camper died rather than comparing two corpses.
+
+Revised: on current main MixedRun fails "nothing butchered" (no longer "no tree felled"). Since #526 a wolf on a
+tile occupies it and refuses butchering and felling; the run's own wolves (the fights' and the pack hunt's) stand
+idle on the kill. Each step now sends idle wolves on the player's tile away (Agents.Remove), read from world state
+so a load resumes it. With them gone the run fells, butchers, and the save/load comparison passes: no save bug.
