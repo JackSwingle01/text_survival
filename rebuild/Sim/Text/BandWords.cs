@@ -38,7 +38,7 @@ public static class BandWords
 
     static string Line(World world, PersonDay p)
     {
-        if (!p.Alive) return p.AtCamp ? "died at camp." : "did not come back.";
+        if (p.DiedOf is { } what) return $"died {(p.AtCamp ? "at camp" : "away from camp")}: {what}.";
         string duty = p.Duty is { } d ? Duty(world, d) : "free for the day";
         string outcome = p.Duty?.Closed is { } closed ? $": {closed}" : p.Duty != null ? ": still at it when night fell" : "";
         string held = p.HeldFor is { } stat ? $"; turned aside for {Need(stat)}" : "";

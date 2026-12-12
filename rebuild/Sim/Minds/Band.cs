@@ -52,18 +52,19 @@ public static class Band
         person.Mind.Serving = true;
     }
 
-    /// Every member not set a duty is free for the day; the report is an hour past dark, when those walking home are in.
+    /// Every member not set a duty is free for the day; the report, of those alive at dawn, is an hour past dark, when those walking home are in.
     public static BandDay Day(World world, IReadOnlyDictionary<AgentId, Duty> duties)
     {
         var camp = Map.Of(world).Camp;
-        foreach (var who in Members(world).Where(m => Sim.IsAlive(world.Agent(m))))
+        var living = Members(world).Where(m => Sim.IsAlive(world.Agent(m))).ToList();
+        foreach (var who in living)
             if (duties.TryGetValue(who, out var duty)) Assign(world, who, duty);
             else world.Agent(who).Mind.Duty = null;
         var (foodBefore, fuelBefore) = Stores(world, camp);
         long began = world.Minute;
         var events = Sim.Advance(world, Weather.MinutesUntilDark(world, world.Minute) + DuskMinutes);
         var (food, fuel) = Stores(world, camp);
-        var day = new BandDay(began, [.. Members(world).Select(m => Told(world, m, camp, events))], foodBefore, food, fuelBefore, fuel);
+        var day = new BandDay(began, [.. living.Select(m => Told(world, m, camp, events))], foodBefore, food, fuelBefore, fuel);
         Sim.Advance(world, Math.Max(1, Weather.MinutesUntilDaylight(world, world.Minute)));
         return day;
     }
@@ -73,7 +74,7 @@ public static class Band
         var person = world.Agent(who);
         var held = events.OfType<DutyHeld>().LastOrDefault(h => h.Who == who);
         var brought = events.OfType<PutOnPile>().Where(p => p.Who == who && p.Tile == camp).ToList();
-        return new PersonDay(who, person.Mind.Duty, held?.Stat, Sim.IsAlive(person), person.Tile == camp,
+        return new PersonDay(who, person.Mind.Duty, held?.Stat, Sim.IsAlive(person) ? null : Body.CauseOfDeath(person.Body).What, person.Tile == camp,
             brought.Where(p => IsFood(p.Resource)).Sum(p => p.Kg * Items.Resources[p.Resource].KcalPerKg), brought.Where(p => Fire.IsFuel(p.Resource)).Sum(p => p.Kg));
     }
 

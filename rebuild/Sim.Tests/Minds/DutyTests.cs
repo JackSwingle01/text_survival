@@ -128,4 +128,12 @@ public class DutyTests
         for (int i = 0; i < 60; i++) Sim.Advance(w, 1);
         Assert.Equal(camp, MindOf(person).Camp);
     }
+
+    [Fact]
+    public void TheDuskReport_SaysWhatKilledAPerson_AndWhere()
+    {
+        var (w, person, _) = Morning();
+        var day = new BandDay(w.Minute, [new PersonDay(person.Id, null, null, "a wolf pack", AtCamp: false)], 0, 0, 0, 0);
+        Assert.Contains(BandWords.Report(w, day), line => line.EndsWith(": died away from camp: a wolf pack."));
+    }
 }
