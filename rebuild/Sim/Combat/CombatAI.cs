@@ -89,7 +89,6 @@ public static partial class Combat
             BoldnessEvent.AllyKilled => AllyKilledBoldness * Cohesion(world, u),
             BoldnessEvent.AllyFled => AllyFledBoldness * Cohesion(world, u),
             BoldnessEvent.Intimidated => -Intimidation(world, u, other),
-            _ => throw new ArgumentOutOfRangeException(nameof(evt), evt, "Unknown boldness event"),
         };
     }
 
@@ -101,7 +100,7 @@ public static partial class Combat
         {
             FighterState.GivingGround => TargetGivingGroundBoldness,
             FighterState.Pressing => -TargetPressingBoldnessPerThreat * Threat(world, target),
-            _ => 0,
+            FighterState.Unaware or FighterState.Wary or FighterState.Standoff or FighterState.Fleeing or FighterState.Gone or FighterState.Down => 0,
         };
         if (u.State == FighterState.Standoff) u.BoldnessDelta -= StandoffCostBoldness;
     }
@@ -175,7 +174,7 @@ public static partial class Combat
                 : resolve > GivingGroundRecoverResolve ? FighterState.Standoff : FighterState.GivingGround,
             FighterState.Standoff => resolve >= PressingEnterResolve ? FighterState.Pressing
                 : resolve < GivingGroundEnterResolve ? FighterState.GivingGround : FighterState.Standoff,
-            _ => state,
+            FighterState.Unaware or FighterState.Wary or FighterState.Fleeing or FighterState.Gone or FighterState.Down => state,
         };
     }
 
@@ -198,7 +197,7 @@ public static partial class Combat
             CombatAction.Turn => u.State,
             CombatAction.Flee => FighterState.Fleeing,
             CombatAction.Chase => FighterState.Pressing,
-            _ => FighterState.Standoff,
+            CombatAction.Wait or CombatAction.Intimidate or CombatAction.CallHelp or CombatAction.CallRetreat or CombatAction.PickUp => FighterState.Standoff,
         };
         Enter(world, enc, u, state);
     }
@@ -214,7 +213,7 @@ public static partial class Combat
         FighterState.GivingGround => action is CombatAction.Retreat or CombatAction.Attack or CombatAction.Intimidate or CombatAction.CallHelp
             or CombatAction.CallRetreat or CombatAction.Flee or CombatAction.PickUp or CombatAction.Wait or CombatAction.Move,
         FighterState.Fleeing => action is CombatAction.Flee or CombatAction.Move or CombatAction.Retreat,
-        _ => action == CombatAction.Wait,
+        FighterState.Gone or FighterState.Down => action == CombatAction.Wait,
     };
 
     /// Resolve's terms before any fight: it must follow Resolve when Resolve changes.

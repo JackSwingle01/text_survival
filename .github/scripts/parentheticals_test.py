@@ -44,6 +44,18 @@ class JavaScript(unittest.TestCase):
         source = "const t = `a ${x ? `b ${'}'} // no` : \"`\"} c // no`;\n// after (it)"
         self.assertEqual(comments(source, js=True), ["after (it)"])
 
+    def test_a_regex_with_a_quote_inside_a_template_expression_does_not_open_a_string(self):
+        source = "const t = `x('${p.replace(/'/g, '\"')}')`;\n// real (one)\nconst u = `\n// not a comment\n`;"
+        self.assertEqual(comments(source, js=True), ["real (one)"])
+
+    def test_a_regex_class_and_escape_inside_a_template_expression(self):
+        source = "const t = `${a.split(/[/'}]\\/`/)}`;\n// real"
+        self.assertEqual(comments(source, js=True), ["real"])
+
+    def test_division_inside_a_template_expression_is_not_a_regex(self):
+        source = "const t = `${a / b} and ${c / d}`;\n// real"
+        self.assertEqual(comments(source, js=True), ["real"])
+
 
 class Docs(unittest.TestCase):
     def test_fenced_code_is_left_out(self):

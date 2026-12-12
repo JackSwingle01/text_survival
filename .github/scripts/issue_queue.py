@@ -40,12 +40,13 @@ WORKING = "agent-working"
 TRUSTED = {"OWNER", "MEMBER", "COLLABORATOR"}
 # Issues this repo's workflows file with its GITHUB_TOKEN: the daily ratchet run's batches
 # (.github/workflows/ratchet.yml), the one issue open while main's CI is red (ci.yml's main-red job),
-# a failing nightly run's one issue (.github/workflows/nightly.yml), and the cleanup agent's issues for
+# a failing nightly run's one issue (.github/workflows/nightly.yml), the one issue open while the web page
+# fails to publish (.github/workflows/deploy-web.yml), and the cleanup agent's issues for
 # problems whose fix changes behaviour (.github/workflows/cleanup.yml).
 # Only this repo's workflows act as that bot here, and no workflow runs untrusted code with write
 # access, so its issues carrying one of these labels are as trusted as the main they came from.
 WORKFLOW_BOT, MAIN_RED = "github-actions[bot]", "main-red"
-WORKFLOW_LABELS = {"ratchet", MAIN_RED, "nightly", "arch-review"}
+WORKFLOW_LABELS = {"ratchet", MAIN_RED, "nightly", "arch-review", "deploy-red"}
 
 
 # GitHub's own failures, as the gh CLI words them on stderr: a 5xx status, or no answer at all.

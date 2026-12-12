@@ -4,11 +4,11 @@ namespace Survival;
 
 internal sealed partial class Deciding
 {
-    /// Hunger (Fauna.Hunger) at which a grazer starts grazing with nothing due, and down to which it goes on once begun.
+    /// Hunger at which a grazer starts grazing with nothing due, and down to which it goes on once begun.
     const double StartsEatingHunger = 0.5, StopsEatingHunger = 0.2;
 
     /// At Want, hands eat a meal at camp when the body has room for one, else stock the camp: food gathered away is brought
-    /// home; a grazer grazes above its hunger line. At Need, food to hand, else where it lies (WhereItLies) or a gathering
+    /// home; a grazer grazes above its hunger line. At Need, food to hand, else where it lies or a gathering
     /// trip; a mouth that finds none waits on, living on its state.
     Pursuit ForFood(Priority priority)
     {
@@ -28,7 +28,7 @@ internal sealed partial class Deciding
         return step is { } s ? s with { ForecastMinutes = trip, At = tile, Trip = [leaf] } : NoStep();
     }
 
-    /// Each tile's quickest leaf (Offers) pays its units over its work: the planner's choice.
+    /// The leaf that pays its units fastest over its work, on each tile: the planner's choice.
     (TileId Tile, Leaf Leaf)? GatherSite(Req req, Stat stat, Priority priority, TileId? site = null)
     {
         var here = FromHere();
@@ -107,11 +107,11 @@ internal sealed partial class Deciding
 
     const int WaitStepMinutes = 45;
 
-    /// Nothing to eat nor roam to: a wait in force for a while, so it is not weighed again each minute (Decide's tail runs).
+    /// Nothing to eat nor roam to: a wait in force for a while, so it is not weighed again each minute.
     Next WaitOn() => Idle() with { Minutes = 1, ForecastMinutes = WaitStepMinutes, Steps = [new PlanStep(StepVerb.Wait, Here, WorkMinutes: WaitStepMinutes)] };
 
-    /// Its kin's food trip beside it joined; a herd's follower eats here or leaves the weighing to its lead (Led); else the
-    /// planner's choice of where food lies, or a roam for a meat-eater nothing it senses keeps (KeepsIt).
+    /// Its kin's food trip beside it joined; a herd's follower eats here or leaves the weighing to its lead; else the
+    /// planner's choice of where food lies, or a roam for a meat-eater nothing it senses keeps.
     Next? FromWhereItLies(Priority priority)
     {
         var hunting = Combat.Hunts(agent.Species) ? Fauna.Hunting(world, agent) with { Together = PackReady(priority) } : default;
@@ -130,7 +130,7 @@ internal sealed partial class Deciding
         return EatStep(pick, hunting);
     }
 
-    /// The pick as a step: eating there for the minutes it takes to fill (a forecast), or a walk where it pays nothing there.
+    /// The pick as a step: eating there for the minutes it takes to fill, or a walk where it pays nothing there.
     Next? EatStep(Pick pick, Fauna.HuntingParty hunting)
     {
         if (pick.At is not TileId at) return null;
@@ -145,7 +145,7 @@ internal sealed partial class Deciding
         return new(WaitHere, 1, pick.Minutes + step.WorkMinutes, at, Steps: [step], Route: pick.Route, RouteMinutes: pick.Minutes);
     }
 
-    /// At its source: the hunt if the quarry here pays best, else feeding if it fills it soonest (FillMinutes), else grazing or small game.
+    /// At its source: the hunt if the quarry here pays best, else feeding if it fills it soonest, else grazing or small game.
     Next? Meal()
     {
         double graze = Fauna.GrazeHere(world, agent)?.PerMinute ?? 0, meat = Fauna.MeatAt(world, agent, mind, Here), small = Fauna.SmallGameHere(world, agent);
@@ -159,7 +159,7 @@ internal sealed partial class Deciding
         return EatAt(LocationFeatureKind.Pool, _ => true);
     }
 
-    /// Going on with a meal, it asks only whether it may still; else the first thing of the kind offered it here (kind null: any).
+    /// Going on with a meal, it asks only whether it may still; else the first thing of the kind offered it here, or of any kind with none given.
     Next? EatAt(LocationFeatureKind? kind, Func<Eat, bool> which)
     {
         if (mind.Choice is Eat { From: { } at } last && at.Tile == Here && (kind == null || at.Kind == kind) && which(last) && Sim.Refusal(world, last) == null)
@@ -169,7 +169,7 @@ internal sealed partial class Deciding
         return null;
     }
 
-    /// A herd is offered as one (its first): the hunt goes at its side (Combat.SendSide) whichever is named.
+    /// A herd is offered as one: the hunt goes at its side whichever of it is named.
     Next? HuntOf(AgentId prey)
     {
         foreach (var f in Offered.LocationFeatures)
@@ -179,7 +179,7 @@ internal sealed partial class Deciding
         return null;
     }
 
-    /// A kill (unless a predator holds it: Fauna.HeldKill), else a body, else the store Fauna.StoreAt picks.
+    /// A kill no predator holds, else a body, else the store Fauna.StoreAt picks.
     Next? FeedHere(bool stores = true)
     {
         if (!Fauna.HeldKill(world, agent) && Fauna.CanFeed(world, agent)
@@ -207,7 +207,7 @@ internal sealed partial class Deciding
         return !KinComing();
     }
 
-    /// Its kin standing on its tile or the 8 around it, in id order: a pack spread over a few tiles is together (as Company.CompanyAt).
+    /// Its kin standing on its tile or the 8 around it, in id order: a pack spread over a few tiles is together.
     List<Agent> KinBeside()
     {
         var kin = new List<Agent>();
@@ -223,7 +223,7 @@ internal sealed partial class Deciding
         return false;
     }
 
-    /// Where a packmate beside it (KinBeside) is making for on a food plan (a hunt, a carcass or a roam), the first in id order.
+    /// Where a packmate beside it is making for on a food plan, the first in id order.
     TileId? PackmatesTrip()
     {
         foreach (var k in KinBeside())
@@ -231,11 +231,12 @@ internal sealed partial class Deciding
         return null;
     }
 
-    /// A roam: where a packmate beside it goes, beside what a hyena shadows (none when there: it waits), else an open tile.
+    /// A roam: where a packmate beside it goes, else beside what a scavenger shadows, else an open tile. A scavenger
+    /// already beside what it shadows waits.
     Pick? Roam(Priority priority)
     {
         TileId? target = PackmatesTrip();
-        // The first of its pack beside it in id order leads a roam; the rest follow it (PlanRunner.Follow) rather than pick their own.
+        // The first of its pack beside it in id order leads a roam; the rest follow it rather than pick their own.
         if (target == null && Fauna.ShunsStrangers(agent.Species) && KinBeside().Exists(k => k.Id.CompareTo(Id) < 0)) return null;
         if (target == null && Fauna.BehaviorOf(agent.Species) == SpeciesBehavior.Scavenger && Fauna.Shadowed(world, agent) is TileId shadowed)
         {
@@ -256,8 +257,8 @@ internal sealed partial class Deciding
         return target is TileId to ? Planner.Toward(world, Id, View, Stat.Food, priority, to) : null;
     }
 
-    /// A young wolf (its side's highest id) leaves a big hungry pack when the kill chance alone for the whole kill ÷ (1 + cohesion)
-    /// beats its pack's for its share (Fauna.GatedKillChance); it and they are strangers from then on. A pair stays a pack.
+    /// The wolf of a big hungry pack with the highest id on its side leaves it when its kill chance alone for the whole
+    /// kill, cut by its cohesion, beats its pack's for its share; it and they are strangers from then on. A pair stays a pack.
     void Disperse()
     {
         if (!Fauna.ShunsStrangers(agent.Species) || !Combat.Hunts(agent.Species)) return;
@@ -293,7 +294,7 @@ internal sealed partial class Deciding
         return false;
     }
 
-    /// Grazing, a tile beside it pays more than its own by StayFactor, its herd counted (Load); a herd's follower leaves the weighing to its lead (Led).
+    /// Grazing, a tile beside it pays more than its own by StayFactor, its herd counted; a herd's follower leaves the weighing to its lead.
     bool BetterGroundBeside()
     {
         if (Fauna.Grazes(agent.Species).Count == 0 || Fauna.IsPrey(agent.Species) && Led()) return false;

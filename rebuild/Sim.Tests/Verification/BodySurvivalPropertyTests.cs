@@ -4,8 +4,8 @@ using Survival;
 
 namespace Survival.Tests.Verification;
 
-/// The survival step's wetness, drying and temperature laws (documentation/verification.md), read
-/// through Body.Process, Body.ProcessTemperature and Body.Update only. None of them names a number
+/// The survival step's wetness, drying and temperature laws that documentation/verification.md
+/// lists, read through Body.Process, Body.ProcessTemperature and Body.Update only. None of them names a number
 /// the exposure rework would change: they say which way things move, what stays in range, and that
 /// every input reaches the body.
 public class BodySurvivalPropertyTests
@@ -135,10 +135,10 @@ public class BodySurvivalPropertyTests
     }
 
     /// The core laws hold for single one-minute steps only. A longer step reads its rates once, at the starting core,
-    /// and the model switches on hard lines: sweating at Body.SweatingThresholdF (99F) and the clothing heat buffer at
-    /// Body.BaseCoreTempF (98.6F); between them the fire's heat fades. Over a long step the warmer case can cross a line the colder one does not
-    /// and come out about 0.04F a minute behind. Whether the hard switches stay is for the body review
-    /// (documentation/rebuild/2026-11-21-body-review.md).
+    /// and the model switches on hard lines: sweating at Body.SweatingThresholdF and the clothing heat buffer at
+    /// Body.BaseCoreTempF; between them the fire's heat fades. Over a long step the warmer case can cross a line the colder one does not
+    /// and come out about 0.04F a minute behind. Whether the hard switches stay is for the body review,
+    /// documentation/rebuild/2026-11-21-body-review.md.
     [Fact]
     public void Direction_ColderAir_NeverWarmsTheCoreFaster()
     {
@@ -176,7 +176,7 @@ public class BodySurvivalPropertyTests
     }
 
     /// Out of a sweat, every wetting and drying rate is fixed for fixed exposure and the clamp
-    /// absorbs, so a long step is exactly a run of short ones (to rounding).
+    /// absorbs, so a long step is a run of short ones to within rounding.
     [Fact]
     public void TimeSplitting_Wetness_IsExactOutOfASweat()
     {
@@ -189,12 +189,12 @@ public class BodySurvivalPropertyTests
         });
     }
 
-    /// In a sweat, the sweat soaking in depends on how wet the clothes already are (dw/dt = A + Bw),
-    /// so an N-minute Process is one forward-Euler step and drifts from N one-minute steps by
-    /// (A + Bw0)/B * ((1+B)^N - 1 - NB), at most 1/2 N^2 B |rate| (1+B)^N. B is at most a litre an
-    /// hour of sweat over a 2-litre soak (1/120 a minute) and |rate| at most 0.15 a minute (the
-    /// wettest ground and rain, or the hottest fire in a gale). Only Update (one minute) calls Process
-    /// in the game; this bounds the drift for anyone who reaches for a longer step.
+    /// In a sweat, the sweat soaking in depends on how wet the clothes already are, dw/dt = A + Bw,
+    /// so an N-minute Process is one forward-Euler step and drifts from N one-minute steps by at most
+    /// 1/2 N^2 B |rate| g^N, where g = 1+B. B is at most a litre an hour of sweat over a 2-litre soak, 1/120 a
+    /// minute, and |rate| at most 0.15 a minute, from the wettest ground and rain or the hottest fire
+    /// in a gale. Only Update, a minute at a time, calls Process in the game; this bounds the drift for
+    /// anyone who reaches for a longer step.
     [Fact]
     public void TimeSplitting_Wetness_DriftsInASweat_WithinTheEulerBound()
     {
@@ -211,14 +211,13 @@ public class BodySurvivalPropertyTests
 
     /// The core under one N-minute ProcessTemperature against N one-minute ones with the core and the
     /// clothing buffer applied between. The step evaluates its switches once, at the start: whether
-    /// the buffer may pay for a chill (core at or under 98.6), how much fire heat is withheld (core
-    /// 98.6-99), how open the skin's circulation is (97-99). Across any of them a long step is not a run of
-    /// short ones (found by this test: 7 minutes from 98.8F in a gale, one step -1.40F, minute
-    /// steps -0.20F). Only Update, a minute at a time, runs it in the game, so the law holds where
-    /// none of the switches can be crossed: no clothing buffer, the core below 96 (circulation shut,
-    /// skin a fixed gradient under the core), and then it is a smooth decay toward the air, which a
-    /// long forward-Euler step overshoots by about half of N times the decay rate per minute (at most
-    /// 0.004 naked in a gale): within 0.002 N of the change itself.
+    /// the buffer may pay for a chill, how much fire heat is withheld, how open the skin's circulation
+    /// is. Across any of them a long step is not a run of short ones. Only Update, a minute at a time,
+    /// runs it in the game, so the law holds where none of the switches can be crossed: no clothing
+    /// buffer and the core below 96, where circulation is shut and the skin sits a fixed gradient under
+    /// the core. There it is a smooth decay toward the air, which a long forward-Euler step overshoots
+    /// by about half of N times the decay rate per minute, at most 0.004 naked in a gale: within
+    /// 0.002 N of the change itself.
     [Fact]
     public void TimeSplitting_CoreTemperature_HoldsAwayFromTheSwitches()
     {
@@ -267,8 +266,8 @@ public class BodySurvivalPropertyTests
         }, iter: 150);
     }
 
-    /// The whole body under steady exposure: by two days the core has either settled (the last hour
-    /// moves it by less than a tenth of a degree) or is on its way out of the living range. Two days,
+    /// The whole body under steady exposure: by two days the core has either settled, the last hour
+    /// moving it by less than a tenth of a degree, or is on its way out of the living range. Two days,
     /// because a full clothing buffer can pay a sleeper's chill for eight hours before the core
     /// feels it, and a short run catches the turn as if it were a swing.
     static readonly Gen<(Gens.BodyInput, SurvivalContext)> MildCores =
@@ -297,8 +296,7 @@ public class BodySurvivalPropertyTests
     public void FixedPoint_TheCoreSettlesOrLeaves_ItNeverOscillates() => MildCores.Check(SettlesOrLeaves, iter: 40);
 
     /// Seeds that caught the core bouncing across 99F beside a roaring fire: each minute it reached the line the
-    /// whole fire went at once and it fell a quarter of a degree, then climbed back, every few minutes
-    /// (FixedPoint_TheCoreSettlesOrLeaves_ItNeverOscillates).
+    /// whole fire went at once and it fell a quarter of a degree, then climbed back, every few minutes.
     [Theory]
     [InlineData("fAZ5uqu8jhq1")] // naked in the rain, a 94F fire
     [InlineData("4k_8AfronAH3")] // unclothed under a roof edge in a light blizzard, a 93F fire
@@ -347,8 +345,9 @@ public class BodySurvivalPropertyTests
     }
 
     /// Everything one minute does to a body, as text two runs can be compared by: the delta Process
-    /// reports, and what Update leaves on every tissue (sleep healing is applied only there, and a
-    /// region's own condition, the worst of its layers, hides healing that went to a better layer) and its effects (their fading).
+    /// reports, and what Update leaves on every tissue and effect. Update is read as well because sleep
+    /// healing and effects fading are applied only there, and tissue by tissue because a region's own
+    /// condition, the worst of its layers, hides healing that went to a better layer.
     static string Outcome(Gens.BodyInput input, SurvivalContext ctx)
     {
         var d = Body.Process(input.Build(), ctx, 1);
@@ -362,8 +361,7 @@ public class BodySurvivalPropertyTests
             + "|" + string.Join(";", b.Effects.Select(e => $"{e.Kind}:{e.Severity:R}"));
     }
 
-    /// The test that catches an input wired in and never read (heavy snow that did not wet, bedding
-    /// warmth never read, shelter wind cover never read): for every input there are states where
+    /// The test that catches an input wired in and never read: for every input there are states where
     /// changing it alone changes what a minute does to the body.
     [Theory]
     [MemberData(nameof(InputNames))]
@@ -386,8 +384,8 @@ public class BodySurvivalPropertyTests
     /// Wetness under steady exposure, restated from the physics rather than read off the code: water
     /// in from the sky and the ground, sweat that could not evaporate, and drying paid for in latent
     /// heat. With the core held, the one-minute step is the linear recurrence w' = w(1+B) + A, whose
-    /// closed form is w_n = (w0 + A/B)(1+B)^n - A/B (w0 + nA when B is 0), clamped to [0,1] once
-    /// (the clamp absorbs, because the trajectory is monotone). B is the sweat term: wetter clothes
+    /// closed form, with g = 1+B, is w_n = g^n w0 + A/B g^n - A/B, or w0 + nA when B is 0, clamped to [0,1] once
+    /// because the trajectory is monotone and so the clamp absorbs. B is the sweat term: wetter clothes
     /// let less sweat evaporate. The constants are the model's, and move when the model does.
     static class WetnessReference
     {
@@ -407,17 +405,17 @@ public class BodySurvivalPropertyTests
             double sky = PrecipitationPerMinute(c.Precipitation) * c.PrecipitationPct * (1 - c.OverheadCoverLevel) * keptOut;
             double ground = c.GroundWettingPctPerMinute * (1 - c.GroundProtectionLevel) * keptOut;
 
-            // Sweat, once skin circulation is wide open (at the sweating threshold): produced at up to
+            // Sweat, once skin circulation is wide open at the sweating threshold: produced at up to
             // a litre an hour, evaporating only through unsealed, unsoaked clothing; the rest soaks in.
             double producedMlPerMinute = coreF >= Body.SweatingThresholdF
                 ? 1000 * Math.Clamp((coreF - Body.SweatingThresholdF) / 4.0, 0, 1) / 60 : 0;
             double sealedPct = 1 - Math.Clamp(1 - c.WaterproofingLevel, 0, 1);
-            // soaked = produced * (1 - (1 - sealed)(1 - w)) = produced * sealed + produced * (1 - sealed) * w
+            // What soaks in is what does not evaporate, so it is linear in w: sealed sweat all soaks, unsealed sweat soaks as w.
             double sweatA = producedMlPerMinute * sealedPct / MlPerFullSoak;
             double sweatB = producedMlPerMinute * (1 - sealedPct) / MlPerFullSoak;
 
-            // Drying: the fire's heat (faded out from the setpoint to a sweat) or warm air, whichever supplies more, and
-            // never less than the floor (20 kcal an hour at freezing, halving every 20 °F colder), sped by wind when nothing falls.
+            // Drying: the fire's heat, faded out from the setpoint to a sweat, or warm air, whichever supplies more, and
+            // never less than the floor, sped by wind when nothing falls.
             double firePct = Math.Clamp((Body.SweatingThresholdF - coreF) / (Body.SweatingThresholdF - Body.BaseCoreTempF), 0, 1);
             double fireF = c.FireBonusF * firePct + c.TorchHeatF;
             double floorKcalPerHour = 20 * Math.Pow(2, Math.Min(0, c.AirTempF - 32) / 20);

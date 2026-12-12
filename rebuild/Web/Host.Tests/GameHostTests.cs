@@ -1594,15 +1594,13 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
     static VerbDto ForageVerb(ViewDto v) => Find(v, x => x.Kind == "gather" && x.Durations != null && x.Label.StartsWith("Forage", StringComparison.Ordinal) && !x.Label.Contains(" for "), "forage");
 
     [Fact]
-    public void The_camp_shows_its_forage_ground_with_a_verb_for_each_focus_its_clues_and_keep_walking()
+    public void The_camp_shows_its_forage_ground_with_a_verb_for_each_focus_and_keep_walking()
     {
         var v = Parse(new GameHost().NewGame(Seed));
         var f = v.Forage!;
         Assert.Null(f.Quality); // not foraged here yet
         Assert.Equal("anything", f.Foci[^1].Focus);
         Assert.All(f.Foci, x => Assert.Contains(AllVerbs(v), verb => verb.Id == x.Verb));
-        Assert.NotEmpty(f.Clues);
-        Assert.All(f.Clues.Where(c => c.Focus != null), c => Assert.Contains(f.Foci, x => x.Focus == c.Focus));
         Assert.Contains(AllVerbs(v), verb => verb.Id == f.WalkVerb && verb.Kind == "walkabout");
         Assert.Equal([15, 30, 60], ForageVerb(v).Durations!);
     }

@@ -43,6 +43,5 @@ public static class Crippled
         CrippledBy.Build => "too frail a build",
         CrippledBy.BlindAndDeaf => "blind and deaf",
         CrippledBy.NoWorkingEye => "no working eye",
-        _ => throw new ArgumentOutOfRangeException(nameof(why), why, null),
     };
 }

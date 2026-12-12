@@ -57,7 +57,10 @@ For the clean-room rebuild (`rebuild/`):
   `[Trait("Category", TestCategories.LongRun)]`: it still runs on every PR, in its own check. A test that
   steps `World.New(seed)` pays for every animal on the map each minute.
 - CI has three test checks, each under two minutes: `rebuild quick`, `rebuild long-run` and `old game`.
-  When one nears two minutes, make its tests cheaper; do not add a check.
+  When one nears two minutes, make its tests cheaper; do not add a check. Beside them, `web build`
+  publishes the page's interpreter build when a change reaches it; it builds and tests nothing else.
+- The web page deploys from GitHub: `.github/workflows/deploy-web.yml` publishes it and Render serves the
+  `web-dist` branch, as "Deployed" in `rebuild/Web/README.md` describes.
 - Run long simulations, sweeps and probes in Release (`-c Release`), and split independent seeds
   across parallel processes.
 - Changing what a save holds: follow `documentation/save-format.md`. The format is derived from the
@@ -212,8 +215,8 @@ that issue. It skips drafts, `needs-user` PRs, branches with a run going, and ha
 
 Every issue and PR an agent workflow opens carries `agent:<name>`, naming the agent that opened it:
 `agent:build` and `agent:build-light` (the issue build's two lanes), `agent:cleanup`,
-`agent:blocker`, `agent:loose-ends`, `agent:nightly`, `agent:playtest`, `agent:ratchet` and `agent:ci`
-(the `main-red` issue). They only say who opened it: no workflow reads them, and the labels workflows do read
+`agent:blocker`, `agent:loose-ends`, `agent:nightly`, `agent:playtest`, `agent:ratchet`, `agent:ci`
+(the `main-red` issue) and `agent:deploy`, which opens the `deploy-red` issue. They only say who opened it: no workflow reads them, and the labels workflows do read
 (`cleanup`, `ratchet`, `main-red`, `needs-user`...) stay as they are. Triage and the conflict resolver
 open nothing, so they have none. A new workflow that opens issues or PRs adds its own.
 

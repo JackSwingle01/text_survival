@@ -121,8 +121,7 @@ public class ArchitectureTests
              ("Trip.cs", "MinutesNow", "each minute of a crossing priced against that minute's sky (Traversal.Advance)"),
              ("Trip.cs", "Routes", "the same crossings' minutes for a route search, under the one sky of its minute"),
              ("Sight.cs", "BudgetTiles", "how far a person can see: the weather's visibility, nothing about warmth"),
-             ("Noticing.cs", "WindNow", "which way scent carries: the wind's heading, nothing about warmth"),
-             ("Clues.cs", "Place", "what a forager notices: wind, rain and hard frost as signs on the ground, nothing about warmth")]),
+             ("Noticing.cs", "WindNow", "which way scent carries: the wind's heading, nothing about warmth")]),
     ];
 
     /// A member declaration: modifiers, a type (a tuple included), a name, its parameters. Not a statement or a call.

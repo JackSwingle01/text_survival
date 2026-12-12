@@ -1,7 +1,7 @@
 namespace Survival.Tests;
 
-/// The user's decisions on the forage restore's flags: every followed clue pays, walking searches, and the old
-/// events' discoveries roll what is there.
+/// The user's decisions on the forage restore's flags: walking searches, and the old events' discoveries roll
+/// what is there.
 public class ForageFollowupTests
 {
     static readonly AgentId P = AgentId.Player;
@@ -17,26 +17,13 @@ public class ForageFollowupTests
     }
 
     static TileId Camp(World w) => Map.Of(w).Camp;
-    static int ClueIndex(Func<ClueDef, bool> which) => Clues.Table.Clues.Select((c, i) => (c, i)).First(x => which(x.c)).i;
-
-    [Fact]
-    public void EveryFollowedClue_Pays_NotOnlyTheFirst()
-    {
-        int deadfall = ClueIndex(c => c.Text == "Fresh deadfall from the wind");
-        int torn = ClueIndex(c => c.Text == "Branches torn down by recent wind");
-        double one = Clues.YieldFactor([deadfall], ForageFocus.Fuel, Resource.Stick);
-        double both = Clues.YieldFactor([deadfall, torn], ForageFocus.Fuel, Resource.Stick);
-        Assert.True(one > 1);
-        Assert.True(both > one, $"two clues naming kindling pay {both}, one {one}");
-        Assert.True(Clues.YieldFactor([torn, deadfall], ForageFocus.Fuel, Resource.Stick) > Clues.YieldFactor([torn], ForageFocus.Fuel, Resource.Stick));
-    }
-
     [Fact]
     public void TheForageWords_NeverSayPickedOver_ThePlaceGoesBarren()
     {
-        var lines = Clues.Table.Clues.Select(c => c.Text).Append(Clues.Table.Failure).ToList();
+        var foraging = Content.Tables.Foraging;
+        var lines = foraging.Quality.Select(q => q.Word).Append(foraging.Failure).ToList();
         Assert.DoesNotContain(lines, l => l.Contains("picked", StringComparison.OrdinalIgnoreCase));
-        Assert.Contains(Clues.Table.Clues, c => c.When == ClueWhen.NearlyDepleted && c.Text.Contains("barren"));
+        Assert.Contains(foraging.Quality, q => q.Word == "barren");
     }
 
     // ---- walking searches ----

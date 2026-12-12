@@ -5,17 +5,16 @@ terms the design and the simulation share.
 
 An entry names a concept, not a piece of content. A word gets its own entry when it carries a rule of
 its own: something the simulation does differently because of what it is. A thing that differs from its
-siblings only by its numbers (one species, recipe, pit, effect or resource) is a member of a kind. Its
+siblings only by its numbers is a member of a kind. Its
 content row is its definition, and the glossary names it, if at all, inside its kind's entry. The test:
 if another one could be added by editing a content file alone, it is a member.
 
 ## Needs
 
 **Stat**:
-One of the things a body must keep up: warmth, water, food, rest. Every person (player or NPC) has
+One of the things a body must keep up: warmth, water, food, rest. Every person has
 all four; an animal has water, food and rest. An NPC also ranks two that are not kept up but answered:
-Health, first (`Priorities.HealthPriority`: bleeding out or failing tissue is Critical, a bleed, low blood
-or weak tissue Need, any harm left Want), and Dirty, last and never above Want.
+Health, first, ranked by `Priorities.HealthPriority`, and Dirty, last and never above Want.
 
 **Priority**:
 How urgent a stat is right now: Critical, Need or Want. Priority decides first; within a priority the
@@ -46,10 +45,10 @@ _Avoid_: path, trip
 **Goal**:
 What a plan is for: one stat at a priority, the top-ranked one with a step. Met when the stat falls below
 that priority, which is the plan's done test.
-_Avoid_: aim, purpose, need (a Need is a priority)
+_Avoid_: aim, purpose, need
 
 **Plan**:
-What an agent has decided to do about its goal: a checklist of steps, a done test (the goal met) and a
+What an agent has decided to do about its goal: a checklist of steps, a done test and a
 time limit. Made when the agent sets out, and made again only
 on news: a step failing, an interrupt, the time limit. Out of steps but not done, it makes the next
 trip's steps under the same plan.
@@ -57,8 +56,7 @@ _Avoid_: goal, errand, task
 
 **Step**:
 One item on a plan: a target, the verb to do there, a done test and a time limit. Walked to and done
-as chosen; it is never chosen again on the way. A step that fails (refused, nothing there, no way there,
-out of time) ends the plan, and the plan is made again.
+as chosen; it is never chosen again on the way. A step that fails ends the plan, and the plan is made again.
 _Avoid_: action, task, waypoint
 
 **Target**:
@@ -82,7 +80,7 @@ _Avoid_: sub-plan
 
 **Interrupt**:
 An event that ends a step or a plan before its done test: a stat worse than the plan's goal, a
-Critical core, a failed step, the time limit, one it travels with setting out (Travelling together).
+Critical core, a failed step, the time limit, one it travels with setting out.
 The agent plans again.
 _Avoid_: abort, cancel
 
@@ -95,15 +93,14 @@ _Avoid_: blacklist, exhausted
 
 **Exposure**:
 What the world is doing to a body, an item or a location feature in one place right now: air
-temperature (fire included), wind at it, precipitation, ground wetting, sun, and how covered it is.
+temperature and a fire's heat, wind at it, precipitation, ground wetting, sun, and how covered it is.
 _Avoid_: environment, weather effects
 
 **Felt air**:
 The one temperature that says how cold a person is where they are, read from their exposure and what
-they are doing: the air, then a share for each thing that moves it (the place's own cold, wind, sun,
-rain or snow, shelter, fire, torch, bedding). The shares add up to it exactly. Shown to the player as
+they are doing: the air, then a share for each thing that moves it. The shares add up to it exactly. Shown to the player as
 "feels like".
-_Avoid_: wind chill (one share of it), apparent temperature
+_Avoid_: wind chill for the whole of it, apparent temperature
 
 **Effect**:
 A state that builds up and fades under exposure and time, on a body, an item or a location feature:
@@ -112,7 +109,7 @@ three.
 _Avoid_: status, debuff
 
 **Wet**:
-The effect of water on a body or on a wettable thing (tinder, fuel, a dressing, a garment), read as "x%
+The effect of water on a body or on a wettable thing, read as "x%
 wet". At 0 it is dry and at 100 it is soaked; a body's wet cools it, and a thing's wet lights worse, burns
 cooler and wears out faster.
 _Avoid_: damp, moisture
@@ -122,7 +119,7 @@ How far an animal's hunger has pushed it past caution: 0 at or below its species
 above its starving mark, between them in proportion. It is read from hunger, never kept. It does not
 change what a hunt would cost, only what the animal will risk: the more desperate, the worse the odds of
 getting hurt it will take for a meal.
-_Avoid_: hunger (that is the stat), boldness, aggression
+_Avoid_: boldness, aggression, and hunger but for the stat
 
 **Injury chance**:
 How likely a hunt is to leave the hunter hurt, worked out from its species, the hunters it has with it
@@ -144,18 +141,16 @@ _Avoid_: energy, fatigue, rest meter
 
 **Condition**:
 What a verb sees about a location feature or an item: a fact read from its effects, its place and the
-minds near it (frozen to the ground, buried under snow, occupied, shut), never stored. A blocking condition stands in
-front of the verb until something clears it (a verb, waiting, or the world changing); a modifying
+minds near it, never stored. A blocking condition stands in
+front of the verb until a verb, waiting or the world changing clears it; a modifying
 condition blocks nothing and only changes how the verb goes. A condition can hold for some and not others: a cache shuts
-out who lacks the abilities it lets in, and a carcass frozen to the ground bars only hands (an animal gnaws it where it
-lies).
+out who lacks the abilities it lets in, and a carcass frozen to the ground bars only hands.
 _Avoid_: tag, flag, status
 
 **Occupied**:
 The blocking condition of a location feature predators are attending right now: wolves feeding on a
-carcass, a bear in a den. It holds off people and animals that are no predators (a predator meets another in
-a fight), never over what you made, and clears when the occupants leave, take fright (a flame does it), or are
-met in an encounter.
+carcass, a bear in a den. It holds off people and animals that are no predators, never over what you made; another predator
+meets the occupants in a fight. It clears when the occupants leave, take fright, or are met in an encounter.
 _Avoid_: guarded, claimed, owned
 
 **Light**:
@@ -166,20 +161,18 @@ _Avoid_: daylight or night as a yes or no, work hours
 
 **Light phase**:
 The part of the day the light puts it in, named from how dim the open sky is for eyes and hands and
-which half of the day it is: **Day** (in full sight), **Dawn** (dim, before noon), **Dusk** (dim, after
-noon, less than half dim), **Last light** (after noon, half dim or more, not yet dark) and **Night** (too
-dark to work by without a flame). It follows the light, not the clock.
+which half of the day it is: **Day**, **Dawn**, **Dusk**, **Last light** or **Night**. `Weather.LightPhaseAt` holds
+where each begins. It follows the light, not the clock.
 _Avoid_: morning, evening, twilight
 
 **Companion**:
 The one person who made the crossing with the player: named, spawned at the player's camp at the start
 of a run, and living from its fire and pile like any NPC with a camp. It starts with a high opinion of
-the player (Opinion).
+the player.
 _Avoid_: partner, ally, follower
 
 **Interact**:
-The single verb shown for a location feature that offers several (a fire, a carcass, a pile, a
-cache, a shelter); it opens that feature's menu.
+The single verb shown for a location feature that offers several; it opens that feature's menu.
 _Avoid_: use, open
 
 **Pile**:
@@ -189,7 +182,7 @@ _Avoid_: stash, supplies, ground items
 
 **Cache**:
 A location feature that holds food up to a capacity and keeps out every animal except those with an
-ability it lists (flies, climbs, digs, strong, hands). Built or found; food buried in snow is a cache that
+ability it lists. Built or found; food buried in snow is a cache that
 diggers and hands get into. An animal without hands breaks in once, which leaves it **torn open**: it lets
 everyone in until a person repairs it.
 _Avoid_: storage, stash, camp storage
@@ -197,12 +190,12 @@ _Avoid_: storage, stash, camp storage
 **Ability**:
 What a species' body lets it do to get at food: flies, climbs, digs, strong, hands. People have hands,
 and every cache lets hands in.
-_Avoid_: capability (that is what tools give a person), access
+_Avoid_: access, and capability but for what tools give a person
 
 **Base scent**:
-How strongly a species' body smells for its mass (1 an average mammal); a body's scent is read from it
+How strongly a species' body smells for its mass; a body's scent is read from it
 and its weight.
-_Avoid_: scent level (that is a source's strength)
+_Avoid_: scent level but for a source's strength
 
 **Dirty**:
 An effect on a body that builds with time, sweat and carcass work and only adds to its scent. It does
@@ -210,36 +203,34 @@ not fade on its own; washing removes it, with Bloody.
 _Avoid_: sweaty, grimy, unwashed
 
 **Sore**:
-An effect on a person that builds with hard work (an activity level above idle), fades slowly awake and fast
-asleep, and costs a little moving and manipulation.
+An effect on a person that builds with hard work, anything harder than busy hands, fades slowly
+awake and fast asleep, and costs a little moving and manipulation.
 _Avoid_: aching, tired muscles
 
 **Stiff**:
 An effect on a person that builds asleep on the ground, less on bedding by its ground protection, and fades
 within an hour or two awake. It costs a little moving.
-_Avoid_: cramped, sore (that is hard work's)
+_Avoid_: cramped, sore
 
 **Exposed**:
-Of food: reachable by a given animal, because it lies in a pile, sits at a station (a fire or a rack, working or
-finished, as what it is now), or is in a cache that animal gets into.
+Of food: reachable by a given animal, because it lies in a pile, sits at a station as what it is now, or
+is in a cache that animal gets into.
 Worked out each time, never stored.
 _Avoid_: unprotected, unguarded
 
 **Scent**:
-What a source gives off to a nose, an animal's or a person's: a strength (per food; for Bloody and Dirty; for a carcass;
-for Bleeding, read from how fast the body bleeds; for a body, read from its weight and its species' base
-scent) scaled by a cache's scent
+What a source gives off to a nose, an animal's or a person's: a strength scaled by a cache's scent
 multiplier and, for food and a carcass, raised by its Spoiling, carried further downwind than upwind and read through the species' sense of smell. An
 agent's sources add as amounts given off: their strengths combine as the root of the sum of squares,
 with no cap. So do a herd's members: a nose reads a tile's scent per species, and where it smells a herd
 it has every member. Piles and caches are found only by scent or by standing on their tile.
-_Avoid_: smell radius, signal (signal is the wider set: noise, scent, fire light)
+_Avoid_: smell radius, signal
 
 **Diet**:
 Which foods an animal eats from piles, caches and carcasses: carnivore, omnivore or herbivore. What an
 animal grazes from the ground is its species' own grazing list: every herbivore has one, and so do the
 omnivores that forage.
-_Avoid_: browser, grazer (as diets)
+_Avoid_: browser and grazer as diets
 
 ## Items
 
@@ -248,13 +239,13 @@ Anything a person can carry: a resource or gear.
 _Avoid_: thing, object, loot
 
 **Resource**:
-A carried material, either discrete (counted in pieces, each with its own weight and effects: a branch,
-a stick, a stone) or continuous (measured as one amount with one set of effects: water, tinder, resin).
+A carried material, either discrete, made of pieces, or continuous, one amount with one set
+of effects.
 _Avoid_: divisible, bulk, stackable
 
 **Stack**:
-All of one resource in one place (a pack, a pile, a cache, a station): its pieces, or its one amount.
-_Avoid_: pile (a pile is a place that holds stacks), heap
+All of one resource in one place: its pieces, or its one amount.
+_Avoid_: pile, heap
 
 **Piece**:
 One unit of a discrete resource, with its own weight and its own effects: one cut can be spoiling while
@@ -263,23 +254,23 @@ the next is fresh.
 **Spoiling**:
 The effect food holds as it rots, 0 fresh to 1 fully spoiled, on each piece, each continuous stack and each
 carcass. It rises every minute in a pack, on a pile, in a cache, at a station or on the carcass, faster in
-warmer air and by the food's own rate (dried food never), and goes with the food through cutting, cooking,
+warmer air and by the food's own rate, and goes with the food through cutting, cooking,
 drying and every move. Fully spoiled food stays and smells stronger, and a person's meal of food past a set
 Spoiling can bring nausea; an animal's never does.
 Read as "40% spoiled".
-_Avoid_: spoilage, going off, decay (a carcass's rot is its Spoiling)
+_Avoid_: spoilage, going off, decay
 
 **Frozen**:
 The effect meat, fish and carcasses hold as they freeze, 0 thawed to 1 frozen through, on each piece and
 carcass. It rises every minute in air below 32 °F and falls above it, faster the further the air is from
 freezing, slower the heavier the thing and the better insulated its place. Spoiling stands still by it.
 Frozen meat is slower to eat, butcher and cook, never refused for being frozen; a carcass lying still on the ground can
-be frozen in (a condition, read from its Frozen). Read as "60% frozen".
+be frozen in. Read as "60% frozen".
 
 **Stick**:
 A small piece of dead wood, about a hand's span to an arm's length: kindling, and the handle of a small
 tool.
-_Avoid_: kindling (that is a stick's job in a fire), twig
+_Avoid_: kindling for the stick itself, twig
 
 **Firewood**:
 Wood cut to burn, only ever made with an axe, from a felled tree or big deadfall.
@@ -314,14 +305,12 @@ _Avoid_: fix, restore
 
 **Outcome**:
 One way a finished piece of work can turn out besides the plain result, with its base odds: a
-success or failure, plus any effects (wasted or saved material, an extra product, an injury, a broken
-tool). One outcome is rolled per finished piece of work; whatever odds are left are the plain result.
+success or failure, plus any effects. One outcome is rolled per finished piece of work; whatever odds are left are the plain result.
 _Avoid_: roll, event
 
 **Step outcome**:
-How one step of an activity ended: finished (it did what it set out to, or ran its minutes), refused
-(it could not start, and no time passed), or interrupted (something cut it short), with the reason in
-the system's words. Not an Outcome, which is how a piece of making turns out.
+How one step of an activity ended: finished, refused or interrupted, with the reason in the system's
+words. Not an Outcome, which is how a piece of making turns out.
 _Avoid_: result, status
 
 **Project**:
@@ -332,27 +321,26 @@ _Avoid_: job, task, build in progress
 **Transformation**:
 Inputs at a station being turned into a recipe's result by the station, with no person working: meat
 cooking at a fire, a hide curing on a rack. It makes a different thing and never goes back, which is
-what tells it from an effect. Its rate comes from the exposure at the station. One with no input held (snow
-melting at a fire) is set going and, while the tile has snow, takes it and adds its result each unit of
-work until its cap waits there (`Ongoing` in the code).
-_Avoid_: job, project (a project is a person's work), process
+what tells it from an effect. Its rate comes from the exposure at the station. Melting snow at a fire holds no input: set going, it takes the tile's snow while there
+is any and adds its result each unit of work until its cap waits there. In code, `Ongoing`.
+_Avoid_: job, project, process
 
 **Station**:
 A location feature that works transformations, with room for a set number at once: a fire, a curing
 rack.
-_Avoid_: workbench, slot (say a station's room), crafting station
+_Avoid_: workbench, slot, crafting station
 
 ## How the game is built
 
 **Feature**:
 A piece of gameplay the player meets, such as a new location, weather type, animal, recipe, effect,
 condition, item, verb, terrain or discovery.
-_Avoid_: feature on its own for something at a place (say location feature)
+_Avoid_: feature alone for something at a place
 
 **Location feature**:
 Anything at a place that can be seen, used or taken from: a fire, a shelter, a bed, a pile, a cache, a
-carcass, a herd, prints, a stand of trees, a berry bush, forage ground, a lake, a rock overhang. What the
-place itself is (its terrain, or the named place it belongs to) is not a location feature. Location
+carcass, a herd, prints, a stand of trees, a berry bush, forage ground, a lake, a rock overhang. A place's
+terrain, and the named place it belongs to, are not location features. Location
 features are told apart by the verbs they offer, not by sub-kinds.
 _Avoid_: thing, structure, landmark, site feature, object
 
@@ -362,11 +350,11 @@ bush, deadfall, a stand of trees, forage ground.
 _Avoid_: pool, patch, resource node
 
 **Small game**:
-Prey too small to live as agents (hare, ptarmigan): ambient on every land tile, read from the ground's
-density (richer where a hotspot such as a game trail is hidden) and how far it has been taken down, and made into a carcass only when a snare or a hunt takes
-one. Every taker draws from the same stock, which regrows over weeks. Small animals that behave (fox,
-raven) are agents, not small game.
-_Avoid_: small animals (a fox is small but an agent), critters
+Prey too small to live as agents: ambient on every land tile, read from the ground's
+density and how far it has been taken down, and made into a carcass only when a snare or a hunt takes
+one. Every taker draws from the same stock, which regrows over weeks. Small animals that behave
+are agents, not small game.
+_Avoid_: small animals, critters
 
 **Shelter**:
 A location feature that keeps weather off a person, built or natural: a lean-to, a pitched tent, a
@@ -375,35 +363,27 @@ _Avoid_: structure, building
 
 **Surface**:
 The ground at a place as it is: snow depth, the top snow's packing, slush, crust, mud, dampness,
-standing liquid and its ice. One read gives it (underfoot at a place), and every effect of the
-ground (traversal, footing hazard, search, wetting, drinkable water) is worked out from it alone.
-_Avoid_: surface summary, ground state (the column the physics steps, which only Ground and its tests read)
+standing liquid and its ice. One read gives it, and every effect of the ground is worked
+out from it alone.
+_Avoid_: surface summary, and ground state but inside Ground
 
 **Trodden**:
 How packed by feet a place's snow is, from 0 to 1. An edge's trodden amount comes from completed
 crossings, each walker by its weight, saturating so the first count most; it settles away in about a
 month, and snow fallen on it since its last stamp hides it until the next. Read at an edge's half of a
-tile, it raises the top snow's packing. Trail tiers (trace, path, trail) are derived from it. A tile's
-trodden amount comes only from time spent on it (grazing, bedding, feeding, working), stamped every
-15 minutes on the clock (a lot), an average over the tile; it settles away in a fortnight, and is read
-within the tile (Ground.Within). From 0.2 the tile reads as trodden ground, such as a bedding ground.
+tile, it raises the top snow's packing. Trail tiers are derived from it. A tile's
+trodden amount comes only from time spent on it, stamped on a fixed clock, an average over the tile; it settles away in a fortnight,
+and is read within the tile. From 0.2 the tile reads as trodden ground, such as a bedding ground.
 _Avoid_: path wear, trail wear
 
 **Discovery**:
 A location feature or items hidden at a place until searching turns them up.
 _Avoid_: find, hidden feature
 
-**Clue**:
-What a forager notices before searching a place, drawn from what grows there, the ground, the sky and the
-hour: an authored line, not a trace an agent left. A resource clue points to a focus and pays off when that
-focus is chosen; a negative clue cuts the whole search.
-_Avoid_: hint, sign (a sign is a real trace)
-
 **Sign**:
 What a location feature tells about the agent that left it and when: tracks, a kill, a cold fire,
 grazed ground. A sign is a reading of one location feature, never a thing of its own, and a person has
-it only once they have noticed it. It shows what can be seen of the trace (its kind, count, direction
-and age), never what it means. A living agent is noticed, not read as a sign.
+it only once they have noticed it. It shows what can be seen of the trace, never what it means. A living agent is noticed, not read as a sign.
 _Avoid_: clue, evidence
 
 **System**:
@@ -425,16 +405,14 @@ Why a verb can't start now, naming what is missing and how much where getting it
 _Avoid_: error, block, requirement
 
 **Tutorial**:
-A once-per-game teaching line, kept so it never repeats (the day-1 line about gathering fuel before
-dark). Not a refusal, a status or narration.
+A once-per-game teaching line, kept so it never repeats. Not a refusal, a status or narration.
 _Avoid_: hint, tip
 
 **Forecast**:
 A system's rough, probabilistic expectation of how its own part of the world goes on, worked out
 from the world as it is now and assuming everything else stays that way; the same for the player and
 every other person. A forecast
-may assume its own agent goes on tending what it started (a fire fed in the order it catches),
-and still assumes everything else stays as it is.
+may assume its own agent goes on tending what it started, and still assumes everything else stays as it is.
 _Avoid_: prediction, simulation, estimate
 
 **Combat forecast**:
@@ -459,19 +437,19 @@ Anything that decides and moves in the world on its own: a person or an animal.
 _Avoid_: actor, entity, unit
 
 **Opportunist**:
-An animal living on what it finds (forage, piles and carrion, carcass meat and a dead person's flesh)
+An animal living on what it finds
 because no hunt pays it: what it does, not a kind of animal. Ravens and foxes, mostly.
-_Avoid_: carrion (that is the food, not the animal), flock
+_Avoid_: carrion, flock
 
 **Herd**:
 The animals of one species on one tile, from a lone bear to a hundred caribou: what they make
-together, not a thing of its own. A herd smells of all its members (Scent). A pack is a herd of wolves or hyenas, those whose company line is above a stranger's start, so their herd is only those they think well of (Opinion).
+together, not a thing of its own. A herd smells of all its members. A pack is a herd of wolves or hyenas, those whose company line is above a stranger's start, so their herd is only those they think well of.
 _Avoid_: group, flock
 
 **Cohesion**:
 How strongly an animal sticks with its group, from a bear's none to a caribou's strong pull: going
-somewhere its kin aren't costs it more, and under attack it holds with them. Its kin are its company
-(Opinion), of any species. People travelling together keep with each other by the same rules, at one
+somewhere its kin aren't costs it more, and under attack it holds with them. Its kin are its company,
+of any species. People travelling together keep with each other by the same rules, at one
 cohesion for every person.
 _Avoid_: herding instinct, sociality
 
@@ -479,9 +457,9 @@ _Avoid_: herding instinct, sociality
 An agreement between two people to keep together, held by both and saved: no leader. While it holds,
 one setting out from the other's tile interrupts the other, asleep or not, and is followed to where it
 is going; one alone with nothing at Need waits for the other coming, or goes to the nearest within sight;
-a trip to where none of them are costs more (Cohesion). A stat at Critical, or a plan at Need, is seen to
+a trip to where none of them are costs more. A stat at Critical, or a plan at Need, is seen to
 first, and nothing stops a person eating, drinking or warming up. It ends when either thinks less than
-nothing of the other (Opinion), when one dies or leaves the world, or when either ends it. Sharing a camp
+nothing of the other, when one dies or leaves the world, or when either ends it. Sharing a camp
 is not travelling together.
 _Avoid_: following, party, group
 
@@ -489,14 +467,14 @@ _Avoid_: following, party, group
 What one person puts to another on its tile: give it something, ask it for water or food, come with me,
 go your own way. A person at Need for water or food asks too, before going for its own: the player
 is offered a give for ten minutes, and letting it lapse is the refusal. The other decides from its own needs and its opinion of the one proposing, at once, and
-its answer is a line in the log; when it says no, the line says why. A gift moves its opinion of the giver
-(more when it was needed); asked, it hands over only what it holds beyond its camp's stock; it comes along
+its answer is a line in the log; when it says no, the line says why. A gift moves its opinion of the giver;
+asked, it hands over only what it holds beyond its camp's stock; it comes along
 only thinking well enough of the one asking and with nothing at Critical. Parting needs no consent.
 _Avoid_: command, order, request, invite
 
 **Camp**:
 The place an agent lives from for now: a person's pile and bed, an animal's den. A person has one camp at a
-time, made on purpose (Make camp); a fire lit elsewhere does not make one, and an old camp's pile stays where it was.
+time, made on purpose; a fire lit elsewhere does not make one, and an old camp's pile stays where it was.
 _Avoid_: home, base
 
 **Memory**:
@@ -509,26 +487,26 @@ _Avoid_: beliefs, knowledge, explored
 What one agent thinks of another particular agent, -1 to 1: zero a stranger, below zero one who has
 wronged it. Every agent may hold one of any other, people and animals alike, each side its own. It
 starts a little above zero for one of its own species and at zero otherwise; time on the same tile
-raises it (only from zero up, and only so far), apart it fades back toward the start, and an attack
-leaves both sides below zero. What it witnesses (on the tile and awake) moves it too, by one table of rows
-(`OpinionWriters`): a kindness closes a share of the gap to its row's ceiling, a wrong subtracts, and the
+raises it toward a cap, never from below zero, apart it fades back toward the start, and an attack
+leaves both sides below zero. What it witnesses on its tile while awake moves it too, by the rows of
+`OpinionWriters`: a kindness closes a share of the gap to its row's ceiling, a wrong subtracts, and the
 last few causes are kept beside it for the telling. One counts as **company** when the holder's opinion of it is at or above
 its species' company line and the holder would not run from it: an animal's herd, its side in a fight
 and its cohesion are its company. A person keeps the camp of the person it thinks best of, above a
-threshold, among those who came before it (the player first), and makes none of its own while that camp stands; a companion starts thinking well of the player.
+threshold, among the player and those who came before it, and makes none of its own while that camp stands; a companion starts thinking well of the player.
 _Avoid_: familiarity, relationship, bond
 
 **Settling pass**:
 A step of making the world, run before the player's game begins and only when asked for: a band sets
 out from the starting camp for the crossing and is simulated for ten days. Whoever reaches the far side
 leaves the world; the rest live on as ordinary NPCs, and the player arrives when it ends. A marcher
-walks by day when nothing is at Need (hunger is marched through), halts before dusk, starts into the
+walks by day when nothing but hunger is at Need, halts before dusk, starts into the
 pass only warm and watered, and stops for nothing once in it. The march belongs to the pass and ends
 with it: nothing of it is in a save.
 _Avoid_: migration, pre-simulation
 
 **Household**:
-The people of the band who set out thinking well of each other (Opinion), two to four of them. During the settling
+The people of the band who set out thinking well of each other, two to four of them. During the settling
 pass, household members ahead on the way pull a marcher on past the dusk halt and past any stat short
 of Critical. After it a household is only their opinion of each other.
 _Avoid_: family, group
@@ -540,12 +518,12 @@ the world does.
 _Avoid_: debug mode, god mode, spectator, fog-of-war off
 
 **Playtest log**:
-A record of one play session in the browser (`?log`): every call the page made to the game with its
+A record of one play session in the browser: every call the page made to the game with its
 wall-clock time, the player's marks and drawers opened, and a save now and then. Replayed on a fresh
 client from its seed, it rebuilds the same world. The CLI keeps its own with `--log FILE`: a line for each
 command with its wall-clock and game time, the player's tile and the journal lines it printed, appended
 across the many processes one run is played in.
-_Avoid_: telemetry, analytics, journal (the journal is the player's own log of the game)
+_Avoid_: telemetry, analytics, and journal but for the player's own log
 
 ## Bodies
 
@@ -567,14 +545,14 @@ consciousness, sight, hearing, digestion. Organs supply them in proportion to th
 muscle supplies moving and manipulation, and an effect takes from them. Five of them are the
 capacities; blood and breath feed those, and digestion is the gut's, read by eating and healing
 alone. In code, `BodyFunction`.
-_Avoid_: capacity (that is one of the five)
+_Avoid_: capacity
 
 **Capacity**:
 How much of one thing a body can still do, from none to whole: moving, manipulation, consciousness,
 sight, hearing. Read from its tissue, its blood and breath, and its effects. Blood and breath are
 not capacities; they feed them. Capacities are the body's own business: nothing outside a body
 reads one.
-_Avoid_: stat (that is a need), ability (that is what a species can get at)
+_Avoid_: stat, ability
 
 **Crippled**:
 Of a faculty: at zero, so every verb that needs it is refused. Hands are crippled when no arm works
@@ -601,53 +579,51 @@ What a body can do right now, from its capacities and its build: strength, speed
 perception, vision. Faculties are all that anything outside a body reads of it: a verb is refused when the
 faculty it needs is at zero, and slowed by how far that faculty is below whole. Vision is how far a
 body sees, from its eyes and its consciousness; no verb needs it, and fitness leaves it out.
-_Avoid_: ability (that is what a species can get at), stat (that is a need), attribute, skill
+_Avoid_: ability, stat, attribute, skill
 
 **Vitality**:
 How near death a body is: the lowest of its breath, its blood and its consciousness, read from tissue and blood
-alone (effects disable but never kill). At zero the body is dead: its death is named that moment, for people and
+alone, since effects disable but never kill. At zero the body is dead: its death is named that moment, for people and
 animals alike, and dead is read from that name, never worked out again. It is the player's health bar.
-_Avoid_: health (in code and rules; the bar's label is fine), hit points, condition
+_Avoid_: hit points, condition, and health anywhere but the bar's label
 
 **Fitness**:
 One overall read of what a body can do right now, taken from its faculties but vision against a fresh body of its
 kind. Nothing inside a body reads it; it is for whoever is looking at the body: a fight's threat and courage, a
 hunter singling out the weakest.
-_Avoid_: vitality (that is how near death), condition
+_Avoid_: vitality, condition
 
 **Injury**:
-One hurt on a body, where it landed (a region, and a site within it such as a hand): its kind (cut,
-puncture, bruise, burn, frostbite, fracture), how deep it reaches, and whether it is open, bleeding,
+One hurt on a body: the region and the site within it where it landed, its kind, how deep it reaches, and whether it is open, bleeding,
 dressed or infected. A tissue's condition is read from the injuries on it; healing closes injuries.
-_Avoid_: wound (in code and rules; fine in narration), damage (that is how hard a blow is), hurt
+_Avoid_: damage, hurt, and wound anywhere but narration
 
 **Bleeding**:
-Of an injury: how fast it bleeds, as a share of a full bleed (a severed limb), set by the blow and
+Of an injury: how fast it bleeds, as a share of a full bleed, set by the blow and
 clotting on its own. A body bleeds the sum of its injuries', at most a full bleed. A cut bleeds
 outside; a bruise or fracture whose bone or organ bleeds bleeds inside. Not an effect.
-_Avoid_: blood loss (that is the blood gone)
+_Avoid_: blood loss
 
 **Open**:
 Of an injury: skin broken, by a cut, a puncture, a burn or frostbite, until it heals closed. Only an
 open injury takes a dressing or becomes infected; a bruise is never open, though a bone or organ
 under it can still bleed inside.
-_Avoid_: exposed (that is food an animal can reach), raw
+_Avoid_: exposed, raw
 
 **Frostbite**:
 An open injury at a hand or a foot, from the cold that hand or foot feels: the air and the wind at it,
 less what is worn on it, worse when wet. It takes the skin first and the muscle beneath as it goes on,
 and heals like any wound. The core does not bring it.
-_Avoid_: frozen (that is food or ground)
+_Avoid_: frozen
 
 **Remedy**:
-An item a body uses, like food, to answer an effect: a dressing (stops bleeding and keeps a wound
-clean while it is on), a cleanser (clears an infection) or a draught (drunk or chewed; eases a
-symptom over hours). Raw medicines count, weaker than the made ones.
-_Avoid_: treatment item, medicine (that is the forage category), cure, heal
+An item a body uses, like food, to answer an effect: a dressing, a cleanser, or a draught that eases a
+symptom over hours. Raw medicines count, weaker than the made ones.
+_Avoid_: treatment item, cure, heal, and medicine but for the forage category
 
 **Infection**:
 Of an open injury: 0 to 1. Undressed, it builds with the wound's open size, faster on a Dirty or Bloody
-body; a dressing stops it (a fibre wrap only halves it), and dressed or closed it fades. Past 0.4 it
+body; a dressing stops it, and dressed or closed it fades. Past 0.4 it
 **festers**: it grows, hurts, and the injury stops healing and stays open until a cleanser brings it
 below. Past 0.5 it brings a fever.
 _Avoid_: sepsis, rot
@@ -655,7 +631,7 @@ _Avoid_: sepsis, rot
 **Fever**:
 An effect a festering wound brings: it heats the core, drains water and clouds the mind, and fades once
 every infection is back below 0.5. It never kills by itself; heat and thirst do.
-_Avoid_: illness (the wider class: cough, nausea)
+_Avoid_: illness
 
 **Nauseous**:
 An effect a bad meal brings on: spoiled food, more the further gone, or now and then raw meat. When it
@@ -664,14 +640,14 @@ severe, and fades in hours. Juniper, chewed, eases it.
 _Avoid_: food poisoning, sick, vomiting
 
 **Cough**:
-An effect a long chill brings on: it builds each hour by how hypothermic the body is, spoils sleep (it
-heals and rests less) and costs a little breath, and fades slowly on its own, over a day or more. Pine
+An effect a long chill brings on: it builds each hour by how hypothermic the body is, makes sleep
+heal and rest less, and costs a little breath, and fades slowly on its own, over a day or more. Pine
 needles, chewed or as tea, leave the body soothed, and a cough fades three times as fast.
 _Avoid_: cold, chest infection, sick
 
 **Dressed**:
 Of an open injury: under a dressing, for the hours it has left. A dressed injury clots three times as
-fast; wet, a dressing wears out twice as fast, unless it stays on when wet (the sealed bandage).
+fast; wet, a dressing wears out twice as fast, unless it stays on when wet.
 _Avoid_: bandaged, treated
 
 ## Danger
@@ -695,4 +671,4 @@ _Avoid_: margin, nerve, morale
 One meeting between agents close enough to act on each other, from the moment they are aware of
 each other until one side leaves or dies. Combat is the system that runs it; an encounter may end
 without a blow.
-_Avoid_: fight, battle, combat (for the meeting itself)
+_Avoid_: fight, battle, and combat for the meeting itself

@@ -139,7 +139,7 @@ public class SmallGameReport(ITestOutputHelper output)
         var m = Map.Of(w);
         return [.. Enumerable.Range(0, m.Width).SelectMany(x => Enumerable.Range(0, m.Height).Select(y => new TileId(x, y)))
             .Where(t => SmallGame.GroundAt(w, t) != null)
-            .OrderBy(t => Math.Max(Math.Abs(t.X - centre.X), Math.Abs(t.Y - centre.Y))).Take(LineLength)];
+            .OrderBy(t => MapGen.Chebyshev(t, centre)).Take(LineLength)];
     }
 
     /// The days' meat kcal, a day at a time: snares checked each dawn (a catch collected, a worn one replaced), then hunts

@@ -2,7 +2,7 @@ using Xunit.Abstractions;
 
 namespace Survival.Tests;
 
-/// The old forage screen restored (porting restore 1): one luck a search, clues, Keep Walking, the
+/// The old forage screen restored (porting restore 1): one luck a search, Keep Walking, the
 /// discoveries that lay real things, search effort, the ground's word and the tutorials.
 public class ForageRestoreTests(ITestOutputHelper output)
 {
@@ -20,7 +20,6 @@ public class ForageRestoreTests(ITestOutputHelper output)
 
     static TileId Camp(World w) => Map.Of(w).Camp;
     static PoolId ForageId(World w) => new(Camp(w), 0);
-    static int ClueIndex(Func<ClueDef, bool> which) => Clues.Table.Clues.Select((c, i) => (c, i)).First(x => which(x.c)).i;
 
     // ---- one luck a search ----
 
@@ -69,78 +68,23 @@ public class ForageRestoreTests(ITestOutputHelper output)
     public void TheMoodLine_ShowsLeanLuckAtOnce_AndGoodLuckOnlyOnceSomethingTurnsUp()
     {
         WorkSession Session(double luck) => new() { Activity = new Gather(P, 0), LuckFactor = luck };
-        Assert.Equal(Clues.Table.Luck[LuckTier.Lean], Work.Mood(Session(0.5)));
+        Assert.Equal(Content.Tables.Foraging.Luck[LuckTier.Lean], Work.Mood(Session(0.5)));
         Assert.Null(Work.Mood(Session(1.0)));
         var good = Session(1.5);
         Assert.Null(Work.Mood(good));
         TestKit.Give(good.Got, Resource.Stick, 0.3);
-        Assert.Equal(Clues.Table.Luck[LuckTier.Good], Work.Mood(good));
+        Assert.Equal(Content.Tables.Foraging.Luck[LuckTier.Good], Work.Mood(good));
     }
 
-    // ---- clues ----
+    // ---- keep walking ----
 
     [Fact]
-    public void Clues_AreTheSameOnEveryLook_UntilASearchOrAWalkMovesThemOn()
+    public void KeepWalking_EndsOnItsOwn_AfterItsFiveMinutes()
     {
         var w = WithPools(Forage);
-        int Draw() => (Pools.StateOf(w, ForageId(w)) as ForageState)?.ClueDraw ?? 0;
-        Assert.Equal(Clues.At(w, P), Clues.At(w, P));
-        Assert.NotEmpty(Clues.At(w, P)); // always at least one line
-        Sim.Step(w, new Gather(P, 0), 15);
-        Assert.Equal(1, Draw());
         var r = Sim.Step(w, new WalkAbout(P), 60);
         Assert.Equal(Work.WalkAboutMinutes, r.MinutesElapsed);
         Assert.Equal(StepOutcome.Finished, r.Outcome);
-        Assert.Equal(2, Draw());
-    }
-
-    [Fact]
-    public void WaterClues_AreOnlyNoticedByWater_AndForestOnesOnlyWithTrees()
-    {
-        var w = TestWorlds.Bare(17);
-        var m = Map.Of(w);
-        int checkedTiles = 0;
-        for (int x = 0; x < m.Width && checkedTiles < 60; x += 3)
-            for (int y = 0; y < m.Height && checkedTiles < 60; y += 3)
-            {
-                var t = new TileId(x, y);
-                if (!m.TerrainAt(t).IsPassable() || m.SiteAt(t) != null || Pools.ForageAt(w, t) is not PoolId id) continue;
-                checkedTiles++;
-                w.Agent(P).Tile = t;
-                bool water = m.BesideRiver(t) || m.TerrainAt(t) == Terrain.Water;
-                bool trees = Pools.At(w, t).Any(p => p is TreePool);
-                for (int draw = 0; draw < 15; draw++)
-                {
-                    Pools.ForageStateFor(w, id).ClueDraw = draw;
-                    foreach (var c in Clues.At(w, P))
-                    {
-                        if (c.Def.When == ClueWhen.Water) Assert.True(water, $"{c.Def.Text} at {t}");
-                        if (c.Def.When == ClueWhen.Forest) Assert.True(trees, $"{c.Def.Text} at {t}");
-                    }
-                }
-            }
-        Assert.True(checkedTiles > 20);
-    }
-
-    [Fact]
-    public void AResourceClue_MultipliesItsOwnResources_OnlyUnderTheFocusItMatches()
-    {
-        int deadfall = ClueIndex(c => c.Text == "Fresh deadfall from the wind");
-        var clue = Clues.Table.Clues[deadfall];
-        Assert.Equal(clue.Yield, Clues.YieldFactor([deadfall], ForageFocus.Fuel, Resource.Stick));
-        Assert.Equal(1, Clues.YieldFactor([deadfall], ForageFocus.General, Resource.Stick));
-        Assert.Equal(1, Clues.YieldFactor([deadfall], ForageFocus.Food, Resource.Stick));
-        Assert.Equal(1, Clues.YieldFactor([deadfall], ForageFocus.Fuel, Resource.Tinder)); // fuel, but not what it promised
-        Assert.Equal(ForageFocus.Fuel, Clues.Suggests(clue));
-    }
-
-    [Fact]
-    public void ANegativeClue_CutsTheWholeSearch()
-    {
-        int frozen = ClueIndex(c => c.Kind == ClueKind.Negative);
-        foreach (var r in new[] { Resource.Stick, Resource.Berries, Resource.Stone })
-            foreach (var focus in Enum.GetValues<ForageFocus>())
-                Assert.True(Clues.YieldFactor([frozen], focus, r) < 1);
     }
 
     // ---- discoveries that lay real things ----
@@ -195,7 +139,7 @@ public class ForageRestoreTests(ITestOutputHelper output)
     public void SearchEffort_RisesWithSearching_AndWalkingSearchesAQuarterAsHard()
     {
         var w = WithPools(Forage);
-        var bands = Clues.Table.SearchBands.Select(b => b.Word).ToList();
+        var bands = Content.Tables.Foraging.SearchBands.Select(b => b.Word).ToList();
         int Band() => bands.IndexOf(Pools.SearchEffort(w, P, Camp(w)));
         Assert.Equal(0, Band());
         int last = 0;
@@ -221,7 +165,7 @@ public class ForageRestoreTests(ITestOutputHelper output)
     [Fact]
     public void TheGroundsWord_RisesWithDensity_AndLabelsForageOnceForagedHere()
     {
-        var words = Clues.Table.Quality.Select(q => q.Word).ToList();
+        var words = Content.Tables.Foraging.Quality.Select(q => q.Word).ToList();
         int last = int.MaxValue;
         foreach (var d in new[] { 0.0, 0.3, 0.5, 0.9, 1.3, 2.1, 3.5 })
         {
@@ -260,14 +204,14 @@ public class ForageRestoreTests(ITestOutputHelper output)
     }
 
     [Fact]
-    public void TheFirstClueTutorial_ShowsOnce_AndRemembersAcrossASave()
+    public void ATutorial_ShowsOnce_AndRemembersAcrossASave()
     {
         var w = WithPools(Forage);
-        var first = Sim.Step(w, new Gather(P, 0), 10).Events.OfType<TutorialShown>().ToList();
-        Assert.Contains(first, t => t.Tutorial == Tutorial.FirstClue);
+        var first = Sim.Step(w, new Gather(P, 0, ForageFocus.Fuel), 30).Events.OfType<TutorialShown>().ToList();
+        Assert.Contains(first, t => t.Tutorial == Tutorial.DayOneFuel);
         var loaded = TestWorlds.Load(Save.ToJson(w));
         loaded.PoolCache = new() { [Camp(loaded)] = [Forage] };
-        Assert.DoesNotContain(Sim.Step(loaded, new Gather(P, 0), 10).Events.OfType<TutorialShown>(), t => t.Tutorial == Tutorial.FirstClue);
+        Assert.DoesNotContain(Sim.Step(loaded, new Gather(P, 0, ForageFocus.Fuel), 30).Events.OfType<TutorialShown>(), t => t.Tutorial == Tutorial.DayOneFuel);
         Assert.All(Enum.GetValues<Tutorial>(), t => Assert.False(string.IsNullOrWhiteSpace(Tutorials.Text(t, 3))));
     }
 
