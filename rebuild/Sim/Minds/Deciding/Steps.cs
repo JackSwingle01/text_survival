@@ -143,11 +143,15 @@ internal sealed partial class Deciding
     bool Failed(Via via, TileId t, int index) => Runner.Failed(VerbOf(via), t, index);
 
     IReadOnlyList<(Stat Stat, Priority Priority)> ranked = [];
-    HashSet<Stat>? dropped;
+    Dictionary<Stat, (Priority Priority, string Reason)>? dropped;
 
+    /// Told once: passed over again at the same priority for the same reason as at the last decision is no news.
     void Drop(Stat stat, Priority priority, string reason)
     {
-        if ((dropped ??= []).Add(stat)) events.Add(new NeedDropped(world.Minute, Id, Here, stat, priority, reason));
+        if ((dropped ??= []).ContainsKey(stat)) return;
+        dropped[stat] = (priority, reason);
+        if (mind.LastDecision?.Dropped.GetValueOrDefault(stat) != (priority, reason))
+            events.Add(new NeedDropped(world.Minute, Id, Here, stat, priority, reason));
     }
 
     /// The step taken, serving this stat (null: none): every stat at Need or Critical ranked above it is passed over for the reason.
@@ -155,15 +159,17 @@ internal sealed partial class Deciding
     static readonly IReadOnlyDictionary<Stat, string> HeldTo = Enum.GetValues<Stat>().ToDictionary(s => s, s => $"held to its {s.ToString().ToLowerInvariant()} plan"),
         MetFirst = Enum.GetValues<Stat>().ToDictionary(s => s, s => $"{s.ToString().ToLowerInvariant()} met first from what is in hand");
 
+    static readonly Dictionary<Stat, (Priority, string)> NoneDropped = [];
+
     Next Chose(Next next, Stat? serves, string? reason)
     {
         foreach (var (stat, priority) in ranked)
         {
             if (stat == serves) break;
-            if (priority >= Priority.Need && dropped?.Contains(stat) != true)
+            if (priority >= Priority.Need && dropped?.ContainsKey(stat) != true)
                 Drop(stat, priority, reason ?? throw new InvalidOperationException($"{Id} passes over {stat} at {priority} with no reason"));
         }
-        mind.LastDecision = new Decision(world.Minute, serves, ranked);
+        mind.LastDecision = new Decision(world.Minute, serves, ranked, dropped ?? NoneDropped);
         return next;
     }
 

@@ -96,6 +96,24 @@ public class NpcNeedTests(ITestOutputHelper output)
         Assert.DoesNotContain(log, e => e is NeedStuck);
     }
 
+    /// Asleep alone on a Rest plan at Need, thirsty with no water to hand: each time it wakes from sleeping badly it decides
+    /// again and passes water over for the same reason, which is no news, so the drop is told once.
+    [Fact]
+    public void ANeedPassedOverAgain_ForTheSameReason_IsToldOnce()
+    {
+        var (w, npc) = Alone(15);
+        npc.Body.SleepDebtMinutes = SleepDebt.OnsetMinutes(SpeciesTable.Of(npc.Species)) + 60;
+        npc.Body.CompanyPct = 0;
+        Live(w, npc, 1);
+        Assert.Equal(Stat.Rest, MindOf(npc).Plan?.Stat);
+        npc.Body.HydrationMl = (Priorities.WaterNeedPct - 0.05) * Body.MaxHydrationMlOf(npc.Body);
+        var (log, _) = Live(w, npc, 240);
+        output.WriteLine(string.Join("\n", log.Where(e => e is NeedDropped or SleptBadly)));
+        Assert.True(log.Count(e => e is SleptBadly) >= 2, "it wakes from sleeping badly more than once");
+        Assert.Equal(Stat.Rest, MindOf(npc).Plan?.Stat);
+        Assert.Single(log.OfType<NeedDropped>(), d => d.Who == npc.Id && d.Stat == Stat.Water);
+    }
+
     // ---- the trip budget ----
 
     /// Setting out from camp for berries two tiles east, with no water there, and water waiting on the camp pile:
@@ -185,7 +203,7 @@ public class NpcNeedTests(ITestOutputHelper output)
     }
 
     /// Random NPC states at camp, each lived 120 minutes: no NeedStuck, and every decision that serves a stat ranked below
-    /// one at Need or Critical (or serves none) has a NeedDropped for the higher one, with a reason. A decision holds for
+    /// one at Need or Critical (or serves none) passes the higher one over with a reason, told by a NeedDropped then or earlier. A decision holds for
     /// all its minutes: the ranking checked is the one it was made on.
     [Fact]
     [Trait("Category", TestCategories.LongRun)]
@@ -201,7 +219,7 @@ public class NpcNeedTests(ITestOutputHelper output)
             Assert.All(dropped, d => Assert.False(string.IsNullOrWhiteSpace(d.Reason), $"{s}: {d} has no reason"));
             foreach (var d in decisions)
                 foreach (var (stat, priority) in d.Ranked.TakeWhile(x => x.Stat != d.Serves).Where(x => x.Priority >= Priority.Need))
-                    Assert.True(dropped.Any(x => x.Minute == d.Minute && x.Stat == stat),
+                    Assert.True(d.Dropped.TryGetValue(stat, out var why) && dropped.Any(x => x.Minute <= d.Minute && x.Stat == stat && x.Priority == why.Priority && x.Reason == why.Reason),
                         $"{s}: at minute {d.Minute} it served {d.Serves?.ToString() ?? "nothing"} over {stat} at {priority} with no NeedDropped");
         }, iter: 60);
     }
