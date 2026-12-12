@@ -19,7 +19,8 @@ internal sealed partial class Deciding
     /// One travelling with others says what it leaves for, when a plan at Need or worse takes it off its tile.
     Next SetOut(Next next, Stat stat, Priority priority)
     {
-        if (priority >= Priority.Need && mind.TravellingWith != null && (next.Activity is Travel || mind.Steps.Any(s => s.At != Here)))
+        if (priority >= Priority.Need && stat != Stat.Job && (next.Activity is Travel || mind.Steps.Any(s => s.At != Here))
+            && Travelling.Companions(world, agent).Count > 0)
             events.Add(new GoesFor(world.Minute, Id, Here, stat));
         return next;
     }

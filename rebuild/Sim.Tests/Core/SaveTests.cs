@@ -198,7 +198,6 @@ public class SaveFixtureTests
         TestKit.Supply(w);
         var npc = Npc.Spawn(w, camp);
         Opinion.Set(w.Agent(npc), w.Agent(P), 0.8); // thinks well of the player, as a companion does
-        Travelling.Agree(w, npc, P); // and travels with the player
         // A plan under way: its steps, a failed source, and where it last looked about from.
         var mind = w.Agent(npc).Mind;
         mind.Plan = new Plan(Stat.Warmth, Priority.Need, w.Minute, 120);
@@ -218,8 +217,9 @@ public class SaveFixtureTests
         Sim.Step(w, new AddFuel(P, Resource.BirchBranch, 2), 1);
         Sim.Step(w, new PutDown(P, Resource.PineBranch, 2), 1);
         Assert.Single(Sim.Step(w, new Give(P, npc, Resource.PineBranch, 1), 1).Events.OfType<Gave>()); // a gift and an answer in the journal
-        Assert.Single(Sim.Step(w, new GoYourOwnWay(P, npc), 1).Events.OfType<Answered>());
-        Assert.Single(Sim.Step(w, new ComeWithMe(P, npc), 1).Events.OfType<Answered>());
+        Assert.Single(Sim.Step(w, new WouldYou(P, npc, new Job(JobKind.Water, null)), 1).Events.OfType<Answered>()); // a job asked, agreed
+        Assert.Single(Sim.Step(w, new GoYourOwnWay(P, npc), 1).Events.OfType<Answered>()); // and released
+        Assert.Single(Sim.Step(w, new ComeWithMe(P, npc), 1).Events.OfType<Answered>()); // then a Come along job, held in the save
         Sim.Step(w, new Travel(P, Direction.East), 60);
         Sim.Step(w, new Wait(P), 30);
         Sim.Step(w, new Travel(P, Direction.West), 60);

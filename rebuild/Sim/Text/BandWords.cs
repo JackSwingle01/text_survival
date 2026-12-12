@@ -14,6 +14,7 @@ public static class BandWords
         JobKind.Process => "work the meat and fish at the fire and racks",
         JobKind.Research => $"study {Names.Lower(Technologies.Get(d.Technology!).Name)}",
         JobKind.Water => "fetch water for the camp",
+        JobKind.ComeAlong => $"come along with {Cause.Describe(world, d.AskedBy!.Value)}",
     };
 
     /// A ground not picked yet is the person's to pick.
@@ -75,6 +76,7 @@ public static class BandWords
         Stat.Dirty => "washing",
         Stat.Health => "their hurts",
         Stat.Company => "company",
+        Stat.Job => "their job",
     };
 
 

@@ -65,7 +65,7 @@ public class TravellingTests(ITestOutputHelper output)
         return (theirs, joined);
     }
 
-    /// The other, with nothing due, follows by its company plan's Follow step on the goer to where it went, as an animal does.
+    /// The other, with nothing due, follows by its Come along job's Follow step on the goer to where it went.
     [Fact]
     public void AFollower_WalksToWhereItsCompanyWent()
     {
@@ -86,9 +86,10 @@ public class TravellingTests(ITestOutputHelper output)
         Assert.True(joined, $"the other stopped at {other.Tile}");
     }
 
-    /// One it agreed to travel with setting out drains its company to Need on the spot, so its company plan follows.
+    /// One it agreed to come along with setting out puts its Come along job at Need on the spot, so its plan follows; its
+    /// company is the plain stat, left as it was.
     [Fact]
-    public void AnAgreedCompanionSettingOut_DrainsCompanyToNeedOnTheSpot()
+    public void AnAgreedCompanionSettingOut_PutsTheComeAlongJobAtNeed_AndLeavesCompanyAlone()
     {
         var w = Strip();
         var (goer, other) = (Person(w), Person(w));
@@ -97,8 +98,9 @@ public class TravellingTests(ITestOutputHelper output)
         for (int i = 0; i < 120 && goer.Crossing == null && goer.Tile == CampTile; i++) Sim.Advance(w, 1);
         Sim.Advance(w, 2);
 
-        Assert.True(other.Body.CompanyPct < Priorities.CompanyNeedPct, $"company {other.Body.CompanyPct:0.00}");
-        Assert.Equal(new Plan(Stat.Company, Priority.Need, 0, 0), other.Mind.Plan! with { StartedMinute = 0, TimeLimitMinutes = 0 });
+        Assert.True(other.Body.CompanyPct > Priorities.CompanyWantPct, $"company {other.Body.CompanyPct:0.00}");
+        Assert.Equal(new Plan(Stat.Job, Priority.Need, 0, 0), other.Mind.Plan! with { StartedMinute = 0, TimeLimitMinutes = 0 });
+        Assert.Contains(other.Mind.Steps, s => s.Verb == StepVerb.Follow && s.Follows == goer.Id);
     }
 
     [Fact]
@@ -159,8 +161,7 @@ public class TravellingTests(ITestOutputHelper output)
         Travelling.Agree(w, goer.Id, sleeper.Id);
         Opinion.Set(sleeper, goer, -0.2);
         Sim.Advance(w, Opinion.LookEveryMinutes);
-        Assert.Null(MindOf(goer).TravellingWith);
-        Assert.Null(MindOf(sleeper).TravellingWith);
+        Assert.False(Travelling.With(goer, sleeper) || Travelling.With(sleeper, goer));
         Thirsty(goer);
         Sleeping(w, sleeper);
 
@@ -195,12 +196,11 @@ public class TravellingTests(ITestOutputHelper output)
         Travelling.Agree(w, a.Id, c.Id);
         TestKit.BleedTo(b.Body);
         Agents.Remove(w, c.Id);
-        Assert.Equal([b.Id], MindOf(a).TravellingWith!);
+        Assert.Equal([b.Id], Nearby.People(w).Where(o => Travelling.With(a, o)).Select(o => o.Id));
 
         Travelling.EndWhereBroken(w);
 
-        Assert.Null(MindOf(a).TravellingWith);
-        Assert.Null(MindOf(b).TravellingWith);
+        Assert.False(Travelling.With(a, b) || Travelling.With(b, a));
     }
 
     [Fact]

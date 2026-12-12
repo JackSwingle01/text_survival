@@ -78,7 +78,7 @@ static class Words
         "hunt" or "huntsmallgame" or "setsnare" or "checksnare" => "ui/target",
         "make" or "abandon" => "ui/project",
         "puton" or "takefinished" or "takeback" or "stopwork" => "ui/meat",
-        "give" or "askfor" or "comewithme" or "goyourownway" or "talk" => "ui/person",
+        "give" or "askfor" or "comewithme" or "goyourownway" or "talk" or "wouldyou" => "ui/person",
         _ => throw new ArgumentOutOfRangeException(nameof(save), save, "No icon for this activity"),
     };
 
@@ -134,6 +134,7 @@ static class Words
         Gave => "ui/give",
         Answered { Proposal: Proposal.AskForWater or Proposal.AskForFood } => "ui/ask",
         Answered { Proposal: Proposal.ComeWithMe } => "ui/together",
+        Answered { Proposal: Proposal.WouldYou } => "ui/gear",
         Answered => "ui/part",
         Asked => "ui/ask",
         GoesFor => "ui/follow",

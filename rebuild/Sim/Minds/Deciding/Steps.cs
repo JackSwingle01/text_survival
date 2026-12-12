@@ -6,8 +6,6 @@ internal sealed partial class Deciding
 {
     void ClearPlan(Interruption why) => Runner.ClearPlan(why);
 
-    static readonly Interruption MarchingOn = new("on toward the pass");
-
     static Next? ToNext(Move? move) => move is { } m ? new Next(m.Activity, m.Minutes, m.ForecastMinutes) : null;
 
     /// Setting out, or given its steps: with hands, Pack first when leaving camp, a TopUp at each pile on the way home with nothing
@@ -19,7 +17,8 @@ internal sealed partial class Deciding
             ?? (step.Trip is [var leaf] && step.At == leaf.Tile ? [StepOf(leaf, leaf.For.AnyOf)]
             : step.At is TileId at ? [new PlanStep(StepVerb.Go, at)] : [])).ToList();
         if (steps.Count == 0) return step;
-        if (Hands && AtCamp && steps[0].At != Camp) steps.Insert(0, new PlanStep(StepVerb.Pack, Camp));
+        // A marcher's camp is wherever it stands (Settle): it never packs to leave it.
+        if (Hands && AtCamp && march == null && steps[0].At != Camp) steps.Insert(0, new PlanStep(StepVerb.Pack, Camp));
         if (Hands && steps is [{ Verb: StepVerb.Go } home] && home.At == Camp && PrioritiesNow.Worst < Priority.Need)
             steps.InsertRange(0, FromHere().RouteTo(Camp).Prepend(Here)
                 .Where(t => t != Camp && (t == Here ? PileHere != null : memory.Place(world, t)?.Pile is { Count: > 0 }))
@@ -60,14 +59,15 @@ internal sealed partial class Deciding
 
     double Carried(PlanStep step) => (step.Fetches ?? []).Sum(r => Items.Have(pack, r));
 
-    /// Walking is not deciding: on the way to the head step, only danger, the time limit, a Critical stat over a plan below
-    /// Critical, and its own news read on the way (PlanRunner); a pack that would come for someone weighs that first (Choose).
+    /// Walking is not deciding: only what PlanRunner.GoOn reads stops it; a pack that would come for someone weighs that first.
     public Move? GoOn()
     {
-        if (march != null || mind.Plan is not { } plan || WouldComeForSomeone()) return null;
+        if (mind.Plan is not { } plan || WouldComeForSomeone()) return null;
         Runner.Retier(PrioritiesNow);
-        bool criticalOver = plan.Priority < Priority.Critical && PrioritiesNow.Worst == Priority.Critical;
-        return Runner.GoOn(criticalOver);
+        plan = mind.Plan;
+        bool outranked = plan.Priority < Priority.Critical && PrioritiesNow.Worst == Priority.Critical
+            || plan.Stat == Stat.Job && Survival.Priorities.Ladder.Any(s => Displaces(s, PrioritiesNow[s], plan));
+        return Runner.GoOn(outranked);
     }
 
     Next? WorkSteps() => ToNext(Runner.WorkSteps());
@@ -242,8 +242,8 @@ internal sealed partial class Deciding
         return ranked;
     }
 
-    /// With hands, what is met on the spot: a fire's warmth, water here, off the pile or melted, and food to hand. A mouth's water
-    /// here is weighed against water elsewhere and drunk on a plan's Drink step (ForWater).
+    /// With hands, what is met on the spot: a fire's warmth, water here, off the pile or melted, food to hand, and a day's job
+    /// ended at camp. A mouth's water here is weighed against water elsewhere and drunk on a plan's Drink step (ForWater).
     Next? InHand(Stat stat) => stat switch
     {
         Stat.Warmth => Hands && AtFireSite && Cold ? LightOrTend(HoursToDaylight()) : null,
@@ -253,6 +253,7 @@ internal sealed partial class Deciding
             : MeltHere(),
         Stat.Food => Hands ? EatToHand() : null,
         Stat.Health => PrioritiesNow.Worst <= PrioritiesNow[Stat.Health] ? TreatFromPack() : null,
+        Stat.Job => JobInHand(),
         _ => null,
     };
 
@@ -265,6 +266,7 @@ internal sealed partial class Deciding
         Stat.Dirty => ForWash(priority),
         Stat.Health => ForHealth(priority),
         Stat.Company => ForCompany(),
+        Stat.Job => ForJob(),
         _ => throw new ArgumentOutOfRangeException(nameof(stat), stat, "Not a stat a mind pursues"),
     };
 }

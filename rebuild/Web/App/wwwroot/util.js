@@ -147,6 +147,7 @@ export const KIND_ICON = {
   together: 'ui/together',
   part: 'ui/part',
   talk: 'ui/together',
+  work: 'ui/gear',
   other: 'ui/inspect',
 };
 /** The sky's word as the old weather strip drew it. */

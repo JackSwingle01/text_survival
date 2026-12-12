@@ -17,17 +17,12 @@ public static class Company
 
     public static double DrainPctPerMinute(Species kind) => DrainPctPerHourAtCohesionOne / 60 * Math.Pow(SpeciesTable.Of(kind).Cohesion, 4);
 
-    /// An agreed companion setting out drops it to Need at once, so it follows that minute rather than an hour later.
     internal static StopReason? Live(World world, Agent agent, bool sleeping, List<WorldEvent> events)
     {
         if (agent.Members is not [var body] || !Body.IsAlive(body)) return null;
         double drain = DrainPctPerMinute(agent.Species);
-        if (drain <= 0 && agent.Mind.TravellingWith == null) return null;
-        var companions = agent.Mind.TravellingWith != null ? Travelling.Companions(world, agent) : [];
-        bool with = companions.Count > 0 ? companions.Exists(c => c.Tile == agent.Tile && !CrossingOutOf(c, agent.Tile)) : CompanyAt(world, agent, agent.Tile);
-        body.CompanyPct = with ? Math.Min(1, body.CompanyPct + FillPctPerMinute) : Math.Max(0, body.CompanyPct - drain);
-        if (companions.Count > 0 && Leaving(world, agent) != null)
-            body.CompanyPct = Math.Min(body.CompanyPct, Math.BitDecrement(Priorities.CompanyNeedPct));
+        if (drain <= 0) return null;
+        body.CompanyPct = CompanyAt(world, agent, agent.Tile) ? Math.Min(1, body.CompanyPct + FillPctPerMinute) : Math.Max(0, body.CompanyPct - drain);
         double lonely = Body.Lonely(body);
         if (!sleeping || lonely <= 0 || world.Rng("company", agent.Id).NextDouble() >= lonely * WakingsPerHourAlone / 60) return null;
         events.Add(new SleptBadly(world.Minute, agent.Id, agent.Tile));
@@ -39,12 +34,6 @@ public static class Company
     public static TileId? Destination(Agent agent) => agent.Mind.Steps.Find(s => s.At != agent.Tile)?.At;
 
     public static TileId Headed(Agent agent) => Destination(agent) ?? (agent.Crossing is { } c ? Map.Step(agent.Tile, c.Dir) : agent.Tile);
-
-    public static Agent? Leaving(World world, Agent me) =>
-        Travelling.Companions(world, me).Where(c => CrossingOutOf(c, me.Tile) && c.Crossing!.ElapsedMinutes <= 1 && !Sim.Held(world, c.Id)
-            && Traversal.Blocked(world, me, me.Tile, Map.Step(me.Tile, c.Crossing.Dir)) == null).MinBy(c => c.Id);
-
-    static bool CrossingOutOf(Agent me, TileId tile) => me.Crossing is { } c && c.From == tile && me.Tile == tile;
 
     /// Company on the tile, the 8 around it, or crossing onto one: a herd spread while it grazes is one; a crossing stands on its start.
     public static bool CompanyAt(World world, Agent me, TileId tile)

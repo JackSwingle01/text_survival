@@ -341,7 +341,8 @@
   "Rest": "rest",
   "Dirty": "a wash",
   "Health": "healing",
-  "Company": "company"
+  "Company": "company",
+  "Job": "the job"
  },
  "StepVerb": {
   "Go": "walking",
@@ -407,6 +408,7 @@
   "askfor": "talking",
   "comewithme": "talking",
   "goyourownway": "talking",
+  "wouldyou": "talking",
   "talk": "talking"
  },
  "Skill": {
