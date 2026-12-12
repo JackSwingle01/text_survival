@@ -235,6 +235,17 @@ public class SerializationTests
     }
 
     [Fact]
+    public void SerializeDeserialize_GameContext_MapReadsTheGamesWeather()
+    {
+        var ctx = GameContext.CreateNewGame(seed: 1);
+
+        string json = JsonSerializer.Serialize(ctx, GetSerializerOptions());
+        var deserialized = Assert.IsType<GameContext>(JsonSerializer.Deserialize<GameContext>(json, GetSerializerOptions()));
+
+        Assert.Same(deserialized.Weather, deserialized.Map!.Weather);
+    }
+
+    [Fact]
     public async Task SerializeDeserialize_DeserializedGame_CanContinuePlaying()
     {
         // Arrange
