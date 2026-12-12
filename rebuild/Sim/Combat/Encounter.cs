@@ -11,9 +11,7 @@ public sealed class Encounter
     public Formation Formation { get; set; }
     /// Where team A's lead started, since a fire is where the people are.
     public Cell FireCell { get; set; }
-    /// The unit that has just run from the player, waiting on whether the player gives chase.
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public int? PendingFlight { get; set; }
-    /// Weapons thrown and lying on the grid, to be picked up; the aftermath piles whatever is left.
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public List<DroppedWeapon>? Dropped { get; set; }
     [JsonIgnore] public ICombatObserver? Observer { get; set; }

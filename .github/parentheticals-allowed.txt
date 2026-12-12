@@ -238,7 +238,7 @@
 18 rebuild/Sim/Combat/Combat.cs
 6 rebuild/Sim/Combat/CombatAI.cs
 2 rebuild/Sim/Combat/CombatAftermath.cs
-3 rebuild/Sim/Combat/CombatUnit.cs
+1 rebuild/Sim/Combat/CombatUnit.cs
 3 rebuild/Sim/Combat/ICombatObserver.cs
 15 rebuild/Sim/Content/Content.Tables.cs
 2 rebuild/Sim/Content/Content.cs
@@ -381,7 +381,6 @@
 7 rebuild/Web/Host/TileSheet.cs
 11 rebuild/Web/Host/ViewBuilder.cs
 6 rebuild/Web/Host/Words.cs
-62 rebuild/Web/README.md
 1 rebuild/Web/tools/ambience.test.mjs
 1 rebuild/Web/tools/body.test.mjs
 1 rebuild/Web/tools/finds.test.mjs

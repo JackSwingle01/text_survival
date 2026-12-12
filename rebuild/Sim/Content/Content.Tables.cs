@@ -916,7 +916,7 @@ public static partial class Content
                 Role.Prey or Role.DangerousPrey => r.Behavior == SpeciesBehavior.Prey,
                 Role.Predator => r.Behavior is SpeciesBehavior.Pack or SpeciesBehavior.Solitary,
                 Role.Scavenger => r.Behavior == SpeciesBehavior.Scavenger,
-                _ => false,
+                Role.Human => false,
             };
         return agrees ? null : $"role {r.Role} does not live as {r.Behavior}";
     }
