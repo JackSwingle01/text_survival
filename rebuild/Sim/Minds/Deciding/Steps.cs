@@ -35,7 +35,7 @@ internal sealed partial class Deciding
             StepVerb.Butcher => Via.Butcher,
             StepVerb.Hunt => Via.Hunt,
             StepVerb.Go or StepVerb.Pack or StepVerb.TopUp or StepVerb.Fire or StepVerb.Explore or StepVerb.Flee or StepVerb.Eat or StepVerb.Drink
-                or StepVerb.Rest or StepVerb.Wait or StepVerb.Follow or StepVerb.MakeRoom or StepVerb.Stanch
+                or StepVerb.Rest or StepVerb.Wait or StepVerb.Follow or StepVerb.MakeRoom or StepVerb.Stanch or StepVerb.InHand
                 => throw new ArgumentOutOfRangeException(nameof(step), step.Verb, "Only a source's step is a leaf")
         };
         return new Leaf(via, step.At, step.Index, new Req("step", step.Fetches ?? [], _ => 1, step.Kg, step.Focus), step.Kg, step.Kg, step.WorkMinutes, 0);
@@ -155,7 +155,6 @@ internal sealed partial class Deciding
     }
 
     /// The step taken, serving this stat (null: none): every stat at Need or Critical ranked above it is passed over for the reason.
-    /// The reasons a stat passed over is given, made once.
     static readonly IReadOnlyDictionary<Stat, string> HeldTo = Enum.GetValues<Stat>().ToDictionary(s => s, s => $"held to its {s.ToString().ToLowerInvariant()} plan"),
         MetFirst = Enum.GetValues<Stat>().ToDictionary(s => s, s => $"{s.ToString().ToLowerInvariant()} met first from what is in hand");
 
@@ -173,9 +172,8 @@ internal sealed partial class Deciding
         return next;
     }
 
-    /// Its own news, read after the runner's own rules: out of camp on any but a warmth plan, its core at camp Critical by the
-    /// time it would get there; and, read on what it took in at its last look, better food sensed, a packmate setting out, a
-    /// threat on its way.
+    /// Its own news, after the runner's rules: off camp on any but a warmth plan, its core Critical by the time it got there; and,
+    /// on what it took in at its last look, better food sensed, a packmate setting out, a threat on its way.
     static readonly Interruption[] Own =
     [
         new("the way to camp", s => ((Deciding)s).ColdByCamp()),
@@ -191,7 +189,19 @@ internal sealed partial class Deciding
         new("a threat close by", StepVerb.Flee, s => ((Deciding)s).FleeStep(), (s, step) => ((Deciding)s).FleeOn(step), OnTheWay: true),
         new("room made in the pack", StepVerb.MakeRoom, s => ((Deciding)s).RoomStep(), (s, _) => ((Deciding)s).RoomMade()),
         new("a Critical bleed stanched", StepVerb.Stanch, s => ((Deciding)s).StanchStep(), (s, _) => ((Deciding)s).Stanched(), OnTheWay: true),
+        new("a Need met from what is in hand", StepVerb.InHand, s => ((Deciding)s).InHandStep(), (s, step) => ((Deciding)s).MetInHand((Stat)step.Index)),
     ];
+
+    /// A Need beside the plan's met on the spot, a drink or a bite, its plan waiting; the plan's own stat is its planner's.
+    PlanStep? InHandStep()
+    {
+        if (mind.Plan is not { } plan) return null;
+        foreach (var (stat, priority) in ranked)
+            if (priority >= Priority.Need && stat != plan.Stat && MetInHand(stat) != null) return new PlanStep(StepVerb.InHand, Here, Index: (int)stat);
+        return null;
+    }
+
+    Move? MetInHand(Stat stat) => PrioritiesNow[stat] >= Priority.Need && (stat == Stat.Food ? BiteInHand() : InHand(stat)) is { } quick ? AsMove(quick) : null;
 
     IReadOnlyList<Detour> IStepper.Detours => Detours;
 
@@ -248,8 +258,8 @@ internal sealed partial class Deciding
         return ranked;
     }
 
-    /// With hands, what is met on the spot: a fire's warmth, water here, off the pile or melted, food to hand, and a day's job
-    /// ended at camp. A mouth's water here is weighed against water elsewhere and drunk on a plan's Drink step (ForWater).
+    /// With hands, what is met on the spot: a fire's warmth, water here, off the pile or melted, a remedy, and a day's job ended at
+    /// camp. A mouth's water here is weighed against water elsewhere and drunk on a plan's Drink step (ForWater).
     Next? InHand(Stat stat) => stat switch
     {
         Stat.Warmth => Hands && AtFireSite && Cold ? LightOrTend(HoursToDaylight()) : null,
@@ -257,7 +267,6 @@ internal sealed partial class Deciding
             : Allowed<Drink>() is { } drink ? new(drink, Work.DrinkMinutes, Work.DrinkMinutes)
             : PileHere is { } s && Items.Have(s, Resource.Water) > DustKg ? Take(Resource.Water, Math.Min(KitWaterL, Items.Have(s, Resource.Water)), [])
             : MeltHere(),
-        Stat.Food => Hands ? EatToHand() : null,
         Stat.Health => PrioritiesNow.Worst <= PrioritiesNow[Stat.Health] ? TreatFromPack() : null,
         Stat.Job => JobInHand(),
         _ => null,

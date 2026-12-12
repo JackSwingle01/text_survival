@@ -2,17 +2,15 @@ namespace Survival;
 
 internal sealed partial class Deciding
 {
-    /// Before a trip for its top Need, water or food, hands ask one beside it who would give, and wait while the player may answer.
-    (Next Next, Stat Stat)? AskFirst()
+    /// A source here for water or food at Need, beside what is in hand and before any trip: one beside it who would give is asked,
+    /// and it waits while the player may answer.
+    Next? AskHere(Stat stat, Priority priority)
     {
-        if (!Hands || ranked is not [var (stat, priority), ..] || priority != Priority.Need || stat is not (Stat.Water or Stat.Food)
-            || mind.Plan is { Priority: >= Priority.Need })
-            return null;
-        var waiting = new Next(WaitHere, 1, 1);
-        if (Proposals.OpenAsk(world, agent) is { } open) return open.Ask.For == stat ? (waiting, stat) : null;
+        if (!Hands || priority != Priority.Need) return null;
+        if (Proposals.OpenAsk(world, agent) is { } open) return open.Ask.For == stat ? new Next(WaitHere, 1, 1) : null;
         foreach (var other in Nearby.At(world, Here))
             if (Proposals.WouldAsk(world, agent, other, stat) && Allowed<AskFor>(a => a.From == other.Id && a.For == stat) is { } ask)
-                return (new Next(ask, 1, 1), stat);
+                return new Next(ask, 1, 1);
         return null;
     }
 

@@ -253,12 +253,12 @@ public static class Proposals
         events.Add(new Asked(world.Minute, me.Id, of, me.Tile, stat));
     }
 
-    /// Its ask still open: unanswered, made within AskOpenMinutes, the one asked still beside it, and it not yet gone for its own.
+    /// Its ask still open: unanswered, made within AskOpenMinutes, the one asked still beside it, and not yet gone for its own.
     public static (AgentId Of, Ask Ask)? OpenAsk(World world, Agent person)
     {
         if (person.Mind is not { Asked: { } asked } mind) return null;
         foreach (var (of, ask) in asked)
-            if (!ask.Answered && world.Minute - ask.Minute < AskOpenMinutes && mind.Plan?.Stat != ask.For
+            if (!ask.Answered && world.Minute - ask.Minute < AskOpenMinutes && !(mind.Plan?.Stat == ask.For && Sim.ActivityOf(person) is not (null or AskFor or Wait))
                 && world.Agents.TryGetValue(of, out var other) && Beside(world, person, other))
                 return (of, ask);
         return null;

@@ -20,7 +20,7 @@ internal sealed partial class Deciding
                 ? FromWhereItLies(priority) : default;
         }
         if (WhereItLies) return FromWhereItLies(priority) ?? WaitOn();
-        if (EatToHand() is { } eat) return eat;
+        if ((EatToHand() ?? AskHere(Stat.Food, priority)) is { } eat) return eat;
         if (GatherSite(FoodReq(MealKcal()), Stat.Food, priority) is not var (tile, leaf))
             return LookFor("food", priority);
         var step = tile == Here ? Do(leaf) : WalkTo(tile);
@@ -95,6 +95,15 @@ internal sealed partial class Deciding
             if (Allowed<TakeBack>(t => t.Input == cooking[0].Input && t.Kg == cooking[0].InputKg && t.Rack == null) is { } back) return AtTheFire(back);
         }
         return ReadyFood(pack, cookable: true) is Resource rawFood ? Eat(rawFood) : null;
+    }
+
+    /// A bite on the way: food ready to eat, carried or on the pile here; cooking is the food plan's.
+    Next? BiteInHand()
+    {
+        if (!Hands || Nausea.TooSickToEat(Body)) return null;
+        if (ReadyFood(pack, cookable: false) is Resource food) return Eat(food);
+        return PileHere is { } s && ReadyFood(s, cookable: false) is Resource piled
+            ? Take(piled, Math.Min(Items.Have(s, piled), MealKcal() / Items.Resources[piled].KcalPerKg), []) : null;
     }
 
     Next? Eat(Resource food)
