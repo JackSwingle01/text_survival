@@ -64,6 +64,38 @@ public class NpcHealthTests
         Assert.Equal(Stat.Health, MindOf(npc).LastDecision?.Serves);
     }
 
+    /// The stanch detour: walking back for the water on the camp pile, it starts bleeding out with a dressing carried. It
+    /// dresses the bleed where it stands on a stanch step over its plan, then walks on by the same plan and steps.
+    [Fact]
+    public void BleedingOut_OnTheWay_StanchesAndWalksOnWithTheSamePlan()
+    {
+        var (w, npc) = Alone(5);
+        var camp = Map.Of(w).Camp;
+        TestKit.Give(Items.PileAt(w, camp), Resource.Water, 2);
+        Memory.Of(npc).Places[camp] = new TileMemory { SeenMinute = w.Minute, VisitedMinute = w.Minute, Pile = new() { [Resource.Water] = 2 } };
+        npc.Tile = AwayFromCamp(w);
+        npc.Body.HydrationMl = 0.4 * Body.MaxHydrationMl;
+        var mind = MindOf(npc);
+        Minds.Decide(w, npc, []);
+        var (plan, steps) = (mind.Plan, mind.Steps.ToList());
+        Assert.Equal(Stat.Water, plan?.Stat);
+
+        Cut(npc, extraBleeding: 0.6);
+        TestKit.GivePieces(mind.Pack, Resource.MossBandage, 1);
+        var (act, _) = Minds.Decide(w, npc, []);
+        Assert.IsType<UseRemedy>(act);
+        Assert.Equal(Minds.Stage.Detour, mind.DecidedBy);
+        Assert.Equal(StepVerb.Stanch, mind.Steps[0].Verb);
+        Assert.Equal(steps, mind.Steps.Skip(1));
+        Assert.Same(plan, mind.Plan);
+
+        for (int i = 0; i < 30 && mind.Steps is [{ Verb: StepVerb.Stanch }, ..]; i++) Sim.Advance(w, 1);
+        Assert.NotEqual(Priority.Critical, Priorities.HealthPriority(npc.Body));
+        Assert.Equal(Direction.West, Assert.IsType<Travel>(mind.Choice).Dir);
+        Assert.Equal(steps, mind.Steps);
+        Assert.Same(plan, mind.Plan);
+    }
+
     [Fact]
     public void BleedingOut_WithNoDressing_AtCampByAFire_SleepsToMend()
     {

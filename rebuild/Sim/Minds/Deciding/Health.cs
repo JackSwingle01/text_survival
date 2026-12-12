@@ -41,6 +41,11 @@ internal sealed partial class Deciding
 
     Next? TreatFromPack() => CleanseFromPack() ?? DressFromPack();
 
+    /// The stanch detour: bleeding out with a dressing carried, it dresses the bleed where it stands, its plan waiting.
+    PlanStep? StanchStep() => Stanched() != null ? new PlanStep(StepVerb.Stanch, Here) : null;
+
+    Move? Stanched() => PrioritiesNow[Stat.Health] == Priority.Critical && DressFromPack() is { } dress ? AsMove(dress) : null;
+
     /// The strongest carried dressing on the worst wound undressed, or on a bleed dressed with a weaker stancher; never over a cleanser.
     Next? DressFromPack()
     {

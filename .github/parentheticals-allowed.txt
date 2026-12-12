@@ -275,7 +275,7 @@
 7 rebuild/Sim/Minds/Company.cs
 1 rebuild/Sim/Minds/Deciding/ComingFor.cs
 2 rebuild/Sim/Minds/Deciding/Cooking.cs
-8 rebuild/Sim/Minds/Deciding/Deciding.cs
+6 rebuild/Sim/Minds/Deciding/Deciding.cs
 2 rebuild/Sim/Minds/Deciding/Flight.cs
 7 rebuild/Sim/Minds/Deciding/Gathering.cs
 2 rebuild/Sim/Minds/Deciding/Health.cs

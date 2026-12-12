@@ -1,7 +1,7 @@
 namespace Survival;
 
-/// The one decide for every agent the Sim chooses for: it flees, keeps with its company, goes on with the plan in force, and only
-/// then lets the ladder choose (Deciding). What it chose runs its own minutes, until news stops it.
+/// The one decide for every agent the Sim chooses for: its detours break in, a flee or a Critical bleed stanched, it keeps with its
+/// company, goes on with the plan in force, and only then lets the ladder choose (Deciding). What it chose runs its own minutes, until news stops it.
 public static class Minds
 {
     /// Set running from its foes, if the Sim chooses for it: the player's choices are its own.
@@ -17,7 +17,7 @@ public static class Minds
         agent.Mind.Offered = null;
         var deciding = new Deciding(world, agent, events);
         deciding.Runner.ForgetOldFailures();
-        var (move, by) = deciding.Flee() is { } flee ? (flee, Stage.Flee) : deciding.KeepWithCompany() is { } keep ? (keep, Stage.Company)
+        var (move, by) = deciding.Detour() is { } detour ? (detour, Stage.Detour) : deciding.KeepWithCompany() is { } keep ? (keep, Stage.Company)
             : deciding.GoOn() is { } goOn ? (goOn, Stage.InForce) : (deciding.Ladder(), Stage.Ladder);
         agent.Mind.Choice = move.Activity with { };
         agent.Mind.DecidedBy = by;
@@ -32,5 +32,5 @@ public static class Minds
 
     public static bool SawSomethingToGoFor(World world, Agent agent) => new Deciding(world, agent, []).SawSomethingToGoFor();
 
-    public enum Stage { Flee, Company, InForce, Ladder }
+    public enum Stage { Detour, Company, InForce, Ladder }
 }

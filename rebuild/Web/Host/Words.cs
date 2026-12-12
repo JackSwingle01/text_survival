@@ -53,6 +53,8 @@ static class Words
         StepVerb.Eat => "ui/food",
         StepVerb.Drink => "ui/water",
         StepVerb.Rest => "ui/moon",
+        StepVerb.MakeRoom => "ui/drop",
+        StepVerb.Stanch => "ui/medicine",
         _ => throw new ArgumentOutOfRangeException(nameof(step), step, "No icon for this step"),
     };
 

@@ -357,7 +357,9 @@
   "Drink": "drinking",
   "Rest": "resting",
   "Wait": "waiting",
-  "Follow": "following"
+  "Follow": "following",
+  "MakeRoom": "making room",
+  "Stanch": "stanching a bleed"
  },
  "Activity": {
   "wait": "resting",
