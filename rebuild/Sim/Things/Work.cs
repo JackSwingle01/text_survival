@@ -69,6 +69,12 @@ public static class Work
     public static int BreakFreeMinutes(Carcass c) => Math.Max(MinBreakFreeMinutes, (int)Math.Ceiling(
         ItemEffects.Freezing.BreakFreeMinutes * Math.Cbrt(Carcasses.LyingKg(c) / ItemEffects.Freezing.BreakFreeAtKg) - 1e-9));
 
+    public const string NothingToBury = "there is no body here to bury", NotThePlayersBody = "the player's body stays where it fell";
+    public const int BuryBodyMinutes = 60, BuryBodyWithAShovelMinutes = 30;
+
+    /// Any ground, frozen too: until digging is worked out, only a shovel changes how long a grave takes.
+    public static int BuryMinutes(Inventory pack) => Items.Tool(pack, ToolType.Shovel) != null ? BuryBodyWithAShovelMinutes : BuryBodyMinutes;
+
     /// Each opens a work session, lives it a minute at a time and settles it at the end, however it stopped.
     internal static readonly ActivityDef[] Activities =
     [
@@ -109,6 +115,7 @@ public static class Work
         Worked<TakeOff>("takeoff", "takeoff", Hold.Busy, offer: (_, _, t, v) => v with { Gear = t.Gear }),
         Worked<PutDownGear>("putdowngear", "putdown", Hold.Busy, offer: (_, _, p, v) => v with { Gear = p.Gear }),
         Worked<PickUpGear>("pickupgear", "take", Hold.Busy, offer: (_, _, u, v) => v with { Gear = u.Gear }),
+        Worked<BuryBody>("burybody", "dig", Hold.Labouring),
     ];
 
     public static Hold GatherHold(World world, PoolId pool) => Pools.Def(world, pool) switch
@@ -144,7 +151,7 @@ public static class Work
     public static readonly StopReason Ate = StopReason.Finished("ate"), Dressed = StopReason.Finished("dressed"), Chewed = StopReason.Finished("chewed"),
         Drank = StopReason.Finished("drank"), WashedReason = StopReason.Finished("washed"), TreeCutUp = StopReason.Finished("tree cut up"),
         ButcheredReason = StopReason.Finished("butchered"), DugOut = StopReason.Finished("dug out"),
-        BrokeFree = StopReason.Finished("broken free");
+        BrokeFree = StopReason.Finished("broken free"), BuriedBody = StopReason.Finished("buried");
 
     /// Work's refusals, met part-way: the work stops on them.
     public static readonly StopReason TooDarkStop = StopReason.Interrupted(TooDark), PackFullStop = StopReason.Interrupted(PackFull),
@@ -328,6 +335,7 @@ public static class Work
     {
         Gather => GatherNeeds(pool),
         Butcher => ButcherNeeds,
+        BuryBody => [Faculty.Dexterity],
         WalkAbout => [Faculty.Speed, Faculty.Perception],
         Eat or Drink => [Crippled.ToEat(species)],
         UseRemedy or Wash or PickUp or PutDown or PickUpGear or PutDownGear => [Faculty.Dexterity],
@@ -433,6 +441,16 @@ public static class Work
                     // Anything else in the way bars breaking it free as it bars butchering.
                     if (conditions.FirstOrDefault(c => c.Blocking && c.Kind != ConditionKind.FrozenIn) is { } other) return new(other.Reason!, other.Missing);
                     return frozenIn.Missing is { } missing ? new(NothingToBreakItFreeWith, missing) : null;
+                }
+            case BuryBody b:
+                {
+                    if (!Remains.IsHumanBody(world, b.Body)) return new(NothingToBury);
+                    if (b.Body is { Kind: LocationFeatureKind.Body } && new AgentId(b.Body.Index) == AgentId.Player) return new(NotThePlayersBody, Never: true);
+                    if (b.Body is { Kind: LocationFeatureKind.Body } && Combat.EncounterOf(world, new AgentId(b.Body.Index)) != null) return new("there is a fight over it");
+                    if (agent.Tile != b.Body.Tile) return new(Conditions.OutOfReach);
+                    // A grave is dug around bones frozen to the ground as on any other ground.
+                    return Conditions.Of(world, agent.Id, b.Body).FirstOrDefault(c => c.Blocking && c.Kind != ConditionKind.FrozenIn) is { } barred
+                        ? new(barred.Reason!, barred.Missing) : null;
                 }
             case RepairCache r:
                 if (CacheHere(world, agent, r.Cache) is not { } mend) return new("no such cache here");
@@ -734,6 +752,8 @@ public static class Work
                 return new WorkSession { Activity = activity, TargetMinutes = DigMinutes(world, agent.Tile) };
             case BreakFree f:
                 return new WorkSession { Activity = activity, TargetMinutes = BreakFreeMinutes(world, agent.Tile, f.Carcass) };
+            case BuryBody:
+                return new WorkSession { Activity = activity, TargetMinutes = BuryMinutes(pack) };
             default:
                 throw new NotSupportedException($"{activity.GetType().Name} is not work");
         }
@@ -841,6 +861,13 @@ public static class Work
                 if (Carcasses.Find(world, agent.Tile, f.Carcass) is not { } freed) return StopReason.Interrupted("there's nothing left to break free");
                 freed.LooseMinute = world.Minute;
                 return BrokeFree;
+            case BuryBody grave:
+                if (!Remains.IsHumanBody(world, grave.Body)) return StopReason.Interrupted(NothingToBury);
+                if (s.Minutes < s.TargetMinutes) return null;
+                // Whatever is still on them goes into the ground with them.
+                if (grave.Body.Kind == LocationFeatureKind.Body) Agents.Remove(world, new AgentId(grave.Body.Index));
+                else Carcasses.Remove(world, grave.Body.Tile, Carcasses.Find(world, grave.Body.Tile, grave.Body.Index)!);
+                return BuriedBody;
             case PutDown or PickUp or Bury or RepairCache or Wear or TakeOff or PutDownGear or PickUpGear:
                 return null; // done on the first minute; the agent waits out the rest
             case WalkAbout:

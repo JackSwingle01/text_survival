@@ -29,11 +29,23 @@ public static class Remains
     public const double ScatterHours = 240;
     /// About sixty days at a thaw, two hundred and forty in a hard frost.
     public const double GoneHours = 1440;
+    /// What a person's bones are called once scattered: a carcass's Animal.
+    public const string Human = "Human";
 
     public static double SkeletalHours(double bodyKg) => SkeletalHours70Kg * Math.Cbrt(Math.Max(1, bodyKg) / 70);
 
     /// By Spoiling's air bands, so a carcass and the meat cut from it age alike.
     public static double HoursPerMinute(double airF) => Effects.AirFactor(ItemEffects.SpoilingGrowth, airF) / 60;
+
+    /// A person's body at any stage: lying where they fell, or the bones it scattered to.
+    public static bool IsHumanBody(World world, LocationFeature t) => t.Kind switch
+    {
+        LocationFeatureKind.Body => world.Agents.TryGetValue(new AgentId(t.Index), out var a) && a.Tile == t.Tile && LiesAsBody(a),
+        LocationFeatureKind.Carcass => Carcasses.Find(world, t.Tile, t.Index)?.Animal == Human,
+        LocationFeatureKind.Agent or LocationFeatureKind.Pool or LocationFeatureKind.Pile or LocationFeatureKind.Fire or LocationFeatureKind.Shelter
+            or LocationFeatureKind.Track or LocationFeatureKind.Trodden or LocationFeatureKind.Rack or LocationFeatureKind.Cache
+            or LocationFeatureKind.Bedding or LocationFeatureKind.Snare => false,
+    };
 
     public static bool LiesAsBody(Agent a) => SpeciesTable.Of(a.Species).Body == BodyKind.Human && !Sim.IsAlive(a);
 
@@ -124,7 +136,7 @@ public static class Remains
     {
         var body = dead.Body;
         var cause = body.DeathCause ?? new Cause(null, "its injuries");
-        var bones = Carcasses.Bones(world, dead.Tile, "Human", body.WeightKg, (body.WeightKg - body.MuscleKg - body.FatKg) * 0.25,
+        var bones = Carcasses.Bones(world, dead.Tile, Human, body.WeightKg, (body.WeightKg - body.MuscleKg - body.FatKg) * 0.25,
             body.DiedMinute ?? world.Minute, cause, body.EffectiveHoursDead);
         var kit = new Inventory();
         if (Items.PackOf(dead) is { } pack) Items.AddAll(kit, pack);

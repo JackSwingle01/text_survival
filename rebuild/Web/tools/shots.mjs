@@ -503,6 +503,10 @@ const STATES = {
       `(() => { const h = window.ui.S.view.map.sightings.find(s => s.name); return window.ui.openSheet(h.x, h.y).then(() => true); })()`,
     ],
   },
+  // A person dead beside the player: "A body" in Here, with Bury.
+  'dead-body': { scenario: 'dead-body', steps: [page.open('here')] },
+  // The same, buried: an hour on, Here holds no body and nothing it had on it.
+  'dead-body-buried': { scenario: 'dead-body', steps: [page.run(`v.label === 'Bury'`), page.idle, page.open('here')] },
   // A hare dead eight hours beside the player: the carcass's line reads "35% spoiled".
   carcass: { scenario: 'carcass', steps: [page.open('here')] },
   // Mid-January: the hare's line reads "60% frozen", and the pack's meat "30–100% frozen", with Eat taking longer.

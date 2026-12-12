@@ -334,7 +334,7 @@ public static class Verbs
     };
 
     /// Another agent of another kind offers a hunt, a person the proposals; food lying here offers Eat to every body, its
-    /// feeding allowing or refusing it; location features nobody can act on yet have no verbs.
+    /// feeding allowing or refusing it; a person's body offers Bury; location features nobody can act on yet have no verbs.
     static List<(string Label, Activity Activity, int Minutes)> Describe(World world, Agent agent, LocationFeature t, Inventory? pack)
     {
         var who = agent.Id;
@@ -354,6 +354,8 @@ public static class Verbs
             LocationFeatureKind.Snare => SnareVerbs(world, agent, t),
         };
         if (StoreFood(world, agent, t) is Resource food) menu.Add(("Eat", EatAt(agent, t, food), 1));
+        // A person's body at any stage, to whoever carries a pack: animals carry none.
+        if (pack != null && Remains.IsHumanBody(world, t)) menu.Add(("Bury", new BuryBody(who, t), Work.BuryMinutes(pack)));
         return menu;
     }
 
