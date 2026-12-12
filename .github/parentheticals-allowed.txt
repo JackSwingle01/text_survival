@@ -237,8 +237,14 @@
 1 rebuild/Sim/Combat/CombatUnit.cs
 3 rebuild/Sim/Combat/ICombatObserver.cs
 15 rebuild/Sim/Content/Content.Tables.cs
-9 rebuild/Sim/Content/Content.cs
-4 rebuild/Sim/Core/Activity.cs
+2 rebuild/Sim/Content/Content.cs
+1 rebuild/Sim/Content/ContentOverrides.cs
+1 rebuild/Sim/Content/LocationDef.cs
+4 rebuild/Sim/Content/SiteFeature.cs
+1 rebuild/Sim/Content/SiteWater.cs
+1 rebuild/Sim/Core/Activity/Activities.cs
+2 rebuild/Sim/Core/Activity/Activity.cs
+1 rebuild/Sim/Core/Activity/Hold.cs
 5 rebuild/Sim/Core/Agent.cs
 7 rebuild/Sim/Core/Ids.cs
 3 rebuild/Sim/Core/Mind.cs
