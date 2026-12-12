@@ -320,33 +320,12 @@ internal sealed partial class Deciding
         _ => throw new ArgumentOutOfRangeException(nameof(leaf), leaf.Via, "A pick-up is taken off the pile (Take)"),
     };
 
-    static Recipe Sharpening => Recipes.Get("sharpen");
-
-    Next? GoOnSharpening() => (pack.Projects ?? []).FirstOrDefault(p => p.Recipe == Sharpening.Id) is { Target: { } kind }
-        ? SharpenNext(kind) : null;
-
-    Next? BladeToSharpen()
-    {
-        var kinds = Sharpening.Result.Repair!.Kinds;
-        return Making.Held(agent, pack).Where(g => kinds.Contains(g.Kind) && Items.ConditionPct(g) <= SharpenAtPct)
-            .OrderBy(Items.ConditionPct).Select(g => g.Kind).Distinct().Select(k => SharpenNext(k)).FirstOrDefault(n => n != null);
-    }
-
-    Next? SharpenNext(string kind)
-    {
-        return Allowed<Make>(m => MakesIt(m, Sharpening.Id, kind)) is { } make ? new(make, Verbs.UntilDoneMinutes, Sharpening.Minutes) : null;
-    }
-
     /// Hunger above which a mouth eats what lies on its tile with nothing due.
     const double SatedHunger = 0.1;
 
     /// What it does when nothing is wanted: a mouth eats what lies here while it has room; hands keep the camp going through
     /// the night, washing before they sleep; else it idles.
-    Next NothingWanted()
-    {
-        if (WhereItLies && Fauna.Hunger(agent) > SatedHunger && FeedHere() is { } feed) return feed;
-        return (Hands ? KeepCampGoing() : null) ?? LieUpOrWait();
-    }
+    Next NothingWanted() => EatenHere() ?? (Hands ? KeepCampGoing() : null) ?? LieUpOrWait();
 
     Next? KeepCampGoing()
     {

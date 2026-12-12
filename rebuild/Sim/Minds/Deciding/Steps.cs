@@ -35,7 +35,7 @@ internal sealed partial class Deciding
             StepVerb.Butcher => Via.Butcher,
             StepVerb.Hunt => Via.Hunt,
             StepVerb.Go or StepVerb.Pack or StepVerb.TopUp or StepVerb.Fire or StepVerb.Explore or StepVerb.Flee or StepVerb.Eat or StepVerb.Drink
-                or StepVerb.Rest or StepVerb.Wait or StepVerb.Follow or StepVerb.MakeRoom or StepVerb.Stanch
+                or StepVerb.Rest or StepVerb.Wait or StepVerb.Follow or StepVerb.MakeRoom or StepVerb.Stanch or StepVerb.InHand
                 => throw new ArgumentOutOfRangeException(nameof(step), step.Verb, "Only a source's step is a leaf")
         };
         return new Leaf(via, step.At, step.Index, new Req("step", step.Fetches ?? [], _ => 1, step.Kg, step.Focus), step.Kg, step.Kg, step.WorkMinutes, 0);
@@ -59,10 +59,10 @@ internal sealed partial class Deciding
 
     double Carried(PlanStep step) => (step.Fetches ?? []).Sum(r => Items.Have(pack, r));
 
-    /// Walking is not deciding: only what PlanRunner.GoOn reads stops it; a pack that would come for someone weighs that first.
+    /// Walking is not deciding: only what PlanRunner.GoOn reads stops it.
     public Move? GoOn()
     {
-        if (mind.Plan is not { } plan || WouldComeForSomeone()) return null;
+        if (mind.Plan is not { } plan) return null;
         Runner.Retier(PrioritiesNow);
         plan = mind.Plan;
         bool outranked = plan.Priority < Priority.Critical && PrioritiesNow.Worst == Priority.Critical
@@ -72,15 +72,14 @@ internal sealed partial class Deciding
 
     Next? WorkSteps() => ToNext(Runner.WorkSteps());
 
-    /// It crosses where its body may, the walk read without its forecasts (only hands are told the crossing's minutes);
-    /// onto a tile with people a predator would not come at, it waits where it is (HeldOff).
+    /// It crosses where its body may, the walk read without its forecasts (only hands are told the crossing's minutes).
     Move? IStepper.Cross(Direction dir)
     {
-        if (!Fauna.Fleeing(mind) && HeldOff(Map.Step(Here, dir))) return new Move(WaitHere, 1, 1);
         if (Offered.Walk.Pick(a => a is Travel t && t.Dir == dir) is not { Refused: null } go) return null;
         return new Move(go.Activity, Verbs.UntilDoneMinutes, Hands ? Trip.Time(world, Id, dir).TotalMinutes : 0);
     }
 
+    /// A tile with people a predator would not come at: its view avoids it.
     bool HeldOff(TileId to) => Fauna.IsPredator(agent.Species) && Nearby.At(world, to).Any(a => Fauna.HasHands(a) && Sim.InTheWorld(world, a))
         && !Combat.WouldEnter(world, agent, to);
 
@@ -143,33 +142,37 @@ internal sealed partial class Deciding
     bool Failed(Via via, TileId t, int index) => Runner.Failed(VerbOf(via), t, index);
 
     IReadOnlyList<(Stat Stat, Priority Priority)> ranked = [];
-    HashSet<Stat>? dropped;
+    Dictionary<Stat, (Priority Priority, string Reason)>? dropped;
 
+    /// Told once: passed over again at the same priority for the same reason as at the last decision is no news.
     void Drop(Stat stat, Priority priority, string reason)
     {
-        if ((dropped ??= []).Add(stat)) events.Add(new NeedDropped(world.Minute, Id, Here, stat, priority, reason));
+        if ((dropped ??= []).ContainsKey(stat)) return;
+        dropped[stat] = (priority, reason);
+        if (mind.LastDecision?.Dropped.GetValueOrDefault(stat) != (priority, reason))
+            events.Add(new NeedDropped(world.Minute, Id, Here, stat, priority, reason));
     }
 
     /// The step taken, serving this stat (null: none): every stat at Need or Critical ranked above it is passed over for the reason.
-    /// The reasons a stat passed over is given, made once.
     static readonly IReadOnlyDictionary<Stat, string> HeldTo = Enum.GetValues<Stat>().ToDictionary(s => s, s => $"held to its {s.ToString().ToLowerInvariant()} plan"),
         MetFirst = Enum.GetValues<Stat>().ToDictionary(s => s, s => $"{s.ToString().ToLowerInvariant()} met first from what is in hand");
+
+    static readonly Dictionary<Stat, (Priority, string)> NoneDropped = [];
 
     Next Chose(Next next, Stat? serves, string? reason)
     {
         foreach (var (stat, priority) in ranked)
         {
             if (stat == serves) break;
-            if (priority >= Priority.Need && dropped?.Contains(stat) != true)
+            if (priority >= Priority.Need && dropped?.ContainsKey(stat) != true)
                 Drop(stat, priority, reason ?? throw new InvalidOperationException($"{Id} passes over {stat} at {priority} with no reason"));
         }
-        mind.LastDecision = new Decision(world.Minute, serves, ranked);
+        mind.LastDecision = new Decision(world.Minute, serves, ranked, dropped ?? NoneDropped);
         return next;
     }
 
-    /// Its own news, read after the runner's own rules: out of camp on any but a warmth plan, its core at camp Critical by the
-    /// time it would get there; and, read on what it took in at its last look, better food sensed, a packmate setting out, a
-    /// threat on its way.
+    /// Its own news, after the runner's rules: off camp on any but a warmth plan, its core Critical by the time it got there; and,
+    /// on what it took in at its last look, better food sensed, a packmate setting out, a threat on its way.
     static readonly Interruption[] Own =
     [
         new("the way to camp", s => ((Deciding)s).ColdByCamp()),
@@ -185,7 +188,19 @@ internal sealed partial class Deciding
         new("a threat close by", StepVerb.Flee, s => ((Deciding)s).FleeStep(), (s, step) => ((Deciding)s).FleeOn(step), OnTheWay: true),
         new("room made in the pack", StepVerb.MakeRoom, s => ((Deciding)s).RoomStep(), (s, _) => ((Deciding)s).RoomMade()),
         new("a Critical bleed stanched", StepVerb.Stanch, s => ((Deciding)s).StanchStep(), (s, _) => ((Deciding)s).Stanched(), OnTheWay: true),
+        new("a Need met from what is in hand", StepVerb.InHand, s => ((Deciding)s).InHandStep(), (s, step) => ((Deciding)s).MetInHand((Stat)step.Index)),
     ];
+
+    /// A Need beside the plan's met on the spot, a drink or a bite, its plan waiting; the plan's own stat is its planner's.
+    PlanStep? InHandStep()
+    {
+        if (mind.Plan is not { } plan) return null;
+        foreach (var (stat, priority) in ranked)
+            if (priority >= Priority.Need && stat != plan.Stat && MetInHand(stat) != null) return new PlanStep(StepVerb.InHand, Here, Index: (int)stat);
+        return null;
+    }
+
+    Move? MetInHand(Stat stat) => PrioritiesNow[stat] >= Priority.Need && (stat == Stat.Food ? BiteInHand() : InHand(stat)) is { } quick ? AsMove(quick) : null;
 
     IReadOnlyList<Detour> IStepper.Detours => Detours;
 
@@ -199,9 +214,9 @@ internal sealed partial class Deciding
     PlanStep? Head(Stat? stat = null) => Looked && mind.Steps is [var head, ..] && !Runner.IsDetour(head)
         && (stat == null || mind.Plan?.Stat == stat) ? head : null;
 
-    bool BetterFoodSensed() => WhereItLies && Head(Stat.Food) is { } head
+    bool BetterFoodSensed() => Head(Stat.Food) is { } head && (QuarrySensed(head) || WhereItLies
         && (head.PerMinute < Fauna.FeedKcalPerMinute && Fauna.EatsMeat(agent.Species) && BetterSensed(head.PerMinute)
-            || head is { Verb: StepVerb.Eat, Begun: true } && BetterGroundBeside());
+            || head is { Verb: StepVerb.Eat, Begun: true } && BetterGroundBeside()));
 
     bool PackmateSetOut() => Head(Stat.Food) is { PerMinute: <= 0 } head && Fauna.ShunsStrangers(agent.Species)
         && PackmatesTrip() is TileId trip && trip != head.At;
@@ -242,8 +257,8 @@ internal sealed partial class Deciding
         return ranked;
     }
 
-    /// With hands, what is met on the spot: a fire's warmth, water here, off the pile or melted, food to hand, and a day's job
-    /// ended at camp. A mouth's water here is weighed against water elsewhere and drunk on a plan's Drink step (ForWater).
+    /// With hands, what is met on the spot: a fire's warmth, water here, off the pile or melted, a remedy, and a day's job ended at
+    /// camp. A mouth's water here is weighed against water elsewhere and drunk on a plan's Drink step (ForWater).
     Next? InHand(Stat stat) => stat switch
     {
         Stat.Warmth => Hands && AtFireSite && Cold ? LightOrTend(HoursToDaylight()) : null,
@@ -251,7 +266,6 @@ internal sealed partial class Deciding
             : Allowed<Drink>() is { } drink ? new(drink, Work.DrinkMinutes, Work.DrinkMinutes)
             : PileHere is { } s && Items.Have(s, Resource.Water) > DustKg ? Take(Resource.Water, Math.Min(KitWaterL, Items.Have(s, Resource.Water)), [])
             : MeltHere(),
-        Stat.Food => Hands ? EatToHand() : null,
         Stat.Health => PrioritiesNow.Worst <= PrioritiesNow[Stat.Health] ? TreatFromPack() : null,
         Stat.Job => JobInHand(),
         _ => null,
@@ -265,8 +279,9 @@ internal sealed partial class Deciding
         Stat.Food => ForFood(priority),
         Stat.Dirty => ForWash(priority),
         Stat.Health => ForHealth(priority),
-        Stat.Company => ForCompany(),
+        Stat.Company => ForCompany(priority),
         Stat.Job => ForJob(),
+        Stat.Kit => ForKit(),
         _ => throw new ArgumentOutOfRangeException(nameof(stat), stat, "Not a stat a mind pursues"),
     };
 }

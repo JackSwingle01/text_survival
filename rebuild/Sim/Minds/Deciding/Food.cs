@@ -7,11 +7,12 @@ internal sealed partial class Deciding
     /// Hunger at which a grazer starts grazing with nothing due, and down to which it goes on once begun.
     const double StartsEatingHunger = 0.5, StopsEatingHunger = 0.2;
 
-    /// At Want, hands eat a meal at camp when the body has room for one, else stock the camp: food gathered away is brought
-    /// home; a grazer grazes above its hunger line. At Need, food to hand, else where it lies or a gathering
+    /// A hungry pack's food is people first, then what lies here and carrion. At Want, hands eat a meal at camp when the body
+    /// has room for one, else stock the camp: food gathered away is brought home; a grazer grazes above its hunger line. At Need, food to hand, else where it lies or a gathering
     /// trip; a mouth that finds none waits on, living on its state.
     Pursuit ForFood(Priority priority)
     {
+        if ((PeopleAsQuarry() ?? EatenHere() ?? Carrion()) is { } meat) return meat;
         if (priority == Priority.Want)
         {
             if (Hands) return AtCamp && MealRoomKcal() >= Verbs.MealKcal && EatToHand() is { } meal ? meal : StockCamp(FoodStock, Stat.Food);
@@ -20,7 +21,7 @@ internal sealed partial class Deciding
                 ? FromWhereItLies(priority) : default;
         }
         if (WhereItLies) return FromWhereItLies(priority) ?? WaitOn();
-        if (EatToHand() is { } eat) return eat;
+        if ((EatToHand() ?? AskHere(Stat.Food, priority)) is { } eat) return eat;
         if (GatherSite(FoodReq(MealKcal()), Stat.Food, priority) is not var (tile, leaf))
             return LookFor("food", priority);
         var step = tile == Here ? Do(leaf) : WalkTo(tile);
@@ -95,6 +96,15 @@ internal sealed partial class Deciding
             if (Allowed<TakeBack>(t => t.Input == cooking[0].Input && t.Kg == cooking[0].InputKg && t.Rack == null) is { } back) return AtTheFire(back);
         }
         return ReadyFood(pack, cookable: true) is Resource rawFood ? Eat(rawFood) : null;
+    }
+
+    /// A bite on the way: food ready to eat, carried or on the pile here; cooking is the food plan's.
+    Next? BiteInHand()
+    {
+        if (!Hands || Nausea.TooSickToEat(Body)) return null;
+        if (ReadyFood(pack, cookable: false) is Resource food) return Eat(food);
+        return PileHere is { } s && ReadyFood(s, cookable: false) is Resource piled
+            ? Take(piled, Math.Min(Items.Have(s, piled), MealKcal() / Items.Resources[piled].KcalPerKg), []) : null;
     }
 
     Next? Eat(Resource food)
@@ -184,6 +194,8 @@ internal sealed partial class Deciding
                 return new(v.Activity, 1, 1);
         return null;
     }
+
+    Next? EatenHere() => WhereItLies && Fauna.Hunger(agent) > SatedHunger ? FeedHere() : null;
 
     /// A kill no predator holds, else a body, else the store Fauna.StoreAt picks.
     Next? FeedHere(bool stores = true)

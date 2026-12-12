@@ -55,6 +55,7 @@ static class Words
         StepVerb.Rest => "ui/moon",
         StepVerb.MakeRoom => "ui/drop",
         StepVerb.Stanch => "ui/medicine",
+        StepVerb.InHand => "ui/backpack",
         _ => throw new ArgumentOutOfRangeException(nameof(step), step, "No icon for this step"),
     };
 

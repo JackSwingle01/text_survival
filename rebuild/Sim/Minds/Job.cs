@@ -6,7 +6,7 @@ public enum JobKind { Forage, Trap, Hunt, Build, Process, Research, Water, ComeA
 
 /// GLOSSARY: Job. The work one person is set, done at At: for a gathering job left null, the person picks the ground, and for the
 /// rest the camp. Focus: what a forage gathers; Recipe: what a build makes; Technology: what research studies. AskedBy: who asked
-/// it, the band's leader none; a Come along job follows them. Closed: why it is over, null while it holds.
+/// it; a Come along job follows them. Closed: why it is over. DropOff: the asker's camp, where its takings go; none, its own.
 public sealed record Job(
     [property: JsonConverter(typeof(JsonStringEnumConverter<JobKind>))] JobKind Kind,
     TileId? At,
@@ -14,4 +14,5 @@ public sealed record Job(
     string? Recipe = null,
     string? Technology = null,
     string? Closed = null,
-    AgentId? AskedBy = null);
+    AgentId? AskedBy = null,
+    TileId? DropOff = null);

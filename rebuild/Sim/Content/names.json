@@ -342,7 +342,8 @@
   "Dirty": "a wash",
   "Health": "healing",
   "Company": "company",
-  "Job": "the job"
+  "Job": "the job",
+  "Kit": "kit"
  },
  "StepVerb": {
   "Go": "walking",
@@ -361,7 +362,8 @@
   "Wait": "waiting",
   "Follow": "following",
   "MakeRoom": "making room",
-  "Stanch": "stanching a bleed"
+  "Stanch": "stanching a bleed",
+  "InHand": "taking what is to hand"
  },
  "Activity": {
   "wait": "resting",

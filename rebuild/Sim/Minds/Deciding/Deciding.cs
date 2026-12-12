@@ -12,7 +12,6 @@ internal sealed partial class Deciding(World world, Agent agent, List<WorldEvent
     const int MaxStintMinutes = 60, StintMinutes = 30, MinStintMinutes = 10;
     const double LeadersCampOpinion = 0.5;
     const double NightSlackHours = 0.5;
-    const double SharpenAtPct = 0.5;
     const double StrikesPerFire = 1.5, LeastStrikePct = 0.05;
     const int MinStrikes = 2, MaxStrikes = 8;
     const int WakeBeforeOutMinutes = 30, MaxSleepMinutes = 240, MinSleepMinutes = 15;
@@ -88,7 +87,7 @@ internal sealed partial class Deciding(World world, Agent agent, List<WorldEvent
     TileId Here => agent.Tile;
     BodyState Body => agent.Body;
     SpeciesStats Stats => SpeciesTable.Of(agent.Species);
-    TileId Camp => mind.Camp ?? Here;
+    TileId Camp => jobsCamp ?? mind.Camp ?? Here;
     bool AtCamp => Here == Camp;
     double RoomKg => Items.PackRoomKg(pack);
     double RoomFor(Resource r) => Items.RoomKg(pack, r);
@@ -135,6 +134,7 @@ internal sealed partial class Deciding(World world, Agent agent, List<WorldEvent
         return AsMove(by.Verb switch
         {
             StepVerb.Stanch => Chose(next, Stat.Health, by.Why),
+            StepVerb.InHand => Chose(next, (Stat)mind.Steps[0].Index, MetFirst[(Stat)mind.Steps[0].Index]),
             StepVerb.MakeRoom when mind.Plan is { } plan => Chose(next, plan.Stat, HeldTo[plan.Stat]),
             StepVerb.Flee or StepVerb.MakeRoom => Chose(next, null, by.Why),
             StepVerb.Go or StepVerb.Pack or StepVerb.TopUp or StepVerb.Gather or StepVerb.PickUp or StepVerb.Butcher or StepVerb.Hunt
@@ -162,17 +162,8 @@ internal sealed partial class Deciding(World world, Agent agent, List<WorldEvent
             (priorities, bodyWants) = (null, null);
         }
         ranked = Ranking();
-        if (Hands && GoOnSharpening() is { } goOn) return Chose(goOn, null, "a sharpen begun holds the blade");
-        foreach (var (stat, priority) in ranked.Where(x => x.Priority >= Priority.Need))
-            if (InHand(stat) is { } quick) return Chose(quick, stat, MetFirst[stat]);
-        if (AskFirst() is { } ask) return Chose(ask.Next, ask.Stat, null);
-        if (Hands && PrioritiesNow.Worst < Priority.Need && BladeToSharpen() is { } edge)
-            return Chose(edge, null, "nothing at Need");
-        if (MakeCamp() is { } make) return Chose(make, null, "nothing at Need");
-        if (ComeForPeople() is { } come) return Chose(come.Steps != null ? WalkWithNoGoal(come) : come, Stat.Food, "someone to come for");
         var kept = mind.Plan;
         if (kept != null && WorkSteps() is { } onward) return Chose(onward, kept.Stat, HeldTo[kept.Stat]);
-        // A wait in force (WaitOn): what else it does, its plan kept.
         if (kept != null && mind.Steps is [{ Verb: StepVerb.Wait }, ..]) return Chose(NoPlan(), kept.Stat, HeldTo[kept.Stat]);
         if (mind.Plan is { } still && PlanFor(still.Stat, still.Priority).Step is { } step)
             return Chose(Commit(step), still.Stat, HeldTo[still.Stat]);
@@ -183,8 +174,7 @@ internal sealed partial class Deciding(World world, Agent agent, List<WorldEvent
             if (pursuit.Step is { } next)
             {
                 Runner.Adopt(new Plan(stat, priority, world.Minute, TimeLimit(next.ForecastMinutes)));
-                // The flee detour is read again before the new plan's first step: a Need that found nothing, a Wait, runs from the
-                // threats it held its ground against.
+                // The flee detour is read again: a Need that found nothing, a Wait, runs from threats it held its ground against.
                 var first = SetOut(Commit(next), stat, priority);
                 return Chose(first, stat, remake?.Stat == stat ? "its plan remade on news of its own" : null);
             }
@@ -205,7 +195,7 @@ internal sealed partial class Deciding(World world, Agent agent, List<WorldEvent
         return Chose(NoPlan(), null, "nothing else to do");
     }
 
-    Next NoPlan() => Carrion() ?? (mind.Plan == null ? WorkSteps() : null) ?? NothingWanted();
+    Next NoPlan() => (mind.Plan == null ? WorkSteps() : null) ?? NothingWanted();
 
     (Stat Stat, Priority Priority)? remake;
 

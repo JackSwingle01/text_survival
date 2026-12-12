@@ -9,7 +9,7 @@ internal sealed partial class Deciding
     Pursuit ForWater(Priority priority)
     {
         if (priority == Priority.Want && BodyWants.Water == Priority.None) return Hands ? StockCamp(WaterStock, Stat.Water) : default;
-        if (InHand(Stat.Water) is { } quick) return quick;
+        if ((InHand(Stat.Water) ?? AskHere(Stat.Water, priority)) is { } quick) return quick;
         var fire = Hands ? FirePlan(Camp, MeltFireHours) : null;
         double meltMinutes = fire != null ? MeltTripMinutes(fire) : double.PositiveInfinity;
         var (water, waterMinutes) = priority == Priority.Want ? (null, 0) : WaterSource(priority);

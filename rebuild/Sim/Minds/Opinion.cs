@@ -4,7 +4,8 @@ namespace Survival;
 /// 2026-12-06-opinion-replaces-familiarity). Only what it learned is stored; the start comes from the two species.
 public static class Opinion
 {
-    public const double SameKindOpinion = 0.1;
+    /// A stranger of its own kind: welcome by a fire, short of the company line and of being worked for until earned.
+    public const double SameKindOpinion = 0.2;
     public const double SeededOpinion = 0.5;
     public const int LookEveryMinutes = 10;
     public const int CausesKept = 4;

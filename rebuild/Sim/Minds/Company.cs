@@ -4,9 +4,9 @@ namespace Survival;
 public static class Company
 {
     const int SenseTiles = 8;
-    const double FillPctPerMinute = 1.0 / 60;
-    /// Drained apart at this times its kind's cohesion to the fourth: a caribou alone at Need in about an
-    /// hour and a half and a person in about a day is a ratio no rate linear in cohesion gives.
+    /// Beside one it thinks of at the seeded opinion, about an hour from empty to full.
+    static readonly double BaseFillPctPerMinute = 1.0 / 60 / Math.Sqrt(Opinion.SeededOpinion);
+    /// Times cohesion to the fourth: a caribou alone at Need in 1.5 h and a person in a day is no linear ratio.
     const double DrainPctPerHourAtCohesionOne = 0.5;
     const double WakingsPerHourAlone = 1;
 
@@ -22,21 +22,36 @@ public static class Company
         if (agent.Members is not [var body] || !Body.IsAlive(body)) return null;
         double drain = DrainPctPerMinute(agent.Species);
         if (drain <= 0) return null;
-        body.CompanyPct = CompanyAt(world, agent, agent.Tile) ? Math.Min(1, body.CompanyPct + FillPctPerMinute) : Math.Max(0, body.CompanyPct - drain);
+        double fill = FillsAt(world, agent, agent.Tile);
+        body.CompanyPct = fill > 0 ? Math.Min(1, body.CompanyPct + fill) : Math.Max(0, body.CompanyPct - drain);
         double lonely = Body.Lonely(body);
         if (!sleeping || lonely <= 0 || world.Rng("company", agent.Id).NextDouble() >= lonely * WakingsPerHourAlone / 60) return null;
         events.Add(new SleptBadly(world.Minute, agent.Id, agent.Tile));
         return WokeAlone;
     }
 
-    public static List<Agent> CompanyNear(World world, Agent me) => Nearby.Within(world, me.Tile, SenseTiles).Where(k => KeepsWith(me, k)).ToList();
-
     public static TileId? Destination(Agent agent) => agent.Mind.Steps.Find(s => s.At != agent.Tile)?.At;
 
     public static TileId Headed(Agent agent) => Destination(agent) ?? (agent.Crossing is { } c ? Map.Step(agent.Tile, c.Dir) : agent.Tile);
 
+    /// The root of what it thinks of each of its kind there, summed: many strangers or a few it thinks well of both add up.
+    public static double FillsAt(World world, Agent me, TileId tile) => Fill(me, Beside(world, me, tile, k => FillsMe(me, k)));
+
+    public static double Fill(Agent me, IEnumerable<Agent> beside)
+    {
+        double opinions = 0;
+        foreach (var k in beside) opinions += Math.Max(0, Opinion.Of(me, k));
+        return BaseFillPctPerMinute * Math.Sqrt(opinions);
+    }
+
+    static bool FillsMe(Agent me, Agent k) => k.Species == me.Species && Sim.IsAlive(k) || KeepsWith(me, k);
+
+    public static List<Agent> FillersNear(World world, Agent me) => Nearby.Within(world, me.Tile, SenseTiles).Where(k => k.Id != me.Id && FillsMe(me, k)).ToList();
+
     /// Company on the tile, the 8 around it, or crossing onto one: a herd spread while it grazes is one; a crossing stands on its start.
-    public static bool CompanyAt(World world, Agent me, TileId tile)
+    public static bool CompanyAt(World world, Agent me, TileId tile) => Beside(world, me, tile, k => KeepsWith(me, k)).Any();
+
+    static IEnumerable<Agent> Beside(World world, Agent me, TileId tile, Func<Agent, bool> keeps)
     {
         for (int dx = -2; dx <= 2; dx++)
             for (int dy = -2; dy <= 2; dy++)
@@ -45,12 +60,11 @@ public static class Company
                 for (int i = 0; i < standing.Count; i++)
                 {
                     var k = standing[i];
-                    if (k.Id == me.Id || !KeepsWith(me, k)) continue;
+                    if (k.Id == me.Id || !keeps(k)) continue;
                     var at = k.Crossing is { } c ? Map.Step(c.From, c.Dir) : k.Tile;
-                    if (MapGen.Chebyshev(at, tile) <= 1) return true;
+                    if (MapGen.Chebyshev(at, tile) <= 1) yield return k;
                 }
             }
-        return false;
     }
 
     public static bool IsCompany(Agent me, Agent other) =>

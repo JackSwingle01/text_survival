@@ -6,12 +6,10 @@ internal sealed partial class Deciding
 {
     StatPriorities? bodyWants;
 
-    /// Water and food are seen to only by a plan at Need; company with none in reach is a Want, so a Need it cannot meet holds nothing back.
-    /// The job is read here with the body, so its rising stops what it does.
+    /// Water and food are seen to only by a plan at Need. The job is read here with the body, so its rising stops what it does.
     StatPriorities BodyWants => bodyWants ??= Survival.Priorities.OfBody(Body, agent.Species, mind.FatUsedToKg(Body, agent.Species), world,
-        s => mind.Plan is { } p && p.Stat == s && (s is not (Stat.Water or Stat.Food) || p.Priority >= Priority.Need)) is var body
-        && body.Company > Priority.Want && Travelling.Companions(world, agent).Count == 0 && Company.CompanyNear(world, agent).Count == 0
-            ? body with { Company = Priority.Want, Job = JobPriority() } : body with { Job = JobPriority() };
+        s => mind.Plan is { } p && p.Stat == s && (s is not (Stat.Water or Stat.Food) || p.Priority >= Priority.Need)) with
+    { Job = JobPriority() };
 
     /// The body's ladder read again once it has chosen: a plan taken holds its stat's hysteresis, as every later read will.
     internal StatPriorities BodyWantsNow()
@@ -23,17 +21,17 @@ internal sealed partial class Deciding
     /// Off its hours it lies down from this share of a waking day owed, until repaid.
     const double OffHoursRestWakingDayPct = 0.2;
 
-    /// Hands keep a fire and a camp's water off the march, where hunger is marched through, top up a Want of water or rest, dress
+    /// Hands keep a fire and a camp's water off the march, top up a Want of water or rest, dress
     /// wounds and wash; out of its active hours, sleep owed is a Need.
     StatPriorities Priorities() => BodyWants with
     {
         Warmth = Hands && !OnTheMarch ? WarmthNow() : BodyWants.Warmth,
         Water = !Hands ? NoWant(BodyWants.Water)
             : !OnTheMarch && BodyWants.Water == Priority.None && StockWanted(WaterStock) ? Priority.Want : BodyWants.Water,
-        Food = OnTheMarch && BodyWants.Food == Priority.Need ? Priority.Want : BodyWants.Food,
         Rest = OffHoursRest(Hands ? BodyWants.Rest : NoWant(BodyWants.Rest)),
         Health = Hands ? BodyWants.Health : Priority.None,
         Dirty = Hands ? BodyWants.Dirty : Priority.None,
+        Kit = Hands && KitWanted() ? Priority.Want : Priority.None,
     };
 
     static Priority NoWant(Priority p) => p == Priority.Want ? Priority.None : p;
@@ -45,12 +43,12 @@ internal sealed partial class Deciding
         return rest < Priority.Need && owed && !Fauna.ActiveNow(world, agent.Species) ? Priority.Need : rest;
     }
 
-    /// The core and the fire at the fire site; short of tonight's fire, a Need only when gathering the shortfall takes the light left.
+    /// The core and tonight's fire, none with no camp to keep it at; short of tonight, a Need once gathering it takes the light left.
     Priority WarmthNow()
     {
         var site = FireSite;
         bool seeingTo = mind.Plan?.Stat == Stat.Warmth, needHeld = seeingTo && mind.Plan!.Priority >= Priority.Need;
-        double fireHours = RememberedLeftAt(site) + ForecastAt(site, 0).Hours, tonightHours = TonightHours() - NightSlackHours;
+        double fireHours = NoCampTonight ? 0 : RememberedLeftAt(site) + ForecastAt(site, 0).Hours, tonightHours = TonightHours() - NightSlackHours;
         int lightLeftMinutes = Weather.MinutesUntilDark(world, world.Minute);
         double gatheringMinutes = fireHours < tonightHours && lightLeftMinutes > 0 && !needHeld ? GatheringMinutes(site) : 0;
         return WarmthPriority(site == Here ? Body.CoreTempF : CoreAtCampF(), seeingTo, fireHours, tonightHours, lightLeftMinutes, gatheringMinutes, needHeld);

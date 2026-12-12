@@ -31,7 +31,7 @@ public class WorldView(World world, IMemory memory)
 
     public TileId? ThreatTo(TileId tile) => Nearest(tile)?.At;
 
-    /// A way from here won't go onto a tile within reach of a threat, unless farther from one than here, so a way out stays open.
+    /// A way from here won't go onto a tile it is held off, or within reach of a threat unless farther from one than here.
     public bool Avoids(TileId tile, TileId here) => Avoids(tile, here, NearestThreatTiles(here));
 
     public Func<TileId, bool> Avoiding(TileId here)
@@ -40,7 +40,10 @@ public class WorldView(World world, IMemory memory)
         return t => Avoids(t, here, hereTiles);
     }
 
-    bool Avoids(TileId tile, TileId here, int? hereTiles) => tile != here && NearestThreatTiles(tile) is int d && (hereTiles is not int h || d <= h);
+    bool Avoids(TileId tile, TileId here, int? hereTiles) =>
+        tile != here && (HeldOff(tile) || NearestThreatTiles(tile) is int d && (hereTiles is not int h || d <= h));
+
+    protected virtual bool HeldOff(TileId tile) => false;
 
     (TileId At, int Tiles)? Nearest(TileId tile)
     {

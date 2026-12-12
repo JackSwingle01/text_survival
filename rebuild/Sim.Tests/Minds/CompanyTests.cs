@@ -1,4 +1,5 @@
 using Survival;
+using Survival.Tests.Verification;
 using Xunit.Abstractions;
 using static TestKit;
 
@@ -36,7 +37,7 @@ public class CompanyTests(ITestOutputHelper output)
         Assert.Equal(0, Company.DrainPctPerMinute(Species.Bear));
     }
 
-    /// A Want under half, held short of full; a Need under a quarter; Critical only for a strong-cohesion prey with none.
+    /// A Want under half, held short of full; a Need under a quarter; never Critical, for any kind.
     [Theory]
     [InlineData(0.6, false, Species.Caribou, Priority.None)]
     [InlineData(0.4, false, Species.Caribou, Priority.Want)]
@@ -46,16 +47,23 @@ public class CompanyTests(ITestOutputHelper output)
     [InlineData(0.4, true, Species.Caribou, Priority.Want)]
     [InlineData(0, false, Species.Caribou, Priority.Need)]
     [InlineData(0, false, Species.Wolf, Priority.Need)]
-    [InlineData(0, false, Species.Bison, Priority.Critical)]
-    public void ItsPriority_ReadsTheLevel(double pct, bool seeingTo, Species kind, Priority expected) =>
-        Assert.Equal(expected, Priorities.CompanyPriority(pct, kind, seeingTo));
+    [InlineData(0, false, Species.Bison, Priority.Need)]
+    public void ItsPriority_ReadsTheLevel(double pct, bool seeingTo, Species kind, Priority expected)
+    {
+        var w = Strip();
+        var a = Fed(w, kind, T(5));
+        a.Body.CompanyPct = pct;
+        Assert.Equal(expected, Priorities.CompanyPriority(pct, seeingTo));
+        Assert.Equal(pct < Priorities.CompanyNeedPct ? Priority.Need : Priorities.CompanyPriority(pct, false), Priorities.Of(w, a.Id).Company);
+    }
 
-    /// Two caribou on one tile, empty, are full in about an hour; one alone drains over the same hour.
+    /// Two caribou of one herd on one tile, empty, are full in about an hour; one alone drains over the same hour.
     [Fact]
     public void BesideItsKind_ItFillsInAboutAnHour_AndAloneItDrains()
     {
         var w = Strip();
         var (one, two, alone) = (Fed(w, Species.Caribou, T(5)), Fed(w, Species.Caribou, T(5)), Fed(w, Species.Caribou, T(30)));
+        Opinion.Acquaint(w, [one.Id, two.Id]);
         one.Body.CompanyPct = two.Body.CompanyPct = 0;
         Sim.Advance(w, 50);
         Assert.InRange(one.Body.CompanyPct, 0.8, 0.9);
@@ -83,18 +91,51 @@ public class CompanyTests(ITestOutputHelper output)
         Assert.True(Company.CompanyAt(w, straggler, straggler.Tile), $"the straggler stopped at {straggler.Tile}");
     }
 
-    /// A Need it cannot meet holds nothing back: with none of its kind in reach the mind ranks it a Want.
-    [Theory]
-    [InlineData(true, Priority.Need)]
-    [InlineData(false, Priority.Want)]
-    public void AtNeed_ItIsANeedOnlyWithItsKindInReach(bool kinInReach, Priority expected)
+    /// Short of company with none of its kind in sight, its company is a Need like any other, and it goes looking for its kind:
+    /// a person explores. An animal knows its range, so with no edge to explore it waits on, as any Need with nowhere to look.
+    [Fact]
+    public void AtNeed_WithNoneInSight_ItExploresForItsKind()
+    {
+        var w = ConservationWorlds.Bare(15);
+        w.Agents.Remove(AgentId.Player);
+        var straggler = w.Agent(Npc.Spawn(w, Map.Of(w).Camp));
+        straggler.Body.CompanyPct = 0.1;
+        straggler.Body.CaloriesKcal = Body.CaloriesCapacityKcal(straggler.Body);
+        straggler.Body.FatKg = straggler.Mind.TargetFatKg;
+        straggler.Body.HydrationMl = Body.MaxHydrationMlOf(straggler.Body);
+        Minds.Decide(w, straggler, []);
+        Assert.Equal(Priority.Need, straggler.Mind.DecidedPriorities!.Value[Stat.Company]);
+        Assert.True(Stat.Company == straggler.Mind.Plan?.Stat, $"{straggler.Mind.LastDecision}: {string.Join(", ", straggler.Mind.LastDecision!.Dropped)}");
+        Assert.True(straggler.Mind.Steps is [.., { Verb: StepVerb.Explore }], string.Join(", ", straggler.Mind.Steps));
+    }
+
+    /// The fill is the root of what it thinks of each of its kind there, summed: a stranger fills it by the root of its share of
+    /// what kin it knows do, one it hates not at all, and a bigger group faster, by less each, so enough strangers beat one it knows.
+    [Fact]
+    public void AnyOfItsKind_FillsIt_TheFasterTheBetterItThinksOfThem_AndTheMoreThereAre()
     {
         var w = Strip();
-        if (kinInReach) Fed(w, Species.Caribou, T(16));
-        var straggler = Fed(w, Species.Caribou, T(10));
-        straggler.Body.CompanyPct = 0.1;
-        Minds.Decide(w, straggler, []);
-        Assert.Equal(expected, straggler.Mind.DecidedPriorities!.Value[Stat.Company]);
+        var (one, two) = (Fed(w, Species.Caribou, T(5)), Fed(w, Species.Caribou, T(5)));
+        double stranger = Company.FillsAt(w, one, one.Tile);
+        Opinion.Acquaint(w, [one.Id, two.Id]);
+        double kin = Company.FillsAt(w, one, one.Tile);
+        Opinion.Set(one, two, -1);
+        double hated = Company.FillsAt(w, one, one.Tile);
+        Opinion.Acquaint(w, [one.Id, two.Id]);
+        var three = Fed(w, Species.Caribou, T(5));
+        Opinion.Acquaint(w, [one.Id, three.Id]);
+        double twoKin = Company.FillsAt(w, one, one.Tile);
+        Opinion.Set(one, three, 0);
+        Opinion.Set(one, two, 0);
+        for (int i = 0; i < 4; i++) Fed(w, Species.Caribou, T(5));
+        double strangers = Company.FillsAt(w, one, one.Tile);
+        output.WriteLine($"a minute: stranger {stranger:0.0000}, kin {kin:0.0000}, hated {hated:0.0000}, two kin {twoKin:0.0000}, four strangers {strangers:0.0000}");
+        Assert.InRange(kin * 60, 0.95, 1.05);
+        Assert.Equal(Math.Sqrt(Opinion.SameKindOpinion / Opinion.SeededOpinion), stranger / kin, 6);
+        Assert.Equal(0, hated);
+        Assert.Equal(Math.Sqrt(2), twoKin / kin, 6);
+        Assert.True(strangers > kin, "four strangers fill faster than one it knows");
+        Assert.Equal(0, Company.FillsAt(w, one, T(30)));
     }
 
     /// Talking a quarter hour fills both, the one talked to resting on through it.

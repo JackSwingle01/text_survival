@@ -53,11 +53,11 @@ public class PersonAskTests
         Assert.Null(OfferedGive(w, person));
     }
 
-    /// It stays: no trip for water. Thirst met, it goes on with its other wants, here or elsewhere.
+    /// It drinks what it was given before any trip. Its Need met, it goes on, its water plan topping up past Need as any plan does.
     [Fact]
     public void Given_ItDrinksAndStays()
     {
-        var (w, person, _) = Thirsty();
+        var (w, person, here) = Thirsty();
         Wait(w);
         var give = OfferedGive(w, person)!;
 
@@ -68,7 +68,7 @@ public class PersonAskTests
         for (int i = 0; i < 30; i++)
         {
             drank.AddRange(Wait(w).Events.OfType<Drank>().Where(d => d.Who == person.Id));
-            Assert.NotEqual(Stat.Water, MindOf(person).Plan?.Stat);
+            if (drank.Count == 0) Assert.Equal(here, person.Tile);
         }
 
         Assert.NotEmpty(drank);
@@ -82,10 +82,11 @@ public class PersonAskTests
 
         Wait(w, Proposals.AskOpenMinutes);
         Assert.Equal(here, person.Tile);
-        Assert.NotEqual(Stat.Water, MindOf(person).Plan?.Stat);
+        Assert.True(Sim.ActivityOf(person) is null or Survival.Wait);
 
         Wait(w, 2);
         Assert.Equal(Stat.Water, MindOf(person).Plan?.Stat);
+        Assert.False(Sim.ActivityOf(person) is null or Survival.Wait);
     }
 
     [Fact]

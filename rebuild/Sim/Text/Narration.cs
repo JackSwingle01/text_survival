@@ -327,7 +327,7 @@ public static class Narration
         Stat.Health => "goes to see to their wounds",
         Stat.Dirty => "goes to wash",
         Stat.Company => "goes to find company",
-        Stat.Job => throw new NotSupportedException("A job is not told as a stat gone for"),
+        Stat.Job or Stat.Kit => throw new NotSupportedException("A job or kit is not told as a stat gone for: neither is ever a body's Need"),
     };
 
     /// The player's injury as it lands: "A bruise on your left hand, from a fall on rock."
