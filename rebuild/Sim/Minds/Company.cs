@@ -22,7 +22,8 @@ public static class Company
         if (agent.Members is not [var body] || !Body.IsAlive(body)) return null;
         double drain = DrainPctPerMinute(agent.Species);
         if (drain <= 0) return null;
-        body.CompanyPct = CompanyAt(world, agent, agent.Tile) ? Math.Min(1, body.CompanyPct + FillPctPerMinute) : Math.Max(0, body.CompanyPct - drain);
+        double fill = FillsAt(world, agent, agent.Tile);
+        body.CompanyPct = fill > 0 ? Math.Min(1, body.CompanyPct + fill) : Math.Max(0, body.CompanyPct - drain);
         double lonely = Body.Lonely(body);
         if (!sleeping || lonely <= 0 || world.Rng("company", agent.Id).NextDouble() >= lonely * WakingsPerHourAlone / 60) return null;
         events.Add(new SleptBadly(world.Minute, agent.Id, agent.Tile));
@@ -35,8 +36,21 @@ public static class Company
 
     public static TileId Headed(Agent agent) => Destination(agent) ?? (agent.Crossing is { } c ? Map.Step(agent.Tile, c.Dir) : agent.Tile);
 
+    /// A minute's fill at the tile from any of its kind there, by how well it thinks of them: kin it knows fill it in about an hour.
+    public static double FillsAt(World world, Agent me, TileId tile)
+    {
+        double? best = null;
+        foreach (var k in Beside(world, me, tile, k => k.Species == me.Species && Sim.IsAlive(k) || KeepsWith(me, k)))
+            best = Math.Max(best ?? double.NegativeInfinity, Opinion.Of(me, k));
+        return best is double opinion ? FillPctPerMinute * Math.Clamp(opinion / Opinion.SeededOpinion, MinFillFactor, MaxFillFactor) : 0;
+    }
+
+    const double MinFillFactor = 0.25, MaxFillFactor = 1.5;
+
     /// Company on the tile, the 8 around it, or crossing onto one: a herd spread while it grazes is one; a crossing stands on its start.
-    public static bool CompanyAt(World world, Agent me, TileId tile)
+    public static bool CompanyAt(World world, Agent me, TileId tile) => Beside(world, me, tile, k => KeepsWith(me, k)).Any();
+
+    static IEnumerable<Agent> Beside(World world, Agent me, TileId tile, Func<Agent, bool> keeps)
     {
         for (int dx = -2; dx <= 2; dx++)
             for (int dy = -2; dy <= 2; dy++)
@@ -45,12 +59,11 @@ public static class Company
                 for (int i = 0; i < standing.Count; i++)
                 {
                     var k = standing[i];
-                    if (k.Id == me.Id || !KeepsWith(me, k)) continue;
+                    if (k.Id == me.Id || !keeps(k)) continue;
                     var at = k.Crossing is { } c ? Map.Step(c.From, c.Dir) : k.Tile;
-                    if (MapGen.Chebyshev(at, tile) <= 1) return true;
+                    if (MapGen.Chebyshev(at, tile) <= 1) yield return k;
                 }
             }
-        return false;
     }
 
     public static bool IsCompany(Agent me, Agent other) =>

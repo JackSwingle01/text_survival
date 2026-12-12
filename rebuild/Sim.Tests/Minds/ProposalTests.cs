@@ -206,7 +206,8 @@ public class ProposalTests
 
     static readonly Job FetchWater = new(JobKind.Water, null);
 
-    /// Agreed, the job is theirs, asked by the player, its takings for the player's camp; Go your own way releases it.
+    /// Agreed, the job is theirs, asked by the player, its takings for the player's camp while they keep their own; Go your own way
+    /// releases it.
     [Fact]
     public void WouldYou_IsAgreed_AtGoodOpinion_TheJobIsTheirs_AndGoYourOwnWay_ReleasesIt()
     {
@@ -216,8 +217,8 @@ public class ProposalTests
         var agreed = AnswerIn(Propose(w, new WouldYou(P, person.Id, FetchWater)));
 
         Assert.Equal((Proposal.WouldYou, Answer.Agreed), (agreed.Proposal, agreed.Answer));
-        Assert.Equal(FetchWater with { AskedBy = P }, MindOf(person).Job);
-        Assert.Equal(w.Agent(P).Mind.Camp, MindOf(person).Camp);
+        Assert.Equal(FetchWater with { AskedBy = P, DropOff = w.Agent(P).Mind.Camp }, MindOf(person).Job);
+        Assert.Equal(person.Tile, MindOf(person).Camp);
         Assert.Contains("fetch water", LineOf(w, agreed));
         Assert.NotNull(Sim.Refusal(w, new WouldYou(P, person.Id, FetchWater)));
         var menu = Verbs.At(w, P).LocationFeatures.Single(t => t.LocationFeature == LocationFeatures.OfAgent(w, person.Id)).Menu;

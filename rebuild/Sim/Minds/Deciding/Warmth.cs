@@ -72,12 +72,11 @@ internal sealed partial class Deciding
         return best.Who is { } kept ? Memories.CampOf(world, kept) : null;
     }
 
-    /// Tonight's warmth plan starts by making camp here, on purpose, when it has no camp to keep tonight's fire at.
     Next? CampToMake() => NoCampTonight && Allowed<Make>(m => MakesIt(m, Recipes.MakeCamp.Id)) is { } make
         ? new(make, Verbs.UntilDoneMinutes, Recipes.MakeCamp.Minutes) : null;
 
-    /// No camp, or its camp out of reach before a cold night: by day, no way home it knows, or the walk home ends after dark with
-    /// its core forecast at or below ColdLineF. Not with a kept camp, a march or a job.
+    /// Tonight's warmth plan makes camp here first with no camp, or its camp out of reach before a cold night: no way home by day,
+    /// or the walk home ends after dark with its core at or below ColdLineF. Not with a kept camp, a march or a job.
     bool NoCampTonight => Hands && march == null && mind.Job == null && (mind.Camp == null || CampOutOfReachTonight());
 
     bool CampOutOfReachTonight()

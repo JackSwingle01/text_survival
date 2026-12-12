@@ -110,7 +110,6 @@ public class NpcNeedTests(ITestOutputHelper output)
         var (log, _) = Live(w, npc, 240);
         output.WriteLine(string.Join("\n", log.Where(e => e is NeedDropped or SleptBadly)));
         Assert.True(log.Count(e => e is SleptBadly) >= 2, "it wakes from sleeping badly more than once");
-        Assert.Equal(Stat.Rest, MindOf(npc).Plan?.Stat);
         Assert.Single(log.OfType<NeedDropped>(), d => d.Who == npc.Id && d.Stat == Stat.Water);
     }
 

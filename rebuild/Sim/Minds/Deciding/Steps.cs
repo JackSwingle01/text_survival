@@ -271,7 +271,7 @@ internal sealed partial class Deciding
         Stat.Food => ForFood(priority),
         Stat.Dirty => ForWash(priority),
         Stat.Health => ForHealth(priority),
-        Stat.Company => ForCompany(),
+        Stat.Company => ForCompany(priority),
         Stat.Job => ForJob(),
         Stat.Kit => ForKit(),
         _ => throw new ArgumentOutOfRangeException(nameof(stat), stat, "Not a stat a mind pursues"),

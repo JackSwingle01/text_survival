@@ -163,7 +163,7 @@ public static class Proposals
             case WouldYou w:
                 var job = w.Job with { AskedBy = me.Id, Closed = null };
                 var answered = AnswerToJob(world, me, other, WorksAtOpinion, job);
-                if (answered == Answer.Agreed) Take(other, job, me.Mind.Camp ?? me.Tile);
+                if (answered == Answer.Agreed) Take(other, job with { DropOff = me.Mind.Camp ?? me.Tile });
                 events.Add(new Answered(world.Minute, other.Id, me.Id, me.Tile, Proposal.WouldYou, answered, job));
                 break;
             case GoYourOwnWay:
@@ -191,11 +191,10 @@ public static class Proposals
         JobKind.Forage or JobKind.Hunt or JobKind.Process or JobKind.Research or JobKind.Water or JobKind.ComeAlong => true,
     };
 
-    /// Set to a job asked of it, its takings for the asker's camp.
-    static void Take(Agent person, Job job, TileId camp)
+    /// Set to a job asked of it, its takings for the job's drop-off: the person keeps its own camp.
+    static void Take(Agent person, Job job)
     {
         person.Mind.Job = job;
-        person.Mind.Camp = camp;
         person.Mind.OnTheJob = true;
     }
 

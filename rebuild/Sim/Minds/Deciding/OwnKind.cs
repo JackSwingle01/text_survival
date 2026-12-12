@@ -2,12 +2,12 @@ namespace Survival;
 
 internal sealed partial class Deciding
 {
-    /// With its company it stays, talking with a person here or waiting on beside them, until the stat is met; else it goes by a
-    /// Follow step to the nearest of its company it makes out, unless that one is coming to it.
-    Pursuit ForCompany()
+    /// Where its company fills it, it stays, talking with a person here or waiting on beside them, until the stat is met; else it goes
+    /// by a Follow step to the nearest of its company it makes out, unless that one is coming to it; with none in sight, it looks for its kind.
+    Pursuit ForCompany(Priority priority)
     {
-        if (Company.CompanyAt(world, agent, Here)) return Beside();
-        if (Company.CompanyNear(world, agent).MinBy(k => MapGen.Chebyshev(k.Tile, Here)) is not { } lead) return Pursuit.Cannot("no company in sight");
+        if (Company.FillsAt(world, agent, Here) > 0) return Beside();
+        if (Company.CompanyNear(world, agent).MinBy(k => MapGen.Chebyshev(k.Tile, Here)) is not { } lead) return LookFor("its kind", priority);
         var to = Company.Headed(lead);
         return MapGen.Chebyshev(to, Here) <= 1 || ComingTo(lead) ? Beside() : FollowStep(lead, to);
     }

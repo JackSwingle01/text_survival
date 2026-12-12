@@ -1793,7 +1793,7 @@
       ],
       "Mind": {
         "LearnedOpinions": {
-          "0": 0.6985453969403085
+          "0": 0.5987531973774073
         },
         "OpinionCauses": {
           "0": [
@@ -1824,7 +1824,8 @@
           "Recipe": null,
           "Technology": null,
           "Closed": null,
-          "AskedBy": 0
+          "AskedBy": 0,
+          "DropOff": null
         },
         "Knows": [
           "smoking"
@@ -2631,7 +2632,7 @@
       ],
       "Mind": {
         "LearnedOpinions": {
-          "3": 0.4
+          "3": 0.3
         },
         "Memory": {
           "kind": "native",
@@ -2978,7 +2979,7 @@
       ],
       "Mind": {
         "LearnedOpinions": {
-          "2": 0.4
+          "2": 0.3
         },
         "Memory": {
           "kind": "native",
@@ -3688,7 +3689,8 @@
           "Recipe": null,
           "Technology": null,
           "Closed": null,
-          "AskedBy": 0
+          "AskedBy": 0,
+          "DropOff": null
         },
         "Minute": 9,
         "Tile": "7,42"

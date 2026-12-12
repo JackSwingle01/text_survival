@@ -108,12 +108,11 @@ public static class Priorities
     /// A Want above half Dirty, and never more: washing waits on every other stat.
     public static Priority DirtyPriority(double dirtySeverity) => dirtySeverity > WashWantedDirtyPct ? Priority.Want : Priority.None;
 
-    public const double CompanyWantPct = 0.5, CompanyNeedPct = 0.25, CompanyHeldToPct = 0.75, StrongCohesion = 2;
+    public const double CompanyWantPct = 0.5, CompanyNeedPct = 0.25, CompanyHeldToPct = 0.75;
 
-    /// Held short of full, so it never crowds out the rest; a met Need gives way to the Want.
-    public static Priority CompanyPriority(double companyPct, Species kind, bool seeingTo)
+    /// Held short of full, so it never crowds out the rest; a met Need gives way to the Want. Never Critical: alone kills no one.
+    public static Priority CompanyPriority(double companyPct, bool seeingTo)
     {
-        if (companyPct <= 0 && Fauna.IsPrey(kind) && SpeciesTable.Of(kind).Cohesion >= StrongCohesion) return Priority.Critical;
         if (companyPct < CompanyNeedPct) return Priority.Need;
         return companyPct < CompanyWantPct || seeingTo && companyPct < CompanyHeldToPct ? Priority.Want : Priority.None;
     }
@@ -157,7 +156,7 @@ public static class Priorities
             RestPriority(SpeciesTable.Of(kind), body.SleepDebtMinutes, seeing(Stat.Rest)),
             DirtyPriority(Effects.Severity(body, EffectKind.Dirty)),
             HealthPriority(body),
-            CompanyPriority(body.CompanyPct, kind, seeing(Stat.Company)));
+            CompanyPriority(body.CompanyPct, seeing(Stat.Company)));
     }
 
     public static StatPriorities Of(World world, AgentId who)

@@ -87,7 +87,7 @@ internal sealed partial class Deciding(World world, Agent agent, List<WorldEvent
     TileId Here => agent.Tile;
     BodyState Body => agent.Body;
     SpeciesStats Stats => SpeciesTable.Of(agent.Species);
-    TileId Camp => mind.Camp ?? Here;
+    TileId Camp => jobsCamp ?? mind.Camp ?? Here;
     bool AtCamp => Here == Camp;
     double RoomKg => Items.PackRoomKg(pack);
     double RoomFor(Resource r) => Items.RoomKg(pack, r);

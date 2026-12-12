@@ -31,8 +31,25 @@ internal sealed partial class Deciding
         if (march != null) return ForMarch();
         if (mind.Job is not { Closed: null } job) return Pursuit.Cannot("no job");
         if (job.Kind == JobKind.ComeAlong) return Lead(job) is { } lead ? FollowStep(lead, Company.Headed(lead)) : Pursuit.Cannot("no one to come along with");
-        return Hands ? ForTheDay(job) : Pursuit.Cannot("no hands to work");
+        return Hands ? AtTheJobsCamp(job, () => ForTheDay(job)) : Pursuit.Cannot("no hands to work");
     }
+
+    /// The job's work reads its drop-off as the camp, so its takings go there; the person's own camp is untouched.
+    T AtTheJobsCamp<T>(Job job, Func<T> work)
+    {
+        if (job.DropOff is not TileId dropOff || dropOff == mind.Camp) return work();
+        (jobsCamp, fireSite) = (dropOff, null);
+        try
+        {
+            return work();
+        }
+        finally
+        {
+            (jobsCamp, fireSite) = (null, null);
+        }
+    }
+
+    TileId? jobsCamp;
 
     /// Told once, as the ladder turns from the job to a stat of its own at Need or worse.
     void NoteTheJob()
@@ -83,8 +100,8 @@ internal sealed partial class Deciding
     /// Back at camp at dusk, a day's job is ended in hand, whatever else is at Need: its takings put down, then closed.
     Next? JobInHand()
     {
-        if (!Hands || !AtCamp || mind.Job is not { Closed: null, Kind: not JobKind.ComeAlong } job || march != null || !Dusk) return null;
-        return PutDownSpare(new HashSet<Resource>()) ?? Close(job, BandWords.BackAtDusk).Step;
+        if (!Hands || mind.Job is not { Closed: null, Kind: not JobKind.ComeAlong } job || march != null) return null;
+        return AtTheJobsCamp(job, () => !AtCamp || !Dusk ? null : PutDownSpare(new HashSet<Resource>()) ?? Close(job, BandWords.BackAtDusk).Step);
     }
 
     Pursuit GoFor(Job job, TileId to, string noWay)
