@@ -8,7 +8,7 @@ internal sealed partial class Deciding
     {
         var companions = Travelling.Companions(world, agent);
         var lead = companions.Count > 0
-            ? Company.Leaving(world, agent) is { } leaving && companions.Contains(leaving) ? leaving : companions.MinBy(c => MapGen.Chebyshev(c.Tile, Here))
+            ? Company.Leaving(world, agent) ?? companions.MinBy(c => MapGen.Chebyshev(c.Tile, Here))
             : Company.CompanyAt(world, agent, Here) ? null : Company.CompanyNear(world, agent).MinBy(k => MapGen.Chebyshev(k.Tile, Here));
         if (lead == null) return Company.CompanyAt(world, agent, Here) ? Beside() : Pursuit.Cannot("no company in sight");
         var to = Company.Headed(lead);

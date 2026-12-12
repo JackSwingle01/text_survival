@@ -1,6 +1,6 @@
 namespace Survival;
 
-/// Two people on a tile talking: each minute fills both one's company, the pair full in about a quarter hour from none.
+/// Two people on a tile talking: each minute fills both their company, full in about a quarter hour from none.
 public static class Talking
 {
     public const int Minutes = 15;
