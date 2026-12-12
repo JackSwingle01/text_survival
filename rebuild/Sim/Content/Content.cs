@@ -3,98 +3,9 @@ using System.Text.Json.Serialization;
 
 namespace Survival;
 
-public enum Placement { Named, Cave, Pass }
-
-/// A named place or a stage of the crossing. Hazard, wind, cover, visibility, temperature and
-/// traversal replace the terrain's own on that tile; the features become its pools.
-// Edges, Escape and Vantage are carried for systems not built yet: climbing cost (Map.EdgeBetween), combat escape, scouting.
-public sealed record LocationDef(
-    string Id, string Name, Placement Placement,
-    double Hazard, double Wind, double Cover, double Visibility,
-    double Weight = 0, IReadOnlyList<Terrain>? Terrain = null, bool Elite = false,
-    string? Traits = null, string? DiscoveryText = null, string? FirstVisitEvent = null,
-    double TemperatureDeltaF = 0, double Traversal = 1, bool Dark = false, bool Escape = false, bool Vantage = false,
-    EdgeType? Edges = null, bool IsCrossingExit = false, IReadOnlyList<SiteFeature>? Features = null,
-    int AtLeast = 0)
-{
-    public IReadOnlyList<SiteFeature> All => Features ?? NoFeatures;
-    static readonly IReadOnlyList<SiteFeature> NoFeatures = Array.AsReadOnly(Array.Empty<SiteFeature>());
-    public SiteWater? Water => All.OfType<SiteWater>().FirstOrDefault();
-}
-
-/// Something at a named place. Chance is the odds generation puts it on a given tile;
-/// RevealAtHours 0 is in plain sight, otherwise search hours.
-[JsonPolymorphic(TypeDiscriminatorPropertyName = "kind", UnknownDerivedTypeHandling = JsonUnknownDerivedTypeHandling.FailSerialization)]
-[JsonDerivedType(typeof(SiteForage), "forage")]
-[JsonDerivedType(typeof(SiteTrees), "trees")]
-[JsonDerivedType(typeof(SiteStock), "stock")]
-[JsonDerivedType(typeof(SiteWater), "water")]
-[JsonDerivedType(typeof(SiteSmallGame), "smallGame")]
-[JsonDerivedType(typeof(SiteShelter), "shelter")]
-[JsonDerivedType(typeof(SiteCache), "cache")]
-[JsonDerivedType(typeof(SiteFind), "find")]
-[JsonDerivedType(typeof(SiteEvent), "event")]
-public abstract record SiteFeature
-{
-    public double Chance { get; init; } = 1;
-    public double RevealAtHours { get; init; }
-}
-
-public sealed record SiteForage(double Density, IReadOnlyList<ForageItem> Items) : SiteFeature;
-public sealed record SiteTrees(string Name, double MinutesToFell, Resource? Wood = null, int? Trees = null, double RespawnHoursPerTree = 168) : SiteFeature;
-/// Harvest takes Items one cycle at a time; Salvage rolls a Loot table once, when generated. Verb: what working it is
-/// called (discoveries.json's header has the rule).
-public sealed record SiteStock(string Name, StockKind Work, int Minutes, IReadOnlyList<SiteStockItem>? Items = null,
-    string? Loot = null, string? Description = null, string? Verb = null) : SiteFeature;
-/// UnitsMax: units drawn in [Units, UnitsMax] when generated. RequiresTool: only someone carrying it works this item.
-public sealed record SiteStockItem(Resource Resource, int Units, double KgPerUnit, double RespawnHoursPerUnit, int? UnitsMax = null, ToolType? RequiresTool = null);
-
-/// Open water is a source to draw from; ice adds to the ground's hazard.
-/// Frozen: ice in its season (Map.IsFrozen); water that is not never freezes. Ice and Fish wait for ice holes and fishing.
-public sealed record SiteWater(string Name, bool Frozen, double Fish, double Ice = 0, string? Description = null) : SiteFeature
-{
-    public double HazardDelta => !Frozen ? 0 : 0.15 + (Ice < 0.4 ? 0.20 : 0);
-}
-
-/// Weight: its share of the mix, against the others'.
-public sealed record SmallGameEntry(Species Animal, double Weight);
-/// Replaces its tile's small-game density and mix (terrain.json smallGame; SmallGame.Ground).
-public sealed record SiteSmallGame(double Density, IReadOnlyList<SmallGameEntry> Animals) : SiteFeature;
-/// A found cache of its kind (shelters.json caches), placed by Caches when the world is made.
-public sealed record SiteCache(string Name, CacheKind Cache) : SiteFeature;
-public sealed record SiteEvent(string Event) : SiteFeature;
-public sealed record SiteFind(string Find) : SiteFeature;
-/// What it gives now and the most it can be improved to; a cap left out is the kind's (shelters.json kinds). Placed by Shelters.
-public sealed record SiteShelter(string Name, ShelterKind Type, double Insulation, double Overhead, double Wind,
-    double? InsulationCap = null, double? OverheadCap = null, double? WindCap = null) : SiteFeature;
-
 /// One step of a loot table (Content/loot.json says what each field means).
 public sealed record LootRoll(double Chance = 1, Resource? Resource = null, IReadOnlyList<double>? Kg = null, IReadOnlyList<int>? Pieces = null,
     IReadOnlyList<string>? Gear = null, IReadOnlyList<double>? DurabilityPct = null, IReadOnlyList<int>? Pick = null, IReadOnlyList<LootRoll>? Of = null);
-
-/// Lets a tuner try other constants in its own process without editing a file. Kept apart from
-/// Content because touching Content loads it: set these first, or not at all.
-public static class ContentOverrides
-{
-    static IReadOnlyDictionary<string, double> pending = new Dictionary<string, double>();
-    static bool loaded;
-
-    /// Paths as Content.Override reads them ("species.json:species.Wolf.boldness"). Throws once
-    /// Content has loaded: a late override would change nothing and say nothing.
-    public static void Set(IReadOnlyDictionary<string, double> overrides)
-    {
-        if (loaded) throw new InvalidOperationException("Content is already loaded; set overrides before anything reads it");
-        pending = new Dictionary<string, double>(overrides);
-    }
-
-    internal static IReadOnlyDictionary<string, double> Take()
-    {
-        loaded = true;
-        return pending;
-    }
-
-    public static IReadOnlyDictionary<string, double> Applied => loaded ? pending : throw new InvalidOperationException("Content has not loaded yet");
-}
 
 /// Checked on load, so a bad name or broken reference throws here, not when a player walks onto it.
 /// Never saved: a save holds kinds and ids, and the tables say what they are.
