@@ -222,6 +222,30 @@ public class IndividualsTests(ITestOutputHelper output)
         else Assert.Empty(moved);
     }
 
+    /// Kin a few tiles off are something to go for only when its decide would go to them: on a wait held by a plan,
+    /// it would choose the same wait again, so its look does not stop it.
+    [Theory]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    public void KinAFewTilesOff_StopAnAnimal_OnlyWhenItWouldGoToThem(bool waitingOnAPlan, bool stops)
+    {
+        var w = TestWorlds.New(1);
+        foreach (var other in Animals(w).Select(a => a.Id).ToList()) Agents.Remove(w, other);
+        var m = Map.Of(w);
+        bool Open(TileId t) => m.InBounds(t) && m.TerrainAt(t) == Terrain.Plain && m.CaveAt(t) == Cave.None && m.SiteAt(t) == null;
+        var tile = Enumerable.Range(0, m.Width).SelectMany(x => Enumerable.Range(0, m.Height).Select(y => new TileId(x, y)))
+            .First(t => MapGen.Manhattan(t, m.Camp) > 30 && Enumerable.Range(0, 4).All(i => Open(new TileId(t.X + i, t.Y))));
+        var kin = Agents.SpawnGroup(w, Species.Mammoth, new TileId(tile.X + 3, tile.Y), 4);
+        var lone = w.Agent(Agents.Spawn(w, Species.Mammoth, tile));
+        foreach (var a in kin.Select(w.Agent).Append(lone)) TestKit.SetHunger(a, 0);
+        if (waitingOnAPlan)
+        {
+            lone.Mind.Plan = new Plan(Stat.Food, Priority.Need, w.Minute, 120);
+            lone.Mind.Steps.Add(new PlanStep(StepVerb.Wait, tile, WorkMinutes: 45));
+        }
+        Assert.Equal(stops, Minds.SawSomethingToGoFor(w, lone));
+    }
+
     /// Twelve caribou on a tile are one herd of twelve to whoever sees them, and seen again they are still one.
     [Fact]
     public void AnNpcThatSeesTwelveCaribou_RemembersOneHerdOfTwelve()
