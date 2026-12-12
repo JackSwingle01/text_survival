@@ -109,9 +109,10 @@ public class CompanyTests(ITestOutputHelper output)
         Assert.True(straggler.Mind.Steps is [.., { Verb: StepVerb.Explore }], string.Join(", ", straggler.Mind.Steps));
     }
 
-    /// Strangers of one kind on a tile fill each other at about half what kin they know do, and a hated one still a little.
+    /// The fill is the root of what it thinks of each of its kind there, summed: a stranger fills it by the root of its share of
+    /// what kin it knows do, one it hates not at all, and a bigger group faster, by less each, so enough strangers beat one it knows.
     [Fact]
-    public void AnyOfItsKind_FillsIt_TheFasterTheBetterItThinksOfThem()
+    public void AnyOfItsKind_FillsIt_TheFasterTheBetterItThinksOfThem_AndTheMoreThereAre()
     {
         var w = Strip();
         var (one, two) = (Fed(w, Species.Caribou, T(5)), Fed(w, Species.Caribou, T(5)));
@@ -120,10 +121,20 @@ public class CompanyTests(ITestOutputHelper output)
         double kin = Company.FillsAt(w, one, one.Tile);
         Opinion.Set(one, two, -1);
         double hated = Company.FillsAt(w, one, one.Tile);
-        output.WriteLine($"a minute: stranger {stranger:0.0000}, kin {kin:0.0000}, hated {hated:0.0000}");
-        Assert.InRange(kin * 60, 0.9, 1.1);
-        Assert.InRange(stranger / kin, 0.3, 0.6);
-        Assert.True(hated > 0 && hated < stranger);
+        Opinion.Acquaint(w, [one.Id, two.Id]);
+        var three = Fed(w, Species.Caribou, T(5));
+        Opinion.Acquaint(w, [one.Id, three.Id]);
+        double twoKin = Company.FillsAt(w, one, one.Tile);
+        Opinion.Set(one, three, 0);
+        Opinion.Set(one, two, 0);
+        for (int i = 0; i < 4; i++) Fed(w, Species.Caribou, T(5));
+        double strangers = Company.FillsAt(w, one, one.Tile);
+        output.WriteLine($"a minute: stranger {stranger:0.0000}, kin {kin:0.0000}, hated {hated:0.0000}, two kin {twoKin:0.0000}, four strangers {strangers:0.0000}");
+        Assert.InRange(kin * 60, 0.95, 1.05);
+        Assert.Equal(Math.Sqrt(Opinion.SameKindOpinion / Opinion.SeededOpinion), stranger / kin, 6);
+        Assert.Equal(0, hated);
+        Assert.Equal(Math.Sqrt(2), twoKin / kin, 6);
+        Assert.True(strangers > kin, "four strangers fill faster than one it knows");
         Assert.Equal(0, Company.FillsAt(w, one, T(30)));
     }
 

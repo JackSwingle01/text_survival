@@ -4,9 +4,9 @@ namespace Survival;
 public static class Company
 {
     const int SenseTiles = 8;
-    const double FillPctPerMinute = 1.0 / 60;
-    /// Drained apart at this times its kind's cohesion to the fourth: a caribou alone at Need in about an
-    /// hour and a half and a person in about a day is a ratio no rate linear in cohesion gives.
+    /// Beside one it thinks of at the seeded opinion, about an hour from empty to full.
+    static readonly double BaseFillPctPerMinute = 1.0 / 60 / Math.Sqrt(Opinion.SeededOpinion);
+    /// Times cohesion to the fourth: a caribou alone at Need in 1.5 h and a person in a day is no linear ratio.
     const double DrainPctPerHourAtCohesionOne = 0.5;
     const double WakingsPerHourAlone = 1;
 
@@ -30,22 +30,23 @@ public static class Company
         return WokeAlone;
     }
 
-    public static List<Agent> CompanyNear(World world, Agent me) => Nearby.Within(world, me.Tile, SenseTiles).Where(k => KeepsWith(me, k)).ToList();
-
     public static TileId? Destination(Agent agent) => agent.Mind.Steps.Find(s => s.At != agent.Tile)?.At;
 
     public static TileId Headed(Agent agent) => Destination(agent) ?? (agent.Crossing is { } c ? Map.Step(agent.Tile, c.Dir) : agent.Tile);
 
-    /// A minute's fill at the tile from any of its kind there, by how well it thinks of them: kin it knows fill it in about an hour.
-    public static double FillsAt(World world, Agent me, TileId tile)
+    /// The root of what it thinks of each of its kind there, summed: many strangers or a few it thinks well of both add up.
+    public static double FillsAt(World world, Agent me, TileId tile) => Fill(me, Beside(world, me, tile, k => FillsMe(me, k)));
+
+    public static double Fill(Agent me, IEnumerable<Agent> beside)
     {
-        double? best = null;
-        foreach (var k in Beside(world, me, tile, k => k.Species == me.Species && Sim.IsAlive(k) || KeepsWith(me, k)))
-            best = Math.Max(best ?? double.NegativeInfinity, Opinion.Of(me, k));
-        return best is double opinion ? FillPctPerMinute * Math.Clamp(opinion / Opinion.SeededOpinion, MinFillFactor, MaxFillFactor) : 0;
+        double opinions = 0;
+        foreach (var k in beside) opinions += Math.Max(0, Opinion.Of(me, k));
+        return BaseFillPctPerMinute * Math.Sqrt(opinions);
     }
 
-    const double MinFillFactor = 0.25, MaxFillFactor = 1.5;
+    static bool FillsMe(Agent me, Agent k) => k.Species == me.Species && Sim.IsAlive(k) || KeepsWith(me, k);
+
+    public static List<Agent> FillersNear(World world, Agent me) => Nearby.Within(world, me.Tile, SenseTiles).Where(k => k.Id != me.Id && FillsMe(me, k)).ToList();
 
     /// Company on the tile, the 8 around it, or crossing onto one: a herd spread while it grazes is one; a crossing stands on its start.
     public static bool CompanyAt(World world, Agent me, TileId tile) => Beside(world, me, tile, k => KeepsWith(me, k)).Any();
