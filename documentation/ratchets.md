@@ -1,4 +1,4 @@
-Last modified: 2026-12-11
+Last modified: 2026-12-12
 
 # Ratchets
 
@@ -140,16 +140,21 @@ python3 .github/scripts/parentheticals.py remaining docs
 ```
 
 Each item is a file with an allowance in `.github/parentheticals-allowed.txt`. `python3 .github/scripts/parentheticals.py
-show <file>` lists them. For each one, follow `principles-code.md`, "Self-documenting": decide whether
-what it says should exist at all. Delete examples of a set that will grow, or name the one place that
-lists them. Delete a number or name that the code or another file already holds, and keep only the
-why. Delete history and answers to review points. Where a rules doc catalogues cases, state the rule
-and name where the cases live. Write a real why with no other home as plain prose. Never move an aside
-out of its parentheses into a colon, a dash or a new sentence: that keeps the copy, and the review
-turns it down. Keep every fact a reader needs that has no other home. Then run `./run lint --fix`,
-which drops the file's entry from the allowance list once it holds none. `./run lint` passes, the
-file's `show` prints nothing, and for code `python3 .github/scripts/cleanup_proof.py --base origin/main
---out /tmp/proof` proves the change touches comments alone.
+show <file>` lists them. For each one, follow `principles-code.md`, "Self-documenting": first work out
+what the aside was doing for its reader, since a blind delete can erase the one hint that something
+is wrong. An aside that says what a name means shows the name is wrong: rename the thing. One that
+justifies or excuses the code marks a smell: fix the cause when that changes no behaviour, and
+otherwise list the smell under the PR's Follow-ups. One that qualifies a sentence shows the sentence
+was not quite true: rewrite the sentence. The rest are copies. Delete examples of a set that will grow,
+or name the one place that lists them. Delete a number or name that the code or another file already
+holds, and keep only the why. Delete history and answers to review points. Where a rules doc
+catalogues cases, state the rule and name where the cases live. Write a real why with no other home
+as plain prose. Never move an aside out of its parentheses into a colon, a dash or a new sentence:
+that keeps it as it was, and the review turns it down. Keep every fact a reader needs that has no
+other home. Then run `./run lint --fix`, which drops the file's entry from the allowance list once it
+holds none. `./run lint` passes, the file's `show` prints nothing, and for code
+`python3 .github/scripts/cleanup_proof.py --base origin/main --out /tmp/proof` proves the change alters
+no behaviour.
 
 When empty: nothing to delete, since a doc with no entry already may hold none. If `parentheticals-code`
 has already retired, delete `.github/parentheticals-allowed.txt` and its reading in `parentheticals.py`.
@@ -163,16 +168,21 @@ python3 .github/scripts/parentheticals.py remaining code
 ```
 
 Each item is a file with an allowance in `.github/parentheticals-allowed.txt`. `python3 .github/scripts/parentheticals.py
-show <file>` lists them. For each one, follow `principles-code.md`, "Self-documenting": decide whether
-what it says should exist at all. Delete examples of a set that will grow, or name the one place that
-lists them. Delete a number or name that the code or another file already holds, and keep only the
-why. Delete history and answers to review points. Where a rules doc catalogues cases, state the rule
-and name where the cases live. Write a real why with no other home as plain prose. Never move an aside
-out of its parentheses into a colon, a dash or a new sentence: that keeps the copy, and the review
-turns it down. Keep every fact a reader needs that has no other home. Then run `./run lint --fix`,
-which drops the file's entry from the allowance list once it holds none. `./run lint` passes, the
-file's `show` prints nothing, and for code `python3 .github/scripts/cleanup_proof.py --base origin/main
---out /tmp/proof` proves the change touches comments alone.
+show <file>` lists them. For each one, follow `principles-code.md`, "Self-documenting": first work out
+what the aside was doing for its reader, since a blind delete can erase the one hint that something
+is wrong. An aside that says what a name means shows the name is wrong: rename the thing. One that
+justifies or excuses the code marks a smell: fix the cause when that changes no behaviour, and
+otherwise list the smell under the PR's Follow-ups. One that qualifies a sentence shows the sentence
+was not quite true: rewrite the sentence. The rest are copies. Delete examples of a set that will grow,
+or name the one place that lists them. Delete a number or name that the code or another file already
+holds, and keep only the why. Delete history and answers to review points. Where a rules doc
+catalogues cases, state the rule and name where the cases live. Write a real why with no other home
+as plain prose. Never move an aside out of its parentheses into a colon, a dash or a new sentence:
+that keeps it as it was, and the review turns it down. Keep every fact a reader needs that has no
+other home. Then run `./run lint --fix`, which drops the file's entry from the allowance list once it
+holds none. `./run lint` passes, the file's `show` prints nothing, and for code
+`python3 .github/scripts/cleanup_proof.py --base origin/main --out /tmp/proof` proves the change alters
+no behaviour.
 
 When empty: nothing to delete, since a file with no entry already may hold none. If
 `parentheticals-docs` has already retired, delete `.github/parentheticals-allowed.txt` and its reading in
