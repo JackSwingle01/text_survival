@@ -20,9 +20,9 @@ public sealed record Mind
     public Plan? Plan { get; set; }
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public Duty? Duty { get; set; }
-    /// Its last decision worked at its duty, or the duty is newly set: a duty held for a stat is told once, as it turns away.
-    [JsonIgnore] internal bool Serving { get; set; }
+    public Job? Job { get; set; }
+    /// Its last decision worked at its job, or the job is newly set: a job held for a stat is told once, as it turns away.
+    [JsonIgnore] internal bool OnTheJob { get; set; }
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public SortedSet<string>? Knows { get; set; }

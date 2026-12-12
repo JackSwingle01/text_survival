@@ -42,7 +42,7 @@ public class BladeWearTests
         var w = Noon(out var pack);
         var knife = Knife(pack, 30);
         TestKit.GivePieces(pack, Resource.CuredHide, 1);
-        Assert.Null(Sim.Step(w, new Make(P, "hide_strips"), 1).InterruptedReason);
+        Assert.Null(Sim.Step(w, new Make(P, "hide_strips"), 1).Reason);
         Assert.Equal(Making.MadeIt, Making.Complete(w, w.Agent(P), Recipes.Get("hide_strips"), null, []));
         Assert.Equal(29, knife.Durability);
     }
@@ -99,7 +99,7 @@ public class BladeWearTests
         var w = Noon(out var pack);
         pack.Gear.Add(Items.Make("stone"));
         var knife = Knife(pack, 10);
-        Assert.Null(Sim.Step(w, new Make(P, "sharpen", "flint_knife"), 1).InterruptedReason);
+        Assert.Null(Sim.Step(w, new Make(P, "sharpen", "flint_knife"), 1).Reason);
         Assert.Equal(Making.MadeIt, Making.Complete(w, w.Agent(P), Recipes.Get("sharpen"), null, [], "flint_knife"));
         Assert.Equal(20, knife.Durability);
     }

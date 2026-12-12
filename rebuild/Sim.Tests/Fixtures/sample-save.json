@@ -1827,7 +1827,7 @@
           "StartedMinute": 165,
           "TimeLimitMinutes": 90
         },
-        "Duty": {
+        "Job": {
           "Kind": "Forage",
           "At": "8,42",
           "Focus": "Fuel",
@@ -1866,7 +1866,7 @@
               "Charcoal",
               "ResinTinder"
             ],
-            "Keep": [
+            "Keeps": [
               "Tinder",
               "BirchBark",
               "Amadou",
@@ -1899,7 +1899,7 @@
             "WorkMinutes": 0,
             "CarryKg": null,
             "Fetches": null,
-            "Keep": null,
+            "Keeps": null,
             "From": null,
             "PerMinute": 0,
             "Begun": false,
@@ -3321,7 +3321,7 @@
             "WorkMinutes": 20,
             "CarryKg": null,
             "Fetches": null,
-            "Keep": null,
+            "Keeps": null,
             "From": null,
             "PerMinute": 40,
             "Begun": false,

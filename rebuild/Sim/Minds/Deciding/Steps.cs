@@ -52,7 +52,7 @@ internal sealed partial class Deciding
 
     static PlanStep StepOf(Leaf leaf, IEnumerable<Resource> keep) =>
         new(VerbOf(leaf.Via), leaf.Tile, Index: leaf.Index, Focus: leaf.For.Focus, Kg: leaf.Kg, WorkMinutes: leaf.WorkMinutes,
-            Fetches: [.. leaf.For.AnyOf.Distinct().Order()], Keep: [.. keep.Distinct().Order()]);
+            Fetches: [.. leaf.For.AnyOf.Distinct().Order()], Keeps: [.. keep.Distinct().Order()]);
 
     static bool IsSource(PlanStep step) => step.Verb is StepVerb.PickUp or StepVerb.Gather or StepVerb.Butcher or StepVerb.Hunt;
 
@@ -61,16 +61,16 @@ internal sealed partial class Deciding
     double Carried(PlanStep step) => (step.Fetches ?? []).Sum(r => Items.Have(pack, r));
 
     /// Walking is not deciding: on the way to the head step, only danger, the time limit, a Critical stat over a plan below
-    /// Critical, and its own news read on the way (PlanRunner); a pack that would come for someone weighs that first (Decide).
-    Next? OnTheWay()
+    /// Critical, and its own news read on the way (PlanRunner); a pack that would come for someone weighs that first (Choose).
+    public Move? GoOn()
     {
         if (march != null || mind.Plan is not { } plan || WouldComeForSomeone()) return null;
         Runner.Retier(PrioritiesNow);
         bool criticalOver = plan.Priority < Priority.Critical && PrioritiesNow.Worst == Priority.Critical;
-        return ToNext(Runner.OnTheWay(criticalOver));
+        return Runner.GoOn(criticalOver);
     }
 
-    Next? FollowSteps() => ToNext(Runner.FollowSteps());
+    Next? WorkSteps() => ToNext(Runner.WorkSteps());
 
     /// It crosses where its body may, the walk read without its forecasts (only hands are told the crossing's minutes);
     /// onto a tile with people a predator would not come at, it waits where it is (HeldOff).
@@ -97,7 +97,7 @@ internal sealed partial class Deciding
         {
             case StepVerb.Fire or StepVerb.Explore: return StepWork.HandBack;
             case StepVerb.Eat: return EatWhereItLies(head);
-            // A wait in force (WaitOn) hands back to Decide, which goes on to what else it does.
+            // A wait in force (WaitOn) hands back to Choose, which goes on to what else it does.
             case StepVerb.Wait: return StepWork.HandBack;
             case StepVerb.Drink: return Allowed<Drink>() is { } drink ? StepWork.Do(new Move(drink, Work.DrinkMinutes, Work.DrinkMinutes)) : StepWork.Failed(mark: true);
             case StepVerb.Rest: return SleepHere() is { } rest ? StepWork.Do(AsMove(rest)) : StepWork.HandBack;
@@ -127,7 +127,7 @@ internal sealed partial class Deciding
 
     StepWork DoStep(PlanStep step)
     {
-        if (Do(LeafOf(step), step.Keep ?? []) is not { } next) return StepWork.Failed(mark: true);
+        if (Do(LeafOf(step), step.Keeps ?? []) is not { } next) return StepWork.Failed(mark: true);
         switch (next.Activity)
         {
             case PickUp when step.Verb == StepVerb.PickUp:
@@ -167,7 +167,7 @@ internal sealed partial class Deciding
         return next;
     }
 
-    static readonly Interruption KinLeaving = new("its company is leaving", s => ((Deciding)s).LeavingFar() != null, OnTheWay: true);
+    static readonly Interruption CompanyLeaving = new("its company is leaving", s => ((Deciding)s).LeavingFar() != null, OnTheWay: true);
 
     /// Its own news, read after the runner's own rules: out of camp on any but a warmth plan, its core at camp Critical by the
     /// time it would get there; and, read on what it took in at its last look, its company leaving, better food sensed, a
@@ -175,7 +175,7 @@ internal sealed partial class Deciding
     static readonly Interruption[] Own =
     [
         new("the way to camp", s => ((Deciding)s).ColdByCamp()),
-        KinLeaving,
+        CompanyLeaving,
         new("better food sensed", s => ((Deciding)s).BetterFoodSensed(), OnTheWay: true),
         new("a packmate set out", s => ((Deciding)s).PackmateSetOut(), OnTheWay: true),
         new("a threat on the way", s => ((Deciding)s).ThreatOnItsWay(), OnTheWay: true),
@@ -209,7 +209,7 @@ internal sealed partial class Deciding
     }
 
     /// A worse stat with no step (nowhere to look, nothing to do) makes no plan, so it ends none: ending it each minute flips between Wants.
-    bool ActsOn(Stat stat) => Pursue(stat, PrioritiesNow[stat]).Step != null;
+    bool HasAStepFor(Stat stat) => PlanFor(stat, PrioritiesNow[stat]).Step != null;
 
     /// Ranked once for the priorities it holds: they are kept until news ends a plan.
     List<(Stat Stat, Priority Priority)> Ranking()
@@ -224,8 +224,8 @@ internal sealed partial class Deciding
     /// Highest priority first, ties in the ladder's order (a stable insertion: it runs every decision).
     static List<(Stat Stat, Priority Priority)> Ranked(StatPriorities now)
     {
-        var ranked = new List<(Stat Stat, Priority Priority)>(Ladder.Length);
-        foreach (var stat in Ladder)
+        var ranked = new List<(Stat Stat, Priority Priority)>(Survival.Priorities.Ladder.Length);
+        foreach (var stat in Survival.Priorities.Ladder)
         {
             var p = now[stat];
             if (p <= Priority.None) continue;
@@ -250,7 +250,7 @@ internal sealed partial class Deciding
         _ => null,
     };
 
-    Pursuit Pursue(Stat stat, Priority priority) => stat switch
+    Pursuit PlanFor(Stat stat, Priority priority) => stat switch
     {
         Stat.Warmth => ForWarmth(priority),
         Stat.Water => ForWater(priority),

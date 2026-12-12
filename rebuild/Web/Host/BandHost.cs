@@ -31,18 +31,18 @@ public sealed class BandHost
         return View();
     }
 
-    /// Sets the duties, lives the day and the night after it, and returns the view with the day's report.
+    /// Sets the jobs, lives the day and the night after it, and returns the view with the day's report.
     public string Day(string json)
     {
-        _report = [.. BandWords.Report(W, Band.Day(W, DutiesOf(json)))];
+        _report = [.. BandWords.Report(W, Band.Day(W, JobsOf(json)))];
         return View();
     }
 
-    /// Sets the duties and starts the day, to be watched: Watch runs it on.
+    /// Sets the jobs and starts the day, to be watched: Watch runs it on.
     public string Dawn(string json)
     {
         if (_dawn != null || _night != null) throw new InvalidOperationException("The day or night under way is not over: watch it to first light");
-        _dawn = Band.Dawn(W, DutiesOf(json));
+        _dawn = Band.Dawn(W, JobsOf(json));
         _events.Clear();
         _log.Clear();
         _report = [];
@@ -128,13 +128,13 @@ public sealed class BandHost
         return sheet with { Groups = [.. sheet.Groups.Where(g => g.Title != TileSheet.AnimalsGroup)] };
     }
 
-    /// What a member has in mind: the duty and how it stands, what they want, the plan they are on and its steps, and the activity.
+    /// What a member has in mind: the job and how it stands, what they want, the plan they are on and its steps, and the activity.
     List<string> MindOf(Agent a)
     {
         var mind = a.Mind;
         var lines = new List<string>
         {
-            mind.Duty is not { } d ? "Duty: free for the day" : d.Closed is { } why ? $"Duty done: {BandWords.Duty(W, d)}: {why}" : $"Duty: {BandWords.Duty(W, d)}",
+            mind.Job is not { } d ? "Job: free for the day" : d.Closed is { } why ? $"Job done: {BandWords.Job(W, d)}: {why}" : $"Job: {BandWords.Job(W, d)}",
         };
         var wants = BandWords.Wants(Priorities.Of(W, a.Id));
         lines.Add(wants.Count > 0 ? Names.Cap(string.Join("; ", wants)) : "Wants nothing pressing");
@@ -177,55 +177,55 @@ public sealed class BandHost
             [.. sight.Select(t => t.Y * m.Width + t.X).Order()], explored);
     }
 
-    /// A member: by name, doing as the map labels it, and as state their duty and how it stands.
+    /// A member: by name, doing as the map labels it, and as state their job and how it stands.
     (string Name, string Doing, string? State)? Person(Agent a)
     {
         if (!Band.Members(W).Contains(a.Id)) return null;
         string name = Names.Person(W, a.Id);
-        string duty = a.Mind.Duty is not { } d ? "Free for the day."
-            : d.Closed is { } why ? $"Done with {BandWords.Duty(W, d)}: {why}." : $"To {BandWords.Duty(W, d)}.";
-        return (name, $"{name}: {LiveView.Doing(a)}", duty);
+        string job = a.Mind.Job is not { } d ? "Free for the day."
+            : d.Closed is { } why ? $"Done with {BandWords.Job(W, d)}: {why}." : $"To {BandWords.Job(W, d)}.";
+        return (name, $"{name}: {LiveView.Doing(a)}", job);
     }
 
-    /// What the band would hear of: what happens where one of them stands or beside it, and each duty as it closes.
+    /// What the band would hear of: what happens where one of them stands or beside it, and each job as it closes.
     void Narrate(IReadOnlyList<WorldEvent> events)
     {
         var near = Band.Members(W).Select(W.Agent).Where(Sim.IsAlive).Select(a => a.Tile).ToList();
         foreach (var e in events)
         {
-            var line = e is DutyClosed c ? new LogDto(c.Minute, $"{Names.Person(W, c.Who)}: {BandWords.Duty(W, W.Agent(c.Who).Mind.Duty!)}: {c.Reason}.", "good", "")
+            var line = e is JobClosed c ? new LogDto(c.Minute, $"{Names.Person(W, c.Who)}: {BandWords.Job(W, W.Agent(c.Who).Mind.Job!)}: {c.Reason}.", "good", "")
                 : Journal.Files(e) && near.Exists(t => Math.Abs(t.X - e.Tile.X) + Math.Abs(t.Y - e.Tile.Y) <= 1) && Narration.Of(W, e) is { } told ? Words.Log(told) : null;
-            if (line != null) _log.Add(new ObserverLogDto(e.Tile.X, e.Tile.Y, line, (e as DutyClosed)?.Who.Value));
+            if (line != null) _log.Add(new ObserverLogDto(e.Tile.X, e.Tile.Y, line, (e as JobClosed)?.Who.Value));
         }
         if (_log.Count > Observer.LogShown) _log.RemoveRange(0, _log.Count - Observer.LogShown);
     }
 
-    Dictionary<AgentId, Duty> DutiesOf(string json)
+    Dictionary<AgentId, Job> JobsOf(string json)
     {
-        var day = JsonSerializer.Deserialize(json, HostJson.Default.DayDto) ?? throw new JsonException("No duties");
+        var day = JsonSerializer.Deserialize(json, HostJson.Default.DayDto) ?? throw new JsonException("No jobs");
         if (Over) throw new InvalidOperationException("The band is gone");
         if (_dawn != null) throw new InvalidOperationException("A day is under way: watch it to dusk first");
-        var duties = new Dictionary<AgentId, Duty>();
-        foreach (var d in day.Duties)
+        var jobs = new Dictionary<AgentId, Job>();
+        foreach (var d in day.Jobs)
         {
             var who = new AgentId(d.Who);
             if (!Band.Members(W).Contains(who)) throw new ArgumentException($"No one in the band is {d.Who}");
-            if (!duties.TryAdd(who, DutyOf(d))) throw new ArgumentException($"{Names.Person(W, who)} has two duties");
+            if (!jobs.TryAdd(who, JobOf(d))) throw new ArgumentException($"{Names.Person(W, who)} has two jobs");
         }
-        return duties;
+        return jobs;
     }
 
-    Duty DutyOf(DutyDto d)
+    Job JobOf(BandJobDto d)
     {
-        var kind = Enum.Parse<DutyKind>(d.Kind, ignoreCase: true);
+        var kind = Enum.Parse<JobKind>(d.Kind, ignoreCase: true);
         TileId? at = d.X is int x && d.Y is int y ? new TileId(x, y) : null;
         if (at is { } tile && !Map.Of(W).InBounds(tile)) throw new ArgumentOutOfRangeException(nameof(d), at, "Send them to a tile on the map");
         var focus = d.Focus is { } f ? Enum.Parse<ForageFocus>(f, ignoreCase: true) : ForageFocus.General;
         if (d.Recipe != null) Recipes.Get(d.Recipe);
         if (d.Technology != null) Technologies.Get(d.Technology);
-        if (kind == DutyKind.Build && d.Recipe == null) throw new ArgumentException("A build duty names what to build");
-        if (kind == DutyKind.Research && d.Technology == null) throw new ArgumentException("A research duty names what to study");
-        return new Duty(kind, at, focus, d.Recipe, d.Technology);
+        if (kind == JobKind.Build && d.Recipe == null) throw new ArgumentException("A build job names what to build");
+        if (kind == JobKind.Research && d.Technology == null) throw new ArgumentException("A research job names what to study");
+        return new Job(kind, at, focus, d.Recipe, d.Technology);
     }
 
     bool Over => Band.Members(W).All(m => !Sim.IsAlive(W.Agent(m)));

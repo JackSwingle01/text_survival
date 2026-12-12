@@ -108,7 +108,7 @@ public class CampTests
         var camp = Map.Of(w).Camp;
         var refused = Sim.Step(w, new Make(P, Recipes.MakeCamp.Id), 60);
         Assert.Equal(0, refused.MinutesElapsed);
-        Assert.Contains("already your camp", refused.InterruptedReason);
+        Assert.Contains("already your camp", refused.Reason);
 
         var tile = East(w, camp, 2);
         Shelters.PlaceBedding(w, tile, BeddingKind.Camp, new Cause(null, "test"));

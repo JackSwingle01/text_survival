@@ -291,12 +291,12 @@ public sealed record ActorDetailDto(int Id, string Name, string Doing, IReadOnly
 /// last dusk report, and the valley live.
 public sealed record BandViewDto(string When, IReadOnlyList<MemberDto> People, double FoodKcal, double FuelKg, double WaterL, IReadOnlyList<GroundDto> Grounds,
     IReadOnlyList<BandChoiceDto> Builds, IReadOnlyList<BandChoiceDto> Technologies, IReadOnlyList<string> Report, bool Over, ObserverViewDto Live);
-/// Id: what a duty names; Name: what the leader reads.
+/// Id: what a job names; Name: what the leader reads.
 public sealed record BandChoiceDto(string Id, string Name);
 /// Wants: each stat at Want or above, in words, the most pressing first. X, Y: where they are.
 public sealed record MemberDto(int Id, string Name, bool Alive, IReadOnlyList<string> Wants, IReadOnlyList<string> Knows, int X, int Y);
 public sealed record GroundDto(int X, int Y, string Terrain);
-/// The duties a leader sets at dawn: Kind a DutyKind's name; X and Y where it is done, the camp without them.
+/// The jobs a leader sets at dawn: Kind a JobKind's name; X and Y where it is done, the camp without them.
 /// A watched day's moment: the valley live, whether it has reached the dusk report and whether the night after it has reached first
 /// light; the band's view then holds the report.
 public sealed record BandWatchDto(ObserverViewDto Live, bool Dusk, bool FirstLight);
@@ -309,8 +309,8 @@ public sealed record BandTileDto(int X, int Y, string Place, string Terrain, Til
 /// One on the tile, a row of the list: its map icon, its name, what it is doing, and an animal's group as how many it is one of;
 /// Panel, what selecting it shows.
 public sealed record BandActorDto(int Id, string Icon, string Name, string Doing, string? Group, bool Member, PersonPanelDto Panel);
-public sealed record DayDto(IReadOnlyList<DutyDto> Duties);
-public sealed record DutyDto(int Who, string Kind, int? X = null, int? Y = null, string? Focus = null, string? Recipe = null, string? Technology = null);
+public sealed record DayDto(IReadOnlyList<BandJobDto> Jobs);
+public sealed record BandJobDto(int Who, string Kind, int? X = null, int? Y = null, string? Focus = null, string? Recipe = null, string? Technology = null);
 
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase,
     DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull)]

@@ -576,7 +576,7 @@ public static partial class Body
 
     static IEnumerable<Region> OpenFrostbite(BodyState body) => body.Regions.Where(r => r.FrostbiteInjury is { IsOpen: true });
 
-    public static readonly StopReason FellAsleep = StopReason.Interrupted("fell asleep"), WornOut = StopReason.Interrupted("exhausted"),
+    public static readonly StopReason FellAsleep = StopReason.Stopped("fell asleep"), WornOut = StopReason.Stopped("exhausted"),
         WokeRested = StopReason.Finished("fully rested");
 
     const double WetTold = 0.10, WetOver = 0.05;

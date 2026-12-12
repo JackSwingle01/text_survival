@@ -936,8 +936,8 @@ public class MemoryTests
                 for (int done = 0; done < total;)
                 {
                     int n = Math.Min(chunk, total - done);
-                    var r = Sim.Step(w, make(), n, more: done + n < total); // one job: work held between its chunks
-                    Assert.True(r.MinutesElapsed > 0, r.InterruptedReason);
+                    var r = Sim.Step(w, make(), n, more: done + n < total); // one activity: work held between its chunks
+                    Assert.True(r.MinutesElapsed > 0, r.Reason);
                     done += r.MinutesElapsed;
                     if (reload) w = TestWorlds.Load(Save.ToJson(w));
                 }

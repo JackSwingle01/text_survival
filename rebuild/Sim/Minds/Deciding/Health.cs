@@ -14,7 +14,7 @@ internal sealed partial class Deciding
         if (TreatFromPack() is { } treat) return treat;
         if (priority == Priority.Critical)
         {
-            if (Ladder.Any(s => s != Stat.Health && PrioritiesNow[s] == Priority.Critical)) return Pursuit.Lacking("a dressing, with another stat Critical");
+            if (Survival.Priorities.Ladder.Any(s => s != Stat.Health && PrioritiesNow[s] == Priority.Critical)) return Pursuit.Lacking("a dressing, with another stat Critical");
             if (AtCamp) return BurningHere && SleepHere() is { } mend ? mend : Pursuit.Lacking("a dressing, or a fire to mend asleep by");
             if (Bleeding.IsBleeding(Body) && WalkTo(Camp) is { } home) return home with { ForecastMinutes = FromHere().MinutesTo(Camp, double.PositiveInfinity), At = Camp };
             return Pursuit.Lacking("a dressing, away from camp");

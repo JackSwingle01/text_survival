@@ -35,7 +35,7 @@ public class EnumCatchAllTests
         ["Steps.cs:InHand"] = (1, "Stat"),
         ["Deciding.cs:Of"] = (1, "ResourceCategory"),
         ["Gathering.cs:OfferFor"] = (1, "Via"),
-        ["Steps.cs:Pursue"] = (1, "Stat"),
+        ["Steps.cs:PlanFor"] = (1, "Stat"),
         ["Pools.cs:PlacementHeightM"] = (1, "StockKind"),
         ["Population.cs:RenewalOf"] = (1, "Species"),
         ["Priorities.cs:this[]"] = (1, "Stat"),

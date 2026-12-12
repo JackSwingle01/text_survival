@@ -15,8 +15,8 @@ public static class Company
 
     public static TileId Headed(Agent agent) => Destination(agent) ?? (agent.Crossing is { } c ? Map.Step(agent.Tile, c.Dir) : agent.Tile);
 
-    /// One it keeps with setting out from its tile this minute or the last: the interrupt (KinLeaving, Npc.StopsForCompany).
-    public static Agent? SettingOut(World world, Agent me) =>
+    /// One it keeps with setting out from its tile this minute or the last: the interrupt (CompanyLeaving, Npc.StopsForCompanyLeaving).
+    public static Agent? Leaving(World world, Agent me) =>
         Following(world, me) is (_, var lead) && (lead.Crossing is { ElapsedMinutes: <= 1 } || lead.LastLeft?.Minute >= world.Minute - 1) ? lead : null;
 
     /// Run each decision by every agent with company, so counted, not listed; the first way in id order wins a tie. Company of another kind may go where it cannot.
@@ -32,7 +32,7 @@ public static class Company
         for (int i = 0; i < here.Count; i++)
         {
             var other = here[i];
-            if (Leaving(other, me.Tile) && KeepsWith(me, other) && !Sim.Held(world, other.Id) && CanFollow(world, me, other.Crossing!.Dir))
+            if (CrossingOutOf(other, me.Tile) && KeepsWith(me, other) && !Sim.Held(world, other.Id) && CanFollow(world, me, other.Crossing!.Dir))
                 Count(going, ref best, other.Crossing!.Dir, other);
         }
         // Kin that just left (a flight ends within its own turn); those before it in id order see it a minute late.
@@ -47,7 +47,7 @@ public static class Company
 
     static bool CanFollow(World world, Agent me, Direction dir) => Traversal.Blocked(world, me, me.Tile, Map.Step(me.Tile, dir)) == null;
 
-    static bool Leaving(Agent me, TileId tile) => me.Crossing is { } c && c.From == tile && me.Tile == tile;
+    static bool CrossingOutOf(Agent me, TileId tile) => me.Crossing is { } c && c.From == tile && me.Tile == tile;
 
     /// Company on the tile, the 8 around it, or crossing onto one: a herd spread while it grazes is one; a crossing stands on its start.
     public static bool CompanyAt(World world, Agent me, TileId tile)

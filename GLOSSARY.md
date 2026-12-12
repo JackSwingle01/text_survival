@@ -13,13 +13,17 @@ if another one could be added by editing a content file alone, it is a member.
 
 **Stat**:
 One of the things a body must keep up: warmth, water, food, rest. Every person has
-all four; an animal has water, food and rest. An NPC also ranks two that are not kept up but answered:
+all four; an animal has water, food and rest. A mind also ranks two that are not kept up but answered:
 Health, first, ranked by `Priorities.HealthPriority`, and Dirty, last and never above Want.
 
 **Priority**:
-How urgent a stat is right now: Critical, Need or Want. Priority decides first; within a priority the
-stats rank health, then warmth, then water, then rest, then food. An agent acts on its top-ranked stat.
+How urgent a stat is right now: Critical, Need or Want. Priority decides first; within a priority, stats
+rank in the ladder's order, `Priorities.Ladder`. An agent acts on its top-ranked stat.
 _Avoid_: tier, level, urgency score
+
+**Ladder**:
+The order the mind's goals rank in within a priority, `Priorities.Ladder`.
+_Avoid_: hierarchy
 
 **Critical**:
 The priority where a stat means imminent death: drop whatever you are doing.
@@ -51,15 +55,15 @@ _Avoid_: aim, purpose, need
 What an agent has decided to do about its goal: a checklist of steps, a done test and a
 time limit. Made when the agent sets out, and made again only
 on news: a step failing, an interrupt, the time limit. Out of steps but not done, it makes the next
-trip's steps under the same plan.
+trip's steps under the same plan. The plan in force is the one not yet ended; walking it is not deciding.
 _Avoid_: goal, errand, task
 
-**Duty**:
-The work a band's leader sets a person for the day: forage, trap, hunt, build, process or research, at
-a tile. It ranks under the person's own Critical and Need and over everything else, so a person on duty
-turns aside to drink or warm up and comes back to it. At dusk, or when it is done or cannot be done, it
-closes with a reason the dusk report reads. In code, `Duty`.
-_Avoid_: order, assignment
+**Job**:
+The work a band's leader sets a person for the day: forage, trap, hunt, build, process, research or
+fetch water, at a tile. It ranks under the person's own Critical and Need and over everything else, so a
+person on the job turns aside to drink or warm up and comes back to it. At dusk, or when it is done or
+cannot be done, it closes with a reason the dusk report reads. In code, `Job`.
+_Avoid_: duty, order, assignment
 
 **Step**:
 One item on a plan: a target, the verb to do there, a done test and a time limit. Walked to and done
@@ -81,15 +85,19 @@ How long a step or a plan may run before it counts as failed: about twice its fo
 _Avoid_: budget, timeout
 
 **Detour**:
-A step pushed on the head of a plan by something that comes up on the way, after which the plan carries
-on: a flee, making room in the pack. Every other interrupt ends the plan instead.
+A step pushed on the head of a plan by a fact on the way, after which the plan carries on. Today only a
+flee is one.
 _Avoid_: sub-plan
 
 **Interrupt**:
-An event that ends a step or a plan before its done test: a stat worse than the plan's goal, a
-Critical core, a failed step, the time limit, one it travels with setting out.
-The agent plans again.
+News that ends a plan before its done test: the runner's own, in `PlanRunner.Interrupt`, and the mind's,
+in `IStepper.Interrupts`. The agent plans again.
 _Avoid_: abort, cancel
+
+**Stop**:
+An activity ended before its minutes by a rule read each minute, in `Sim.Step` and the scheduler; the
+mind then decides again. Not an interrupt, which ends a plan. In code, `StopKind.Stopped`.
+_Avoid_: interrupt
 
 **Failed source**:
 A source a step failed at, marked with the minute; the planner passes it over for a while, so the plan
@@ -323,14 +331,14 @@ _Avoid_: result, status
 **Project**:
 Work on a recipe that is not finished yet, keeping its progress: on the tile for something placed, as
 an unfinished item in the pack for something carried.
-_Avoid_: job, task, build in progress
+_Avoid_: task, build in progress
 
 **Transformation**:
 Inputs at a station being turned into a recipe's result by the station, with no person working: meat
 cooking at a fire, a hide curing on a rack. It makes a different thing and never goes back, which is
 what tells it from an effect. Its rate comes from the exposure at the station. Melting snow at a fire holds no input: set going, it takes the tile's snow while there
 is any and adds its result each unit of work until its cap waits there. In code, `Ongoing`.
-_Avoid_: job, project, process
+_Avoid_: project, process
 
 **Station**:
 A location feature that works transformations, with room for a set number at once: a fire, a curing
@@ -411,7 +419,7 @@ _Avoid_: action, combat action, option, command
 
 **Activity**:
 A verb an agent has chosen and is carrying out.
-_Avoid_: task, job, action
+_Avoid_: task, action
 
 **Refusal**:
 Why a verb can't start now, naming what is missing and how much where getting it would help.
@@ -539,7 +547,7 @@ _Avoid_: debug mode, god mode, spectator, fog-of-war off
 
 **Band**:
 The people who start out together at the camp. In the settling pass they are the marchers; in band
-play they are the people the player leads from outside, setting each a duty at dawn and
+play they are the people the player leads from outside, setting each a job at dawn and
 reading the dusk report. The player is no agent in a band's world.
 _Avoid_: colony, clan
 

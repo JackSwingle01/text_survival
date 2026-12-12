@@ -60,7 +60,7 @@ public class CrossingTests
         foreach (Activity a in new Activity[] { new Travel(P, Direction.West), new Wait(P), new Sleep(P), new Gather(P, 0) })
         {
             var r = Sim.Step(w, a, 60);
-            Assert.Equal((0, Sim.RunOver), (r.MinutesElapsed, r.InterruptedReason));
+            Assert.Equal((0, Sim.RunOver), (r.MinutesElapsed, r.Reason));
         }
         long minute = w.Minute;
         Sim.Advance(w, 3 * 1440);

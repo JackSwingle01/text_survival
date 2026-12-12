@@ -329,10 +329,10 @@ static class ActionGen
                     if (mode == Mode.ChunkedSaved && steps > 0 && s.Saves.Contains(chunkIndex)) (w, me) = Reload(w);
                     int chunk = Math.Min(s.Chunks[chunkIndex++ % s.Chunks.Length], minutes - done);
                     steps++;
-                    var r = Sim.Step(w, activity, chunk, more: done + chunk < minutes); // one job, its work held between chunks
+                    var r = Sim.Step(w, activity, chunk, more: done + chunk < minutes); // one activity, its work held between chunks
                     events.AddRange(r.Events.Select(Json));
                     done += r.MinutesElapsed;
-                    reason = r.InterruptedReason;
+                    reason = r.Reason;
                     if (reason != null || r.MinutesElapsed < chunk || !Sim.IsAlive(me)) break;
                 }
             }
@@ -340,7 +340,7 @@ static class ActionGen
             {
                 var r = Sim.Step(w, activity, minutes);
                 events.AddRange(r.Events.Select(Json));
-                (done, reason) = (r.MinutesElapsed, r.InterruptedReason);
+                (done, reason) = (r.MinutesElapsed, r.Reason);
             }
             trace.Add($"{step}: {activity} for {minutes} -> {done} min in {steps} step(s), {reason ?? "ran out"}");
             Valid(w, step);

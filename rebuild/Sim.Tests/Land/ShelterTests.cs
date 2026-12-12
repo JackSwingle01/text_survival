@@ -245,7 +245,7 @@ public class ShelterTests
         var camp = Map.Of(w).Camp;
         var r = Sim.Step(w, new Make(P, "padded_bedding"), 60);
         Assert.Equal(0, r.MinutesElapsed);
-        Assert.Contains("as good as", r.InterruptedReason);
+        Assert.Contains("as good as", r.Reason);
         Assert.Equal(BeddingKind.Camp, w.Beddings[camp].Kind);
         Assert.Empty(w.Projects);
         // A sleeping bag is as good to sleep on and warmer: it replaces the sleeping area.
@@ -317,7 +317,7 @@ public class ShelterTests
         Assert.Equal(branches - 6, Items.Count(pack, Resource.PineBranch)); // six branches, whatever they weigh
         var s = Shelters.At(w, tile)!;
         Assert.Equal((0.15, 0.25, 0.20), (s.InsulationLevel, s.OverheadLevel, s.WindLevel));
-        Assert.Contains("already a shelter", Sim.Step(w, new Make(P, "snow_shelter"), 10).InterruptedReason);
+        Assert.Contains("already a shelter", Sim.Step(w, new Make(P, "snow_shelter"), 10).Reason);
     }
 
     /// Resuming a half-built snow shelter checks its shovel and the frost again, and so does every
@@ -330,11 +330,11 @@ public class ShelterTests
         w.Agent(P).Tile = tile;
         var shovel = Items.Make("bone_shovel");
         Items.Pack(w, P).Gear.Add(shovel);
-        Assert.Null(Sim.Step(w, new Make(P, "snow_shelter"), 10).InterruptedReason);
+        Assert.Null(Sim.Step(w, new Make(P, "snow_shelter"), 10).Reason);
         Items.Pack(w, P).Gear.Remove(shovel);
         double done = w.Projects[tile].MinutesDone;
         var r = Sim.Step(w, new Make(P, "snow_shelter"), 30);
-        Assert.Equal((0, "you need something for digging"), (r.MinutesElapsed, r.InterruptedReason));
+        Assert.Equal((0, "you need something for digging"), (r.MinutesElapsed, r.Reason));
         Assert.Equal(done, w.Projects[tile].MinutesDone);
         // Lost mid-work, the same reason stops it.
         Assert.Equal("you need something for digging", Making.Minute(w, w.Agent(P), new Make(P, "snow_shelter"), [])?.Words);
@@ -348,7 +348,7 @@ public class ShelterTests
         Items.Pack(w, P).Gear.Add(Items.Make("bone_shovel"));
         w.Projects[tile] = new TileProject { Recipe = "snow_shelter", MinutesDone = 60 };
         var r = Sim.Step(w, new Make(P, "snow_shelter"), 30);
-        Assert.Equal((0, "too warm to build in snow"), (r.MinutesElapsed, r.InterruptedReason));
+        Assert.Equal((0, "too warm to build in snow"), (r.MinutesElapsed, r.Reason));
         Assert.Equal("too warm to build in snow", Making.Minute(w, w.Agent(P), new Make(P, "snow_shelter"), [])?.Words);
         Assert.Equal(60, w.Projects[tile].MinutesDone);
     }
@@ -359,11 +359,11 @@ public class ShelterTests
         var w = Builder(out _);
         var r = Sim.Step(w, new Make(P, "lean_to"), 30);
         Assert.Equal(0, r.MinutesElapsed);
-        Assert.Contains("you need", r.InterruptedReason);
-        Assert.Equal("you need something for digging", Sim.Step(w, new Make(P, "snow_shelter"), 30).InterruptedReason);
+        Assert.Contains("you need", r.Reason);
+        Assert.Equal("you need something for digging", Sim.Step(w, new Make(P, "snow_shelter"), 30).Reason);
         Items.Pack(w, P).Gear.Add(Items.Make("bone_shovel"));
-        Assert.Equal("too warm to build in snow", Sim.Step(w, new Make(P, "snow_shelter"), 30).InterruptedReason);
-        Assert.Equal("you have no tent", Sim.Step(w, new Make(P, "tent"), 10).InterruptedReason);
+        Assert.Equal("too warm to build in snow", Sim.Step(w, new Make(P, "snow_shelter"), 30).Reason);
+        Assert.Equal("you have no tent", Sim.Step(w, new Make(P, "tent"), 10).Reason);
     }
 
     /// Work left off is picked up again, and anything else waits for it.
@@ -373,9 +373,9 @@ public class ShelterTests
         var w = Builder(out var tile);
         TestKit.GivePieces(Items.Pack(w, P), Resource.PineBranch, 6);
         TestKit.GivePieces(Items.Pack(w, P), Resource.Rope, 2);
-        Assert.Null(Sim.Step(w, new Make(P, "lean_to"), 10).InterruptedReason);
+        Assert.Null(Sim.Step(w, new Make(P, "lean_to"), 10).Reason);
         TestKit.GivePieces(Items.Pack(w, P), Resource.BirchBranch, 12);
-        Assert.Contains("half-built", Sim.Step(w, new Make(P, "branch_hut"), 10).InterruptedReason);
+        Assert.Contains("half-built", Sim.Step(w, new Make(P, "branch_hut"), 10).Reason);
         Assert.Equal(12, Items.Count(Items.Pack(w, P), Resource.BirchBranch));
         var r = Sim.Step(w, new Make(P, "lean_to"), 60);
         Assert.Equal((Shelters.BuiltReason, 20), (r.Stop, r.MinutesElapsed));
@@ -427,7 +427,7 @@ public class ShelterTests
         Sim.Step(build, lean, 5);
         CrippledVerbsTests.Armless(build.Agent(P).Body);
         var built = Making.Minute(build, build.Agent(P), lean, []);
-        Assert.Equal(StopKind.Interrupted, built?.Kind);
+        Assert.Equal(StopKind.Stopped, built?.Kind);
         Assert.Contains("arm", built!.Words);
 
         var improve = Builder(out var tile);
@@ -437,7 +437,7 @@ public class ShelterTests
         Sim.Step(improve, hide, 5);
         CrippledVerbsTests.Armless(improve.Agent(P).Body);
         var improved = Shelters.Minute(improve, improve.Agent(P), hide, []);
-        Assert.Equal(StopKind.Interrupted, improved?.Kind);
+        Assert.Equal(StopKind.Stopped, improved?.Kind);
         Assert.Contains("arm", improved!.Words);
     }
 
@@ -453,8 +453,8 @@ public class ShelterTests
         // Ten tenths of a piece come close to the old one-piece gain, 0.0315.
         Assert.InRange(s.InsulationLevel - 0.15, 0.030, 0.0315);
         s.InsulationLevel = s.InsulationCap;
-        Assert.Contains("can't be improved", Sim.Step(w, new ImproveShelter(P, ShelterStat.Insulation, Resource.Hide), 10).InterruptedReason);
-        Assert.Contains("no use", Sim.Step(w, new ImproveShelter(P, ShelterStat.Wind, Resource.Berries), 10).InterruptedReason);
+        Assert.Contains("can't be improved", Sim.Step(w, new ImproveShelter(P, ShelterStat.Insulation, Resource.Hide), 10).Reason);
+        Assert.Contains("no use", Sim.Step(w, new ImproveShelter(P, ShelterStat.Wind, Resource.Berries), 10).Reason);
     }
 
     /// A piece left part-worked goes into the stat it was being worked into, whatever is improved next.
@@ -471,7 +471,7 @@ public class ShelterTests
         w = TestWorlds.Load(Save.ToJson(w)); // the piece and its stat are saved
         s = Shelters.At(w, tile)!;
         // The same hide turned to another stat: its rest goes where it was going, and with no second hide the work is refused.
-        Assert.Contains("no hide", Sim.Step(w, new ImproveShelter(P, ShelterStat.Overhead, Resource.Hide), 1).InterruptedReason);
+        Assert.Contains("no hide", Sim.Step(w, new ImproveShelter(P, ShelterStat.Overhead, Resource.Hide), 1).Reason);
         Sim.Step(w, new ImproveShelter(P, ShelterStat.Wind, Resource.Stone), 1);
         Assert.True(s.InsulationLevel > halfWay, "the rest of the hide did not reach insulation");
         Assert.Equal(overhead, s.OverheadLevel);
@@ -492,7 +492,7 @@ public class ShelterTests
         Assert.Equal(Shelters.Packed, Sim.Step(w, new PackTent(P), 5).Stop);
         Assert.Null(Shelters.At(w, tile));
         Assert.Contains(Items.Pack(w, P).Gear, g => g.Kind == "hide_tent");
-        Assert.Contains("no tent", Sim.Step(w, new PackTent(P), 5).InterruptedReason);
+        Assert.Contains("no tent", Sim.Step(w, new PackTent(P), 5).Reason);
     }
 
     /// old game: packing gave back the tent as it was first pitched, so work put into it was lost.
@@ -650,7 +650,7 @@ public class ShelterTests
     {
         var (w, tile, pool) = FindTile(Mild);
         TestKit.GivePieces(Items.Pack(w, P), Resource.PineBranch, 6);
-        Assert.Null(Sim.Step(w, new Make(P, "lean_to"), 10).InterruptedReason);
+        Assert.Null(Sim.Step(w, new Make(P, "lean_to"), 10).Reason);
         var events = new List<WorldEvent>();
         Pools.Search(w, w.Agent(P), 1000, events);
         Assert.Contains(events, e => e is PoolDiscovered d && d.Pool == new PoolId(tile, pool));

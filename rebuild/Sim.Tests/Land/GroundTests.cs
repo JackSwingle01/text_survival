@@ -696,7 +696,7 @@ public class GroundTests
         var world = TestWorlds.Bare(17);
         var watch = Stopwatch.StartNew();
         var result = Sim.Step(world, new Wait(P), 30 * 1440);
-        Console.WriteLine($"wait: {result.MinutesElapsed} min ({result.InterruptedReason}) in {watch.ElapsedMilliseconds} ms, save {Save.ToJson(world).Length / 1024} KB");
+        Console.WriteLine($"wait: {result.MinutesElapsed} min ({result.Reason}) in {watch.ElapsedMilliseconds} ms, save {Save.ToJson(world).Length / 1024} KB");
         Assert.True(result.MinutesElapsed > 60, "the agent should live long enough to watch the ground");
         // The agent's own tile is read every minute it stands there, and reading stores nothing.
         Assert.DoesNotContain("\"Layers\"", Save.ToJson(world));

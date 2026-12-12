@@ -119,7 +119,7 @@ that print and never gate, and `Fixtures` for data files.
 | **Forecast** | The system that owns the rule, as one public read | Rough, probabilistic, assumes everything else stays as it is; worked out from the current state of the agents and place involved, never looked up in a stored table of outcomes; the UI and NPCs call the same function. Each has a test that it agrees with what its system then does, in `ForecastTests`. | `Trip.Terms` in `Sim/Land/Trip.cs`: one formula for the crossing and its preview. The others are found by their names: `Forecast`, `Expected...`, `MinutesUntil...` and the like | `ForecastTests` for agreement; otherwise not enforced | |
 | **Rule inside a system** | That system's file, only | One place per rule. If it needs a table, the table is content. | The fire's catch rule in `Fire.cs` | `Fire_DoesNotDependOnWork`; `OnlyCarcasses_ChangesWhatIsLeftOnACarcass`; `OnlyExposure_CombinesSkyTileShelterAndFire`; `WhereThingsGoTests.OnlyFire_EstimatesBurnTime`, `OneNightRule`, `LightHasOneSource`. Otherwise not enforced | Light is a level from `Weather.LightLevel`, and dark is `Weather.IsDark`, read by work, an animal's active hours, Npc and the page's daylight. Today also: `Weather.IsTwilight` keeps dawn and dusk at fixed hours whatever the season, until #103 moves them onto the light |
 | **Cross-system wiring** | The system that makes the decision | It owns the formula. Each input system publishes one plain read or forecast. A combination both sides need becomes its own rule. | `CombatAI.FireDeterrence` reads `Fire.IntensityPct`, with its constants in `fire.json` | Not enforced yet | — |
-| **Agent behaviour** | One mind type, `Mind` in `Sim/Core/Mind.cs`, for every agent, the player's too, and one decide, `Minds.Decide` in `Sim/Minds/Minds.cs`: it takes the world in, drops failures it has outlived, then flees, keeps with its company, walks the plan in force, works at a duty a band's leader set it, `Serving.cs`, and only then pursues its goals. The deciding is one class for every agent, `Deciding` in `Sim/Minds/Deciding/`, one file per goal or stage, each goal pursued by one method. Nothing chooses a set of pursuits by body: a source or rule a body lacks is gated where it is weighed, by the property that makes the difference: hands, where it eats, whether its warmth is lived, and its behaviour row. Its sources' forecasts are `Fauna`'s, in `Sim/Animals/Fauna/Forecasts.cs`. It ranks goals off the body's stats in `Priorities.cs`, one ladder for every species, and weighs water, food and rest through the shared planner in `Sim/Minds/Planner.cs` over the agent's memory, `IMemory`, through `WorldView`. People have their own species row. A den is an animal's camp, `Mind.Camp`; who keeps with whom is one rule, `Company.KeepsWith`, gated by role and content rows, never by species name | A mind only chooses the next activity. Every agent has one mind: one memory, one set of verbs, one plan runner, one way of walking a route; agents differ in body and goals, never in which code decides for them, and no rule asks what kind of mind an agent has, by the decision 2026-12-07-one-mind-for-every-agent. It runs its plans on one runner, `PlanRunner` in `Sim/Minds/PlanRunner.cs`, through `IStepper`, and knows the world through one memory interface. The runner is the only writer of a plan, which takes a new one only after news ended the last. It acts by choosing from `Verbs.At`, by the decision 2026-11-21-every-agent-uses-the-sims-public-interface: what an agent is offered and refused comes from its body, and where bodies really differ in how a verb is done it sits behind one interface with an implementation per kind of body, `IFeeding` in `Sim/Body/Feeding/`. A mind uses only verbs, refusals, forecasts and memory, and never restates a system's rule. The NPC is a priority ladder, `Priorities.cs`: worst priority first, the top goal with a step becomes a plan, `Plan`, whose steps, `PlanStep`, are chosen once and walked to and done as chosen. Walking runs only the quick checks; it plans again only on news: a step failing, an interrupt, a time limit, the goal met. A flee and making room are detours on the head of the steps; the spec 2026-12-06 plans-and-steps has the diagram below. | `Priorities.Of`, shared by the player's alerts and the NPC | `WhereThingsGoTests.TheMindUsesOnlyThePublicInterface` and `TheMindNamesNoFuel`, with no exceptions; `OneMindArchitectureTests`; `OneMemoryArchitectureTests`; `MindsBuildNoActivityTests` | — |
+| **Agent behaviour** | One mind type, `Mind` in `Sim/Core/Mind.cs`, for every agent, the player's too, and one decide, `Minds.Decide` in `Sim/Minds/Minds.cs`: it takes the world in, drops failures it has outlived, then flees, keeps with its company, goes on with the plan in force, works at a job a band's leader set it, `TheJob.cs`, and only then lets the ladder choose a goal. The deciding is one class for every agent, `Deciding` in `Sim/Minds/Deciding/`, one file per goal or stage, each goal planned for by one method. Nothing chooses a set of pursuits by body: a source or rule a body lacks is gated where it is weighed, by the property that makes the difference: hands, where it eats, whether its warmth is lived, and its behaviour row. Its sources' forecasts are `Fauna`'s, in `Sim/Animals/Fauna/Forecasts.cs`. It ranks goals off the body's stats in `Priorities.cs`, one ladder for every species, and weighs water, food and rest through the shared planner in `Sim/Minds/Planner.cs` over the agent's memory, `IMemory`, through `WorldView`. People have their own species row. A den is an animal's camp, `Mind.Camp`; who keeps with whom is one rule, `Company.KeepsWith`, gated by role and content rows, never by species name | A mind only chooses the next activity. Every agent has one mind: one memory, one set of verbs, one plan runner, one way of walking a route; agents differ in body and goals, never in which code decides for them, and no rule asks what kind of mind an agent has, by the decision 2026-12-07-one-mind-for-every-agent. It runs its plans on one runner, `PlanRunner` in `Sim/Minds/PlanRunner.cs`, through `IStepper`, and knows the world through one memory interface. The runner is the only writer of a plan, which takes a new one only after news ended the last. It acts by choosing from `Verbs.At`, by the decision 2026-11-21-every-agent-uses-the-sims-public-interface: what an agent is offered and refused comes from its body, and where bodies really differ in how a verb is done it sits behind one interface with an implementation per kind of body, `IFeeding` in `Sim/Body/Feeding/`. A mind uses only verbs, refusals, forecasts and memory, and never restates a system's rule. A mind is a priority ladder, `Priorities.cs`: worst priority first, the top goal with a step becomes a plan, `Plan`, whose steps, `PlanStep`, are chosen once and walked to and done as chosen. Walking runs only the quick checks; it plans again only on news: a step failing, an interrupt, a time limit, the goal met. A flee is a detour on the head of the steps; the plan diagram below is the target, with where today's code differs listed under it. | `Priorities.Of`, shared by the player's alerts and the NPC | `WhereThingsGoTests.TheMindUsesOnlyThePublicInterface` and `TheMindNamesNoFuel`, with no exceptions; `OneMindArchitectureTests`; `OneMemoryArchitectureTests`; `MindsBuildNoActivityTests` | — |
 | **Memory** | `Sim/Minds/IMemory.cs`: one interface on every agent's `Mind.Memory`, chosen when the agent is made: a person's full `Memory` or `NativeMemory` for an agent that knows the land. Written only by `Memories` in the minute loop, through `Noticing` and `Sight` | What an agent has seen and remembers. It can be stale or wrong. The UI and every mind read memory, not the truth, for anything out of sight; looking about is not deciding, so a mind only reads it. A difference between the two lives in an implementation, checked by contract tests run on both, `MemoryContractTests`. The page and a person's own deeds read a person's detail through `Memory.Of`. | `TileMemory`, a tile as last seen | `OneMemoryArchitectureTests` | — |
 | **Noticing** | `Sim/Minds/Noticing.cs` | Only Noticing decides whether a watcher notices an agent, a food source or a sign. The watcher, the target and the medium are each worked out once inside it. A sense is an entry in its list. A new effect on noticing is added there and reaches every agent. Combat's close-range detection is outside it until the combat rebuild. | Attention scaling reach, `Noticing.LyingUpAttentionFactor` | `ArchitectureTests.OnlyNoticing_DecidesWhoNotices` | The `species.json` header |
 | **World event or notice** | A record in `Sim/Core/WorldEvent.cs` with its `JsonDerivedType` line; its words in `Sim/Text/Narration.cs` and `names.json` | The Sim emits typed facts, each with a minute and a tile. The log, tile journals, receipts and memory read the one stream. No popups and no director; systems never speak to the player. | `FireDied` | `EveryWorldEvent_IsGivenItsTile`; `EveryWorldEvent_IsRegisteredForTheSave`; `ABusyRun_RaisesNoEventWithoutATile`; `NarrationTests` | `Journal.IsNotable` if a tile should remember it; the log in `Web/Host/ViewBuilder.cs` |
@@ -279,14 +279,14 @@ abstract record WorldEvent;
 Dependencies point down only: front ends know the core, the core never knows a front end.
 
 > **Superseded:** the front end is the **web UI** in `rebuild/Web`, with the Sim as AOT WebAssembly in a Web
-> Worker reached through `GameHost`, not a desktop one. The NPC mind is a priority ladder. There are
+> Worker reached through `GameHost`, not a desktop one. The mind is a priority ladder. There are
 > no moments and no director. The diagram below shows the current shape.
 
 ```mermaid
 flowchart TD
     UI["Web UI in rebuild/Web<br/>acts by verb id"] -->|Activity| Step
     CLI["CLI in rebuild/Cli<br/>the page's host as text, acts by verb id"] -->|Activity| Step
-    NPC["NPC priority ladder and herd minds<br/>same choices"] -->|Activity| Step
+    Mind["Minds.Decide for every agent the Sim chooses for<br/>the ladder chooses the goal, detours break in"] -->|Activity| Step
     Step["Sim.Step(World, Activity, minutes)<br/>one code path for every agent<br/>every other agent lives each minute"]
     Step -->|emits| Stream["WorldEvent stream<br/>log, tile journals,<br/>receipts, memory"]
     Step -->|runs| Systems
@@ -304,24 +304,70 @@ flowchart TD
     Systems -->|reads and writes| World["World state<br/>IDs; seed + deltas = the save"]
 ```
 
-An agent's plan, beside the ladder that chooses its goal, from the spec 2026-12-06 plans-and-steps. NPCs use it
-today and animals are to follow:
+An agent's plan and the ladder that chooses its goal, as the review 2026-12-12 decide-special-cases designs them: the
+target, not today's code. Every agent the Sim chooses for, person or animal, has run one plan loop since #880; in the
+target, flee is a detour rather than an exception, and company and the job are goals on the ladder.
 
 ```mermaid
 flowchart TD
-    Make["Make the plan: the ladder's top goal with a step,<br/>its steps from the mind's planner"] --> Walk
-    Walk["Walk to the head step's target<br/>(quick checks each tile)"] -->|arrived| Do["Do the step's verb, as chosen"]
-    Walk -->|predator in reach| Flee["Detour: flee to the nearest tile<br/>out of every predator's reach"]
-    Flee --> Walk
-    Do -->|done test passes| Tick["Tick off; next step"]
-    Tick --> Walk
-    Do -->|not yet| Do
-    Do -->|no room| Room["Detour: make room"] --> Do
-    Do -->|refused, nothing there, out of time| Fail["Mark the failed source"]
-    Walk -->|no way there, a worse stat, Critical core, time limit| Make
-    Fail --> Make
+    Look["Look about"] --> Detour{"A detour fires?"}
+    Detour -->|flee: a threat in reach| Flee["Push a flee step:<br/>the nearest tile out of every threat's reach"]
+    Detour -->|make room: the pack is full at a source| Room["Push a make-room step:<br/>put down what the plan does not want"]
+    Flee --> Work
+    Room --> Work
+    Detour -->|none| InForce{"A plan in force?"}
+    InForce -->|yes| Interrupt{"An interrupt?"}
+    Interrupt -->|no| Work["Walk to the head step's target,<br/>or do its verb there"]
+    Interrupt -->|"a worse priority, the time limit,<br/>the goal met, news on the look"| Ladder
+    InForce -->|no| Ladder["The ladder: rank the goals,<br/>take the top one with a step"]
+    Ladder --> Make["Make the plan:<br/>its steps from that goal's planner"]
+    Make --> Work
+    Work -->|done test passes| Tick["Tick off the step"]
+    Tick -->|a detour step| Work
+    Tick -->|plan steps left| Work
     Tick -->|out of steps, goal not met| Make
+    Tick -->|goal met| Ladder
+    Work -->|refused, nothing there, no way, out of time| Fail["Mark the failed source"]
+    Fail --> Ladder
 ```
+
+The ladder it chooses from:
+
+```mermaid
+flowchart LR
+    Rank["Rank every goal by its priority:<br/>Critical, then Need, then Want"] --> Ties["Ties in the ladder's order"]
+    Ties --> Health["Health"] --> Warmth["Warmth"] --> Water["Water"] --> Rest["Rest"] --> Food["Food"]
+    Food --> Company["Company:<br/>its priority read from cohesion<br/>and how far its company is"]
+    Company --> Job["The job:<br/>never above Need"]
+    Job --> Dirty["Dirty:<br/>never above Want"]
+```
+
+Where today's code differs from the target, each with the code and the review's catalogue entry:
+
+- **Company is a stage, not a goal.** `Deciding.KeepWithCompany` in `Deciding/WithCompany.cs` and
+  `PlanRunner.KeepWithCompany`, run as the stage `Minds.Stage.Company` ahead of the plan in force. C1.
+- **The job is a branch before the ladder.** `Deciding.WorkTheJob` in `Deciding/TheJob.cs`, called from
+  `Deciding.Choose` after `March`; it clears the plan each activity and walks with `WalkTo`, not steps. C11.
+- **Flee has a second entry and a second trigger.** `Deciding.Choose` flees after a new Need plan starts with a
+  `Wait`; `Deciding.ShunHeldKill` in `Deciding/Scavenging.cs` flees from a held kill. C14, C17.
+- **There is no detour mechanism.** `PlanRunner.ClearPlan`, `Adopt` and `Commit` keep only a `StepVerb.Flee`
+  step; making room is an inline return, `Deciding.MakeRoom` in `Deciding/Gathering.cs`; a `Follow` step is
+  pushed at the head but ends the plan. C29, C30.
+- **The plan in force is carried by two stages.** `Deciding.GoOn` walks it, the stage `Minds.Stage.InForce`;
+  the stage `Minds.Stage.Ladder`, `Deciding.Choose`, works it at its step with `WorkSteps`, after branches of
+  its own. C2, C13.
+- **Branches choose before the ladder.** In `Deciding.Choose`, before the plan in force is worked: stanching
+  from the pack at Critical health, a sharpen begun, in hand first, ask first, sharpening a dull blade, making
+  camp, the march, the job and coming for people. C4 to C12.
+- **Plans with no goal.** Walks with no goal, `Deciding.WalkWithNoGoal`, from `Deciding/ComingFor.cs` and
+  `Deciding.Carrion`; and `Deciding.NoPlan`, which idles. C16.
+- **The walk reads its own exceptions.** `Deciding.GoOn` passes over the walk on the march and when a pack
+  would come for someone. C2, C10, C12.
+- **Company leaving stops an activity.** `Npc.StopsForCompanyLeaving`, read each minute by the scheduler in
+  `Core/Sim.cs`; in the target, company rising to Need is the worse priority it can act on. C21.
+- **News is read on a clock.** `Memories.Watch` glances every `Memories.GlanceMinutes`, and the mind's own
+  news, `Deciding.Looked`, is read only after a glance; opinion and agreements every `Opinion.LookEveryMinutes`.
+  C22.
 
 Rules a test enforces, in `Sim.Tests/Architecture/`: nothing in
 `Sim` is async, threaded or references a UI assembly; `World` holds IDs, never object references,

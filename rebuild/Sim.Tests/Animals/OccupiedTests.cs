@@ -34,13 +34,13 @@ public class OccupiedTests
         Assert.Contains(menu.Conditions, c => c is { Kind: ConditionKind.Occupied, Name: "occupied", Blocking: true, Reason: PackHoldsIt });
         Assert.All(menu.Menu.Where(v => v.Refused?.Never != true), v => Assert.Equal(PackHoldsIt, v.Refused?.Reason)); // eating it raw is never a person's
         var mine = Sim.Step(w, ButcherOf(P, kill), 30);
-        Assert.Equal((0, PackHoldsIt), (mine.MinutesElapsed, mine.InterruptedReason));
+        Assert.Equal((0, PackHoldsIt), (mine.MinutesElapsed, mine.Reason));
 
         var npc = Npc.Spawn(w, kill.Tile);
         Items.Pack(w, npc).Gear.Add(Items.Make("flint_knife"));
         Assert.Contains(MenuOf(w, npc, kill).Conditions, c => c.Kind == ConditionKind.Occupied && c.Blocking);
         var theirs = Sim.Step(w, ButcherOf(npc, kill), 30);
-        Assert.Equal((0, PackHoldsIt), (theirs.MinutesElapsed, theirs.InterruptedReason));
+        Assert.Equal((0, PackHoldsIt), (theirs.MinutesElapsed, theirs.Reason));
     }
 
     /// A hungry NPC with nothing to eat, standing at a kill a pack occupies, is refused it as the player is and does
@@ -73,7 +73,7 @@ public class OccupiedTests
         Assert.All(pack, id => Assert.Equal(kill.Tile, w.Agent(id).Tile));
         Assert.All(pack, id => Assert.True(w.Agent(id).Mind.Fear > Fauna.AfraidLevel, $"{id} is not afraid of the torch"));
         Assert.DoesNotContain(MenuOf(w, P, kill).Conditions, c => c.Kind == ConditionKind.Occupied);
-        Assert.NotEqual(PackHoldsIt, Sim.Step(w, ButcherOf(P, kill), 1).InterruptedReason);
+        Assert.NotEqual(PackHoldsIt, Sim.Step(w, ButcherOf(P, kill), 1).Reason);
     }
 
     /// Out of the torch's reach, the fear it raised fades as any fear does, and the pack holds its kill again.

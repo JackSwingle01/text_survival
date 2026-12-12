@@ -312,13 +312,13 @@ internal sealed partial class Deciding
 
     /// What it does when nothing is wanted: a mouth eats what lies here while it has room; hands keep the camp going through
     /// the night, washing before they sleep; else it idles.
-    Next Keep()
+    Next NothingWanted()
     {
         if (WhereItLies && Fauna.Hunger(agent) > SatedHunger && FeedHere() is { } feed) return feed;
-        return (Hands ? KeepCamp() : null) ?? Idle();
+        return (Hands ? KeepCampGoing() : null) ?? LieUpOrWait();
     }
 
-    Next? KeepCamp()
+    Next? KeepCampGoing()
     {
         if (!AtFireSite) return (AtCamp ? null : TopUp()) ?? Home() ?? WashBeforeIdling();
         if (AtCamp && StopMelting() is { } stop) return stop;
@@ -334,5 +334,5 @@ internal sealed partial class Deciding
 
     /// Up in its hours; out of them asleep where it is warm enough, else lying up (Fauna.ActiveNow). A body that cannot move
     /// (knocked out, its legs gone) lies still.
-    Next Idle() => !CanMove ? RestHere() : Fauna.ActiveNow(world, agent.Species) ? new(WaitHere, StintMinutes, StintMinutes) : SleepHere() ?? RestHere();
+    Next LieUpOrWait() => !CanMove ? RestHere() : Fauna.ActiveNow(world, agent.Species) ? new(WaitHere, StintMinutes, StintMinutes) : SleepHere() ?? RestHere();
 }

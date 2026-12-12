@@ -1,6 +1,6 @@
-// The band prototype, a Band in GLOSSARY terms: the leader sets each person a duty at dawn, watches the day play out on the
+// The band prototype, a Band in GLOSSARY terms: the leader sets each person a job at dawn, watches the day play out on the
 // valley's map, and reads the dusk report. It talks to the game only through client.js's band calls, which BandHost answers;
-// every word but the duty menu and the controls is the host's. The map is Observer mode's.
+// every word but the job menu and the controls is the host's. The map is Observer mode's.
 import { createClient } from './client.js';
 import { clock, deg, esc, img, pct, sheetHtml, sym } from './util.js';
 import { createObserverMap } from './observe-map.js';
@@ -10,7 +10,7 @@ const $ = (id) => document.getElementById(id);
 const band = createClient().band;
 const params = new URLSearchParams(location.search);
 
-/** What a person can be set to: the duty kind, a forage focus, and which list the second choice comes from. */
+/** What a person can be set to: the job kind, a forage focus, and which list the second choice comes from. */
 const KINDS = [
   { id: 'free', label: 'Free for the day' },
   { id: 'forage:Food', label: 'Forage for food', kind: 'Forage', focus: 'Food' },
@@ -85,15 +85,15 @@ function person(p, i) {
   </div>`;
 }
 
-/** A person's line is "Name: duty: outcome; fact; fact.": the name heads it and each fact gets a line of its own. */
+/** A person's line is "Name: job: outcome; fact; fact.": the name heads it and each fact gets a line of its own. */
 function reportLine(line, i) {
   if (i === 0) return `<h3 class="label">${esc(line)}</h3>`;
   const text = line.trim();
   const m = /^([^:]+): (.*)\.$/.exec(text);
   if (text.startsWith('In the night')) return `<p class="band-need">${esc(text)}</p>`;
   if (text.startsWith('Camp pile') || !m) return `<p class="muted">${esc(text)}</p>`;
-  const [duty, ...facts] = m[2].split('; ');
-  return `<div class="band-told"><b>${esc(m[1])}</b><div>${esc(duty)}</div>${facts.map((f) => `<div class="muted">${esc(f)}</div>`).join('')}</div>`;
+  const [job, ...facts] = m[2].split('; ');
+  return `<div class="band-told"><b>${esc(m[1])}</b><div>${esc(job)}</div>${facts.map((f) => `<div class="muted">${esc(f)}</div>`).join('')}</div>`;
 }
 
 function render() {
@@ -315,7 +315,7 @@ async function dusk() {
   refreshMap(true);
 }
 
-/** First light: the night's deaths join the report, and the next dawn's duties wait. */
+/** First light: the night's deaths join the report, and the next dawn's jobs wait. */
 async function firstLight() {
   setPlaying(false);
   watching = false;
@@ -349,7 +349,7 @@ $('people').addEventListener('change', (e) => {
   render();
 });
 
-function duties() {
+function jobs() {
   return view.people
     .filter((p) => p.alive)
     .flatMap((p) => {
@@ -366,7 +366,7 @@ function duties() {
 
 $('go').addEventListener('click', async () => {
   try {
-    const w = await call(() => band.dawn(duties()));
+    const w = await call(() => band.dawn(jobs()));
     watching = true;
     $('report').innerHTML = '<p class="muted">At dusk.</p>';
     render();

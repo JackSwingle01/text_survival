@@ -41,9 +41,9 @@ public static class Npc
     }
 
     /// One it keeps with set out from its tile, and it is not under way, on a plan at Need, nor asleep where it dropped.
-    public static bool StopsForCompany(World world, Agent agent, Activity doing) =>
+    public static bool StopsForCompanyLeaving(World world, Agent agent, Activity doing) =>
         doing is not Travel && agent.Mind.Plan is not { Priority: >= Priority.Need }
-        && !agent.Members.Exists(Body.IsAsleep) && Company.SettingOut(world, agent) != null;
+        && !agent.Members.Exists(Body.IsAsleep) && Company.Leaving(world, agent) != null;
 
     /// What it hands over when asked for water (litres) or food (kcal): its pack beyond its camp stock, the least dense food first
     /// (its kit keeps the densest). A piece larger than was asked goes when it is within what it can spare.

@@ -26,7 +26,7 @@ public static partial class Game
     [JSExport] internal static string ObserveSpawn(string kind, int x, int y) => Watch.Spawn(kind, x, y);
     [JSExport] internal static string ObserveInspect(int x, int y) => Watch.Inspect(x, y);
 
-    /// The band prototype: band.html, a band of four set duties at dawn.
+    /// The band prototype: band.html, a band of four set jobs at dawn.
     static readonly BandHost Council = new();
     [JSExport] internal static string BandNew(int seed) => Council.New(seed);
     [JSExport] internal static string BandView() => Council.View();
