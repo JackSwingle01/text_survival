@@ -567,9 +567,18 @@ public static partial class Fauna
     const double OffHoursVigilanceFactor = 0.7;
 
     /// While at least half its kind is about by the sky and the sun, in a den too: it wakes to the day outside.
-    public static bool ActiveNow(World world, Species s) => ActivityPct(world, s, world.Minute) >= 0.5;
+    public static bool ActiveNow(World world, Species s) => ActivityPct(world, s, world.Minute) >= ActivePct;
 
-    const double OffHoursActivityPct = 0.25, MiddayLullLevel = 0.4;
+    /// Minutes from now to the first minute in its hours, up to most; most when in them now or none come sooner.
+    public static int MinutesUntilActive(World world, Species s, int most)
+    {
+        if (ActiveNow(world, s)) return most;
+        for (int m = 1; m < most; m++)
+            if (ActivityPct(world, s, world.Minute + m) >= ActivePct) return m;
+        return most;
+    }
+
+    const double ActivePct = 0.5, OffHoursActivityPct = 0.25, MiddayLullLevel = 0.4;
 
     public static double ActivityPct(World world, Species s, long minute) => SpeciesTable.Of(s).Activity switch
     {

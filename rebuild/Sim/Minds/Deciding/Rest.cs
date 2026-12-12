@@ -27,14 +27,15 @@ internal sealed partial class Deciding
         return SleepHere() is { } sleep ? sleep : Pursuit.Cannot("sleep, too cold with no fire");
     }
 
-    /// As long as the fire allows, or with no fire, as the cold allows; a body whose warmth is not lived, on a Rest step until repaid.
+    /// As long as the fire or the cold allows; a body whose warmth is not lived, on a Rest step until repaid or its hours begin.
     Next? SleepHere()
     {
         if ((mind.Choice as Sleep ?? Allowed<Sleep>()) is not { } sleep) return null;
         if (!Sim.LivesTheFullBody(agent.Species))
         {
             int owed = (int)Math.Min(int.MaxValue / 4, Body.SleepDebtMinutes / Math.Max(1e-6, Fauna.RestPerMinute(agent, Here)));
-            return new(sleep, 1, owed, Here, Steps: [new PlanStep(StepVerb.Rest, Here, WorkMinutes: owed)]);
+            int minutes = Math.Clamp(Math.Min(owed, Fauna.MinutesUntilActive(world, agent.Species, MaxSleepMinutes)), MinSleepMinutes, MaxSleepMinutes);
+            return new(sleep, minutes, owed, Here, Steps: [new PlanStep(StepVerb.Rest, Here, WorkMinutes: owed)]);
         }
         if (BurningHere)
         {

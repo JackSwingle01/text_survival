@@ -63,17 +63,21 @@ public static class Memories
             if (events[i].Tile == agent.Tile && Audible(events[i])) memory.Heard(world, agent.Tile, events[i]);
     }
 
-    /// On arriving at a tile, a glance and the tile underfoot taken in; else a glance every GlanceMinutes.
-    public static bool Watch(World world, Agent agent)
+    /// On arriving at a tile, a glance and the tile underfoot taken in; else a glance every GlanceMinutes. Nearer: a predator came
+    /// into sight or nearer.
+    public static (bool Looked, bool Nearer) Watch(World world, Agent agent)
     {
         var memory = Of(agent);
         bool arrived = memory.LookedFrom != agent.Tile;
-        if (!arrived && world.Minute % GlanceMinutes != 0) return false;
+        if (!arrived && world.Minute % GlanceMinutes != 0) return (false, false);
         memory.LookedFrom = agent.Tile;
         bool nearer = Glance(world, agent);
         if (arrived) Receipt(world, agent, agent.Tile);
-        return nearer;
+        return (true, nearer);
     }
+
+    /// A clock glance fell at the close of a minute from this one to the last.
+    public static bool GlancedSince(long minute, long now) => (now - 1) / GlanceMinutes * GlanceMinutes >= minute;
 
     /// Before a mind decides: the tile underfoot as it is now, unless taken in this minute or the last; a look about if it has not looked from here (its first decision).
     public static void BeforeDeciding(World world, Agent agent)

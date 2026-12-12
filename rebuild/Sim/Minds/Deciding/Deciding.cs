@@ -207,6 +207,10 @@ internal sealed partial class Deciding(World world, Agent agent, List<WorldEvent
         return Chose(Idling(), null, "nothing else to do");
     }
 
+    /// What a look turned up that its decide would go for, read between decides.
+    internal bool SawSomethingToGoFor() => SeesCarrion() || LostCompany() || SeesSomeoneToComeFor()
+        || Combat.Hunts(agent.Species) && Fauna.FoodDue(agent) && mind.Choice is not Survival.Hunt && Fauna.QuarryHere(world, agent) != null;
+
     /// With no plan to act on: carrion, a walk of its own it is on, else what it keeps doing (Keep).
     Next Idling() => Carrion() ?? (mind.Plan == null ? FollowSteps() : null) ?? Keep();
 

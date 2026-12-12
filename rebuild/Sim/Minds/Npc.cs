@@ -40,10 +40,12 @@ public static class Npc
         mind.TargetFatKg = Math.Clamp(body.FatKg + (mind.TargetFatKg - body.FatKg) * keep, FatFloorKg(body), Body.BaselineFatPct * body.WeightKg);
     }
 
-    /// One it travels with set out from its tile, and it is not under way, on a plan at Need, nor asleep where it dropped.
+    /// Company it keeps with set out from its tile for beyond its spread, and it is not under way, on a plan at Need, asleep where
+    /// it dropped, nor at a meal it would not leave for its kin, as Deciding.Follow holds it.
     public static bool StopsForCompany(World world, Agent agent, Activity doing) =>
-        agent.Mind is { TravellingWith: not null } mind && doing is not Travel && mind.Plan is not { Priority: >= Priority.Need }
-        && !Body.IsAsleep(agent.Body) && Company.SettingOut(world, agent) != null;
+        doing is not Travel && agent.Mind.Plan is not { Priority: >= Priority.Need } && !Body.IsAsleep(agent.Body)
+        && (agent.Mind.TravellingWith != null || SpeciesTable.Of(agent.Species).Cohesion > 0 && !Deciding.AtAMeal(agent.Mind))
+        && Company.SettingOut(world, agent) is { } lead && MapGen.Chebyshev(Company.Headed(lead), agent.Tile) > Company.SpreadTiles(agent);
 
     /// What it hands over when asked for water (litres) or food (kcal): its pack beyond its camp stock, the least dense food first
     /// (its kit keeps the densest). A piece larger than was asked goes when it is within what it can spare.

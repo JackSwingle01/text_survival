@@ -108,7 +108,7 @@ internal sealed partial class Deciding
     const int WaitStepMinutes = 45;
 
     /// Nothing to eat nor roam to: a wait in force for a while, so it is not weighed again each minute.
-    Next WaitOn() => Idle() with { Minutes = 1, ForecastMinutes = WaitStepMinutes, Steps = [new PlanStep(StepVerb.Wait, Here, WorkMinutes: WaitStepMinutes)] };
+    Next WaitOn() => Idle() with { ForecastMinutes = WaitStepMinutes, Steps = [new PlanStep(StepVerb.Wait, Here, WorkMinutes: WaitStepMinutes)] };
 
     /// Its kin's food trip beside it joined; a herd's follower eats here or leaves the weighing to its lead; else the
     /// planner's choice of where food lies, or a roam for a meat-eater nothing it senses keeps.
@@ -155,17 +155,17 @@ internal sealed partial class Deciding
             return Fauna.QuarryHere(world, agent) is Agent prey && !Fauna.SideFoughtThisMinute(world, agent) && HuntOf(prey.Id) is { } hunting ? hunting : null;
         double feed = Math.Min(Fauna.FillMinutes(agent, meat), store is { } s ? Fauna.FillMinutes(agent, s.KcalPerMinute, s.BreakInLeft) : double.PositiveInfinity);
         if (feed < Fauna.FillMinutes(agent, Math.Max(graze, small))) return FeedHere();
-        if (small > graze) return Allowed<HuntSmallGame>() is { } catching ? new(catching, 1, 1) : null;
+        if (small > graze) return Allowed<HuntSmallGame>() is { } catching ? new(catching, StintMinutes, StintMinutes) : null;
         return EatAt(LocationFeatureKind.Pool, _ => true);
     }
 
-    /// Going on with a meal, it asks only whether it may still; else the first thing of the kind offered it here, or of any kind with none given.
+    /// A meal runs a stint, or until MouthFeeding ends it. Going on with a meal, it asks only whether it may still; else the first thing of the kind offered it here, or of any kind with none given.
     Next? EatAt(LocationFeatureKind? kind, Func<Eat, bool> which)
     {
         if (mind.Choice is Eat { From: { } at } last && at.Tile == Here && (kind == null || at.Kind == kind) && which(last) && Sim.Refusal(world, last) == null)
-            return new(last, 1, 1);
+            return new(last, StintMinutes, StintMinutes);
         foreach (var f in Offered.LocationFeatures)
-            if ((kind == null || f.LocationFeature.Kind == kind) && f.Menu.Pick(a => a is Eat e && which(e)) is { Refused: null } v) return new(v.Activity, 1, 1);
+            if ((kind == null || f.LocationFeature.Kind == kind) && f.Menu.Pick(a => a is Eat e && which(e)) is { Refused: null } v) return new(v.Activity, StintMinutes, StintMinutes);
         return null;
     }
 
@@ -189,7 +189,7 @@ internal sealed partial class Deciding
         foreach (var f in Offered.LocationFeatures)
             if (f.LocationFeature.Kind is LocationFeatureKind.Cache ? store.Cache?.Value == f.LocationFeature.Index : store.Cache == null)
                 if (f.Menu.Pick(a => a is Eat { From.Kind: LocationFeatureKind.Pile or LocationFeatureKind.Fire or LocationFeatureKind.Rack or LocationFeatureKind.Cache }) is { Refused: null } bite)
-                    return new(bite.Activity, 1, 1);
+                    return new(bite.Activity, StintMinutes, StintMinutes);
         return null;
     }
 

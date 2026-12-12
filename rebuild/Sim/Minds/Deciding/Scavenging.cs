@@ -2,22 +2,32 @@ namespace Survival;
 
 internal sealed partial class Deciding
 {
-    const int CarrionLookEveryMinutes = 10;
-
     bool Scavenges => Fauna.BehaviorOf(agent.Species) is SpeciesBehavior.Opportunist or SpeciesBehavior.Scavenger;
 
-    /// An opportunist's carrion here; on the look clock, to an attractor, a hyena waiting a tile off one it shadows.
+    bool Opportunist => Fauna.BehaviorOf(agent.Species) == SpeciesBehavior.Opportunist;
+
+    /// An opportunist's carrion here; to an attractor, a hyena waiting a tile off one it shadows.
     Next? Carrion()
     {
         if (!Scavenges) return null;
-        bool opportunist = Fauna.BehaviorOf(agent.Species) == SpeciesBehavior.Opportunist;
-        if (opportunist && FeedHere(stores: false) is { } feed) return feed;
-        if (world.Minute % CarrionLookEveryMinutes != 0 || Fauna.Attractor(world, agent) is not TileId goal) return null;
-        if (goal == Here) return opportunist ? new(WaitHere, 1, 1) : null;
+        if (Opportunist && FeedHere(stores: false) is { } feed) return feed;
+        if (Fauna.Attractor(world, agent) is not TileId goal) return null;
+        if (goal == Here) return Opportunist ? new(WaitHere, 1, 1) : null;
         if (!CanMove) return null;
-        if (!opportunist && Fauna.PredatorAt(world, goal, agent.Species))
-            return Fauna.BesideShadowed(world, agent, goal) is { } beside ? GoToNearest(beside) is { } go ? WalkOfItsOwn(go) : null : new(WaitHere, 1, 1);
-        return GoToNearest(new HashSet<TileId> { goal }) is { } walk ? WalkOfItsOwn(walk) : null;
+        if (Shadows(goal) && Fauna.BesideShadowed(world, agent, goal) == null) return new(WaitHere, 1, 1);
+        return GoToNearest(CarrionGoals(goal)) is { } go ? WalkOfItsOwn(go) : null;
+    }
+
+    bool Shadows(TileId goal) => !Opportunist && Fauna.PredatorAt(world, goal, agent.Species);
+
+    IReadOnlySet<TileId> CarrionGoals(TileId goal) => Shadows(goal) ? Fauna.BesideShadowed(world, agent, goal) ?? [] : new HashSet<TileId> { goal };
+
+    /// With no plan, carrion it would walk to, or meat here an opportunist is not eating yet.
+    bool SeesCarrion()
+    {
+        if (!Scavenges || mind.Plan != null || Fauna.Attractor(world, agent) is not TileId goal) return false;
+        if (goal == Here) return Opportunist && mind.Choice is not Survival.Eat && Fauna.MeatAt(world, agent, mind, Here) > 0;
+        return CanMove && CarrionGoals(goal) is { Count: > 0 } goals && !goals.Contains(Here);
     }
 
     /// A scavenger keeps off a kill a predator holds unless starving or passing on: a flyer waits, a walker runs.

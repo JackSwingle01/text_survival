@@ -46,6 +46,7 @@ public class LazyCatchUpTests
         ["PlanStep.DueMinute"] = "when a step's time limit runs out",
         ["FailedSource.Minute"] = "when a step failed at the source",
         ["Decision.Minute"] = "when a decision was made",
+        ["Mind.DecidedMinute"] = "when it last chose: whether it has looked since",
         ["ForageState.LastForagedMinute"] = "when it was last searched: regrowth is a fixed line from then",
         ["Grazing.Minute"] = "when it was last grazed: regrowth is a fixed line from then",
         ["SmallGameStock.Minute"] = "when small game was last taken: regrowth is a fixed line from then over the breeding season's days",

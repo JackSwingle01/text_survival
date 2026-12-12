@@ -16,10 +16,16 @@ internal sealed class MouthFeeding : IFeeding
 
     Begun IFeeding.Begin(World world, Agent agent, Activity act, List<WorldEvent> events) => default;
 
+    /// A meal ends once the body is full, or its food is eaten out, taken, shut or kept from it.
     StopReason? IFeeding.Minute(World world, Agent agent, Doing d, List<WorldEvent> events)
     {
-        if (d.Activity is Eat { From: { } from }) Fauna.FeedMinute(world, agent, from, events);
-        else if (d.Activity is Drink && Fauna.WaterHere(world, agent) is { } water) Work.DrinkFrom(agent.Body, water);
+        if (d.Activity is Eat { From: { } from })
+        {
+            if (Fauna.FeedRefusal(world, agent, from) is { } gone) return StopReason.Finished(gone.Reason);
+            Fauna.FeedMinute(world, agent, from, events);
+            return Fauna.RoomKcal(agent) < 1 ? Work.Ate : null;
+        }
+        if (d.Activity is Drink && Fauna.WaterHere(world, agent) is { } water) Work.DrinkFrom(agent.Body, water);
         return null;
     }
 

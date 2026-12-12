@@ -16,16 +16,22 @@ public class TroddenTilesTests
         return w;
     }
 
-    /// Each animal is set to do the activity for the minutes given: its mind takes over when it ends or is cut short.
+    /// Each animal is set to do the activity for the minutes given, after the look its decide would take: its mind takes over
+    /// when it ends or is cut short.
     static void SetDoing(World w, Animals herd, Func<AgentId, Activity> activity, int minutes)
     {
-        foreach (var a in herd.In(w)) a.Doing = new Doing { Plain = activity(a.Id), MinutesLeft = minutes };
+        foreach (var a in herd.In(w))
+        {
+            Memories.BeforeDeciding(w, a);
+            a.Doing = new Doing { Plain = activity(a.Id), MinutesLeft = minutes };
+        }
     }
 
     static void Start(World w, Animals herd, Func<AgentId, Activity> activity, int minutes)
     {
         foreach (var a in herd.In(w))
         {
+            Memories.BeforeDeciding(w, a);
             Assert.Null(Sim.Start(w, activity(a.Id), minutes, [], out var doing));
             a.Doing = doing;
         }

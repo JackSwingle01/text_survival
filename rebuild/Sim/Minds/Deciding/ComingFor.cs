@@ -3,19 +3,19 @@ namespace Survival;
 internal sealed partial class Deciding
 {
     /// Hunger past which a pack comes for a person here, goes after one it senses, and stalks; out of hours only past StalksHunger.
-    const double ComesForPeopleHunger = 0.4, StalksHunger = 0.6, StarvingHunger = 0.8;
-    const int StalkEveryMinutes = 30, StarvingStalkEveryMinutes = 5;
+    const double ComesForPeopleHunger = 0.4, StalksHunger = 0.6;
 
-    /// A pack comes for a person it would come for on its tile; hungrier, it goes after one it senses, on its stalking clock,
-    /// on a walk of its own. Weighed before any food plan in force: people are the pack's food then.
+    /// A pack comes for a person on its tile, or hungrier one it senses: before any food plan, as people are its food then.
     Next? ComeForPeople()
     {
         if (!ComesForPeople) return null;
         if (!Fauna.SideFoughtThisMinute(world, agent) && PersonHere() is Agent person && HuntOf(person.Id) is { } hunt) return hunt;
-        double hunger = Fauna.Hunger(agent);
-        if (hunger <= StalksHunger || !CanMove || world.Minute % (hunger > StarvingHunger ? StarvingStalkEveryMinutes : StalkEveryMinutes) != 0) return null;
-        return GoToNearest(PeopleSensed());
+        return Stalks ? GoToNearest(PeopleSensed()) : null;
     }
+
+    bool Stalks => Fauna.Hunger(agent) > StalksHunger && CanMove;
+
+    bool SeesSomeoneToComeFor() => ComesForPeople && (PersonHere() != null || Stalks && PeopleSensed() is { Count: > 0 } sensed && !sensed.Contains(Here));
 
     bool ComesForPeople => Fauna.BehaviorOf(agent.Species) == SpeciesBehavior.Pack && mind.Fear <= Fauna.AfraidLevel
         && Fauna.Hunger(agent) is var hunger && hunger > ComesForPeopleHunger && (Fauna.ActiveNow(world, agent.Species) || hunger > StalksHunger);

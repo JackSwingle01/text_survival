@@ -1,7 +1,6 @@
 namespace Survival;
 
-/// The one decide for every agent the Sim chooses for: it flees, keeps with its company, walks the plan in force, and only then
-/// weighs its goals (Deciding). A body that keeps watch lying up decides again each minute; one that walks goes on until it arrives.
+/// The one decide for every agent the Sim chooses for; what it chooses runs its minutes until news stops it (Scheduler.Minute).
 public static class Minds
 {
     /// Set running from its foes, if the Sim chooses for it: the player's choices are its own.
@@ -22,8 +21,20 @@ public static class Minds
         agent.Mind.Choice = move.Activity with { };
         agent.Mind.DecidedBy = by;
         agent.Mind.Offered = null;
-        return (move.Activity, Sim.KeepsWatchLyingUp(agent.Species) && move.Activity is not Travel ? 1 : move.Minutes);
+        // Read after the plan is settled: the ladder's hysteresis follows the plan in force.
+        (agent.Mind.DecidedMinute, agent.Mind.DecidedPriorities) = (world.Minute, Deciding.BodyLadder(world, agent));
+        return (move.Activity, move.Minutes);
     }
+
+    internal static bool Worsened(World world, Agent agent)
+    {
+        var (then, now) = (agent.Mind.DecidedPriorities, Deciding.BodyLadder(world, agent));
+        foreach (var stat in Priorities.Ladder)
+            if (now[stat] >= Priority.Need && now[stat] > then[stat]) return true;
+        return false;
+    }
+
+    internal static bool SawSomethingToGoFor(World world, Agent agent) => new Deciding(world, agent, []).SawSomethingToGoFor();
 
     public enum Stage { Flee, KeepWith, OnTheWay, Pursue }
 }

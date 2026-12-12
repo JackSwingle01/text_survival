@@ -19,6 +19,7 @@ public readonly record struct StatPriorities(Priority Warmth, Priority Water, Pr
         _ => throw new ArgumentOutOfRangeException(nameof(stat), stat, "Not a stat"),
     };
 
+    [System.Text.Json.Serialization.JsonIgnore]
     public Priority Worst
     {
         get

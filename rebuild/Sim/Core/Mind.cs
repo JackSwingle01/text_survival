@@ -41,6 +41,9 @@ public sealed record Mind
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Activity? Choice { get; set; }
+    public long DecidedMinute { get; set; } = Never;
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public StatPriorities DecidedPriorities { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public double Fear { get; set; }
     public long FledMinute { get; set; } = Never;

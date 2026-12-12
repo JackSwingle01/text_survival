@@ -7,8 +7,14 @@ internal sealed partial class Deciding
     StatPriorities? bodyWants;
 
     /// The body's own ladder; water and food are seen to (their hysteresis) only by a plan at Need: at Want it tops up where it is.
-    StatPriorities BodyWants => bodyWants ??= Survival.Priorities.OfBody(Body, agent.Species, mind.FatUsedToKg(Body, agent.Species), world,
-        s => mind.Plan is { } p && p.Stat == s && (s is not (Stat.Water or Stat.Food) || p.Priority >= Priority.Need));
+    StatPriorities BodyWants => bodyWants ??= BodyLadder(world, agent);
+
+    internal static StatPriorities BodyLadder(World world, Agent agent)
+    {
+        var mind = agent.Mind;
+        return Survival.Priorities.OfBody(agent.Body, agent.Species, mind.FatUsedToKg(agent.Body, agent.Species), world,
+            s => mind.Plan is { } p && p.Stat == s && (s is not (Stat.Water or Stat.Food) || p.Priority >= Priority.Need));
+    }
 
     /// Off its hours it lies down from this share of a waking day owed, until repaid.
     const double OffHoursRestWakingDayPct = 0.2;

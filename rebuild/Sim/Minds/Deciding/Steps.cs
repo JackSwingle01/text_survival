@@ -186,8 +186,8 @@ internal sealed partial class Deciding
     bool ColdByCamp() => Sim.LivesTheFullBody(agent.Species) && !AtCamp && mind.Plan?.Stat != Stat.Warmth
         && CorePriority(CoreAtCampF(), false) == Priority.Critical;
 
-    /// Whether it looked about at the end of the last minute (Memories.Watch): its news is read on what it took in only then.
-    bool Looked => mind.Choice is Travel && mind.Steps is [var head, ..] && head.At == Here || (world.Minute - 1) % Memories.GlanceMinutes == 0;
+    /// Whether it has looked about since it last chose (Memories.Watch): its news is read on what it took in only then.
+    bool Looked => mind.Choice is Travel && mind.Steps is [var head, ..] && head.At == Here || Memories.GlancedSince(mind.DecidedMinute, world.Minute);
 
     PlanStep? Head(Stat? stat = null) => Looked && mind.Steps is [var head, ..] && head.Verb is not (StepVerb.Flee or StepVerb.Follow)
         && (stat == null || mind.Plan?.Stat == stat) ? head : null;

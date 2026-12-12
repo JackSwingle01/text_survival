@@ -1386,7 +1386,8 @@
         },
         "TravellingWith": [
           1
-        ]
+        ],
+        "DecidedMinute": -1000000
       },
       "Crossing": null,
       "Doing": {
@@ -2317,6 +2318,15 @@
           "Focus": "General",
           "Who": 1
         },
+        "DecidedMinute": 156,
+        "DecidedPriorities": {
+          "Warmth": "None",
+          "Water": "Want",
+          "Food": "Want",
+          "Rest": "None",
+          "Dirty": "None",
+          "Health": "None"
+        },
         "Asked": {
           "0": {
             "For": "Water",
@@ -2639,7 +2649,7 @@
             }
           ],
           "Visits": {
-            "19,42": 167
+            "19,42": 166
           },
           "LookedFrom": "19,42"
         },
@@ -2647,9 +2657,27 @@
         "Choice": {
           "kind": "sleep",
           "Who": 2
+        },
+        "DecidedMinute": 166,
+        "DecidedPriorities": {
+          "Warmth": "None",
+          "Water": "None",
+          "Food": "Want",
+          "Rest": "None",
+          "Dirty": "None",
+          "Health": "None"
         }
       },
-      "Crossing": null
+      "Crossing": null,
+      "Doing": {
+        "Plain": {
+          "kind": "sleep",
+          "Who": 2
+        },
+        "Work": null,
+        "MinutesLeft": 13,
+        "Acted": null
+      }
     },
     "3": {
       "Id": 3,
@@ -2944,7 +2972,7 @@
         "Memory": {
           "kind": "native",
           "Visits": {
-            "19,42": 167
+            "19,42": 166
           },
           "LookedFrom": "19,42"
         },
@@ -2952,9 +2980,27 @@
         "Choice": {
           "kind": "sleep",
           "Who": 3
+        },
+        "DecidedMinute": 166,
+        "DecidedPriorities": {
+          "Warmth": "None",
+          "Water": "None",
+          "Food": "Want",
+          "Rest": "None",
+          "Dirty": "None",
+          "Health": "None"
         }
       },
-      "Crossing": null
+      "Crossing": null,
+      "Doing": {
+        "Plain": {
+          "kind": "sleep",
+          "Who": 3
+        },
+        "Work": null,
+        "MinutesLeft": 13,
+        "Acted": null
+      }
     },
     "4": {
       "Id": 4,
@@ -3282,6 +3328,7 @@
             }
           }
         },
+        "DecidedMinute": -1000000,
         "LastFedMinute": 167
       },
       "Crossing": {

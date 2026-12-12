@@ -421,6 +421,7 @@ public class ForecastTests
         {
             int forecast = Trip.StepMinutes(w, who, at, next);
             var dir = Enum.GetValues<Direction>().Single(d => Map.Step(at, d) == next);
+            if (!w.Agent(who).Mind.FromInput) Memories.BeforeDeciding(w, w.Agent(who)); // a mind looks about before it chooses each step
             var r = Sim.Step(w, new Travel(who, dir), Verbs.UntilDoneMinutes);
             Assert.Equal((Traversal.Arrived, forecast), (r.Stop, r.MinutesElapsed));
             walked += r.MinutesElapsed;
