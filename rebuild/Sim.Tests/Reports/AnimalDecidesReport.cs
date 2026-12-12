@@ -2,10 +2,10 @@ using Survival;
 using Xunit.Abstractions;
 
 /// How often animals decide, and whether the valley holds together: for each seed of ANIMAL_DECIDES_SEEDS, a valley lived
-/// ANIMAL_DECIDES_HOURS hours a minute at a time, counting each new choice an animal's mind makes, the animals that died by
-/// species, the company plans taken, each one an animal setting out to regroup, and the herd spread: the mean tiles from each
-/// herd animal to its nearest living kin, read hourly, and its groups: kind by kind, those standing within a tile of one another,
-/// their mean size and the groups of two, read hourly. It reports
+/// ANIMAL_DECIDES_HOURS hours a minute at a time, counting each new choice an animal's mind makes, the animals that died, were
+/// killed and moved a tile, by species, the company plans taken, each one an animal setting out to regroup, and the herd spread:
+/// the mean tiles from each herd animal to its nearest living kin, read hourly, and its groups: kind by kind, those standing
+/// within a tile of one another, their mean size and the groups of two, read hourly. It reports
 /// and never gates; it runs only with ANIMAL_DECIDES set:
 /// ANIMAL_DECIDES=1 dotnet test rebuild/Sim.Tests -c Release --filter AnimalDecidesReport --logger "console;verbosity=detailed"
 public class AnimalDecidesReport(ITestOutputHelper output)
@@ -26,6 +26,8 @@ public class AnimalDecidesReport(ITestOutputHelper output)
         var plans = new Dictionary<AgentId, Plan?>();
         var species = new Dictionary<AgentId, Species>();
         var died = new SortedDictionary<Species, int>();
+        var killed = new SortedDictionary<Species, int>();
+        var moved = new SortedDictionary<Species, int>();
         long decides = 0, animalMinutes = 0, regroups = 0;
         double spread = 0;
         int spreadReads = 0;
@@ -34,8 +36,12 @@ public class AnimalDecidesReport(ITestOutputHelper output)
         for (int minute = 0; minute < hours * 60; minute++)
         {
             foreach (var a in w.Agents.Values.Where(TestKit.IsAnimal)) species.TryAdd(a.Id, a.Species);
-            foreach (var e in Sim.Advance(w, 1).OfType<Died>())
-                if (species.TryGetValue(e.Who, out var s)) died[s] = died.GetValueOrDefault(s) + 1;
+            foreach (var e in Sim.Advance(w, 1))
+            {
+                if (e is Died d && species.TryGetValue(d.Who, out var s)) died[s] = died.GetValueOrDefault(s) + 1;
+                if (e is Killed k && k.Species != Species.Human) killed[k.Species] = killed.GetValueOrDefault(k.Species) + 1;
+                if (e is Moved mv && w.Agents.TryGetValue(mv.Who, out var mover) && TestKit.IsAnimal(mover)) moved[mover.Species] = moved.GetValueOrDefault(mover.Species) + 1;
+            }
             foreach (var a in w.Agents.Values.Where(a => TestKit.IsAnimal(a) && Sim.IsAlive(a)))
             {
                 animalMinutes++;
@@ -57,6 +63,7 @@ public class AnimalDecidesReport(ITestOutputHelper output)
         }
         return $"seed {seed}, {hours} h: {decides} animal decides over {animalMinutes} animal-minutes ({1000.0 * decides / animalMinutes:F1} a thousand), {regroups} company plans, "
             + $"herd spread {spread / Math.Max(1, spreadReads):F2} tiles, groups (mean size, pairs an hour): {string.Join(", ", groups.Select(g => $"{g.Key} {(double)g.Value.Members / g.Value.Groups:F1} {(double)g.Value.Pairs / Math.Max(1, spreadReads):F1}"))}, died: {string.Join(", ", died.Select(d => $"{d.Key} {d.Value}"))}; "
+            + $"killed: {string.Join(", ", killed.Select(d => $"{d.Key} {d.Value}"))}; moves: {string.Join(", ", moved.Select(d => $"{d.Key} {d.Value}"))}; "
             + $"{clock.Elapsed.TotalSeconds:F0} s";
     }
 
