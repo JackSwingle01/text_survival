@@ -167,15 +167,12 @@ internal sealed partial class Deciding
         return next;
     }
 
-    static readonly Interruption CompanyLeaving = new("its company is leaving", s => ((Deciding)s).LeavingFar() != null, OnTheWay: true);
-
     /// Its own news, read after the runner's own rules: out of camp on any but a warmth plan, its core at camp Critical by the
-    /// time it would get there; and, read on what it took in at its last look, its company leaving, better food sensed, a
-    /// packmate setting out, a threat on its way.
+    /// time it would get there; and, read on what it took in at its last look, better food sensed, a packmate setting out, a
+    /// threat on its way.
     static readonly Interruption[] Own =
     [
         new("the way to camp", s => ((Deciding)s).ColdByCamp()),
-        CompanyLeaving,
         new("better food sensed", s => ((Deciding)s).BetterFoodSensed(), OnTheWay: true),
         new("a packmate set out", s => ((Deciding)s).PackmateSetOut(), OnTheWay: true),
         new("a threat on the way", s => ((Deciding)s).ThreatOnItsWay(), OnTheWay: true),
@@ -199,7 +196,7 @@ internal sealed partial class Deciding
     bool Looked => mind.Choice is Travel && mind.Steps is [var head, ..] && head.At == Here
         || mind.DecidedMinute is not long decided || Memories.LastGlanceMinute(world.Minute - 1) >= decided;
 
-    PlanStep? Head(Stat? stat = null) => Looked && mind.Steps is [var head, ..] && head.Verb != StepVerb.Follow && !Runner.IsDetour(head)
+    PlanStep? Head(Stat? stat = null) => Looked && mind.Steps is [var head, ..] && !Runner.IsDetour(head)
         && (stat == null || mind.Plan?.Stat == stat) ? head : null;
 
     bool BetterFoodSensed() => WhereItLies && Head(Stat.Food) is { } head
@@ -267,6 +264,7 @@ internal sealed partial class Deciding
         Stat.Food => ForFood(priority),
         Stat.Dirty => ForWash(priority),
         Stat.Health => ForHealth(priority),
+        Stat.Company => ForCompany(),
         _ => throw new ArgumentOutOfRangeException(nameof(stat), stat, "Not a stat a mind pursues"),
     };
 }

@@ -179,7 +179,7 @@ public static class Proposals
     {
         Stat.Water => WaterAsks[1],
         Stat.Food => FoodAsks[1],
-        Stat.Warmth or Stat.Rest or Stat.Dirty or Stat.Health => throw new ArgumentOutOfRangeException(nameof(stat), stat, "Only water and food are asked for"),
+        Stat.Warmth or Stat.Rest or Stat.Dirty or Stat.Health or Stat.Company => throw new ArgumentOutOfRangeException(nameof(stat), stat, "Only water and food are asked for"),
     };
 
     /// One a person would ask for this: beside it, awake, thought at least nothing of, not asked within the hour, and holding spare.

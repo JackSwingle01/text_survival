@@ -42,10 +42,12 @@ public class TravellingTests(ITestOutputHelper output)
         Items.Take(MindOf(npc).Pack, Resource.Water, Items.Have(MindOf(npc).Pack, Resource.Water));
     }
 
+    /// Asleep as if its mind chose it, its stats as they stood then.
     static void Sleeping(World w, Agent npc)
     {
         Assert.Null(Sim.Start(w, new Sleep(npc.Id), 240, [], out var doing));
         npc.Doing = doing;
+        npc.Mind.DecidedPriorities = Priorities.Of(w, npc.Id);
     }
 
     /// Lives the world until the goer sets out and then for the minutes given: where the goer went, and whether the other stood there.
@@ -63,7 +65,7 @@ public class TravellingTests(ITestOutputHelper output)
         return (theirs, joined);
     }
 
-    /// The other, with nothing due, follows by a Follow step on the goer to where it went (PlanRunner.KeepWithCompany, as an animal's).
+    /// The other, with nothing due, follows by its company plan's Follow step on the goer to where it went, as an animal does.
     [Fact]
     public void AFollower_WalksToWhereItsCompanyWent()
     {
@@ -82,6 +84,21 @@ public class TravellingTests(ITestOutputHelper output)
         output.WriteLine($"goer {goer.Tile}, went for {went}; other {other.Tile}");
         Assert.True(followed, "no Follow step");
         Assert.True(joined, $"the other stopped at {other.Tile}");
+    }
+
+    /// One it agreed to travel with setting out drains its company to Need on the spot, so its company plan follows.
+    [Fact]
+    public void AnAgreedCompanionSettingOut_DrainsCompanyToNeedOnTheSpot()
+    {
+        var w = Strip();
+        var (goer, other) = (Person(w), Person(w));
+        Travelling.Agree(w, goer.Id, other.Id);
+        Thirsty(goer);
+        for (int i = 0; i < 120 && goer.Crossing == null && goer.Tile == CampTile; i++) Sim.Advance(w, 1);
+        Sim.Advance(w, 2);
+
+        Assert.True(other.Body.CompanyPct < Priorities.CompanyNeedPct, $"company {other.Body.CompanyPct:0.00}");
+        Assert.Equal(new Plan(Stat.Company, Priority.Need, 0, 0), other.Mind.Plan! with { StartedMinute = 0, TimeLimitMinutes = 0 });
     }
 
     [Fact]
@@ -113,6 +130,7 @@ public class TravellingTests(ITestOutputHelper output)
         Assert.True(joined, $"the other stayed on {other.Tile}");
     }
 
+    /// Company at Need waits on a Critical: the cold one stays at camp while its warmth plan is Critical.
     [Fact]
     public void APersonAtCritical_DoesNotFollow()
     {
@@ -122,10 +140,15 @@ public class TravellingTests(ITestOutputHelper output)
         Thirsty(goer);
         other.Body.CoreTempF = Priorities.HypothermiaCoreF - 0.3;
 
-        var (theirs, _) = Live(w, goer, other, 90);
+        bool goerLeft = false;
+        for (int i = 0; i < 90 && (Priorities.Of(w, other.Id).Warmth == Priority.Critical || other.Mind.Plan is { Priority: Priority.Critical }); i++)
+        {
+            Sim.Advance(w, 1);
+            goerLeft |= goer.Tile != CampTile;
+            Assert.Equal(CampTile, other.Tile);
+        }
 
-        Assert.NotNull(theirs);
-        Assert.Equal(CampTile, other.Tile);
+        Assert.True(goerLeft, "the goer never set out");
     }
 
     [Fact]

@@ -67,6 +67,7 @@ public static class Narration
             Died x => x.Who == me,
             Exhausted x => x.Who == me,
             FullyRested x => x.Who == me,
+            SleptBadly x => x.Who == me,
             FireLit x => x.By == me,
             FireStartFailed x => x.Who == me,
             FuelAdded x => x.By == me,
@@ -128,6 +129,7 @@ public static class Narration
             Died x => (Me(x.Who) ? "You die." : $"{Who(x.Who)} dies.", Tone.Bad),
             Exhausted x => ($"{Is(x.Who)} exhausted.", Tone.Bad),
             FullyRested x => ($"{Is(x.Who)} fully rested.", Tone.Good),
+            SleptBadly x => ($"{Does(x.Who, "sleep")} badly, alone.", Tone.Bad),
             FireLit x => ($"{Does(x.By, "light")} a fire.", Tone.Good),
             FireStartFailed x => ($"The fire fails to catch ({Pct(x.ChancePct)} chance).", Tone.Bad),
             FuelAdded x => ($"{Does(x.By, "add")} {Names.Amount(x.Fuel, x.Kg, x.Pieces)} to the fire.", Tone.Plain),
@@ -317,6 +319,7 @@ public static class Narration
         Stat.Rest => "goes to rest",
         Stat.Health => "goes to see to their wounds",
         Stat.Dirty => "goes to wash",
+        Stat.Company => "goes to find company",
     };
 
     /// The player's injury as it lands: "A bruise on your left hand, from a fall on rock."

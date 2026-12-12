@@ -98,15 +98,6 @@ public static class Opinion
             }
     }
 
-    public static void Part(World world, AgentId one, IEnumerable<AgentId> others)
-    {
-        foreach (var b in others)
-        {
-            Drop(world, one, b);
-            Drop(world, b, one);
-        }
-    }
-
     internal static void Forget(World world, AgentId gone)
     {
         foreach (var a in world.Agents.Values) Drop(world, a.Id, gone);

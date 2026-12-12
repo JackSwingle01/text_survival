@@ -130,25 +130,6 @@ public class IndividualsTests(ITestOutputHelper output)
         Assert.Contains(pack, id => kill.By == id);
     }
 
-    /// Ravens follow a raven that flies off, though its flight starts and ends inside its own minute and
-    /// no other raven ever sees it under way; kin deciding before it in id order follow the minute after.
-    [Theory]
-    [InlineData(0)]
-    [InlineData(3)]
-    public void AFlock_FollowsAFlightTooShortToSeeUnderWay(int leader)
-    {
-        var w = TestWorlds.New(1);
-        var from = Quiet(w);
-        var to = Map.Step(from, Direction.East);
-        var ravens = Agents.SpawnGroup(w, Species.Raven, from, 4);
-        Assert.Equal(1, Traversal.FlightMinutesPerTile(w.Agent(ravens[leader])));
-        SetsOutEast(w, ravens[leader], from);
-        var moved = new HashSet<AgentId>();
-        for (int i = 0; i < 10 && moved.Count < ravens.Count; i++)
-            foreach (var m in Sim.Advance(w, 1).OfType<Moved>().Where(m => m.From == from && m.To == to)) moved.Add(m.Who);
-        Assert.Equal(ravens.ToHashSet(), moved);
-    }
-
     /// Boldness from numbers counts the derived herd: the wolves on the tile that know each other.
     [Fact]
     public void ABoldnessFromNumbers_CountsTheWolvesItKnows_OnItsTile()
@@ -175,10 +156,10 @@ public class IndividualsTests(ITestOutputHelper output)
         var herd = Agents.SpawnGroup(w, Species.Caribou, from, 12);
         var moved = new HashSet<AgentId>();
         long start = w.Minute;
-        SetsOutEast(w, herd[0], from);
+        foreach (var one in herd) SetsOutEast(w, one, from);
         for (int i = 0; i < 120 && moved.Count < herd.Count; i++)
-            foreach (var m in Sim.Advance(w, 1).OfType<Moved>().Where(m => m.From == from && m.To == to)) moved.Add(m.Who);
-        Assert.Equal(herd.Count, moved.Count); // every one followed
+            foreach (var m in Sim.Advance(w, 1).OfType<Moved>().Where(m => m.From == from && m.To == to && herd.Contains(m.Who))) moved.Add(m.Who);
+        Assert.Equal(herd.Count, moved.Count);
         var together = Tracks.Read(w, to).Single(t => t.Maker == Species.Caribou);
         double trodden = Tracks.TroddenAt(w, from, to);
 
@@ -222,12 +203,11 @@ public class IndividualsTests(ITestOutputHelper output)
         else Assert.Empty(moved);
     }
 
-    /// Kin a few tiles off are something to go for only when its decide would go to them: on a wait held by a plan,
-    /// it would choose the same wait again, so its look does not stop it.
+    /// Kin a few tiles off are no news at a look: its company is a stat, and only its rising to Need stops what it does.
     [Theory]
-    [InlineData(false, true)]
+    [InlineData(false, false)]
     [InlineData(true, false)]
-    public void KinAFewTilesOff_StopAnAnimal_OnlyWhenItWouldGoToThem(bool waitingOnAPlan, bool stops)
+    public void KinAFewTilesOff_AreNoNewsAtALook(bool waitingOnAPlan, bool stops)
     {
         var w = TestWorlds.New(1);
         foreach (var other in Animals(w).Select(a => a.Id).ToList()) Agents.Remove(w, other);

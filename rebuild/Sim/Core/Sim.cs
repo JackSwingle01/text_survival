@@ -182,6 +182,8 @@ public static class Sim
     /// The full survival model runs on a human body; any other lives by Fauna.Tick.
     public static bool LivesTheFullBody(Species species) => SpeciesTable.Of(species).Body == BodyKind.Human;
 
+    static bool SleepsBy(Activity activity) => Activities.Of(activity).Holds is { Sleeping: true };
+
     /// Not sleeping, by its activity or its body: an agent is awake while any of its living is.
     static bool Awake(Agent agent, Activity? activity) =>
         (activity == null || Activities.Of(activity).Holds is not { Sleeping: true }) && agent.Members.Any(b => Body.IsAlive(b) && !Body.IsAsleep(b));
@@ -197,8 +199,6 @@ public static class Sim
 
     /// The long-action rule: a predator seen coming into sight or nearer stops anything but a fight round.
     public static readonly StopReason PredatorInSight = StopReason.Stopped("a predator in sight");
-    /// One the person travels with set out from its tile.
-    public static readonly StopReason CompanyLeaving = StopReason.Stopped("company setting out");
     /// A stat gone worse than when the mind chose.
     public static readonly StopReason WorsePriority = StopReason.Stopped("a worse priority");
     /// Its look turned up something it would set out for.
@@ -387,7 +387,7 @@ public static class Sim
     internal static StopReason? LiveBodies(World world, Agent agent, Activity activity, List<WorldEvent> events)
     {
         agent.Mind.Fear = Math.Max(0, agent.Mind.Fear - Fauna.FearDecayPerMinute);
-        if (!LivesTheFullBody(agent.Species)) return Fauna.Tick(world, agent, events, activity);
+        if (!LivesTheFullBody(agent.Species)) return Fauna.Tick(world, agent, events, activity) ?? Company.Live(world, agent, SleepsBy(activity), events);
         int feltBefore = Deprivations.Felt(agent.Body);
         var interrupt = LivePersonsBody(world, agent, activity, events);
         TellDeprivations(world, agent, feltBefore, events);
@@ -398,6 +398,7 @@ public static class Sim
     {
         var body = agent.Body;
         var interrupt = Body.Tick(world, agent, Surroundings(world, agent, activity), events);
+        if (Body.IsAlive(body)) interrupt ??= Company.Live(world, agent, SleepsBy(activity) && !Body.IsAsleep(body), events);
         body.WoundsLivedThroughMinute = Math.Max(body.WoundsLivedThroughMinute, world.Minute);
         if (agent.Mind.TargetFatKg > 0 && Body.IsAlive(body)) Npc.AdaptTargetFat(agent.Mind, body);
         return interrupt;
@@ -597,7 +598,6 @@ public static class Scheduler
             // It looks as it goes, whether or not the activity ended this minute: arriving on a tile is a look about.
             bool looked = false, nearer = Sim.IsAlive(agent) && Sim.Looks(agent, doing.Activity) && Memories.Watch(world, agent, out looked);
             if (stop == null && nearer) stop = Sim.PredatorInSight;
-            if (stop == null && Sim.IsAlive(agent) && Npc.StopsForCompanyLeaving(world, agent, doing.Activity)) stop = Sim.CompanyLeaving;
             if (stop == null && Sim.IsAlive(agent) && Minds.Worsened(world, agent)) stop = Sim.WorsePriority;
             if (stop == null && looked && Sim.IsAlive(agent) && Minds.SawSomethingToGoFor(world, agent)) stop = Sim.SomethingToGoFor;
             if (stop == null) continue;

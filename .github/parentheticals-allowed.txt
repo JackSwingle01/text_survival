@@ -146,7 +146,7 @@
 1 rebuild/Sim.Tests/Minds/SettlingTests.cs
 4 rebuild/Sim.Tests/Minds/SignNoticingTests.cs
 6 rebuild/Sim.Tests/Minds/SkillsTests.cs
-3 rebuild/Sim.Tests/Minds/TravellingTests.cs
+2 rebuild/Sim.Tests/Minds/TravellingTests.cs
 13 rebuild/Sim.Tests/Reports/BalanceReport.cs
 2 rebuild/Sim.Tests/Reports/FoodBench.cs
 3 rebuild/Sim.Tests/Reports/FoodBenchReport.cs
@@ -272,10 +272,10 @@
 9 rebuild/Sim/Land/Tracks.cs
 8 rebuild/Sim/Land/Travel.cs
 5 rebuild/Sim/Land/Weather.cs
-7 rebuild/Sim/Minds/Company.cs
+5 rebuild/Sim/Minds/Company.cs
 1 rebuild/Sim/Minds/Deciding/ComingFor.cs
 2 rebuild/Sim/Minds/Deciding/Cooking.cs
-6 rebuild/Sim/Minds/Deciding/Deciding.cs
+5 rebuild/Sim/Minds/Deciding/Deciding.cs
 2 rebuild/Sim/Minds/Deciding/Flight.cs
 7 rebuild/Sim/Minds/Deciding/Gathering.cs
 2 rebuild/Sim/Minds/Deciding/Health.cs
@@ -290,7 +290,6 @@
 6 rebuild/Sim/Minds/Deciding/Warmth.cs
 1 rebuild/Sim/Minds/Deciding/Wash.cs
 6 rebuild/Sim/Minds/Deciding/Water.cs
-3 rebuild/Sim/Minds/Deciding/WithCompany.cs
 2 rebuild/Sim/Minds/Decision.cs
 2 rebuild/Sim/Minds/IMemory.cs
 2 rebuild/Sim/Minds/IStepper.cs
@@ -305,7 +304,7 @@
 2 rebuild/Sim/Minds/OpinionRow.cs
 3 rebuild/Sim/Minds/OpinionWriters.cs
 3 rebuild/Sim/Minds/Plan.cs
-11 rebuild/Sim/Minds/PlanRunner.cs
+9 rebuild/Sim/Minds/PlanRunner.cs
 9 rebuild/Sim/Minds/Planner.cs
 15 rebuild/Sim/Minds/Priorities.cs
 3 rebuild/Sim/Minds/Proposals.cs

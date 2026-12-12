@@ -1,12 +1,13 @@
 namespace Survival;
 
-/// GLOSSARY: Stat. Within a priority they rank health, warmth, water, rest, food, dirty (Priorities.Ladder).
-public enum Stat { Warmth, Water, Food, Rest, Dirty, Health }
+/// GLOSSARY: Stat. Within a priority they rank in the ladder's order (Priorities.Ladder).
+public enum Stat { Warmth, Water, Food, Rest, Dirty, Health, Company }
 
 /// Least urgent first: a later priority outranks an earlier one (GLOSSARY: Priority). None: nothing to do, not even topping up.
 public enum Priority { None, Want, Need, Critical }
 
-public readonly record struct StatPriorities(Priority Warmth, Priority Water, Priority Food, Priority Rest, Priority Dirty = Priority.None, Priority Health = Priority.None)
+public readonly record struct StatPriorities(Priority Warmth, Priority Water, Priority Food, Priority Rest, Priority Dirty = Priority.None, Priority Health = Priority.None,
+    Priority Company = Priority.None)
 {
     public Priority this[Stat stat] => stat switch
     {
@@ -16,6 +17,7 @@ public readonly record struct StatPriorities(Priority Warmth, Priority Water, Pr
         Stat.Rest => Rest,
         Stat.Dirty => Dirty,
         Stat.Health => Health,
+        Stat.Company => Company,
         _ => throw new ArgumentOutOfRangeException(nameof(stat), stat, "Not a stat"),
     };
 
@@ -104,6 +106,16 @@ public static class Priorities
     /// A Want above half Dirty, and never more: washing waits on every other stat.
     public static Priority DirtyPriority(double dirtySeverity) => dirtySeverity > WashWantedDirtyPct ? Priority.Want : Priority.None;
 
+    public const double CompanyWantPct = 0.5, CompanyNeedPct = 0.25, CompanyHeldToPct = 0.75, StrongCohesion = 2;
+
+    /// Held short of full, so it never crowds out the rest; a met Need gives way to the Want.
+    public static Priority CompanyPriority(double companyPct, Species kind, bool seeingTo)
+    {
+        if (companyPct <= 0 && Fauna.IsPrey(kind) && SpeciesTable.Of(kind).Cohesion >= StrongCohesion) return Priority.Critical;
+        if (companyPct < CompanyNeedPct) return Priority.Need;
+        return companyPct < CompanyWantPct || seeingTo && companyPct < CompanyHeldToPct ? Priority.Want : Priority.None;
+    }
+
     /// Nothing in the stomach, and the muscle wasted close to where hunger begins to kill.
     public static bool Starving(BodyState body, Species species) => Body.StarvedBelow(body, species, StarvingMuscleOfFreshPct);
 
@@ -111,7 +123,7 @@ public static class Priorities
 
     public static double FatFloorKg(BodyState body, Species species) => FatFloorPct / Body.BaselineFatPct * SpeciesTable.Of(species).FatPct * body.WeightKg;
 
-    public static readonly Stat[] Ladder = [Stat.Health, Stat.Warmth, Stat.Water, Stat.Rest, Stat.Food, Stat.Dirty];
+    public static readonly Stat[] Ladder = [Stat.Health, Stat.Warmth, Stat.Water, Stat.Rest, Stat.Food, Stat.Company, Stat.Dirty];
 
     /// The top-ranked stat at minimum or above (Outranks); null if none is.
     public static (Stat Stat, Priority Priority)? Top(StatPriorities priorities, Priority minimum)
@@ -138,7 +150,8 @@ public static class Priorities
             FoodPriority(body, kind, targetFatKg, seeing(Stat.Food)),
             RestPriority(SpeciesTable.Of(kind), body.SleepDebtMinutes, seeing(Stat.Rest)),
             DirtyPriority(Effects.Severity(body, EffectKind.Dirty)),
-            HealthPriority(body));
+            HealthPriority(body),
+            CompanyPriority(body.CompanyPct, kind, seeing(Stat.Company)));
     }
 
     public static StatPriorities Of(World world, AgentId who)

@@ -119,8 +119,7 @@ internal sealed partial class Deciding
             failed: k => Runner.Failed(StepVerb.Eat, t, (int)k));
         if (Stats.Cohesion > 0 && PackmatesTrip() is TileId joining && Planner.Toward(world, Id, View, Stat.Food, priority, joining) is { } join)
             return EatStep(join with { PerMinute = FoodAt(joining)?.PerMinute ?? 0 }, hunting);
-        var lead = only;
-        if (priority < Priority.Critical && Fauna.IsPrey(agent.Species) && Stats.Cohesion > 0 && lead == null && Led()) lead = Here;
+        TileId? lead = priority < Priority.Critical && Fauna.IsPrey(agent.Species) && Stats.Cohesion > 0 && Led() ? Here : null;
         double best = Math.Max(Math.Max(Stats.GrazeKcalPerMinute, Fauna.IsPrey(agent.Species) ? 0 : Fauna.FeedKcalPerMinute), Fauna.RichestBiteKcal(agent.Species));
         var ask = Ask(Stat.Food, priority, Fauna.RoomKcal(agent)) with { BestPerMinute = best };
         bool routeAway = CanMove && (Stats.GrazeKcalPerMinute > 0 || Fauna.FoodKnown(memory).Any());
@@ -262,27 +261,6 @@ internal sealed partial class Deciding
             }
         }
         return target is TileId to ? Planner.Toward(world, Id, View, Stat.Food, priority, to) : null;
-    }
-
-    /// The wolf of a big hungry pack with the highest id on its side leaves it when its kill chance alone for the whole
-    /// kill, cut by its cohesion, beats its pack's for its share; it and they are strangers from then on. A pair stays a pack.
-    void Disperse()
-    {
-        if (!Fauna.ShunsStrangers(agent.Species) || !Combat.Hunts(agent.Species)) return;
-        double roomKcal = Math.Max(1, Fauna.RoomKcal(agent, Body));
-        var side = Combat.Side(world, agent);
-        if (side.Count < 3 || side.MaxBy(a => a.Id)!.Id != Id || !side.TrueForAll(Fauna.FoodDue)) return;
-        int pack = Math.Min(Fauna.MaxHunters, side.Count);
-        foreach (var (_, s) in memory.Sightings)
-        {
-            if (!Fauna.IsQuarrySighting(s)) continue;
-            double meat = Carcasses.MeatKcalOf(s.Species);
-            double with = Fauna.GatedKillChance(agent, pack, s.Species, s.Count) * Math.Min(1, meat / (pack * roomKcal));
-            double alone = Fauna.GatedKillChance(agent, 1, s.Species, s.Count) * Math.Min(1, meat / roomKcal) / (1 + Stats.Cohesion);
-            if (alone <= with) continue;
-            Opinion.Part(world, Id, side.Skip(1).Select(a => a.Id));
-            return;
-        }
     }
 
     /// A herd's follower: kin on its tile, lower in id order, already seeing to food.
