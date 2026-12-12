@@ -26,13 +26,13 @@ file with `fetch` calls to the same five operations.
   The map never reads the truth of a tile out of sight: the ground it carries is `Ground.Underfoot` in
   sight and the player's memory of it out of sight.
 - **The words are Sim's.** Names come from `Names`, journal and receipt lines
-  from `Narration`, odds factors and make outcomes are already in words, and a job's end is Sim's
+  from `Narration`, odds factors and make outcomes are already in words, and an activity's end is Sim's
   `StepOutcome` with its reason. The host adds only icons in
   `Host/Words.cs`; the CLI reads the same words.
 - **Actions are verb ids.** Each view lists every verb under an id; the client posts one back
   and the host runs the exact `Activity` behind it. An id from an older view is
   refused. The page never builds an activity or names a game verb.
-- **Time is paced by the client.** A verb starts a job; `{"advance":N}` runs it up to N more game
+- **Time is paced by the client.** A verb starts an activity, `view.underway`; `{"advance":N}` runs it up to N more game
   minutes and returns the view, so the clock is seen to move and a walk animates tile to tile.
   `{"stop":true}` ends it at that minute. Wait, rest, sleep, walking, making and work run in those chunks: Sim continues each across steps, and holds work between them
   with `Sim.Step`'s `more`, so a chunked search is one search with one luck. The page plays the minutes
@@ -84,7 +84,7 @@ node tools/shots.mjs /tmp/text-survival-web/wwwroot --observe    # play, zoom, s
 
 `?log` in the URL records the session; without it nothing is recorded and the page is
 unchanged. `wwwroot/playtest.js` wraps the client, so every call the page makes is logged with its wall-clock time, `t`, in ms since 1970, and what came
-back in words: the game minute, the place, the job and how it ended, and the journal lines it brought.
+back in words: the game minute, the place, the activity and how it ended, and the journal lines it brought.
 Drawers opened are logged too, and a save every six game hours, so a log can be read
 even after Sim has changed and it no longer replays. The session names the commit the page was built
 from, in `build.txt`, which `publish.sh` writes.

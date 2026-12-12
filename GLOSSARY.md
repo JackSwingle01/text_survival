@@ -12,9 +12,10 @@ if another one could be added by editing a content file alone, it is a member.
 ## Needs
 
 **Stat**:
-One of the things a body must keep up: warmth, water, food, rest and company. Every person has
-all five; an animal has water, food, rest and company. A mind also ranks three that are not kept up but answered:
-Kit, first and never above Want, Health, ranked by `Priorities.HealthPriority`, and Dirty, last and never above Want.
+One of the things a body must keep up or answer, in code `Stat`. Five are kept up: warmth, water, food, rest and
+company; every person has all five, an animal water, food, rest and company. Two are answered, not kept up: Health,
+ranked by `Priorities.HealthPriority`, and Dirty, last and never above Want. Each stat's priority is a goal on the
+ladder; the job and the kit are goals too, but no stat.
 
 **Company**:
 The stat for being with one's own kind. It drains apart from them, faster the higher the species'
@@ -28,13 +29,14 @@ wakes the sleeper more often.
 _Avoid_: loneliness, morale, social need
 
 **Kit**:
-The goal of keeping one's tools fit: a blade dull past `Deciding.SharpenAtPct` is sharpened. Never above Want,
-and first in the ladder, so it is seen to before every other Want and after every Need.
+The goal of keeping one's tools fit: a blade dull past `Deciding.SharpenAtPct` is sharpened. A goal that is no stat,
+like the job: it is of the tools, not the body. Never above Want, and first in the ladder, so it is seen to before
+every other Want and after every Need.
 _Avoid_: maintenance, upkeep
 
 **Priority**:
-How urgent a stat is right now: Critical, Need or Want. Priority decides first; within a priority, stats
-rank in the ladder's order, `Priorities.Ladder`. An agent acts on its top-ranked stat.
+How urgent a goal is right now: Critical, Need or Want. Priority decides first; within a priority, goals
+rank in the ladder's order, `Priorities.Ladder`. An agent acts on its top-ranked goal.
 _Avoid_: tier, level, urgency score
 
 **Ladder**:
@@ -63,8 +65,9 @@ The way an agent will walk to a source: the tiles in order, with the minutes and
 _Avoid_: path, trip
 
 **Goal**:
-What a plan is for: one stat at a priority, the top-ranked one with a step. Met when the stat falls below
-that priority, which is the plan's done test.
+What the ladder ranks and a plan is for: a stat at a priority, or the job, or the kit. In code `Goal`; a stat's
+goal has the stat's number. A plan's goal is the top-ranked one with a step, met when it falls below that priority,
+which is the plan's done test.
 _Avoid_: aim, purpose, need
 
 **Plan**:
