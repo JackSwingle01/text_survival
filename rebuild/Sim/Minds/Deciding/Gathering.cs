@@ -273,12 +273,11 @@ internal sealed partial class Deciding
 
     /// The make-room detour: at its source step's tile, in time, with no room for what it fetches, it puts down what the plan
     /// does not want before the step is worked; once there is room, or nothing more to put down, the step goes on.
-    PlanStep? RoomStep() => SourceHere() is { } source && world.Minute <= source.DueMinute && RoomWanted(LeafOf(source), source.Keeps ?? []) != null
-        ? new PlanStep(StepVerb.MakeRoom, Here) : null;
+    PlanStep? RoomStep() => PlanHead is { } head && world.Minute <= head.DueMinute && RoomWantedHere() != null ? new PlanStep(StepVerb.MakeRoom, Here) : null;
 
-    Move? RoomMade() => SourceHere() is { } source && RoomWanted(LeafOf(source), source.Keeps ?? []) is { } keep && MakeRoom(keep) is { } down ? AsMove(down) : null;
+    Move? RoomMade() => RoomWantedHere() is { } keep && MakeRoom(keep) is { } down ? AsMove(down) : null;
 
-    PlanStep? SourceHere() => PlanHead is { } head && IsSource(head) && head.At == Here ? head : null;
+    ISet<Resource>? RoomWantedHere() => PlanHead is { } head && IsSource(head) && head.At == Here ? RoomWanted(LeafOf(head), head.Keeps ?? []) : null;
 
     Next? MakeRoom(ISet<Resource> keep)
     {

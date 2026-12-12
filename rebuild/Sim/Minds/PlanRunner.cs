@@ -26,14 +26,14 @@ public sealed class PlanRunner(World world, Agent agent, WorldView view, ISteppe
     {
         if (Mind.Plan != null) Ended = why;
         Mind.Plan = null;
-        Mind.Steps.RemoveAll(s => !IsDetour(s));
+        KeepOnlyDetours();
     }
 
     public void Adopt(Plan plan)
     {
         if (Mind.Plan is { } inForce) throw new InvalidOperationException($"{agent.Id} took a {plan.Stat} plan over its {inForce.Stat} plan in force, with no news to end it");
         Mind.Plan = plan;
-        Mind.Steps.RemoveAll(s => !IsDetour(s));
+        KeepOnlyDetours();
     }
 
     public void Worked(PlanStep head)
@@ -50,6 +50,8 @@ public sealed class PlanRunner(World world, Agent agent, WorldView view, ISteppe
             if (detours[i].Verb == step.Verb) return true;
         return false;
     }
+
+    void KeepOnlyDetours() => Mind.Steps.RemoveAll(s => !IsDetour(s));
 
     Detour Of(PlanStep detour) => stepper.Detours.First(d => d.Verb == detour.Verb);
 
@@ -132,7 +134,7 @@ public sealed class PlanRunner(World world, Agent agent, WorldView view, ISteppe
             steps[i] = s with { DueMinute = world.Minute + (long)(TimeLimitFactor * minutes) + MinStepMinutes };
             from = s.At;
         }
-        Mind.Steps.RemoveAll(s => !IsDetour(s));
+        KeepOnlyDetours();
         Mind.Steps.AddRange(steps);
         return WorkSteps();
     }
