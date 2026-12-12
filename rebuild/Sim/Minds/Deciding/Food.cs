@@ -257,7 +257,7 @@ internal sealed partial class Deciding
         return target is TileId to ? Planner.Toward(world, Id, View, Stat.Food, priority, to) : null;
     }
 
-    /// The youngest wolf of a big hungry pack, the highest id on its side, leaves it when its kill chance alone for the whole
+    /// The wolf of a big hungry pack with the highest id on its side leaves it when its kill chance alone for the whole
     /// kill, cut by its cohesion, beats its pack's for its share; it and they are strangers from then on. A pair stays a pack.
     void Disperse()
     {

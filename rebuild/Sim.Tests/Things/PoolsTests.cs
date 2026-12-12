@@ -1,7 +1,6 @@
 namespace Survival.Tests;
 
-/// The resource pools and discovery, one merge of the old game's features. Old WoodedAreaFeatureTests
-/// ported; statistical goldens measured by running the old code.
+/// The resource pools and discovery. Old WoodedAreaFeatureTests ported; statistical goldens measured by running the old code.
 public class PoolsTests
 {
     static readonly AgentId P = AgentId.Player;
@@ -116,7 +115,7 @@ public class PoolsTests
         var b = New();
         var tile = new TileId(Map.Of(a).Camp.X + 1, Map.Of(a).Camp.Y);
         Assert.Equal(Pools.At(a, tile), Pools.At(b, tile)); // records: value equality
-        // old game: drew terrain forage density from the process-wide RNG, so the same seed gave different tiles.
+        // The same seed gives the same forage density on every tile, loaded or new.
         Assert.Equal(((ForagePool)Pools.At(a, tile)[0]).Density, ((ForagePool)Pools.At(TestWorlds.Load(Save.ToJson(a)), tile)[0]).Density);
         Assert.DoesNotContain("Pools", Save.ToJson(a));
         Assert.NotEqual(Pools.At(a, tile), Pools.At(TestWorlds.Bare(18), tile));
@@ -149,8 +148,7 @@ public class PoolsTests
         Assert.All(bushes, b => Assert.InRange(b.RevealAtHours, 0, 10.0));
     }
 
-    /// old game: the hunter's blind spear rolled durability as a share of an unlimited maximum,
-    /// which always came to 0: every one was found broken.
+    /// The spear in a hunter's blind is found with durability left, not broken.
     [Fact]
     public void AHuntersBlindSpear_IsFoundWhole()
     {
@@ -194,7 +192,7 @@ public class PoolsTests
     public void ForageDensity_ThinsAsWorked_AndRegrowsOverFourWeeks()
     {
         // Abundant enough that every minute finds something: ground thins only when a search turns
-        // something up, as the old game's did, so a sparse table thins far slower than this one.
+        // something up, so a sparse table thins far slower than this one.
         var w = WithPools(new ForagePool("test", 1.0, [new ForageItem(Resource.Stick, 600, 0.1, 0.1)]));
         var id = Camp(w);
         var rng = Rng.ForSystem(1, "test");
@@ -207,8 +205,7 @@ public class PoolsTests
         Assert.Equal(1.0, Pools.ForageDensity(w, id), 9);
     }
 
-    /// old game: a search kept the raw hours-foraged total and reset the regrowth clock, so one
-    /// minute's find on a fully regrown tile thinned it straight back to where it was.
+    /// A search on a regrown tile thins it from the regrown density, not from the hours foraged before it regrew.
     [Fact]
     public void ASearchAfterRegrowth_StartsFromTheRegrownGround()
     {
@@ -316,7 +313,7 @@ public class PoolsTests
         Assert.Equal(2, Pools.UnitsNow(w, id)[0]);
     }
 
-    /// old game: a respawn time of 0 was meant as "never" but refilled the stock every tick.
+    /// A respawn time of 0 means the stock never refills.
     [Fact]
     public void Stock_ThatNeverRegrows_StaysEmpty()
     {

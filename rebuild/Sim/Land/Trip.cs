@@ -272,7 +272,7 @@ public sealed class RouteMap(TileId origin, bool into, int width, int[] settled,
     public IReadOnlyDictionary<TileId, int> Minutes => byTile ??= Enumerable.Range(0, settled.Length).ToDictionary(k => TileOf(settled[k]), k => minutes[k]);
     public IEnumerable<TileId> Reached => Minutes.Keys;
     public bool Reaches(TileId t) => PositionOf(t) >= 0;
-    /// otherwise where the search did not reach.
+    /// The minutes to a tile; otherwise, where the search did not reach.
     public double MinutesTo(TileId t, double otherwise = double.PositiveInfinity) => PositionOf(t) is var k and >= 0 ? minutes[k] : otherwise;
     /// The walk's burn at the body's rate now.
     public double? Kcal(TileId t) => PositionOf(t) is var k and >= 0 ? minutes[k] * kcalPerMinute : null;

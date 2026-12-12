@@ -64,8 +64,8 @@ static class Gens
     /// A stored severity: what an effect can hold. Never 0, since a severity of zero removes the effect.
     public static readonly Gen<double> Severity = Gen.Double[1e-6, 1.0];
 
-    /// What a caller may pass to Add or Set, which both clamp: mostly in range, sometimes past either end,
-    /// with the edges 0 and 1 weighted in.
+    /// What a caller may pass to Add or Set: mostly in range, sometimes past either end, with the edges 0 and 1
+    /// weighted in.
     public static readonly Gen<double> RawSeverity = Gen.Frequency(
         (6, Gen.Double[0, 1]),
         (2, Gen.Double[-1, 2]),
@@ -109,12 +109,12 @@ static class Gens
         return h;
     }
 
-    /// Every row of the real table, widened to items as well, which the loader takes: the kernel's laws are checked for an item over every
-    /// fade the table holds.
+    /// Every row of the real table, widened to items as well: the kernel's laws are checked for an item over every fade the
+    /// table holds.
     public static readonly IReadOnlyDictionary<EffectKind, EffectDef> ItemDefs =
         Content.Tables.Effects.ToDictionary(e => e.Key, e => e.Value with { Holders = [EffectHolder.Body, EffectHolder.Item] });
 
-    /// Effects held as the kernel takes them, written directly: severities from 0, which only a stray write leaves, to 1,
+    /// Effects held as the kernel takes them, written directly: severities from 0 to 1,
     /// each kind at most once, in any order.
     public static readonly Gen<HeldEffect[]> HeldEffects =
         Gen.Select(Kind, Gen.Frequency((5, Severity), (1, Gen.Const(0.0))), Gen.Bool, (k, s, t) => new HeldEffect(k, s, t))
@@ -160,7 +160,7 @@ static class Gens
 
     /// Air -50..95 °F: the coldest ice-age night with wind chill to a midsummer afternoon.
     public static readonly Gen<double> AirTempF = Gen.Double[-50, 95];
-    /// 0..1, as SurvivalContext.WindLevel reads it.
+    /// Wind on the scale Exposure.WindAt sets.
     public static readonly Gen<double> Level = Gen.Double[0, 1];
     /// Radiant fire heat 0..100 °F: nothing to sitting at a roaring stone pit in a held shelter.
     public static readonly Gen<double> FireBonusF = Gen.Frequency((1, Gen.Const(0.0)), (2, Gen.Double[0, 100]));
@@ -195,7 +195,7 @@ static class Gens
             // Weather reports no intensity when nothing falls.
             PrecipitationPct = precip == Precipitation.None ? 0 : pct,
             GroundWettingPctPerMinute = ground,
-            // Bedding keeps the ground off only a sleeper, as Sim.Surroundings has it.
+            // Bedding keeps the ground off only a sleeper.
             GroundProtectionLevel = asleep ? bed : 0,
             BeddingQualityPct = quality,
             ActivityFactor = asleep ? Hold.Asleep.ActivityFactor : activity,
@@ -204,7 +204,7 @@ static class Gens
 
     public static Rng Rng() => Survival.Rng.ForSystem(1, "verification");
 
-    /// Wetness after `minutes` of the survival step, as Process reports it and Update sets it.
+    /// Wetness after `minutes` of the survival step.
     public static double NextWet(BodyState body, SurvivalContext ctx, int minutes) =>
         Body.Process(body, ctx, minutes).Effects.Single(e => e.Kind == EffectKind.Wet).Severity;
 }

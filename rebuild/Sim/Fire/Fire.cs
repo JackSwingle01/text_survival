@@ -17,7 +17,7 @@ public sealed record FireAsk(FireState? Pit, PitType NewPit, Inventory Fuel, Too
 /// Bridge: fuel on offer never gets hot enough to catch. Hours: everything catches, and it is not enough.
 public enum FireNeedKind { Starter, Tinder, Bridge, Hours }
 
-/// What a fire forecast says must be added: any one of AnyOf, Kg of the first, which Items.AddKg puts in pieces.
+/// What a fire forecast says must be added: any one of AnyOf, Kg of the first.
 public sealed record FireNeed(FireNeedKind Kind, IReadOnlyList<Resource> AnyOf, double Kg);
 
 public readonly record struct FuelToAdd(Resource Fuel, double Kg);
@@ -25,7 +25,7 @@ public readonly record struct FuelToAdd(Resource Fuel, double Kg);
 public sealed record FireStrike(Resource Tinder, double TinderKg, double KindlingKg);
 
 /// StrikePct is 1 when the pit burns or glows. LeastHeatF is against 0 °F air.
-/// Missing is empty when the hours reach those wanted or nothing could help, as for a cold pit too full to strike.
+/// Missing is empty when the hours reach those wanted or nothing could help.
 public sealed record FireForecast(double StrikePct, double Hours, double LeastHeatF, IReadOnlyList<FireNeed> Missing, FuelToAdd? Next, FireStrike? Strike);
 
 public sealed record PitProps(int Room, double MaxFuelKg, double WindProtectionLevel, double FuelEfficiencyFactor);
@@ -33,7 +33,7 @@ public sealed record PitProps(int Room, double MaxFuelKg, double WindProtectionL
 /// What flame does to an animal's resolve, read by Combat.FireDeterrence.
 public sealed record DeterrenceProps(double FireFear, double TorchIntensityPct, double FullIntensityHeatF, double FullWithinM);
 
-/// A fire pit on a tile, or a torch carried by an agent: a torch sets CarriedBy and leaves the two-mass fields unused.
+/// A fire pit on a tile, or a torch carried by an agent. A torch leaves the two-mass fields unused.
 public sealed class FireState
 {
     public required TileId Tile { get; set; }
@@ -809,7 +809,7 @@ public static class Fire
             .ThenBy(g => Starters.TakeWhile(t => t != Items.Def(g).Tool).Count()).FirstOrDefault();
     }
 
-    /// An offered strike at a forecast's amounts, from the pack alone: its tinder if the pack holds enough, else the pack's surest; the sticks it holds.
+    /// An offered strike at a forecast's amounts, from the pack alone: its tinder if the pack holds enough, else the pack's surest, and whatever sticks it holds.
     public static StartFire StrikeFromPack(StartFire offered, Inventory pack, FireStrike s) =>
         offered with
         {
@@ -856,7 +856,7 @@ public static class Fire
     const double MostFuelSearchedKg = 200;
     const double HoursSlack = 1e-9;
 
-    /// The surest tinder on offer whose lightest piece fits the pit, as Refusal rules, and a strike's kindling. Null without one.
+    /// The surest tinder on offer whose lightest piece fits the pit, and a strike's kindling. Null without one.
     static FireStrike? StrikeFrom(Inventory fuel, double roomKg) =>
         Tinders.Where(r => Items.Have(fuel, r) >= Verbs.TinderKg - 1e-9 && !(Items.LightestKg(fuel, r) > roomKg + 1e-9) && Lights(fuel, r)).Cast<Resource?>().FirstOrDefault() is Resource tinder
             ? new FireStrike(tinder, Verbs.TinderKg, Items.WouldMoveKg(fuel, Resource.Stick, Verbs.KindlingKg))
@@ -1025,7 +1025,7 @@ public static class Fire
         EmberStartTempF = f.EmberStartTempF,
     };
 
-    /// Lit from flames on the tile or the torch already in hand, which it replaces; uses up the first torch in the pack.
+    /// Lit from flames on the tile or the torch already in hand; uses up the first torch in the pack.
     static StopReason? Torch(World world, LightTorch a, List<WorldEvent> events)
     {
         var tile = world.Agent(a.Who).Tile;

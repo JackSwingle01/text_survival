@@ -217,7 +217,7 @@ public sealed record Built(long Minute, AgentId Who, TileId Tile, string Recipe,
 
 public sealed record ProjectAbandoned(long Minute, AgentId Who, TileId Tile, string Recipe, SortedDictionary<Resource, double> Lost, string? Target = null) : WorldEvent(Minute, Tile);
 
-/// One Make activity for everything made, shared by the player and NPCs, as emergent-world-design §3.7 sets out.
+/// One Make activity for everything made, shared by the player and NPCs.
 /// A placed result's project is on the tile, the rest in the pack.
 public static class Making
 {

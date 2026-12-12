@@ -168,7 +168,7 @@ public static class Stations
         return Fire.PitAt(world, tile) is FireId id ? new(new(LocationFeatureKind.Fire, tile, id.Value), At(world, id), Room(world, id)) : null;
     }
 
-    /// One minute of work at a rate that takes the recipe's time at 1: whether it is done. The world's minute and the forecast both take it.
+    /// One minute of work at this rate, where 1 takes the recipe's time: whether it is done. The world's minute and the forecast both take it.
     static bool Advance(ref double donePct, double rate, Recipe r)
     {
         donePct += rate / r.Minutes;
@@ -463,7 +463,7 @@ public static class Stations
         return all ?? pile;
     }
 
-    /// Tiles with no pile whose stations hold anything.
+    /// Tiles whose stations hold anything, past those Items.PileTilesOf gives.
     public static IEnumerable<TileId> FoodTiles(World world)
     {
         var seen = new HashSet<TileId>();

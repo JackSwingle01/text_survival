@@ -148,7 +148,7 @@ test('time passes on screen as the old game paced it: longer jobs play longer, a
 test('the camera centres the player in the part of the map nothing covers', () => {
   // 48 px cells; the player's centre is half a cell past its cell's corner.
   assert.deepEqual(cameraTarget({ x: 10, y: 20 }, { top: 0, right: 0, bottom: 0 }, 48), { x: 10.5, y: 20.5 });
-  // A drawer 480 px wide on the right: the camera looks 240 px, 5 cells, right of the player, which then
+  // A drawer 480 px wide on the right: the camera looks half the drawer's width right of the player, which then
   // sits in the middle of the uncovered left part.
   assert.deepEqual(cameraTarget({ x: 10, y: 20 }, { top: 0, right: 480, bottom: 0 }, 48), { x: 15.5, y: 20.5 });
   // A bottom sheet 384 px tall under a 96 px strip at the top: the middle of the gap between them is
@@ -157,7 +157,7 @@ test('the camera centres the player in the part of the map nothing covers', () =
 });
 
 test('given the map size, the camera moves off the player only as far as keeps it clear of the drawer', () => {
-  // 1200 x 800 px, a 480 px drawer on the right: the player in the middle, at 600 px, is already short of 720 px less the 96 px margin.
+  // 1200 x 800 px, a 480 px drawer on the right: the player in the middle is already clear of the drawer and its 96 px margin.
   assert.deepEqual(cameraTarget({ x: 10, y: 20 }, { top: 0, right: 480, bottom: 0 }, 48, { w: 1200, h: 800 }), {
     x: 10.5,
     y: 20.5,
@@ -198,7 +198,7 @@ test('a lazy camera moves only as far as keeps the player clear of a sheet, and 
 
 test('a lazy camera keeps the picked tile clear too, and the picked tile first when both cannot be', () => {
   const sheet = { top: 0, right: 0, bottom: 400 };
-  // The tile picked 3 below the player, at 544 px, under the sheet: the camera moves until it is at 304 px, 5 cells.
+  // The tile picked 3 below the player, at 544 px, under the sheet: the camera moves 5 cells, which brings the tile up to 304 px.
   assert.deepEqual(lazyCamera({ x: 10.5, y: 20.5 }, [{ x: 10, y: 23 }, ME], sheet, 48, MAP), { x: 10.5, y: 25.5 });
   // Picked 6 cells above the player: the 208 px clear can't hold both, and the picked tile is clear already, so the
   // camera stays rather than chase the player under the sheet.
@@ -301,7 +301,7 @@ test('an odds line names only what moves it, each as the whole percent shown', (
     ],
   };
   assert.deepEqual(oddsWhy(fall), ['ground 2%', 'light snow +1%']);
-  // A minute's search at dusk with an axe: no base worth naming, as it is the whole search; two factors.
+  // A minute's search at dusk with an axe: no base worth naming beside the whole search, and two factors.
   const search = {
     base: 'Search',
     basePct: 1,
@@ -440,7 +440,7 @@ test('the air row shows its own rounded value and the other shares make up the r
   assert.equal(10 + nums[0] + nums[1], 4);
 });
 
-// The tile sheet, as ui-rules has it: groups in the host's order, closed ones as expanders; an entry a band of its own with its
+// The tile sheet: groups in the host's order, closed ones as expanders; an entry a band of its own with its
 // facts beneath it; one fact to a line; "As you last saw it" only out of sight.
 const fact = (label, value = null, minute = null, icon = 'ui/inspect') => ({ icon, label, value, minute });
 const SHEET = {
