@@ -589,7 +589,7 @@ export const stackIcon = (category, resource) =>
   { fuel: 'ui/sticks', tinder: 'ui/tinder', food: 'ui/food', water: 'ui/water', medicine: 'ui/medicine' }[category] ??
   'ui/materials';
 
-/** ViewDto.Sheet as the drawer shows it, following documentation/ui-rules.md: each group under its heading, a
+/** A TileSheetDto as the drawer shows it, following documentation/ui-rules.md: each group under its heading, a
  *  closed group as an expander; each entry a row on a band striped in turn, its own facts beneath it on the same band;
  *  one fact to a line with its icon. now: the view's minute, for how long ago a fact was so. */
 export function sheetHtml(sheet, now) {
