@@ -146,18 +146,18 @@ test('time passes on screen as the old game paced it: longer jobs play longer, a
 });
 
 test('the camera centres the player in the part of the map nothing covers', () => {
-  // 48 px cells; the player stands at cell (10, 20), so its centre is (10.5, 20.5).
+  // 48 px cells; the player's centre is half a cell past its cell's corner.
   assert.deepEqual(cameraTarget({ x: 10, y: 20 }, { top: 0, right: 0, bottom: 0 }, 48), { x: 10.5, y: 20.5 });
-  // A drawer 480 px wide on the right: the camera looks 240 px (5 cells) right of the player, which then
+  // A drawer 480 px wide on the right: the camera looks half the drawer's width right of the player, which then
   // sits in the middle of the uncovered left part.
   assert.deepEqual(cameraTarget({ x: 10, y: 20 }, { top: 0, right: 480, bottom: 0 }, 48), { x: 15.5, y: 20.5 });
   // A bottom sheet 384 px tall under a 96 px strip at the top: the middle of the gap between them is
-  // (384 - 96) / 2 = 144 px (3 cells) above the map's middle, so the camera looks 3 cells below the player.
+  // 384 less 96, halved: 144 px or 3 cells above the map's middle, so the camera looks 3 cells below the player.
   assert.deepEqual(cameraTarget({ x: 10, y: 20 }, { top: 96, right: 0, bottom: 384 }, 48), { x: 10.5, y: 23.5 });
 });
 
 test('given the map size, the camera moves off the player only as far as keeps it clear of the drawer', () => {
-  // 1200 x 800 px, a 480 px drawer on the right: the player in the middle (600) is already clear of it (720 - 96).
+  // 1200 x 800 px, a 480 px drawer on the right: the player in the middle is already clear of the drawer and its 96 px margin.
   assert.deepEqual(cameraTarget({ x: 10, y: 20 }, { top: 0, right: 480, bottom: 0 }, 48, { w: 1200, h: 800 }), {
     x: 10.5,
     y: 20.5,
@@ -174,7 +174,7 @@ test('given the map size, the camera moves off the player only as far as keeps i
   });
 });
 
-// A 400 × 800 px map of 48 px cells, the player at cell (10, 20): its centre (10.5, 20.5).
+// A 400 × 800 px map of 48 px cells.
 const MAP = { w: 400, h: 800 },
   NONE = { top: 0, right: 0, bottom: 0 },
   ME = { x: 10, y: 20 };
@@ -189,7 +189,7 @@ test('a lazy camera stays where it is while the player is clear of every cover',
 });
 
 test('a lazy camera moves only as far as keeps the player clear of a sheet, and stays when it closes', () => {
-  // A 400 px sheet: the clear part ends 96 px (the margin) above it, at 304 px. The player, drawn at 400 px under a camera
+  // A 400 px sheet: the clear part ends the 96 px margin above it, at 304 px. The player, drawn at 400 px under a camera
   // on it, is 96 px too low: the camera moves 2 cells down, and no further.
   const opened = lazyCamera({ x: 10.5, y: 20.5 }, [ME], { top: 0, right: 0, bottom: 400 }, 48, MAP);
   assert.deepEqual(opened, { x: 10.5, y: 22.5 });
@@ -198,7 +198,7 @@ test('a lazy camera moves only as far as keeps the player clear of a sheet, and 
 
 test('a lazy camera keeps the picked tile clear too, and the picked tile first when both cannot be', () => {
   const sheet = { top: 0, right: 0, bottom: 400 };
-  // The tile picked 3 below the player, at 544 px, under the sheet: the camera moves until it is at 304 px, 5 cells.
+  // The tile picked 3 below the player, at 544 px, under the sheet: the camera moves 5 cells, which brings the tile up to 304 px.
   assert.deepEqual(lazyCamera({ x: 10.5, y: 20.5 }, [{ x: 10, y: 23 }, ME], sheet, 48, MAP), { x: 10.5, y: 25.5 });
   // Picked 6 cells above the player: the 208 px clear can't hold both, and the picked tile is clear already, so the
   // camera stays rather than chase the player under the sheet.
@@ -215,7 +215,7 @@ test('with too little room for the margin, a lazy camera centres the tile in wha
 
 test('a lazy camera stays put while the player is clear of the panel itself, though not in the largest part it leaves', () => {
   // A short menu on the map's right half, 300 px tall: the largest clear part is left of it, but the player, drawn at
-  // the map's middle (200, 400), is below the menu, in view.
+  // the map's middle, is below the menu, in view.
   const menu = { top: 0, right: 200, bottom: 0, left: 0, rects: [[200, 0, 400, 300]] };
   assert.deepEqual(lazyCamera({ x: 10.5, y: 20.5 }, [ME], menu, 48, MAP), { x: 10.5, y: 20.5 });
   // Under the menu, it moves into the part left of it.
@@ -265,8 +265,8 @@ test("a drawer's cover is the largest part of the map it leaves clear, wherever 
     bottom: 0,
     left: 150,
   });
-  // A modal over the middle: the largest strip around it, the 60 px on its left, though too narrow to use (lazyCamera
-  // stays put).
+  // A modal over the middle: the largest strip around it, the 60 px on its left, though too narrow
+  // for lazyCamera to use.
   assert.deepEqual(clearOf(MAP_BOX, { left: 60, top: 80, right: 370, bottom: 760 }, 60), {
     top: 60,
     right: 340,
@@ -301,7 +301,7 @@ test('an odds line names only what moves it, each as the whole percent shown', (
     ],
   };
   assert.deepEqual(oddsWhy(fall), ['ground 2%', 'light snow +1%']);
-  // A minute's search at dusk with an axe: no base worth naming (it is the whole search), two factors.
+  // A minute's search at dusk with an axe: no base worth naming beside the whole search, and two factors.
   const search = {
     base: 'Search',
     basePct: 1,
@@ -330,7 +330,7 @@ test('a trip card sits on the side of its tile away from the player, inside the 
 });
 
 test('on a short map a trip card goes to an edge, over neither the player nor its tile', () => {
-  // A phone on its side: the map is 634 x 346, the strip ends at 40, the player's tile at (293, 169).
+  // A phone on its side, the player's tile in the map's middle.
   const area = { w: 634, h: 346, top: 40 },
     card = { w: 320, h: 112 },
     me = { x: 293, y: 169, size: 48 };
@@ -440,7 +440,7 @@ test('the air row shows its own rounded value and the other shares make up the r
   assert.equal(10 + nums[0] + nums[1], 4);
 });
 
-// The tile sheet (ui-rules): groups in the host's order, closed ones as expanders; an entry a band of its own with its
+// The tile sheet: groups in the host's order, closed ones as expanders; an entry a band of its own with its
 // facts beneath it; one fact to a line; "As you last saw it" only out of sight.
 const fact = (label, value = null, minute = null, icon = 'ui/inspect') => ({ icon, label, value, minute });
 const SHEET = {
@@ -513,7 +513,7 @@ test('out of sight the sheet says it is as last seen, and when; in sight it does
   assert.match(old, /Seen 8h ago/);
 });
 
-// A person's opinion of you on their entry (#759): the number, a bar from the middle, then what moved it, the latest first.
+// A person's opinion of you on their entry: the number, a bar from the middle, then what moved it, the latest first.
 const withPerson = (opinion) => ({
   ...SHEET,
   groups: SHEET.groups.map((g) =>
@@ -796,7 +796,7 @@ test('each front the Sim words has its own glyph, and a clear spell is no storm 
   assert.notEqual(frontSymbol('Clear Spell'), 'storm');
 });
 
-// The page ships no pixel file for its interface (App.csproj leaves out icons/ui and icons/tracks), so a `ui/` or `tracks/` name
+// App.csproj ships no pixel file for the page's interface, so a `ui/` or `tracks/` name
 // the page or the host writes with no Material glyph in SYMBOL would be a broken image. No list of exceptions: a new name needs its glyph.
 test('every ui/ and tracks/ icon name written in the page or the host has a Material glyph', () => {
   const read = (f) => readFileSync(new URL(f, import.meta.url), 'utf8');
@@ -813,7 +813,7 @@ test('every ui/ and tracks/ icon name written in the page or the host has a Mate
   assert.deepEqual([...missing], []);
 });
 
-// A verb's kind is its activity's page kind in the Sim (an ActivityDef's Page): each one declared plainly has its own icon,
+// A verb's kind is its ActivityDef's Page in the Sim: each one declared plainly has its own icon,
 // so a new verb does not fall back to the inspect glass. A fight move's icon comes from the host's Words.FightIcon.
 test('each page kind the Sim declares has its own verb icon, with a glyph', () => {
   const sim = new URL('../../Sim/', import.meta.url);
@@ -883,7 +883,7 @@ test('an injury flashes once when it lands, stays marked until the body is seen,
     outcome,
     body: { injuries: dealts.map((d) => ({ text: 'a bruise', cause: 'a fall on rock', dealt: d })) },
   });
-  // a run's first view (a new game, a load, a scenario): its injuries are old, nothing flashes
+  // a run's first view: its injuries are old, nothing flashes
   let { flash, marks } = hurtNews(null, view([40, null]));
   assert.deepEqual([flash, marks], [null, { seen: 40, flashed: 40 }]);
   ({ flash, marks } = hurtNews(marks, view([40, null])));
