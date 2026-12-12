@@ -60,8 +60,9 @@ export function rateLimit({ perMinute = POSTS_PER_MINUTE, now = Date.now } = {})
   };
 }
 
-/** The address a post came from: Render's proxy puts the client first in X-Forwarded-For. */
-const addressOf = (req) => (req.headers['x-forwarded-for'] ?? '').split(',')[0].trim() || req.socket?.remoteAddress;
+/** The address a post came from: Render's proxy appends the client's last in X-Forwarded-For. The entries
+ *  before it are whatever the client sent, so a rate kept on them could be dodged at will. */
+const addressOf = (req) => (req.headers['x-forwarded-for'] ?? '').split(',').at(-1).trim() || req.socket?.remoteAddress;
 
 function readBody(req, max) {
   return new Promise((resolve, reject) => {

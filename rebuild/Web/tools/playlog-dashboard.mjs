@@ -5,7 +5,7 @@
 //   node tools/playlog-dashboard.mjs --db postgres://… --dump dump.json   # write a dump, then stop
 //   node tools/playlog-dashboard.mjs --file dump.json --out dashboard.html  # write the page, then stop
 //
-// --now <time> reads the data as of that time, so a session can be judged quit before ten minutes pass.
+// --now <time> reads the data as of that time, so a session can be judged quit before QUIT_SILENCE_MS passes.
 //
 // --db reads DATABASE_URL when given no URL. It needs Collector/'s node_modules: `npm ci` there once.
 import http from 'node:http';

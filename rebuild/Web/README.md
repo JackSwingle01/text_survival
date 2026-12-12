@@ -117,7 +117,7 @@ Besides the game calls it records each press by the control, the map or the box 
 hidden and shown, and how long the page took to take input.
 
 How it is sent, and why, is at the top of `wwwroot/playtest.js`: numbered chunks, a command at once, the
-rest within ten seconds, a beacon when the page is hidden, a heartbeat while it is visible, and every
+rest within `FLUSH_MS`, a beacon when the page is hidden, a heartbeat while it is visible, and every
 unconfirmed chunk kept in `localStorage` until a post confirms it. A quit has no event: it is a session
 whose last chunk is old and that never died or won.
 

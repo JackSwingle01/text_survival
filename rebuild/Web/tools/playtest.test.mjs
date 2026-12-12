@@ -421,3 +421,89 @@ test('the player id is made once per browser; turning the log off is kept', () =
   setPlayLogOff(store, false);
   assert.equal(playLogOff(store), false);
 });
+
+test('while posts fail, no heartbeat lengthens the backlog', async () => {
+  mock.timers.enable({ apis: ['setTimeout', 'setInterval'] });
+  let t = 0;
+  try {
+    await quietly(async () => {
+      const c = collector();
+      c.up = false;
+      const store = memoryStore();
+      const { client, log } = withLog(fakeGame(), { endpoint: '/p', post: c.post, now: () => t, store });
+      await settle();
+      await client.newGame(1);
+      for (let i = 0; i < 30; i++) {
+        t += 10_000;
+        mock.timers.tick(10_000);
+        await settle();
+      }
+      const kept = JSON.parse(store.get(`playlog:${log.session.id}`));
+      assert.equal(kept.pending.length, 1, 'five minutes offline: still the one chunk, no beats');
+    });
+  } finally {
+    mock.timers.reset();
+  }
+});
+
+test('a backlog goes out in batches of at most 100 chunks, and a batch the collector refuses is dropped', async () => {
+  const sizes = [];
+  let refuse = true;
+  const post = async (_url, init) => {
+    const n = JSON.parse(init.body).chunks.length;
+    sizes.push(n);
+    if (refuse && sizes.length === 2) return { ok: false, status: 400 };
+    return { ok: true };
+  };
+  const pending = Array.from({ length: 250 }, (_, seq) => ({ seq, entries: [] }));
+  const store = memoryStore({
+    'playlog:old': JSON.stringify({ at: 0, session: { id: 'old' }, nextSeq: 250, pending, queue: [] }),
+  });
+  await quietly(() => sendLeftovers({ store, endpoint: '/p', post, now: () => 1e12 }));
+  assert.deepEqual(sizes, [100, 100, 50]);
+  assert.equal(store.get('playlog:old'), null, 'the refused batch is dropped, not kept to fail again');
+
+  refuse = false;
+  sizes.length = 0;
+  const failing = memoryStore({
+    'playlog:old': JSON.stringify({ at: 0, session: { id: 'old' }, nextSeq: 250, pending, queue: [] }),
+  });
+  let calls = 0;
+  const flaky = async (url, init) => {
+    if (++calls === 2) throw new Error('offline');
+    return post(url, init);
+  };
+  await quietly(() => sendLeftovers({ store: failing, endpoint: '/p', post: flaky, now: () => 1e12 }));
+  assert.equal(JSON.parse(failing.get('playlog:old')).pending.length, 150, 'what landed is forgotten, the rest kept');
+});
+
+test('a live page posts its backlog a batch at a time, and drops a batch refused for good', async () => {
+  const bodies = [];
+  let mode = 'down';
+  const post = async (_url, init) => {
+    if (mode === 'down') throw new Error('offline');
+    const b = JSON.parse(init.body);
+    bodies.push(b.chunks.length);
+    return mode === 'refuse' ? { ok: false, status: 413 } : { ok: true };
+  };
+  await quietly(async () => {
+    const { client, log } = withLog(fakeGame(), { endpoint: '/p', post, now: clock() });
+    await settle();
+    await client.newGame(1);
+    for (let i = 0; i < 150; i++) await client.act({ verb: 'w', minutes: 1 });
+    await settle();
+    mode = 'up';
+    await log.flush();
+    for (let i = 0; i < 5; i++) await settle();
+    assert.deepEqual(bodies.slice(0, 2), [100, 51]);
+    mode = 'refuse';
+    await client.act({ verb: 'w', minutes: 1 });
+    await settle();
+    assert.equal(log.sink.failures > 0, true);
+    mode = 'up';
+    bodies.length = 0;
+    await client.act({ verb: 'w', minutes: 1 });
+    await settle();
+    assert.deepEqual(bodies, [1], 'the refused chunk is gone; only the new one goes');
+  });
+});

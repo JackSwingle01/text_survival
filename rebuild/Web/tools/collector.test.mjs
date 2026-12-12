@@ -33,10 +33,14 @@ async function serve(opts) {
   const server = http.createServer(createCollector({ origins: [GAME], log: { error: () => {} }, ...opts }));
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   const url = `http://127.0.0.1:${server.address().port}`;
-  const send = (body, { origin = GAME, path = '/chunks', method = 'POST' } = {}) =>
+  const send = (body, { origin = GAME, path = '/chunks', method = 'POST', forwarded = null } = {}) =>
     fetch(url + path, {
       method,
-      headers: { 'Content-Type': 'text/plain', ...(origin && { Origin: origin }) },
+      headers: {
+        'Content-Type': 'text/plain',
+        ...(origin && { Origin: origin }),
+        ...(forwarded && { 'X-Forwarded-For': forwarded }),
+      },
       body: method === 'POST' ? (typeof body === 'string' ? body : JSON.stringify(body)) : undefined,
     });
   return { send, close: () => new Promise((r) => server.close(r)) };
@@ -132,4 +136,16 @@ test('the post is read strictly: ids are UUIDs, chunks are numbered lists', () =
     userAgent: null,
     startedAt: null,
   });
+});
+
+test('the rate is kept on the address the proxy added, not on what the client wrote before it', async () => {
+  const c = await serve({ store: memoryStore(), allow: rateLimit({ perMinute: 2, now: () => 0 }) });
+  try {
+    const from = (fake) => c.send(post([]), { forwarded: `${fake}, 203.0.113.7` });
+    assert.equal((await from('10.0.0.1')).status, 200);
+    assert.equal((await from('10.0.0.2')).status, 200);
+    assert.equal((await from('10.0.0.3')).status, 429, 'a new made-up address each time changes nothing');
+  } finally {
+    await c.close();
+  }
 });

@@ -27,6 +27,10 @@ const HEARTBEAT_MS = 30_000;
 /** Chunks left behind by a page younger than this may belong to a tab still open, which sends its own. */
 const LEFTOVER_AGE_MS = 2 * 60_000;
 const STORE_PREFIX = 'playlog:';
+/** The most chunks one post carries: well under what the collector takes, so a backlog goes out in turns. */
+const CHUNKS_PER_POST = 100;
+/** Answers that say a post will never be taken however often it is sent: its chunks are dropped. */
+const REFUSED_FOR_GOOD = new Set([400, 413]);
 const OFF_KEY = 'playlog-off';
 const COMMANDS = new Set(['newGame', 'newSettledGame', 'load', 'scenario', 'mark']);
 const REPLAYED = new Set(['newGame', 'newSettledGame', 'act', 'view', 'save', 'load', 'scenario']);
@@ -91,6 +95,15 @@ const isCommand = (e) => COMMANDS.has(e.op) || (e.op === 'act' && (e.arg?.verb !
 const postJson = (post, endpoint, body, keepalive = false) =>
   post(endpoint, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, keepalive, body });
 
+/** Posts one batch: resolves 'sent', or 'refused' when the collector will never take it; throws when it
+ *  may take it later. */
+async function postBatch(post, endpoint, session, chunks, keepalive = false) {
+  const r = await postJson(post, endpoint, JSON.stringify({ session, chunks }), keepalive);
+  if (r.ok) return 'sent';
+  if (REFUSED_FOR_GOOD.has(r.status)) return 'refused';
+  throw new Error(`${endpoint} answered ${r.status}`);
+}
+
 /** Sends the chunks earlier pages in this browser left unconfirmed, and forgets each page's once it lands. */
 export async function sendLeftovers({ store, endpoint, post = (...a) => fetch(...a), now = Date.now, except = null }) {
   if (!store || !endpoint) return 0;
@@ -105,17 +118,20 @@ export async function sendLeftovers({ store, endpoint, post = (...a) => fetch(..
       continue;
     }
     if (now() - kept.at < LEFTOVER_AGE_MS) continue;
-    const chunks = kept.queue.length ? [...kept.pending, { seq: kept.nextSeq, entries: kept.queue }] : kept.pending;
-    if (!chunks.length) {
-      store.remove(key);
-      continue;
-    }
+    let chunks = kept.queue.length ? [...kept.pending, { seq: kept.nextSeq, entries: kept.queue }] : kept.pending;
     try {
-      const r = await postJson(post, endpoint, JSON.stringify({ session: kept.session, chunks }));
-      if (!r.ok) throw new Error(`${endpoint} answered ${r.status}`);
+      while (chunks.length) {
+        const batch = chunks.slice(0, CHUNKS_PER_POST);
+        if ((await postBatch(post, endpoint, kept.session, batch)) === 'sent') sent += batch.length;
+        else console.warn(`play log: the collector refused ${batch.length} leftover chunks of ${key}; dropped`);
+        chunks = chunks.slice(batch.length);
+      }
       store.remove(key);
-      sent += chunks.length;
     } catch (e) {
+      store.set(
+        key,
+        JSON.stringify({ ...kept, nextSeq: kept.nextSeq + (kept.queue.length ? 1 : 0), pending: chunks, queue: [] }),
+      );
       console.warn(`play log: leftovers of ${key} not sent: ${e?.message ?? e}`);
     }
   }
@@ -216,14 +232,17 @@ export function withLog(
     while (inFlight) await inFlight; // one post at a time, so a chunk is never counted sent twice
     cut(beat);
     if (!pending.length) return;
-    const batch = pending.slice();
+    const batch = pending.slice(0, CHUNKS_PER_POST);
+    let more = false;
     inFlight = (async () => {
       try {
-        const r = await postJson(post, target, JSON.stringify({ session, chunks: batch }));
-        if (!r.ok) throw new Error(`${target} answered ${r.status}`);
+        const answer = await postBatch(post, target, session, batch);
         pending = pending.filter((c) => !batch.includes(c));
-        sink.sent += batch.reduce((n, c) => n + c.entries.length, 0);
-        lastSentAt = now();
+        if (answer === 'sent') {
+          sink.sent += batch.reduce((n, c) => n + c.entries.length, 0);
+          lastSentAt = now();
+        } else fail(new Error(`the collector refused ${batch.length} chunks; dropped`));
+        more = pending.length > 0;
       } catch (e) {
         fail(new Error(`could not post ${batch.length} chunks: ${e?.message ?? e}`));
         later(FLUSH_MS * 2);
@@ -231,6 +250,7 @@ export function withLog(
         persist();
         inFlight = null;
       }
+      if (more) flush(); // the rest of a backlog, a batch at a time
     })();
     return inFlight;
   }
@@ -241,7 +261,8 @@ export function withLog(
     if (!target) return;
     cut();
     persist();
-    if (pending.length && beacon(target, JSON.stringify({ session, chunks: pending }))) lastSentAt = now();
+    if (pending.length && beacon(target, JSON.stringify({ session, chunks: pending.slice(-CHUNKS_PER_POST) })))
+      lastSentAt = now();
   }
 
   function begin(url) {
@@ -254,7 +275,8 @@ export function withLog(
     sendLeftovers({ store, endpoint: target, post, now, except: session.id });
     if (queue.length) flush();
     heartbeat = setInterval(() => {
-      if (visible() && now() - lastSentAt >= HEARTBEAT_MS) flush({ beat: true });
+      // with chunks waiting, the next post is sign enough: a beat now would only lengthen the backlog
+      if (visible() && !pending.length && now() - lastSentAt >= HEARTBEAT_MS) flush({ beat: true });
     }, HEARTBEAT_MS / 3);
     heartbeat.unref?.();
   }

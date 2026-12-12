@@ -54,3 +54,5 @@ Revised: the idle clock's one-minute waits look like a job finishing. Counted as
 Follow-up: the metrics that need a replay: vitals and distance from camp at a quit.
 Follow-up: input-to-paint latency per command is in #943's log list and not recorded yet.
 Follow-up: the free database expires 2027-01-10; upgrade it or lose the data.
+- Revised (review on #959): a post now carries at most `CHUNKS_PER_POST` chunks, and the rest follow a batch at a time. A batch refused with 400 or 413 is dropped. The heartbeat waits while chunks are pending. Before this, a long outage grew one body past the collector's limits, and every retry failed for good. Leftovers go in batches too, and the store keeps only what didn't land.
+- Revised (review on #959): the rate limit keys on the last `X-Forwarded-For` address, the one Render's proxy appends. A client can write any first address.
