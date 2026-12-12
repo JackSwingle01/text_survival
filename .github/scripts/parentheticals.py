@@ -31,8 +31,14 @@ A parenthetical in a comment or an active doc is nearly always a copy of somethi
 elsewhere: members of a set that will grow, a value a constant holds, a name or number from another
 file, a measurement, or an answer to a review point. Each goes stale silently when its source changes.
 
-Don't move it out of the parentheses into a colon, a dash or a new sentence: that keeps the copy.
-Decide whether it should exist at all:
+Don't move it out of the parentheses into a colon, a dash or a new sentence: that keeps the aside.
+Ask what it was doing for its reader. Some asides carry a signal that deleting would erase:
+- It says what a name means: the name is wrong. Rename the thing so the name says it.
+- It justifies or excuses the code, such as a guard, a special case or a magic number: that is a
+  smell. Fix the cause, or where that changes behaviour, leave the code and record the smell where
+  open work goes.
+- It qualifies the sentence: the sentence was not quite true. Rewrite it so it is.
+The rest are copies, and the copy goes:
 - Examples of an open set: delete them, or name the one place that lists them.
 - A number or name the code or another file holds: delete it, and keep only the why.
 - An answer to a review point, or how the code came to be: put it in the commit message.

@@ -104,8 +104,11 @@ or number from another file, a measurement: each has one home, and a copy goes s
 that home changes. Name the home, or say nothing. A rules doc states the rule and names where its
 cases live; it does not catalogue them. A comment never answers a review point; that goes in the
 commit message. Asides in parentheses are where these copies hide, so comments and the evergreen docs
-hold none: `./run lint` fails on a new one. Fix one by deciding whether it should exist, not by
-moving it behind a colon or a dash.
+hold none: `./run lint` fails on a new one. Fix one by asking what it was doing for its reader.
+Most are copies, and the copy goes. Some carry a signal that deleting would erase: an aside that says
+what a name means shows the name is wrong, so rename it; one that justifies or excuses the code marks
+a smell, so fix the cause; one that qualifies a sentence shows the sentence was not quite true, so
+rewrite it. Never move one behind a colon or a dash: that keeps it as it was.
 
 At the comment limit (`CommentHygieneTests`), make room by deleting comments that restate the code,
 narrate it or record history, and keep every needed why.
