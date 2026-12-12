@@ -36,7 +36,7 @@ internal sealed partial class Deciding
             StepVerb.Butcher => Via.Butcher,
             StepVerb.Hunt => Via.Hunt,
             StepVerb.Go or StepVerb.Pack or StepVerb.TopUp or StepVerb.Fire or StepVerb.Explore or StepVerb.Flee or StepVerb.Eat or StepVerb.Drink
-                or StepVerb.Rest or StepVerb.Wait or StepVerb.Follow
+                or StepVerb.Rest or StepVerb.Wait or StepVerb.Follow or StepVerb.MakeRoom or StepVerb.Stanch
                 => throw new ArgumentOutOfRangeException(nameof(step), step.Verb, "Only a source's step is a leaf")
         };
         return new Leaf(via, step.At, step.Index, new Req("step", step.Fetches ?? [], _ => 1, step.Kg, step.Focus), step.Kg, step.Kg, step.WorkMinutes, 0);
@@ -183,6 +183,15 @@ internal sealed partial class Deciding
 
     IReadOnlyList<Interruption> IStepper.Interrupts => Own;
 
+    static readonly Detour[] Detours =
+    [
+        new("a threat close by", StepVerb.Flee, s => ((Deciding)s).FleeStep(), (s, step) => ((Deciding)s).FleeOn(step), OnTheWay: true),
+        new("room made in the pack", StepVerb.MakeRoom, s => ((Deciding)s).RoomStep(), (s, _) => ((Deciding)s).RoomMade()),
+        new("a Critical bleed stanched", StepVerb.Stanch, s => ((Deciding)s).StanchStep(), (s, _) => ((Deciding)s).Stanched(), OnTheWay: true),
+    ];
+
+    IReadOnlyList<Detour> IStepper.Detours => Detours;
+
     bool ColdByCamp() => Sim.LivesTheFullBody(agent.Species) && !AtCamp && mind.Plan?.Stat != Stat.Warmth
         && CorePriority(CoreAtCampF(), false) == Priority.Critical;
 
@@ -190,7 +199,7 @@ internal sealed partial class Deciding
     bool Looked => mind.Choice is Travel && mind.Steps is [var head, ..] && head.At == Here
         || mind.DecidedMinute is not long decided || Memories.LastGlanceMinute(world.Minute - 1) >= decided;
 
-    PlanStep? Head(Stat? stat = null) => Looked && mind.Steps is [var head, ..] && head.Verb is not (StepVerb.Flee or StepVerb.Follow)
+    PlanStep? Head(Stat? stat = null) => Looked && mind.Steps is [var head, ..] && head.Verb != StepVerb.Follow && !Runner.IsDetour(head)
         && (stat == null || mind.Plan?.Stat == stat) ? head : null;
 
     bool BetterFoodSensed() => WhereItLies && Head(Stat.Food) is { } head

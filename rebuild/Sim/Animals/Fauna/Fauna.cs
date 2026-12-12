@@ -635,15 +635,16 @@ public static partial class Fauna
     public static void StartFleeing(World world, Agent agent, IReadOnlyList<Agent> from)
     {
         if (from.Count == 0) return;
-        Memories.Ran(world, agent, from);
-        RunFrom(world, agent.Mind, from[0].Id, from[0].Tile);
+        Ran(world, agent, from);
+        PlanRunner.FleeFrom(agent.Mind, from[0].Tile);
     }
 
-    internal static void RunFrom(World world, Mind mind, AgentId who, TileId seenAt)
+    /// It ran from these, the first of them a threat for JustRanMinutes wherever it next sees it; its flee is its own to start.
+    internal static void Ran(World world, Agent agent, IReadOnlyList<Agent> from)
     {
-        mind.FledFrom = who;
-        mind.FledMinute = world.Minute;
-        PlanRunner.FleeFrom(mind, seenAt);
+        Memories.Ran(world, agent, from);
+        agent.Mind.FledFrom = from[0].Id;
+        agent.Mind.FledMinute = world.Minute;
     }
 
     /// A wounded animal the player saw get away bolts from those who hurt it.

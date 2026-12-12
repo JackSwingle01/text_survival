@@ -85,8 +85,8 @@ How long a step or a plan may run before it counts as failed: about twice its fo
 _Avoid_: budget, timeout
 
 **Detour**:
-A step pushed on the head of a plan by a fact on the way, after which the plan carries on. Today only a
-flee is one.
+A step pushed on the head of a plan by a fact on the way, after which the plan carries on with the same
+steps: a flee, making room in the pack at a source, stanching a Critical bleed, each listed in `IStepper.Detours`.
 _Avoid_: sub-plan
 
 **Interrupt**:

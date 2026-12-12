@@ -38,7 +38,9 @@ public static class Names
         return s.Stat is { } stat && !Says(s.Step, stat) ? $"{what} for {Of(stat)}" : what;
     }
 
-    static bool Says(StepVerb? step, Stat stat) => (step, stat) is (StepVerb.Eat, Stat.Food) or (StepVerb.Drink, Stat.Water) or (StepVerb.Rest, Stat.Rest);
+    /// A stanch is for its wound, whatever plan it waits on.
+    static bool Says(StepVerb? step, Stat stat) =>
+        (step, stat) is (StepVerb.Eat, Stat.Food) or (StepVerb.Drink, Stat.Water) or (StepVerb.Rest, Stat.Rest) or (StepVerb.Stanch, _);
 
     /// As the body screen lists it (Wound, without the bleeding): "a deep cut on the left forearm, bleeding", "a fracture of the right shin, bleeding inside", "harm to the liver".
     public static string Injury(Region region, Injury injury) =>

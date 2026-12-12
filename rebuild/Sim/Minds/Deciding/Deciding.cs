@@ -124,11 +124,20 @@ internal sealed partial class Deciding(World world, Agent agent, List<WorldEvent
 
     bool settled;
 
-    public Move? Flee()
+    /// Read before everything: a detour on the head goes on, else one that fires on the way breaks in.
+    public Move? Detour()
     {
         Settle();
         ranked = Ranking();
-        return FleeThreats() is { } flee ? AsMove(Chose(flee, null, "a threat close by")) : null;
+        decidedAt = PrioritiesNow;
+        if (Runner.Detour(atTheStep: false) is not var (by, move)) return null;
+        var next = new Next(move.Activity, move.Minutes, move.ForecastMinutes);
+        return AsMove(by.Verb switch
+        {
+            StepVerb.Stanch => Chose(next, Stat.Health, by.Why),
+            StepVerb.MakeRoom when mind.Plan is { } plan => Chose(next, plan.Stat, HeldTo[plan.Stat]),
+            _ => Chose(next, null, by.Why),
+        });
     }
 
     public Move Ladder() => AsMove(Choose());
@@ -137,7 +146,6 @@ internal sealed partial class Deciding(World world, Agent agent, List<WorldEvent
     Next Choose()
     {
         ranked = Ranking();
-        if (PrioritiesNow[Stat.Health] == Priority.Critical && DressFromPack() is { } stanch) return Chose(stanch, Stat.Health, null);
         Runner.Retier(PrioritiesNow);
         if (Runner.Interrupt(PrioritiesNow, HasAStepFor) is { } ends)
         {
@@ -179,12 +187,10 @@ internal sealed partial class Deciding(World world, Agent agent, List<WorldEvent
             if (pursuit.Step is { } next)
             {
                 Runner.Adopt(new Plan(stat, priority, world.Minute, TimeLimit(next.ForecastMinutes)));
+                // The flee detour is read again before the new plan's first step: a Need that found nothing, a Wait, runs from the
+                // threats it held its ground against.
                 var first = SetOut(Commit(next), stat, priority);
-                // A Need that found nothing (a wait in force) runs from the threats it held its ground against (ThreatsToRunFrom).
-                threatsToRunFrom = null;
-                string? remade = remake?.Stat == stat ? "its plan remade on news of its own" : null;
-                if (mind.Steps is [{ Verb: StepVerb.Wait }, ..] && FleeThreats() is { } run) return Chose(run, stat, remade);
-                return Chose(first, stat, remade);
+                return Chose(first, stat, remake?.Stat == stat ? "its plan remade on news of its own" : null);
             }
             if (priority < Priority.Need) continue;
             if (pursuit.Reason is { } why)

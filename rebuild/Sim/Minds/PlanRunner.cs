@@ -1,6 +1,6 @@
 namespace Survival;
 
-/// Runs any agent's plan: the mind ranks its goals and makes the steps, this commits, walks, works, ticks off, fails and flees.
+/// Runs any agent's plan: the mind ranks its goals and makes the steps, this commits, walks, works, ticks off, fails and detours.
 public sealed class PlanRunner(World world, Agent agent, WorldView view, IStepper stepper)
 {
     public const double TimeLimitFactor = 2;
@@ -26,14 +26,14 @@ public sealed class PlanRunner(World world, Agent agent, WorldView view, ISteppe
     {
         if (Mind.Plan != null) Ended = why;
         Mind.Plan = null;
-        Mind.Steps.RemoveAll(s => s.Verb != StepVerb.Flee);
+        Mind.Steps.RemoveAll(s => !IsDetour(s));
     }
 
     public void Adopt(Plan plan)
     {
         if (Mind.Plan is { } inForce) throw new InvalidOperationException($"{agent.Id} took a {plan.Stat} plan over its {inForce.Stat} plan in force, with no news to end it");
         Mind.Plan = plan;
-        Mind.Steps.RemoveAll(s => s.Verb != StepVerb.Flee);
+        Mind.Steps.RemoveAll(s => !IsDetour(s));
     }
 
     public void Worked(PlanStep head)
@@ -43,7 +43,45 @@ public sealed class PlanRunner(World world, Agent agent, WorldView view, ISteppe
         Mind.Steps[0] = head;
     }
 
-    public void GiveUpFlight() => Mind.Steps.RemoveAll(s => s.Verb == StepVerb.Flee);
+    public bool IsDetour(PlanStep step)
+    {
+        var detours = stepper.Detours;
+        for (int i = 0; i < detours.Count; i++)
+            if (detours[i].Verb == step.Verb) return true;
+        return false;
+    }
+
+    Detour Of(PlanStep detour) => stepper.Detours.First(d => d.Verb == detour.Verb);
+
+    /// The head of the plan's own steps, under any detour.
+    public PlanStep? PlanHead()
+    {
+        foreach (var step in Mind.Steps)
+            if (!IsDetour(step)) return step;
+        return null;
+    }
+
+    /// Read before the head step is walked or worked: a detour on the head goes on until its work comes to nothing, then is
+    /// ticked off; else the first that fires, of all at the step or of those read on the way, pushes its step over the plan's.
+    public (Detour By, Move Move)? Detour(bool atTheStep)
+    {
+        while (Mind.Steps is [var head, ..] && IsDetour(head))
+        {
+            var on = Of(head);
+            if (on.Work(stepper, head) is { } move) return (on, move);
+            Mind.Steps.Remove(head);
+        }
+        var detours = stepper.Detours;
+        for (int i = 0; i < detours.Count; i++)
+        {
+            var detour = detours[i];
+            if (!detour.OnTheWay && !atTheStep || detour.Fires(stepper) is not { } step) continue;
+            Mind.Steps.Insert(0, step);
+            if (detour.Work(stepper, step) is { } move) return (detour, move);
+            Mind.Steps.Remove(step);
+        }
+        return null;
+    }
 
     public void ForgetOldFailures() => Mind.FailedSources.RemoveAll(f => world.Minute - f.Minute >= FailedSourceMinutes);
 
@@ -78,7 +116,7 @@ public sealed class PlanRunner(World world, Agent agent, WorldView view, ISteppe
         return null;
     }
 
-    /// Each step due by its walk and work from here, times TimeLimitFactor, plus MinStepMinutes; a flee on the head stays.
+    /// Each step due by its walk and work from here, times TimeLimitFactor, plus MinStepMinutes; a detour on the head stays.
     /// The planner's route to the first step, with its minutes, is taken as found: no search again.
     public Move? Commit(List<PlanStep> steps, IReadOnlyList<TileId>? route = null, double routeMinutes = 0)
     {
@@ -94,16 +132,16 @@ public sealed class PlanRunner(World world, Agent agent, WorldView view, ISteppe
             steps[i] = s with { DueMinute = world.Minute + (long)(TimeLimitFactor * minutes) + MinStepMinutes };
             from = s.At;
         }
-        Mind.Steps.RemoveAll(s => s.Verb != StepVerb.Flee);
+        Mind.Steps.RemoveAll(s => !IsDetour(s));
         Mind.Steps.AddRange(steps);
         return WorkSteps();
     }
 
     /// Walking is not deciding: only a threat here, the time limits, a Critical over a lower plan (criticalOver) and the
-    /// mind's news read on the way stop it.
+    /// mind's news read on the way stop it. The detours were read first.
     public Move? GoOn(bool criticalOver)
     {
-        if (Mind.Plan is not { } plan || Mind.Steps is not [var head, ..] || head.Verb == StepVerb.Flee || Here == head.At) return null;
+        if (Mind.Plan is not { } plan || Mind.Steps is not [var head, ..] || IsDetour(head) || Here == head.At) return null;
         if (view.ThreatTo(Here) != null) return null;
         if (world.Minute - plan.StartedMinute > plan.TimeLimitMinutes || world.Minute > head.DueMinute) return null;
         if (criticalOver || Own(onTheWay: true) != null) return null;
@@ -119,12 +157,14 @@ public sealed class PlanRunner(World world, Agent agent, WorldView view, ISteppe
         return stepper.Cross(Map.DirectionTo(Here, next));
     }
 
-    /// The head step walked to and done as chosen until its done test passes; a failed one ends the plan.
+    /// The head step walked to and done as chosen until its done test passes, the detours read first; a failed one ends the plan.
     public Move? WorkSteps()
     {
-        while (Mind.Steps is [var head, ..])
+        while (Mind.Steps.Count > 0)
         {
-            if (head.Verb is StepVerb.Flee or StepVerb.Follow) return null;
+            if (Detour(atTheStep: PlanHead() is { } next && Here == next.At) is var (_, detour)) return detour;
+            if (Mind.Steps is not [var head, ..]) return null;
+            if (head.Verb == StepVerb.Follow) return null;
             if (world.Minute > head.DueMinute) return Fail(head, stepper.IsSource(head));
             if (stepper.HandsBack(head)) return null;
             if (Here != head.At) return Along(head.At) ?? WalkTo(head.At) ?? Fail(head, stepper.IsSource(head));
@@ -177,18 +217,11 @@ public sealed class PlanRunner(World world, Agent agent, WorldView view, ISteppe
         return stepper.Cross(routes.FirstStep(target)!.Value);
     }
 
-    /// The flee detour: on to the nearest tile out of every threat's reach (ties nearer home) by ways that never come nearer
-    /// one; none such, no step. A plan whose next target is in reach ends.
-    public Move? Flee(TileId home, WorldView? from = null)
+    /// The flee detour's step, threatened here: to the nearest tile out of every threat's reach (ties nearer home) by ways that
+    /// never come nearer one; none such, none. A plan whose next target is in reach ends.
+    public PlanStep? FleeStep(TileId home, WorldView threats)
     {
-        var threats = from ?? view;
-        bool threatened = threats.ThreatTo(Here) != null;
-        if (Mind.Steps is [{ Verb: StepVerb.Flee } fleeing, ..])
-        {
-            if (threatened && Here != fleeing.At && !threats.Threat(fleeing.At) && WalkTo(fleeing.At) is { } on) return on;
-            Mind.Steps.RemoveAt(0);
-        }
-        if (!threatened) return null;
+        if (threats.ThreatTo(Here) == null) return null;
         int? safeMinutes = null;
         var routes = fromHere ?? Routes(into: null, until: (t, m) =>
         {
@@ -198,11 +231,13 @@ public sealed class PlanRunner(World world, Agent agent, WorldView view, ISteppe
         });
         var safe = routes.Minutes.Keys.Where(t => t != Here && !threats.Threat(t))
             .OrderBy(t => routes.Minutes[t]).ThenBy(t => MapGen.Manhattan(t, home)).ThenBy(t => t).Cast<TileId?>().FirstOrDefault();
-        if (safe is not TileId to || WalkTo(to) is not { } go) return null;
-        if (Mind.Steps is [{ Verb: not StepVerb.Flee } fled, ..] && threats.Threat(fled.At)) ClearPlan(ThreatAtItsGoal);
-        Mind.Steps.Insert(0, new PlanStep(StepVerb.Flee, to));
-        return go;
+        if (safe is not TileId to) return null;
+        if (PlanHead() is { } fled && threats.Threat(fled.At)) ClearPlan(ThreatAtItsGoal);
+        return new PlanStep(StepVerb.Flee, to);
     }
+
+    public Move? FleeOn(PlanStep fleeing, WorldView threats) =>
+        threats.ThreatTo(Here) != null && Here != fleeing.At && !threats.Threat(fleeing.At) ? WalkTo(fleeing.At) : null;
 
     /// Along a route found elsewhere (a march's way out), kept as its route; a tile it would not step onto, it crosses all the same.
     public Move? WalkRoute(IReadOnlyList<TileId> route)
@@ -212,7 +247,7 @@ public sealed class PlanRunner(World world, Agent agent, WorldView view, ISteppe
         return Along(route[^1]) ?? stepper.Cross(Map.DirectionTo(Here, route[0]));
     }
 
-    /// The flee detour starts from this tile, a threat to it as long as the mind's view says (Flee).
+    /// The flee detour starts from this tile, a threat to it as long as the mind's view says (FleeOn).
     public static void FleeFrom(Mind mind, TileId from)
     {
         if (mind.Steps is not [{ Verb: StepVerb.Flee }, ..]) mind.Steps.Insert(0, new PlanStep(StepVerb.Flee, from));
