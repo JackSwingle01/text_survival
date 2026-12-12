@@ -15,3 +15,10 @@ Revised: on current main MixedRun fails "nothing butchered" (no longer "no tree 
 tile occupies it and refuses butchering and felling; the run's own wolves (the fights' and the pack hunt's) stand
 idle on the kill. Each step now sends idle wolves on the player's tile away (Agents.Remove), read from world state
 so a load resumes it. With them gone the run fells, butchers, and the save/load comparison passes: no save bug.
+
+Revised: the web job's shots-all-phone never finished since it first ran (12-04 on): every night it timed out at
+25 minutes, stopped at a different state each time (231 to 344 shots of about 816), so it is slow, not stuck.
+About 100 states on eight screens at about 5 s a shot is over an hour. Split four ways (`--shard k/4`) into a
+`states` matrix job on the web job's build, as steady is; phone taps checked by the first shard only. The report
+counted a matrix job's folders (states-2, steady-390x664) as not its own and would name the job again as failing
+outside its tests: it now reads job-* folders as the job's.
