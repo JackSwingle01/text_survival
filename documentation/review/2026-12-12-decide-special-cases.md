@@ -70,6 +70,15 @@ In the runner, beside `Commit` and `FollowSteps`:
 Flee is the first entry, read before everything. Making room is the second, read at a source step.
 Stanching a Critical bleed from the pack is a candidate third, discussed under D3 below.
 
+## Animals are in scope
+
+Jack: animals use the same goals, plans, steps, interrupts and detours as people, and later jobs too, such
+as a dog given a job by a person. Nothing in the target is for people only; where an entry fires only for
+animals today, its home is the same as it would be for a person. The first step is its own PR: animals
+decide on plans, stops and interrupts rather than a one-minute clock, covering C19, C20, C21 and C22. An
+animal's job waits on the job as a ladder goal, C11, and on a way to set one that is not a person's
+proposal.
+
 ## Target diagram
 
 The plan loop as Jack designed it, with flee a detour rather than an exception, company and the job as
