@@ -177,7 +177,7 @@ public static partial class Content
 
     internal static readonly string[] Files =
         ["locations.json", "loot.json", "items.json", "fire.json", "species.json", "effects.json", "shelters.json",
-         "butchering.json", "terrain.json", "forage.json", "discoveries.json", "accidents.json", "recipes.json", "names.json", "foraging.json", "injuries.json", "weather.json"];
+         "butchering.json", "terrain.json", "forage.json", "discoveries.json", "accidents.json", "recipes.json", "names.json", "foraging.json", "injuries.json", "weather.json", "technologies.json"];
 
     /// Everything, as loaded. The systems that own a table read it from here once, into their own statics.
     internal static ContentTables Tables { get; }

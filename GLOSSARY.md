@@ -54,6 +54,13 @@ on news: a step failing, an interrupt, the time limit. Out of steps but not done
 trip's steps under the same plan.
 _Avoid_: goal, errand, task
 
+**Duty**:
+The work a band's leader sets a person for the day: forage, trap, hunt, build, process or research, at
+a tile. It ranks under the person's own Critical and Need and over everything else, so a person on duty
+turns aside to drink or warm up and comes back to it. At dusk, or when it is done or cannot be done, it
+closes with a reason the dusk report reads. In code, `Duty`.
+_Avoid_: order, assignment
+
 **Step**:
 One item on a plan: a target, the verb to do there, a done test and a time limit. Walked to and done
 as chosen; it is never chosen again on the way. A step that fails ends the plan, and the plan is made again.
@@ -330,6 +337,12 @@ A location feature that works transformations, with room for a set number at onc
 rack.
 _Avoid_: workbench, slot, crafting station
 
+**Technology**:
+What a person knows how to do that others may not: the recipes that name it are refused to anyone who
+does not know it. Learned by study, minutes at a curing rack by a burning fire, kept between sittings.
+Each is a row of `technologies.json`; smoking is the first.
+_Avoid_: tech
+
 ## How the game is built
 
 **Feature**:
@@ -505,6 +518,13 @@ pass only warm and watered, and stops for nothing once in it. The march belongs 
 with it: nothing of it is in a save.
 _Avoid_: migration, pre-simulation
 
+**Slow clock**:
+A year of 120 game days, 30 to a season, while a day keeps its 24 hours. The calendar and the rules
+that run by it are on the slow clock: healing, infection, regrowth, births and arrivals, and how fast fat
+and muscle are spent. A game day is about three calendar days to them. Hunger, thirst, cold, fire and
+spoiling are on the fast clock, the hours of the day. In code, `SlowClock`.
+_Avoid_: compressed year
+
 **Household**:
 The people of the band who set out thinking well of each other, two to four of them. During the settling
 pass, household members ahead on the way pull a marcher on past the dusk halt and past any stat short
@@ -516,6 +536,12 @@ A development view of a world with no player in it: the whole map as it truly is
 Memory, with time run at a chosen rate and people, animals or things placed by hand to watch what
 the world does.
 _Avoid_: debug mode, god mode, spectator, fog-of-war off
+
+**Band**:
+The people who start out together at the camp. In the settling pass they are the marchers; in band
+play they are the people the player leads from outside, setting each a duty at dawn and
+reading the dusk report. The player is no agent in a band's world.
+_Avoid_: colony, clan
 
 **Playtest log**:
 A record of one play session in the browser: every call the page made to the game with its

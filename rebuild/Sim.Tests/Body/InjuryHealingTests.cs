@@ -27,6 +27,9 @@ public class InjuryHealingTests
             foreach (var i in r.Injuries.ToList()) if (i.InfectionLevel > 0) r.Dress(i, i.BleedingLevel, i.Dressed, infectionLevel: 0);
     }
 
+    /// The real days a game day stands for: a year's 365 played in 120.
+    const double SlowDays = 365 / 120.0;
+
     static bool IsOn(BodyState b, Injury injury) => b.Regions.Any(r => r.Injuries.Contains(injury));
 
     /// Fed, watered, warm: awake for the waking hours, then asleep in a bed, stores topped up each minute.
@@ -64,7 +67,7 @@ public class InjuryHealingTests
     /// Every kind at once on one body, each full depth. Internal harm on its own body, to a kidney,
     /// which slows nothing (a hurt gut slows all healing), short of destroying it: a destroyed organ never heals.
     [Fact]
-    public void ANormalDay_HealsEachKindsFullDepthInjury_InItsTableDays()
+    public void ANormalDay_HealsEachKindsFullDepthInjury_InItsTableDaysOnTheSlowClock()
     {
         var b = Person();
         var wounds = new (Injury Injury, double Days)[]
@@ -87,14 +90,15 @@ public class InjuryHealingTests
         for (int i = 0; i < wounds.Length; i++)
         {
             Assert.True(healedDay[i] != null, $"{wounds[i].Injury.Kind} never healed");
-            Assert.True(healedDay[i]!.Value / wounds[i].Days is >= 0.85 and <= 1.15, $"{wounds[i].Injury.Kind}: {healedDay[i]} days, table {wounds[i].Days}; all {string.Join(", ", healedDay)}");
+            // Healing comes mostly at night, so a heal of a few game days lands within a night of its table days.
+            Assert.True(Math.Abs(healedDay[i]!.Value * SlowDays - wounds[i].Days) <= SlowDays, $"{wounds[i].Injury.Kind}: {healedDay[i]} days, table {wounds[i].Days}; all {string.Join(", ", healedDay)}");
         }
 
         var sick = Person();
         var harm = Wound(sick, "Abdomen", InjuryKind.Internal, (r => r.Organs.Single(o => o.Name == "Left Kidney"), 0.95));
         int healedMinute = 0;
         LiveDays(sick, 10, m => !IsOn(sick, harm) && (healedMinute = m) > 0);
-        Assert.InRange(healedMinute / (24.0 * 60) / (0.95 * Table.HealDays[InjuryKind.Internal]), 0.85, 1.15);
+        Assert.InRange(healedMinute / (24.0 * 60) * SlowDays / (0.95 * Table.HealDays[InjuryKind.Internal]), 0.85, 1.15);
     }
 
     [Fact]
@@ -146,7 +150,7 @@ public class InjuryHealingTests
     public void SleepingLonger_OrInABetterBed_HealsFaster_AndHungerSlower()
     {
         double normal = HealedInADay();
-        Assert.Equal(1 / Table.HealDays[InjuryKind.Cut], normal, 0.15 / Table.HealDays[InjuryKind.Cut]);
+        Assert.Equal(SlowDays / Table.HealDays[InjuryKind.Cut], normal, 0.15 * SlowDays / Table.HealDays[InjuryKind.Cut]);
         Assert.True(HealedInADay(sleepHours: 10) > normal, "a longer sleep");
         Assert.True(HealedInADay(bed: BeddingKind.Camp) > normal, "a better bed");
         Assert.True(HealedInADay(bed: BeddingKind.Makeshift) < normal, "a worse bed");
@@ -167,7 +171,7 @@ public class InjuryHealingTests
             if (m % 60 == 0) Assert.True(Body.Speed(b) < fresh, $"full speed at minute {m} with the fracture still on");
             return false;
         });
-        Assert.InRange(healedMinute / (24.0 * 60), 0.85 * 0.5 * Table.HealDays[InjuryKind.Fracture], 1.15 * 0.5 * Table.HealDays[InjuryKind.Fracture]);
+        Assert.InRange(healedMinute / (24.0 * 60) * SlowDays, 0.85 * 0.5 * Table.HealDays[InjuryKind.Fracture], 1.15 * 0.5 * Table.HealDays[InjuryKind.Fracture]);
         Effects.Set(b, EffectKind.Stiff, 0); // the night's, not the fracture's
         Assert.Equal(fresh, Body.Speed(b), 9);
     }

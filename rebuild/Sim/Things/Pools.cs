@@ -125,7 +125,9 @@ public sealed class StockState : PoolState
 
 public static class Pools
 {
-    public const double ForageRespawnHours = 672;
+    /// Four weeks, on the slow clock.
+    public const double ForageRespawnHours = 672 / SlowClock.Factor;
+    static double RegrowMinutes(double calendarHours) => calendarHours * 60 / SlowClock.Factor;
     const double MaxRevealFactor = 10.0;
 
     /// Generation is a pure function of the seed and the tile. In index order; cached, never saved.
@@ -750,7 +752,7 @@ public static class Pools
     {
         int left = max - (s?.Felled ?? 0);
         if (left > 0 || s == null) return left;
-        return world.Minute - s.ClearedMinute >= def.RespawnHoursPerTree * 60 ? 1 : 0;
+        return world.Minute - s.ClearedMinute >= RegrowMinutes(def.RespawnHoursPerTree) ? 1 : 0;
     }
 
     public static double ChopProgressPct(World world, PoolId id)
@@ -843,7 +845,7 @@ public static class Pools
         for (int i = 0; i < units.Length; i++)
         {
             var item = def.Items[i];
-            int regrown = item.RespawnHoursPerUnit > 0 ? (int)Math.Floor((world.Minute - s.LastTakenMinute[i]) / 60.0 / item.RespawnHoursPerUnit) : 0;
+            int regrown = item.RespawnHoursPerUnit > 0 ? (int)Math.Floor((world.Minute - s.LastTakenMinute[i]) / RegrowMinutes(item.RespawnHoursPerUnit)) : 0;
             units[i] = (int)Math.Min(item.Units, (long)s.Units[i] + regrown);
         }
         return units;
@@ -890,7 +892,7 @@ public static class Pools
         {
             if (now[i] == s.Units[i]) continue;
             s.LastTakenMinute[i] = now[i] >= def.Items[i].Units ? world.Minute
-                : s.LastTakenMinute[i] + (long)Math.Round((now[i] - s.Units[i]) * def.Items[i].RespawnHoursPerUnit * 60);
+                : s.LastTakenMinute[i] + (long)Math.Round((now[i] - s.Units[i]) * RegrowMinutes(def.Items[i].RespawnHoursPerUnit));
             s.Units[i] = now[i];
         }
         var got = new Inventory();

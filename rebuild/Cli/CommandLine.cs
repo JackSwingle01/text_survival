@@ -14,7 +14,8 @@ static class CommandLine
         Options, before the commands: --seed N (the world), --settle (a settling pass before the game: minutes of
           waiting, its progress on stderr), --load FILE (start from a save instead),
           --save FILE (save when the session ends, however it ends: an error, a death, the win),
-          --dev, --log FILE (appends a JSON line for the session and each command).
+          --dev, --log FILE (appends a JSON line for the session and each command),
+          --band (lead a band from outside instead: see `help` under it).
         """;
 
     /// Returns the exit code.
@@ -23,14 +24,15 @@ static class CommandLine
     public static int Run(string[] args, TextReader input, TextWriter output, bool inputRedirected, TextWriter? progress = null)
     {
         int seed = 1;
-        bool dev = false, settle = false;
+        bool dev = false, settle = false, band = false;
         string? logFile = null, loadPath = null, savePath = null;
         var commandArgs = args.ToList();
         while (commandArgs.Count > 0 && commandArgs[0].StartsWith("--", StringComparison.Ordinal))
         {
-            if (commandArgs[0] is "--dev" or "--settle")
+            if (commandArgs[0] is "--dev" or "--settle" or "--band")
             {
                 if (commandArgs[0] == "--dev") dev = true;
+                else if (commandArgs[0] == "--band") band = true;
                 else settle = true;
                 commandArgs.RemoveAt(0);
             }
@@ -50,6 +52,7 @@ static class CommandLine
         }
 
         bool interactive = commandArgs.Count == 0 && !inputRedirected;
+        if (band) return PlayBand(seed, commandArgs.Count > 0 ? commandArgs : Lines(input, output, interactive), output, interactive);
         var log = logFile != null ? new PlaytestLog(logFile) : null;
         if (loadPath != null && !File.Exists(loadPath))
         {
@@ -96,6 +99,27 @@ static class CommandLine
             else if (cli.Skipped is { } skipped) Log(log, cli, line, before, PlaytestLog.Skipped, skipped);
             else Log(log, cli, line, before, PlaytestLog.Ok, null);
             if (!goOn) break;
+        }
+        return 0;
+    }
+
+    /// A band's run: a failed command ends a script, as Play's do.
+    static int PlayBand(int seed, IEnumerable<string> lines, TextWriter output, bool interactive)
+    {
+        var cli = new BandFrontEnd(output);
+        cli.Start(seed);
+        foreach (string line in lines)
+        {
+            if (!interactive) output.WriteLine($"> {line}");
+            try
+            {
+                if (!cli.Run(line)) break;
+            }
+            catch (Exception e) when (e is ArgumentException or InvalidOperationException or FormatException or JsonException)
+            {
+                output.WriteLine($"Error: {e.Message}");
+                if (!interactive) return 1;
+            }
         }
         return 0;
     }

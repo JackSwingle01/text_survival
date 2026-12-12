@@ -135,7 +135,7 @@
 2 rebuild/Sim.Tests/Minds/NpcSmallGameTests.cs
 3 rebuild/Sim.Tests/Minds/NpcStockTests.cs
 7 rebuild/Sim.Tests/Minds/NpcTests.cs
-5 rebuild/Sim.Tests/Minds/NpcWashTests.cs
+4 rebuild/Sim.Tests/Minds/NpcWashTests.cs
 1 rebuild/Sim.Tests/Minds/OneMemoryTests.cs
 2 rebuild/Sim.Tests/Minds/OpinionTests.cs
 4 rebuild/Sim.Tests/Minds/OpinionWriterTests.cs
@@ -362,7 +362,8 @@
 9 rebuild/Web/Host.Tests/TileSheetTests.cs
 14 rebuild/Web/Host/GameHost.cs
 7 rebuild/Web/Host/MapView.cs
-7 rebuild/Web/Host/Observer.cs
+2 rebuild/Web/Host/LiveView.cs
+4 rebuild/Web/Host/Observer.cs
 7 rebuild/Web/Host/TileSheet.cs
 11 rebuild/Web/Host/ViewBuilder.cs
 6 rebuild/Web/Host/Words.cs

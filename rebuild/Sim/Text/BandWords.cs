@@ -1,0 +1,86 @@
+using System.Globalization;
+
+namespace Survival;
+
+/// The band's words: what a duty is called, and the dusk report.
+public static class BandWords
+{
+    public static string Duty(World world, Duty d) => d.Kind switch
+    {
+        DutyKind.Forage => $"forage for {Names.Of(d.Focus)} at {Where(world, d.At)}",
+        DutyKind.Trap => $"set snares at {Where(world, d.At)}",
+        DutyKind.Hunt => $"hunt small game at {Where(world, d.At)}",
+        DutyKind.Build => $"build {Names.A(Names.Lower(Recipes.Get(d.Recipe!).Name))}",
+        DutyKind.Process => "work the meat and fish at the fire and racks",
+        DutyKind.Research => $"study {Names.Lower(Technologies.Get(d.Technology!).Name)}",
+        DutyKind.Water => "fetch water for the camp",
+    };
+
+    /// A ground not picked yet is the person's to pick.
+    static string Where(World world, TileId? t) => t is { } at ? At(world, at) : "a ground of their choosing";
+
+    public static string At(World world, TileId t) =>
+        t == Map.Of(world).Camp ? "camp" : $"{Names.Lower(Names.Of(Map.Of(world).TerrainAt(t)))} {t.X},{t.Y}";
+
+    /// The heading of a day: its number since the band began, the season and its day.
+    public static string When(World world, long minute)
+    {
+        int day = (int)((minute - world.PlayerBeganMinute) / 1440) + 1;
+        var season = Weather.SeasonAt(minute);
+        long seasonBegan = minute;
+        while (seasonBegan > 0 && Weather.SeasonAt(seasonBegan - 1440) == season) seasonBegan -= 1440;
+        return $"Day {day}: {Names.Of(season)}, day {(minute - seasonBegan) / 1440 + 1}";
+    }
+
+    public static IEnumerable<string> Report(World world, BandDay day)
+    {
+        yield return $"Dusk. {When(world, day.Began)}.";
+        foreach (var p in day.People)
+            yield return $"  {Names.Person(world, p.Who)}: {Line(world, p)}";
+        yield return $"  Camp pile: food {Kcal(day.Before.FoodKcal)} → {Kcal(day.After.FoodKcal)} kcal, fuel {Kg(day.Before.FuelKg)} → {Kg(day.After.FuelKg)} kg, water {Kg(day.Before.WaterL)} → {Kg(day.After.WaterL)} L";
+        foreach (var p in day.Night ?? [])
+            yield return $"  In the night, {Names.Person(world, p.Who)} {Died(p)}";
+    }
+
+    public const string BackAtDusk = "back at camp at dusk";
+
+    static string Line(World world, PersonDay p)
+    {
+        if (p.DiedOf != null) return Died(p);
+        string duty = p.Duty is { } d ? Duty(world, d) : "free for the day";
+        string outcome = p.Duty?.Closed is { } closed ? $": {closed}" : p.Duty != null ? ": still at it when night fell" : "";
+        string held = p.HeldFor is { } stat ? $"; turned aside for {Need(stat)}" : "";
+        string away = p.AtCamp ? "" : p.Duty?.Closed == BackAtDusk ? "; out again after dusk" : "; out of camp at nightfall";
+        return $"{duty}{outcome}{Brought(p)}{held}{away}.";
+    }
+
+    static string Died(PersonDay p) => $"died {(p.AtCamp ? "at camp" : "away from camp")}: {p.DiedOf}.";
+
+    static string Brought(PersonDay p)
+    {
+        var what = new List<string>();
+        if (p.Brought.FoodKcal >= 1) what.Add($"{Kcal(p.Brought.FoodKcal)} kcal of food");
+        if (p.Brought.FuelKg >= 0.05) what.Add($"{Kg(p.Brought.FuelKg)} kg of fuel");
+        if (p.Brought.WaterL >= 0.05) what.Add($"{Kg(p.Brought.WaterL)} L of water");
+        if (what.Count > 0) return $"; brought {string.Join(" and ", what)}";
+        return p.Duty?.Kind is DutyKind.Forage or DutyKind.Hunt or DutyKind.Trap or DutyKind.Water ? "; brought nothing home" : "";
+    }
+
+    public static string Need(Stat stat) => stat switch
+    {
+        Stat.Warmth => "warmth",
+        Stat.Water => "water",
+        Stat.Food => "food",
+        Stat.Rest => "sleep",
+        Stat.Dirty => "washing",
+        Stat.Health => "their hurts",
+    };
+
+
+    static string Kcal(double kcal) => kcal.ToString("0", CultureInfo.InvariantCulture);
+    static string Kg(double kg) => kg.ToString("0.0", CultureInfo.InvariantCulture);
+    /// Each stat at Want or above, the most pressing first: "needs food, badly", "needs water", "wants sleep".
+    public static IReadOnlyList<string> Wants(StatPriorities priorities) =>
+        [.. Enum.GetValues<Stat>().Where(s => priorities[s] >= Priority.Want).OrderByDescending(s => priorities[s]).ThenBy(s => s)
+            .Select(s => priorities[s] == Priority.Critical ? $"needs {Need(s)}, badly" : priorities[s] == Priority.Need ? $"needs {Need(s)}" : $"wants {Need(s)}")];
+}

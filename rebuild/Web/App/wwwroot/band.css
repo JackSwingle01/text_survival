@@ -1,0 +1,229 @@
+/* The band prototype: band.html, on the game's tokens from style.css. */
+body.band {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  height: 100vh;
+  overflow: hidden;
+  font-family: var(--f-body);
+  color: var(--bone);
+}
+.band-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  padding: 8px 14px;
+  background: var(--ink-2);
+  border-bottom: 2px solid var(--seam);
+}
+.band-bar input,
+.band-person select {
+  font: inherit;
+  color: var(--bone);
+  background: var(--ink-3);
+  border: 1px solid var(--seam);
+  padding: 3px 6px;
+}
+.band-bar input[type="number"] {
+  width: 80px;
+}
+.band-sep {
+  width: 1px;
+  align-self: stretch;
+  background: var(--seam);
+}
+.band-grow {
+  flex: 1;
+}
+.band-btn {
+  font-family: var(--f-pixel);
+  color: var(--bone);
+  background: var(--ink-3);
+  border: 1px solid var(--seam);
+  border-bottom-width: 2px;
+  padding: 4px 12px;
+  cursor: pointer;
+}
+.band-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.band-btn:hover:not(:disabled) {
+  border-color: var(--bone-3);
+}
+.band-go {
+  background: var(--ember);
+  color: var(--ink);
+  border-color: var(--ember);
+  margin-top: 12px;
+  font-size: 18px;
+}
+.band-main {
+  display: grid;
+  grid-template-columns: minmax(300px, 420px) minmax(0, 1fr);
+  gap: 18px;
+  padding: 14px;
+  min-height: 0;
+}
+.band-col {
+  min-height: 0;
+  overflow-y: auto;
+}
+.band-inspect {
+  margin-bottom: 14px;
+  padding: 10px;
+  background: var(--ink);
+  border: 1px solid var(--ember);
+}
+.band-inspect-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.band-inspect-head .band-btn {
+  margin-left: auto;
+}
+.band-inspect-name {
+  margin: 10px 0 6px;
+  font-size: 15px;
+  color: var(--bone);
+}
+.band-inspect .panel {
+  margin-bottom: 8px;
+}
+.band-mind {
+  font-size: 13px;
+  line-height: 1.5;
+}
+.band-vital {
+  width: 64px;
+  font-size: 13px;
+}
+.band-vital-v {
+  width: 40px;
+  text-align: right;
+  font-size: 13px;
+}
+.band-want {
+  color: var(--bone-2);
+}
+.band-col h2 {
+  margin: 0 0 10px;
+  font-size: 16px;
+  color: var(--bone-2);
+}
+.band-person {
+  display: grid;
+  gap: 4px;
+  padding: 10px;
+  margin-bottom: 8px;
+  background: var(--ink);
+  border: 1px solid var(--seam);
+}
+.band-person.dead {
+  opacity: 0.5;
+}
+.band-need {
+  color: var(--warning-amber);
+}
+.band-report {
+  background: var(--ink);
+  border: 1px solid var(--seam);
+  padding: 10px 14px;
+}
+.band-report h3 {
+  margin: 0 0 10px;
+  font-size: 15px;
+  color: var(--bone-2);
+}
+.band-told {
+  display: grid;
+  gap: 2px;
+  padding: 6px 8px;
+  margin: 0 -8px 4px;
+}
+.band-told:nth-of-type(odd) {
+  background: var(--hover-bg-subtle);
+}
+.band-report p {
+  margin: 0 0 8px;
+  line-height: 1.45;
+}
+.band-busy {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: var(--overlay-bg);
+  font-family: var(--f-pixel);
+  font-size: 20px;
+}
+.band-map {
+  display: block;
+  width: 100%;
+  height: calc(100% - 28px);
+  min-height: 360px;
+  margin-bottom: 4px;
+  background: var(--night);
+  touch-action: none;
+  cursor: grab;
+}
+.band-world {
+  overflow: hidden;
+}
+.band-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.band-controls select {
+  font: inherit;
+  color: var(--bone);
+  background: var(--ink-3);
+  border: 1px solid var(--seam);
+}
+.band-doing {
+  padding: 6px 10px;
+  margin-bottom: 6px;
+  background: var(--ink);
+  border: 1px solid var(--seam);
+  cursor: pointer;
+}
+.band-log {
+  list-style: none;
+  margin: 0 0 14px;
+  padding: 0;
+  max-height: 260px;
+  overflow-y: auto;
+  font-size: 14px;
+}
+.band-log li {
+  padding: 3px 0;
+  border-bottom: 1px solid var(--seam);
+  cursor: pointer;
+}
+.band-key {
+  margin: 0 0 14px;
+  font-size: 13px;
+}
+@media (max-width: 760px) {
+  body.band {
+    height: auto;
+    overflow: auto;
+  }
+  .band-main {
+    grid-template-columns: 1fr;
+  }
+  .band-col {
+    overflow: visible;
+  }
+  .band-world {
+    order: -1;
+  }
+  .band-map {
+    height: 55vh;
+  }
+}

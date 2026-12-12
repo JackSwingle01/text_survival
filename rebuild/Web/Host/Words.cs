@@ -66,7 +66,7 @@ static class Words
         "eat" => "ui/food",
         "drink" or "wash" => "ui/water",
         "useremedy" => "ui/medicine",
-        "walkabout" => "ui/inspect",
+        "walkabout" or "study" => "ui/inspect",
         "putdown" or "bury" or "putdowngear" => "ui/storage",
         "pickup" or "pickupgear" or "packtent" or "takeupsnare" => "ui/backpack",
         "repaircache" or "improveshelter" or "digout" or "breakfree" => "construction",

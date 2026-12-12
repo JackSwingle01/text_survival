@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dawn Council</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=block">
+  <link rel="stylesheet" href="old-web.css">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="band.css">
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+</head>
+<!-- The band prototype (GLOSSARY: Band): set each person a duty at dawn, watch the day on the valley's map, read the dusk report. -->
+<body class="band">
+  <header class="band-bar">
+    <b class="label">Dawn Council</b>
+    <span id="when" class="num"></span>
+    <span id="clock" class="num muted"></span>
+    <span class="band-sep"></span>
+    <span id="pile" class="num"></span>
+    <span class="band-grow"></span>
+    <label>Seed <input id="seed" type="number" value="3" class="num"></label>
+    <button id="newBand" class="band-btn">New band</button>
+  </header>
+  <main class="band-main">
+    <section class="band-col">
+      <div id="inspect" class="band-inspect" hidden></div>
+      <div id="dawn">
+        <h2 class="label">Dawn: set the day</h2>
+        <div id="people"></div>
+        <button id="go" class="band-btn band-go">Send them out</button>
+      </div>
+      <div id="day" hidden>
+        <h2 class="label" id="dayTitle">The day</h2>
+        <div class="band-controls">
+          <button id="play" class="band-btn" title="Play or pause (Space)">Pause</button>
+          <label>Rate
+            <select id="rate">
+              <option value="10">10 min/s</option>
+              <option value="30" selected>30 min/s</option>
+              <option value="60">1 h/s</option>
+              <option value="180">3 h/s</option>
+            </select>
+          </label>
+          <button id="skip" class="band-btn" title="Run straight to the dusk report">To dusk</button>
+        </div>
+        <div id="doing"></div>
+        <h2 class="label">Heard</h2>
+        <ul id="log" class="band-log"></ul>
+      </div>
+      <h2 class="label">Dusk report</h2>
+      <div id="report" class="band-report"><p class="muted">No day lived yet.</p></div>
+    </section>
+    <section class="band-col band-world">
+      <canvas id="valley" class="band-map"></canvas>
+      <p class="muted band-key">What the band has seen; dark where none of them has been, dimmed where none of them can see now. Drag to pan, wheel to zoom; click a person, an animal or a line to see them.</p>
+    </section>
+  </main>
+  <div id="busy" class="band-busy" hidden><span id="busyText">Setting up the band…</span></div>
+  <script type="module" src="band.js"></script>
+</body>
+</html>
