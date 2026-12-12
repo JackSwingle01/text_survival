@@ -105,4 +105,27 @@ public class DutyTests
         Assert.Equal(Stat.Water, held.Stat);
         Assert.Null(MindOf(person).Duty!.Closed);
     }
+
+    [Fact]
+    public void APersonAlreadyThirstyAtDawn_IsHeldFromTheDuty_AndSaysSo()
+    {
+        var (w, person, sticks) = Morning();
+        person.Body.HydrationMl = 0.3 * Body.MaxHydrationMlOf(person.Body);
+        Band.Assign(w, person.Id, new Duty(DutyKind.Forage, sticks, ForageFocus.Materials));
+        var log = new List<WorldEvent>();
+        for (int i = 0; i < 5; i++) log.AddRange(Sim.Advance(w, 1));
+        Assert.Equal(Stat.Water, Assert.Single(log.OfType<DutyHeld>()).Stat);
+    }
+
+    [Fact]
+    public void APersonOnDuty_KeepsTheBandsCamp()
+    {
+        var (w, person, sticks) = Morning();
+        var camp = Map.Of(w).Camp;
+        MindOf(person).Camp = sticks;
+        Band.Assign(w, person.Id, new Duty(DutyKind.Forage, sticks, ForageFocus.Materials));
+        Assert.Equal(camp, MindOf(person).Camp);
+        for (int i = 0; i < 60; i++) Sim.Advance(w, 1);
+        Assert.Equal(camp, MindOf(person).Camp);
+    }
 }

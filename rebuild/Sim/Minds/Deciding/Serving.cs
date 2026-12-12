@@ -30,7 +30,7 @@ internal sealed partial class Deciding
             if (mind.Serving) events.Add(new DutyHeld(world.Minute, Id, Here, duty.Kind, stat, priority));
             return null;
         }
-        if (dusk) return WalkTo(Camp) ?? Close(duty, "no way back to camp");
+        if (dusk) return WalkTo(Camp);
         if (RoomKg < PackFullRoomKg) return AtCamp ? PutDownSpare(new HashSet<Resource>()) : WalkTo(Camp) ?? Close(duty, "no way back to camp");
         if (duty.Kind == DutyKind.Trap && AtCamp && !pack.Gear.Any(IsSnare) && SnareToTake() is { } snare) return snare;
         if (Here != duty.At) return WalkTo(duty.At) ?? Close(duty, "no way there");

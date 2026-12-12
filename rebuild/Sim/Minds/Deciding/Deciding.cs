@@ -113,13 +113,14 @@ internal sealed partial class Deciding(World world, Agent agent, List<WorldEvent
     bool WhereItLies => Feeding.WhereItLies(agent);
     bool CanMove => Survival.Body.Speed(Body) > 0;
 
-    /// Its camp moves with the march, or to where it has kept to: before anything else is weighed.
+    /// Its camp moves with the march, or to where it has kept to, but never from the camp a duty was set from: before anything
+    /// else is weighed.
     void Settle()
     {
         if (settled) return;
         settled = true;
         if (march != null) mind.Camp = Here;
-        else if (KeptCamp() is TileId keptCamp) mind.Camp = keptCamp;
+        else if (mind.Duty == null && KeptCamp() is TileId keptCamp) mind.Camp = keptCamp;
     }
 
     bool settled;

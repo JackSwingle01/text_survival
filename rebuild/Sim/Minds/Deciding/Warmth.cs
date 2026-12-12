@@ -72,10 +72,11 @@ internal sealed partial class Deciding
     }
 
     /// Only on purpose: with no camp, or its camp out of reach before a cold night (by day, no way home it knows, or the
-    /// walk home ends after dark with its core forecast at or below ColdLineF). Not while it keeps a kept camp, nor on the march.
+    /// walk home ends after dark with its core forecast at or below ColdLineF). Not while it keeps a kept camp, nor on the march,
+    /// nor on a duty, whose camp is the band's.
     Next? MakeCamp()
     {
-        if (!Hands || march != null || PrioritiesNow.Worst >= Priority.Need || Allowed<Make>(m => MakesIt(m, Recipes.MakeCamp.Id)) is not { } make) return null;
+        if (!Hands || march != null || mind.Duty != null || PrioritiesNow.Worst >= Priority.Need || Allowed<Make>(m => MakesIt(m, Recipes.MakeCamp.Id)) is not { } make) return null;
         return mind.Camp != null && !CampOutOfReachTonight() ? null : new(make, Verbs.UntilDoneMinutes, Recipes.MakeCamp.Minutes);
     }
 

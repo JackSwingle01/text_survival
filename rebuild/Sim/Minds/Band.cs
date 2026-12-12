@@ -48,6 +48,8 @@ public static class Band
         if (!Sim.IsAlive(person)) throw new InvalidOperationException($"{who} is dead and takes no duty");
         if (!Fauna.HasHands(person)) throw new InvalidOperationException($"{who} has no hands to take a duty");
         person.Mind.Duty = duty with { Closed = null };
+        person.Mind.Camp = Map.Of(world).Camp;
+        person.Mind.Serving = true;
     }
 
     /// Every member not set a duty is free for the day; the report is an hour past dark, when those walking home are in.

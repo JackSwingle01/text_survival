@@ -42,7 +42,7 @@ public static class BandWords
         string duty = p.Duty is { } d ? Duty(world, d) : "free for the day";
         string outcome = p.Duty?.Closed is { } closed ? $": {closed}" : p.Duty != null ? ": not done" : "";
         string held = p.HeldFor is { } stat ? $"; turned aside for {Need(stat)}" : "";
-        string away = p.AtCamp ? "" : "; away from camp at dusk";
+        string away = p.AtCamp ? "" : "; out of camp at nightfall";
         return $"{duty}{outcome}{held}{away}.";
     }
 
