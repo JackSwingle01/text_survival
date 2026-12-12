@@ -7,8 +7,8 @@ internal sealed partial class Deciding
     /// Hunger at which a grazer starts grazing with nothing due, and down to which it goes on once begun.
     const double StartsEatingHunger = 0.5, StopsEatingHunger = 0.2;
 
-    /// A hungry pack's food is people first. At Want, hands eat a meal at camp when the body has room for one, else stock the camp: food gathered away is brought
-    /// home; a grazer grazes above its hunger line. At Need, food to hand, else where it lies or a gathering
+    /// A hungry pack's food is people first, then what lies here and carrion. At Want, hands eat a meal at camp when the body
+    /// has room for one, else stock the camp: food gathered away is brought home; a grazer grazes above its hunger line. At Need, food to hand, else where it lies or a gathering
     /// trip; a mouth that finds none waits on, living on its state.
     Pursuit ForFood(Priority priority)
     {
