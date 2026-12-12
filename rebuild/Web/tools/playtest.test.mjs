@@ -4,20 +4,20 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { logOptions, withLog, replay } from '../App/wwwroot/playtest.js';
 
-/** A game of a few rules: a verb starts a job, advance runs it, the world is the minute and a counter. */
+/** A game of a few rules: a verb starts an activity, advance runs it, the world is the minute and a counter. */
 function fakeGame() {
   let w = null,
-    job = null;
+    underway = null;
   const view = () => ({
     minute: w.minute,
     place: { name: `tile ${w.x}` },
     outcome: 'surviving',
-    job: job && {
+    underway: underway && {
       label: 'Wait',
       kind: 'wait',
-      doneMinutes: job.done,
-      totalMinutes: job.total,
-      finished: job.done >= job.total,
+      doneMinutes: underway.done,
+      totalMinutes: underway.total,
+      finished: underway.done >= underway.total,
     },
     log: w.log.slice(-40),
   });
@@ -25,38 +25,38 @@ function fakeGame() {
   return {
     newGame: async (seed) => {
       w = { seed, minute: 0, x: seed, log: [] };
-      job = null;
+      underway = null;
       return view();
     },
     newSettledGame: async (seed, onProgress = () => {}) => {
       w = { seed, minute: 14400, x: seed, log: [] };
-      job = null;
+      underway = null;
       onProgress({ done: true });
       return view();
     },
     act: async (a) => {
       if (a.verb === 'bad') throw new Error('No verb bad');
       if (a.verb) {
-        job = { done: 0, total: a.minutes ?? 30 };
+        underway = { done: 0, total: a.minutes ?? 30 };
         line('You wait.');
       }
       if (a.advance) {
-        const m = Math.min(a.advance, job.total - job.done);
-        job.done += m;
+        const m = Math.min(a.advance, underway.total - underway.done);
+        underway.done += m;
         w.minute += m;
-        if (job.done >= job.total) line('Done waiting.');
+        if (underway.done >= underway.total) line('Done waiting.');
       }
-      if (a.stop) job.done = job.total;
+      if (a.stop) underway.done = underway.total;
       return view();
     },
     view: async () => view(),
     save: async () => {
-      if (job && job.done < job.total) throw new Error('Finish or stop the job');
+      if (underway && underway.done < underway.total) throw new Error('Finish or stop the underway');
       return new TextEncoder().encode(JSON.stringify(w));
     },
     load: async (bytes) => {
       w = JSON.parse(new TextDecoder().decode(bytes));
-      job = null;
+      underway = null;
       return view();
     },
     scenario: async () => view(),
@@ -77,7 +77,7 @@ test('the log is on only with ?log, and posts only to a URL it names', () => {
   assert.deepEqual(logOptions(new URLSearchParams('log=https://x.example/p')), { endpoint: 'https://x.example/p' });
 });
 
-test('each call is logged with its time, its minute and place, the job, and only the journal lines it brought', async () => {
+test('each call is logged with its time, its minute and place, what is under way, and only the journal lines it brought', async () => {
   const { client, log } = withLog(fakeGame(), { now: clock(), build: 'abc123' });
   await client.newGame(7);
   await client.act({ verb: '1.2', minutes: 20 });
@@ -87,9 +87,9 @@ test('each call is logged with its time, its minute and place, the job, and only
   const [born, started, done] = log.entries;
   assert.deepEqual([born.op, born.arg, born.minute, born.place], ['newGame', 7, 0, 'tile 7']);
   assert.deepEqual(started.lines, ['You wait.']);
-  assert.equal(started.job.finished, false);
+  assert.equal(started.underway.finished, false);
   assert.deepEqual(done.lines, ['Done waiting.']);
-  assert.equal(done.job.finished, true);
+  assert.equal(done.underway.finished, true);
   assert.equal(done.minute, 20);
   assert.ok(started.t < done.t);
   assert.equal(client.observe.marker, true, 'the rest of the client passes through');
@@ -113,7 +113,7 @@ test('a failed call is logged with its error, and still throws', async () => {
   assert.equal(log.entries.at(-1).error, 'No verb bad');
 });
 
-test('a save is kept at the start and every six game hours, never while a job is under way', async () => {
+test('a save is kept at the start and every six game hours, never while a verb is under way', async () => {
   const { client, log } = withLog(fakeGame(), { now: clock() });
   await client.newGame(1);
   assert.ok(log.entries[0].save, 'the first view');
@@ -127,7 +127,7 @@ test('a save is kept at the start and every six game hours, never while a job is
     saves.map((e) => e.minute),
     [0, 360],
   );
-  assert.ok(saves.every((e) => !e.job || e.job.finished));
+  assert.ok(saves.every((e) => !e.underway || e.underway.finished));
 });
 
 test('marks and drawers are logged at the minute last seen', async () => {

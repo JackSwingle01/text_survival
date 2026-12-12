@@ -42,7 +42,7 @@ const RECORD = {
       minute: 0,
       clock: 'Day 1 09:00',
       place: 'Forest Camp',
-      job: { label: 'Forage', finished: false },
+      underway: { label: 'Forage', finished: false },
     },
     { t: s(11), op: 'ui', minute: 0, arg: { drawer: 'forage' } },
     {
@@ -52,7 +52,7 @@ const RECORD = {
       minute: 30,
       clock: 'Day 1 09:30',
       place: 'Forest Camp',
-      job: { label: 'Forage', finished: true, outcome: 'finished' },
+      underway: { label: 'Forage', finished: true, outcome: 'finished' },
       lines: ['You find some sticks.'],
     },
     {
@@ -61,7 +61,7 @@ const RECORD = {
       minute: 30,
       clock: 'Day 1 09:30',
       place: 'Forest Camp',
-      job: { label: 'Forage', finished: true, outcome: 'finished' },
+      underway: { label: 'Forage', finished: true, outcome: 'finished' },
     },
     { t: s(40), op: 'act', arg: { verb: 'bad' }, minute: 30, error: 'No verb bad' },
     { t: s(300), op: 'mark', minute: 30, shown: '22:36:05' },
@@ -89,7 +89,7 @@ test("each line is placed by the mark it is nearest, in the player's own clock, 
   assert.match(first, /^22:31:05 · Day 1 09:00 · Forest Camp \(00:05\)/);
   assert.match(forage, /^22:31:30 · Day 1 09:30 · Forest Camp \(00:30\)/);
   assert.match(forage, /- Forage: finished\n {2}- "You find some sticks."\n- Looked at: forage/);
-  assert.equal(forage.match(/Forage: finished/g).length, 1, 'the view after the job does not repeat it');
+  assert.equal(forage.match(/Forage: finished/g).length, 1, 'the view after the underway does not repeat it');
   assert.match(refused, /- Refused: No verb bad/);
   assert.match(last, /^22:36:10/);
   assert.match(last, /Save to load: entry 0 \(Day 1 09:00\)/);

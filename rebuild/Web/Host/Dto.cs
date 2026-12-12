@@ -7,8 +7,8 @@ namespace Survival.Web;
 
 /// What the client posts to Act. Exactly one of Verb, Advance, Stop or Look.
 /// Verb: an id from the current view, which starts it; a combat Move also takes To.
-/// Advance: run the job under way for up to this many game minutes.
-/// Stop: drop the job under way, keeping what it did so far.
+/// Advance: run the activity under way for up to this many game minutes.
+/// Stop: drop the activity under way, keeping what it did so far.
 /// Minutes: with a Verb that offers Durations, how long to run it.
 /// Look: a tile to read the menu of, in this view and every one after; it runs no time.
 public sealed record ActDto(string? Verb = null, int? Advance = null, bool? Stop = null, CellDto? To = null, int? Minutes = null, int? Choice = null,
@@ -37,7 +37,7 @@ public sealed record ViewDto(
     MapDto Map,
     CombatDto? Combat,
     ForageDto? Forage,
-    JobDto? Job,
+    UnderwayDto? Underway,
     ReceiptDto? Receipt,
     IReadOnlyList<LogDto> Log,
     string Outcome,
@@ -246,7 +246,7 @@ public sealed record CellDto(int X, int Y);
 /// the stop in the game's words, null when it simply ran its time; a
 /// round that ended the fight gives the fight's end as Narration tells it.
 /// Finds, Mood and Luck: a forage's haul so far, by resource with how many finds and how much, its luck's mood line and tier.
-public sealed record JobDto(string Label, string Kind, int DoneMinutes, int? TotalMinutes, bool Finished, string? Outcome, string? Reason,
+public sealed record UnderwayDto(string Label, string Kind, int DoneMinutes, int? TotalMinutes, bool Finished, string? Outcome, string? Reason,
     int? FromX, int? FromY, string? Dir, IReadOnlyList<FindDto>? Finds = null, string? Mood = null, string? Luck = null);
 /// Category: fuel, tinder, food, medicine, material or water, for its colour and icon. Quantity: how much, under
 /// its name on the find's card: pieces counted, the rest measured.
