@@ -253,7 +253,7 @@ public class IndividualsTests(ITestOutputHelper output)
     {
         var w = TestWorlds.New(17);
         foreach (var other in Animals(w).Select(a => a.Id).ToList()) Agents.Remove(w, other);
-        while (Weather.DayOfYear(w.Minute) != 110) w.Minute += 1440; // the whelping season opens, before anyone is put down
+        while (Weather.DayOfYear(w.Minute) is < 110 or >= 182) w.Minute += 1440; // the whelping season opens, before anyone is put down
         var m = Map.Of(w);
         int apartTiles = 12 + 8; // past a wolf's old 12-tile reach for people, as it was
         bool Open(TileId t) => m.InBounds(t) && m.TerrainAt(t) == Terrain.Plain && m.CaveAt(t) == Cave.None && m.SiteAt(t) == null;
