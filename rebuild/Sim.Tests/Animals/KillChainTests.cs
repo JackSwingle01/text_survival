@@ -593,7 +593,7 @@ public class KillChainTests
 
     /// Hyenas trail a pack on its kill, wait a tile off it while the pack holds it, and move in once the pack is gone.
     [Theory]
-    [InlineData(0.2)] // nothing due: Scavenge's attractor draws them
+    [InlineData(0.3)] // food a Want, short of fed: Scavenge's attractor draws them
     [InlineData(0.8)] // hungry, with nothing else sensed: the roam does
     public void Hyenas_ShadowAPackOnItsKill_AndMoveInWhenItLeaves(double hunger)
     {
