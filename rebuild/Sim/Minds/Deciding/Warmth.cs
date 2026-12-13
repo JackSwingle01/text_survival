@@ -96,10 +96,12 @@ internal sealed partial class Deciding
         return plan.Leaves.FirstOrDefault(l => l.Tile == Here && l.Via == Via.PickUp) is { } makings ? Do(makings, plan.Wants) : null;
     }
 
-    /// No fire lit at the fire site: struck when the forecast lacks nothing, or, cold, gives any hours; tinder on the pile taken first.
-    Next? Light(double hoursWanted)
+    Next? Light(double hoursWanted) => AtFireSite ? Strike(hoursWanted) : null;
+
+    /// No fire lit here: struck when the forecast lacks nothing, or, cold, gives any hours; tinder on the pile taken first.
+    Next? Strike(double hoursWanted)
     {
-        if (!AtFireSite || LitHere) return null;
+        if (LitHere) return null;
         var forecast = ForecastAt(Here, hoursWanted);
         if (!(forecast.Missing.Count == 0 || Cold && forecast.Hours > 0) || StrikeHere(forecast) is not var (strike, refused)) return null;
         if (refused == null) return new(strike, 1, 1);
