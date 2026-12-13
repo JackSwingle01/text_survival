@@ -335,13 +335,16 @@
   "Ice": "ice",
   "Mud": "mud"
  },
- "Stat": {
+ "Goal": {
   "Warmth": "warmth",
   "Water": "water",
   "Food": "food",
   "Rest": "rest",
   "Dirty": "a wash",
-  "Health": "healing"
+  "Health": "healing",
+  "Company": "company",
+  "Job": "the job",
+  "Kit": "kit"
  },
  "StepVerb": {
   "Go": "walking",
@@ -358,7 +361,10 @@
   "Drink": "drinking",
   "Rest": "resting",
   "Wait": "waiting",
-  "Follow": "following"
+  "Follow": "following",
+  "MakeRoom": "making room",
+  "Stanch": "stanching a bleed",
+  "InHand": "taking what is to hand"
  },
  "Activity": {
   "wait": "resting",
@@ -407,7 +413,9 @@
   "give": "talking",
   "askfor": "talking",
   "comewithme": "talking",
-  "goyourownway": "talking"
+  "goyourownway": "talking",
+  "wouldyou": "talking",
+  "talk": "talking"
  },
  "Skill": {
   "Firecraft": "firecraft",

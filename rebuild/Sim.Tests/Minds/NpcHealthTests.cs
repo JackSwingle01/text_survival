@@ -61,7 +61,39 @@ public class NpcHealthTests
         var use = Assert.IsType<UseRemedy>(act);
         Assert.Equal((Resource.MossBandage, "Left Arm", 0), (use.Remedy, use.Region, use.Injury));
         Assert.Equal(Work.DressMinutes, minutes);
-        Assert.Equal(Stat.Health, MindOf(npc).LastDecision?.Serves);
+        Assert.Equal(Goal.Health, MindOf(npc).LastDecision?.Serves);
+    }
+
+    /// The stanch detour: walking back for the water on the camp pile, it starts bleeding out with a dressing carried. It
+    /// dresses the bleed where it stands on a stanch step over its plan, then walks on by the same plan and steps.
+    [Fact]
+    public void BleedingOut_OnTheWay_StanchesAndWalksOnWithTheSamePlan()
+    {
+        var (w, npc) = Alone(5);
+        var camp = Map.Of(w).Camp;
+        TestKit.Give(Items.PileAt(w, camp), Resource.Water, 2);
+        Memory.Of(npc).Places[camp] = new TileMemory { SeenMinute = w.Minute, VisitedMinute = w.Minute, Pile = new() { [Resource.Water] = 2 } };
+        npc.Tile = AwayFromCamp(w);
+        npc.Body.HydrationMl = 0.4 * Body.MaxHydrationMl;
+        var mind = MindOf(npc);
+        Minds.Decide(w, npc, []);
+        var (plan, steps) = (mind.Plan, mind.Steps.ToList());
+        Assert.Equal(Goal.Water, plan?.Goal);
+
+        Cut(npc, extraBleeding: 0.6);
+        TestKit.GivePieces(mind.Pack, Resource.MossBandage, 1);
+        var (act, _) = Minds.Decide(w, npc, []);
+        Assert.IsType<UseRemedy>(act);
+        Assert.Equal(Minds.Stage.Detour, mind.DecidedBy);
+        Assert.Equal(StepVerb.Stanch, mind.Steps[0].Verb);
+        Assert.Equal(steps, mind.Steps.Skip(1));
+        Assert.Same(plan, mind.Plan);
+
+        for (int i = 0; i < 30 && mind.Steps is [{ Verb: StepVerb.Stanch }, ..]; i++) Sim.Advance(w, 1);
+        Assert.NotEqual(Priority.Critical, Priorities.HealthPriority(npc.Body));
+        Assert.Equal(Direction.West, Assert.IsType<Travel>(mind.Choice).Dir);
+        Assert.Equal(steps, mind.Steps);
+        Assert.Same(plan, mind.Plan);
     }
 
     [Fact]
@@ -75,7 +107,7 @@ public class NpcHealthTests
         var (act, _) = Minds.Decide(w, npc, []);
 
         Assert.True(act is Sleep, $"{act}: {string.Join(", ", MindOf(npc).LastDecision!.Ranked)} serving {MindOf(npc).LastDecision!.Serves}");
-        Assert.Equal(Stat.Health, MindOf(npc).LastDecision?.Serves);
+        Assert.Equal(Goal.Health, MindOf(npc).LastDecision?.Serves);
     }
 
     [Fact]
@@ -89,7 +121,7 @@ public class NpcHealthTests
         var (act, _) = Minds.Decide(w, npc, []);
 
         Assert.Equal(Direction.West, Assert.IsType<Travel>(act).Dir);
-        Assert.Equal(Stat.Health, MindOf(npc).LastDecision?.Serves);
+        Assert.Equal(Goal.Health, MindOf(npc).LastDecision?.Serves);
     }
 
     [Fact]
@@ -107,8 +139,8 @@ public class NpcHealthTests
 
         Assert.Equal(Resource.FibreWrap, Assert.IsType<UseRemedy>(act).Remedy);
         var ranked = MindOf(npc).LastDecision!.Ranked;
-        Assert.Equal((Stat.Health, Priority.Need), ranked[0]);
-        Assert.Contains((Stat.Water, Priority.Need), ranked);
+        Assert.Equal((Goal.Health, Priority.Need), ranked[0]);
+        Assert.Contains((Goal.Water, Priority.Need), ranked);
     }
 
     [Fact]
@@ -126,7 +158,7 @@ public class NpcHealthTests
         var (act, _) = Minds.Decide(w, npc, []);
 
         Assert.IsNotType<UseRemedy>(act);
-        Assert.Equal(Stat.Warmth, MindOf(npc).LastDecision?.Serves);
+        Assert.Equal(Goal.Warmth, MindOf(npc).LastDecision?.Serves);
     }
 
     [Fact]
@@ -142,7 +174,7 @@ public class NpcHealthTests
         var (act, _) = Minds.Decide(w, npc, []);
 
         Assert.IsNotType<UseRemedy>(act);
-        Assert.NotEqual(Stat.Health, MindOf(npc).LastDecision?.Serves);
+        Assert.NotEqual(Goal.Health, MindOf(npc).LastDecision?.Serves);
     }
 
     [Fact]
@@ -243,7 +275,7 @@ public class NpcHealthTests
 
         var use = Assert.IsType<UseRemedy>(act);
         Assert.Equal((Resource.UsneaPoultice, "Left Arm", Work.DressMinutes), (use.Remedy, use.Region, minutes));
-        Assert.Equal(Stat.Health, MindOf(npc).LastDecision?.Serves);
+        Assert.Equal(Goal.Health, MindOf(npc).LastDecision?.Serves);
     }
 
     [Fact]
@@ -286,12 +318,12 @@ public class NpcHealthTests
 
         var (act, _) = DecideAfterPacking(w, npc);
 
-        Assert.Equal(Stat.Health, MindOf(npc).LastDecision?.Serves);
+        Assert.Equal(Goal.Health, MindOf(npc).LastDecision?.Serves);
         if (act is Gather g) Assert.Equal(ForageFocus.Medicine, g.Focus);
         else
         {
             Assert.IsType<Travel>(act);
-            Assert.Equal(Stat.Health, MindOf(npc).Plan?.Stat);
+            Assert.Equal(Goal.Health, MindOf(npc).Plan?.Goal);
         }
     }
 }

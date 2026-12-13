@@ -63,7 +63,7 @@ public static class Tuner
             var xs = es.Ask();
             ulong seedBase = Seeds.Mix(opt.Seed, (ulong)es.Generation + 1);
             var values = xs.Select(x => Values(ps, x)).ToArray();
-            var jobs = values.Select(v => new Job(Overrides(ps, v), scenarios, fights, seedBase, threads)).ToList();
+            var jobs = values.Select(v => new TuneJob(Overrides(ps, v), scenarios, fights, seedBase, threads)).ToList();
             var results = Workers.Run(jobs, workers, Path.Combine(scratch, "jobs"));
             var f = xs.Select((x, k) => Score(spec, results[k]) + OutsidePenalty * Outside(x)).ToArray();
             evals += xs.Length;
@@ -84,7 +84,7 @@ public static class Tuner
         ulong reportSeed = Seeds.Mix(opt.Seed, Seeds.Of("report"));
         var mean = es.Mean.Select(u => Math.Clamp(u, 0, 1)).ToArray();
         var candidates = new[] { today, Values(ps, mean), Values(ps, bestUnit) };
-        var reports = Workers.Run([.. candidates.Select(v => new Job(Overrides(ps, v), scenarios, reportFights, reportSeed, Math.Max(1, workers / 3)))],
+        var reports = Workers.Run([.. candidates.Select(v => new TuneJob(Overrides(ps, v), scenarios, reportFights, reportSeed, Math.Max(1, workers / 3)))],
             workers, Path.Combine(scratch, "jobs"));
         var scores = reports.Select(r => Score(spec, r)).ToArray();
         int pick = scores[1] <= scores[2] ? 1 : 2;

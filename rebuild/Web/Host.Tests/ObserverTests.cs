@@ -120,12 +120,12 @@ public class ObserverTests
         Survival.Sim.Advance(o.World, 1);
         var decided = (npc.Mind).LastDecision!;
         var person = Tile(o.Inspect(npc.Tile.X, npc.Tile.Y)).Actors.Single(a => a.Id == npc.Id.Value);
-        foreach (var stat in new[] { Stat.Warmth, Stat.Food, Stat.Water, Stat.Rest })
+        foreach (var stat in new[] { Goal.Warmth, Goal.Food, Goal.Water, Goal.Rest })
         {
-            var priority = decided.Ranked.FirstOrDefault(x => x.Stat == stat).Priority;
+            var priority = decided.Ranked.FirstOrDefault(x => x.Goal == stat).Priority;
             Assert.Contains(person.Lines, l => l.StartsWith($"{stat}: {Words.Of(priority)}"));
         }
-        Assert.Contains(decided.Ranked, x => x.Stat == Stat.Warmth);
+        Assert.Contains(decided.Ranked, x => x.Goal == Goal.Warmth);
     }
 
     /// Fires burn on the clock whoever is near: with nobody there the map still shows the fire as it is.

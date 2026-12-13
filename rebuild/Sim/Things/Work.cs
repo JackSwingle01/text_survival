@@ -7,7 +7,7 @@ public enum WashedIn { Water, Snow, CarriedWater }
 public enum ForageFocus { General, Fuel, Food, Medicine, Materials }
 
 /// One step of work in progress: what Begin worked out, and what the minutes have added up to.
-/// An NPC's is saved with what it is doing; the player's lives for one Sim.Step, or across one job's steps when held.
+/// An NPC's is saved with what it is doing; the player's lives for one Sim.Step, or across one activity's steps when held.
 public sealed class WorkSession
 {
     public required Activity Activity { get; init; }
@@ -20,7 +20,7 @@ public sealed class WorkSession
     /// A forage's luck, rolled once when it begins; 0 for other work.
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public double LuckFactor { get; init; }
-    /// Every find as it turned up, after focus and yield, for the forage screen; not saved, as the host saves no job part-way.
+    /// Every find as it turned up, after focus and yield, for the forage screen; not saved, as the host saves no activity part-way.
     [System.Text.Json.Serialization.JsonIgnore] public List<Find> Finds { get; } = [];
 }
 
@@ -158,8 +158,8 @@ public static class Work
         BrokeFree = StopReason.Finished("broken free"), BuriedBody = StopReason.Finished("buried"), Searched = StopReason.Finished("searched");
 
     /// Work's refusals, met part-way: the work stops on them.
-    public static readonly StopReason TooDarkStop = StopReason.Interrupted(TooDark), PackFullStop = StopReason.Interrupted(PackFull),
-        NeedsABladeStop = StopReason.Interrupted(NeedsABlade), NoWashingWaterStop = StopReason.Interrupted(NoWashingWater);
+    public static readonly StopReason TooDarkStop = StopReason.Stopped(TooDark), PackFullStop = StopReason.Stopped(PackFull),
+        NeedsABladeStop = StopReason.Stopped(NeedsABlade), NoWashingWaterStop = StopReason.Stopped(NoWashingWater);
 
     /// Whether the agent is searching the ground of its tile this minute: foraging, which raises its attention there.
     public static bool Searches(World world, Agent agent) =>
@@ -799,7 +799,7 @@ public static class Work
     {
         s.Minutes++;
         if (WorkMinute(world, agent, s, events) is { } done) return done;
-        if (BodyRefusal(world, agent, s.Activity) is { } crippled) return StopReason.Interrupted(crippled.Reason);
+        if (BodyRefusal(world, agent, s.Activity) is { } crippled) return StopReason.Stopped(crippled.Reason);
         return NeedsLight(world, agent.Tile, s.Activity) && TooDarkToWork(world, agent) ? TooDarkStop : null;
     }
 
@@ -848,7 +848,7 @@ public static class Work
                             }
                         case TreePool:
                             {
-                                if (Items.Axe(pack) is not { } axe) return StopReason.Interrupted("your axe is broken");
+                                if (Items.Axe(pack) is not { } axe) return StopReason.Stopped("your axe is broken");
                                 Items.UseFor(axe, 1, ChopMinutesPerAxeUse);
                                 var chop = Pools.Chop(world, id, effective * Items.ChopFactor(axe), world.Rng("work", agent.Id), Items.PackRoomKg(pack));
                                 Keep(world, agent, s, chop.Got, events);
@@ -864,8 +864,8 @@ public static class Work
                                 // What the water containers can't take is spilled.
                                 Items.Take(drawn, Resource.Water, Math.Max(0, Items.Have(drawn, Resource.Water) - Math.Max(0, Items.WaterRoomKg(pack))));
                                 Keep(world, agent, s, drawn, events);
-                                if (!Pools.HasStock(world, id, pack)) return StopReason.Interrupted($"the {Pools.NameOf(world, id)} is picked clean");
-                                return Pools.WaterFull(world, id, pack) ? StopReason.Interrupted(WaterFull(pack).Reason) : null;
+                                if (!Pools.HasStock(world, id, pack)) return StopReason.Stopped($"the {Pools.NameOf(world, id)} is picked clean");
+                                return Pools.WaterFull(world, id, pack) ? StopReason.Stopped(WaterFull(pack).Reason) : null;
                             }
                         default:
                             throw new NotSupportedException("Unknown pool kind");
@@ -892,18 +892,18 @@ public static class Work
                 return DugOut;
             case BreakFree f:
                 if (s.Minutes < s.TargetMinutes) return null;
-                if (Carcasses.Find(world, agent.Tile, f.Carcass) is not { } freed) return StopReason.Interrupted("there's nothing left to break free");
+                if (Carcasses.Find(world, agent.Tile, f.Carcass) is not { } freed) return StopReason.Stopped("there's nothing left to break free");
                 freed.LooseMinute = world.Minute;
                 return BrokeFree;
             case BuryBody grave:
-                if (!Remains.IsHumanBody(world, grave.Body)) return StopReason.Interrupted(NothingToBury);
+                if (!Remains.IsHumanBody(world, grave.Body)) return StopReason.Stopped(NothingToBury);
                 if (s.Minutes < s.TargetMinutes) return null;
                 Remains.Bury(world, grave.Body);
                 return BuriedBody;
             case SearchBody sb:
                 {
                     if (s.Minutes < s.TargetMinutes) return null;
-                    if (Remains.SearchableBody(world, sb.Body) is not { } dead) return StopReason.Interrupted("the body is gone");
+                    if (Remains.SearchableBody(world, sb.Body) is not { } dead) return StopReason.Stopped("the body is gone");
                     Remains.LayOutKit(world, dead, new Cause(dead.Id, $"what {Cause.Describe(world, dead.Id)} carried, searched from their body"));
                     return Searched;
                 }
@@ -949,7 +949,7 @@ public static class Work
     static StopReason? CutMinute(World world, Agent agent, Butcher b, WorkSession s, List<WorldEvent> events)
     {
         // Old bones can weather away under the knife, settled before this minute.
-        if (Carcasses.Find(world, agent.Tile, b.Carcass) is not Carcass c) return StopReason.Interrupted("there's nothing left to butcher");
+        if (Carcasses.Find(world, agent.Tile, b.Carcass) is not Carcass c) return StopReason.Stopped("there's nothing left to butcher");
         double effective = 1.0 / ImpairmentFactor(world, agent, b);
         var mode = c.Mode!.Value;
         var props = Carcasses.ModeProps(mode);

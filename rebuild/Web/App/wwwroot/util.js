@@ -33,6 +33,7 @@ export const SYMBOL = {
   'ui/capacities': 'accessibility_new',
   'ui/charcoal': 'fireplace',
   'ui/clock': 'schedule',
+  'ui/company': 'groups',
   'ui/confirm': 'check_circle',
   'ui/continue': 'arrow_forward',
   'ui/dodge': 'directions_run',
@@ -148,6 +149,8 @@ export const KIND_ICON = {
   ask: 'ui/ask',
   together: 'ui/together',
   part: 'ui/part',
+  talk: 'ui/together',
+  work: 'ui/gear',
   other: 'ui/inspect',
 };
 /** The sky's word as the old weather strip drew it. */
@@ -206,6 +209,12 @@ export const ago = (m) =>
         ? `${Math.round(m / 60)}h ago`
         : `${Math.round(m / 1440)}d ago`;
 export const pct = (v) => `${Math.round(v * 100)}%`;
+/** A vital bar's level, as the UI design's Vitals section sets it: 'crit' under 15%, 'low' under 35%; or, for a stat whose VitalDto carries
+ *  its own lines, under its Need and its Want. */
+export const vitalLevel = (x) => {
+  const [crit, low] = x.needPct != null ? [x.needPct, x.wantPct] : [0.15, 0.35];
+  return x.pct < crit ? 'crit' : x.pct < low ? 'low' : '';
+};
 export const deg = (f) => `${Math.round(f)}°F`;
 export const signed = (n, unit = '') => `${n > 0 ? '+' : n < 0 ? '−' : ''}${Math.abs(n)}${unit}`;
 export const cap = (s) => (s ? s[0].toUpperCase() + s.slice(1) : s);
@@ -282,7 +291,7 @@ export const idles = ({ view, busy, loading, held, drawer, hidden, on }) =>
   !!view &&
   view.outcome === 'surviving' &&
   !view.combat &&
-  (!view.job || view.job.finished) &&
+  (!view.underway || view.underway.finished) &&
   !busy &&
   !loading &&
   !held &&
@@ -322,7 +331,7 @@ export const veilKey = (kind, key) =>
           ? 'pass'
           : 'keep';
 
-/** How long a job's minutes play on screen, in ms, as the old game's Pacing paced them. */
+/** How long a verb's minutes play on screen, in ms, as the old game's Pacing paced them. */
 export function paceMs(minutes, kind) {
   if (kind === 'walk') return Math.min(1200, Math.max(500, 500 + minutes * 30));
   return Math.min(30000, Math.max(1000, minutes * 300)) / (kind === 'sleep' ? 4 : 1);
@@ -330,19 +339,19 @@ export function paceMs(minutes, kind) {
 
 const STEP = { north: [0, -1], east: [1, 0], south: [0, 1], west: [-1, 0] };
 /** Where the walker is drawn, in cells, `k` of the way through playing one chunk of a walk on screen: from
- *  `doneFrom` minutes, where the chunk before left it, to the job's `doneMinutes`, so it glides a frame at a time and
+ *  `doneFrom` minutes, where the chunk before left it, to the activity's `doneMinutes`, so it glides a frame at a time and
  *  the camera follows a steady target. The last chunk carries it onto `place`, the tile it reached; null leaves it
  *  where it is. */
-export function walkerAt(job, k, doneFrom, place) {
-  if (job?.kind !== 'walk' || !job.dir || !job.totalMinutes) return null;
-  const [dx, dy] = STEP[job.dir],
-    from = doneFrom / job.totalMinutes;
+export function walkerAt(underway, k, doneFrom, place) {
+  if (underway?.kind !== 'walk' || !underway.dir || !underway.totalMinutes) return null;
+  const [dx, dy] = STEP[underway.dir],
+    from = doneFrom / underway.totalMinutes;
   let f;
-  if (job.finished) {
-    if (place.x === job.fromX && place.y === job.fromY) return null;
+  if (underway.finished) {
+    if (place.x === underway.fromX && place.y === underway.fromY) return null;
     f = from + (1 - from) * k;
-  } else f = Math.min(1, (doneFrom + (job.doneMinutes - doneFrom) * k) / job.totalMinutes);
-  return { x: job.fromX + dx * f, y: job.fromY + dy * f };
+  } else f = Math.min(1, (doneFrom + (underway.doneMinutes - doneFrom) * k) / underway.totalMinutes);
+  return { x: underway.fromX + dx * f, y: underway.fromY + dy * f };
 }
 
 /** How many minutes of a walk to show done `ms` after asking the game for the next chunk, before it answers: on from
@@ -480,7 +489,7 @@ export function cardPlace(tile, card, area, prefer, me = null) {
   return { left: Math.round(left), top: Math.round(top), side };
 }
 
-/** Sets an element's contents to `html`, keeping every node that is already as wanted. A paced job re-renders
+/** Sets an element's contents to `html`, keeping every node that is already as wanted. A paced verb re-renders
  *  the panels many times a second; rebuilding them with innerHTML made new <img>s each time, which some browsers
  *  show blank until decoded again, so the icons flickered. An unchanged string costs nothing. Returns whether it changed. */
 export function setHtml(el, html) {

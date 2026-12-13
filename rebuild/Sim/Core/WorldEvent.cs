@@ -49,8 +49,8 @@ namespace Survival;
 [JsonDerivedType(typeof(PlanRefused), "planrefused")]
 [JsonDerivedType(typeof(NeedDropped), "needdropped")]
 [JsonDerivedType(typeof(NeedStuck), "needstuck")]
-[JsonDerivedType(typeof(DutyHeld), "dutyheld")]
-[JsonDerivedType(typeof(DutyClosed), "dutyclosed")]
+[JsonDerivedType(typeof(JobHeld), "jobheld")]
+[JsonDerivedType(typeof(JobClosed), "jobclosed")]
 [JsonDerivedType(typeof(SkillLeveledUp), "skillup")]
 [JsonDerivedType(typeof(Noticed), "noticed")]
 [JsonDerivedType(typeof(Witnessed), "witnessed")]
@@ -66,6 +66,8 @@ namespace Survival;
 [JsonDerivedType(typeof(Answered), "answered")]
 [JsonDerivedType(typeof(Asked), "asked")]
 [JsonDerivedType(typeof(GoesFor), "goesfor")]
+[JsonDerivedType(typeof(SleptBadly), "sleptbadly")]
+[JsonDerivedType(typeof(FoundBody), "foundbody")]
 public abstract record WorldEvent(long Minute, TileId Tile);
 
 public sealed record EffectStarted(long Minute, AgentId Who, TileId Tile, EffectKind Kind) : WorldEvent(Minute, Tile);
@@ -79,6 +81,10 @@ public sealed record DeprivationEnded(long Minute, AgentId Who, TileId Tile, Dep
 public sealed record Died(long Minute, AgentId Who, TileId Tile) : WorldEvent(Minute, Tile);
 public sealed record Exhausted(long Minute, AgentId Who, TileId Tile) : WorldEvent(Minute, Tile);
 public sealed record FullyRested(long Minute, AgentId Who, TileId Tile) : WorldEvent(Minute, Tile);
+/// Woken by too little company.
+public sealed record SleptBadly(long Minute, AgentId Who, TileId Tile) : WorldEvent(Minute, Tile);
+/// Who saw the body of one it had learned what to think of, lying on Tile.
+public sealed record FoundBody(long Minute, AgentId Who, AgentId Dead, TileId Tile) : WorldEvent(Minute, Tile);
 
 public sealed record FireLit(long Minute, FireId Fire, TileId Tile, AgentId By) : WorldEvent(Minute, Tile);
 public sealed record FireStartFailed(long Minute, AgentId Who, TileId Tile, double ChancePct) : WorldEvent(Minute, Tile);
@@ -145,7 +151,7 @@ public sealed record Noticed(long Minute, AgentId Who, TileId Tile, Receipt Rece
 /// What others did where the player stood, awake, this minute (Memories.Witness). Neither this nor Noticed is filed in a journal: each is a reading of one.
 public sealed record Witnessed(long Minute, AgentId Who, TileId Tile, IReadOnlyList<WorldEvent> Seen) : WorldEvent(Minute, Tile);
 public sealed record Gave(long Minute, AgentId Who, AgentId To, TileId Tile, Resource Resource, double Kg, int Pieces, bool Needed) : WorldEvent(Minute, Tile);
-public sealed record Answered(long Minute, AgentId Who, AgentId To, TileId Tile, Proposal Proposal, Answer Answer) : WorldEvent(Minute, Tile);
+public sealed record Answered(long Minute, AgentId Who, AgentId To, TileId Tile, Proposal Proposal, Answer Answer, Job? Job = null) : WorldEvent(Minute, Tile);
 /// A person at Need asked another for water or food before going for its own (Proposals.Made).
 public sealed record Asked(long Minute, AgentId Who, AgentId Of, TileId Tile, Stat For) : WorldEvent(Minute, Tile);
 /// A person travelling with others set out from Tile on a plan at Need or worse: it says what for.

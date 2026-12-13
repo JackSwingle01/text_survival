@@ -13,7 +13,7 @@ public static class SmallGameDens
 
     public const string NeedsATorch = "you need a lit torch to smoke it out";
     public static readonly StopReason Empty = StopReason.Finished("nothing is home"), Bitten = StopReason.Finished("it bites, and bolts"),
-        TorchOut = StopReason.Interrupted("your torch went out");
+        TorchOut = StopReason.Stopped("your torch went out");
 
     internal static readonly ActivityDef[] Activities =
     [

@@ -52,7 +52,7 @@ static class TestWorlds
     })).Value);
 
     /// Gives the player a fresh body of their kind (SpeciesTable.Average), not the autumn-fat one they are
-    /// born with, so work takes exactly its whole-body time: for a test whose subject is a job's minutes.
+    /// born with, so work takes exactly its whole-body time: for a test whose subject is an activity's minutes.
     public static World FreshPlayer(World w)
     {
         var player = w.Agent(AgentId.Player);

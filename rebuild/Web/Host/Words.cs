@@ -36,7 +36,7 @@ static class Words
     /// The icon beside what a herd or a person was seen doing, on the map's hover and the tile sheet: by the
     /// step it was on, a predator's wait for food as the hunt it is; with no step, by its activity's own key.
     public static string? ActivityIcon(Sighting s) =>
-        s.Step is { } step ? StepIcon(step, s.Stat == Stat.Food && Fauna.IsPredator(s.Species))
+        s.Step is { } step ? StepIcon(step, s.Goal == Goal.Food && Fauna.IsPredator(s.Species))
         : s.Activity is { } save ? ActivityIcon(save) : null;
 
     static string StepIcon(StepVerb step, bool stalking) => step switch
@@ -53,6 +53,9 @@ static class Words
         StepVerb.Eat => "ui/food",
         StepVerb.Drink => "ui/water",
         StepVerb.Rest => "ui/moon",
+        StepVerb.MakeRoom => "ui/drop",
+        StepVerb.Stanch => "ui/medicine",
+        StepVerb.InHand => "ui/backpack",
         _ => throw new ArgumentOutOfRangeException(nameof(step), step, "No icon for this step"),
     };
 
@@ -76,7 +79,7 @@ static class Words
         "hunt" or "huntsmallgame" or "raidden" or "setsnare" or "checksnare" => "ui/target",
         "make" or "abandon" => "ui/project",
         "puton" or "takefinished" or "takeback" or "stopwork" => "ui/meat",
-        "give" or "askfor" or "comewithme" or "goyourownway" => "ui/person",
+        "give" or "askfor" or "comewithme" or "goyourownway" or "talk" or "wouldyou" => "ui/person",
         _ => throw new ArgumentOutOfRangeException(nameof(save), save, "No icon for this activity"),
     };
 
@@ -99,8 +102,8 @@ static class Words
     static string Icon(WorldEvent e) => e switch
     {
         EffectStarted or EffectEnded or BleedingStarted or BleedingStopped or DeprivationStarted or DeprivationEnded => "ui/effects",
-        Died => "body",
-        Exhausted or FullyRested => "ui/energy",
+        Died or FoundBody => "body",
+        Exhausted or FullyRested or SleptBadly => "ui/energy",
         FireLit => "fire",
         FireStartFailed => "ui/fire",
         FuelAdded => "ui/fuel",
@@ -132,9 +135,11 @@ static class Words
         Gave => "ui/give",
         Answered { Proposal: Proposal.AskForWater or Proposal.AskForFood } => "ui/ask",
         Answered { Proposal: Proposal.ComeWithMe } => "ui/together",
+        Answered { Proposal: Proposal.WouldYou } => "ui/gear",
         Answered => "ui/part",
         Asked => "ui/ask",
         GoesFor => "ui/follow",
+        JobClosed => "ui/gear",
         _ => throw new ArgumentOutOfRangeException(nameof(e), e.GetType().Name, "Narration tells of it, but it has no icon"),
     };
 }

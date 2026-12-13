@@ -95,7 +95,7 @@ public class BuiltCacheTests
     {
         var w = Builder(Mild, out var pack, (Resource.Rope, 1));
         Wooded(w, T(20));
-        Assert.StartsWith("you need 2 ", Sim.Step(w, new Make(P, "hung_cache"), 60).InterruptedReason);
+        Assert.StartsWith("you need 2 ", Sim.Step(w, new Make(P, "hung_cache"), 60).Reason);
         TestKit.GivePieces(pack, Resource.Rope, 1);
         var r = Sim.Step(w, new Make(P, "hung_cache"), 60);
         Assert.Equal((Shelters.BuiltReason, 20), (r.Stop, r.MinutesElapsed));
@@ -104,7 +104,7 @@ public class BuiltCacheTests
         Assert.Equal(new Cause(P, "built by the player"), c.Cause);
         Assert.True(Caches.Row(CacheKind.TreeHung).CapacityKg < Caches.Row(CacheKind.StonePit).CapacityKg);
         TestKit.GivePieces(pack, Resource.Rope, 2);
-        Assert.Equal("there is already a hung cache here", Sim.Step(w, new Make(P, "hung_cache"), 60).InterruptedReason);
+        Assert.Equal("there is already a hung cache here", Sim.Step(w, new Make(P, "hung_cache"), 60).Reason);
     }
 
     [Fact]
@@ -113,7 +113,7 @@ public class BuiltCacheTests
         var w = Builder(Mild, out _, (Resource.Rope, 2));
         var refused = Verbs.At(w, P).Make.Single(v => v.Activity is Make { Recipe: "hung_cache" }).Refused;
         Assert.Equal(new Refusal("there are no trees here", new MissingState(Lack.Trees)), refused);
-        Assert.Equal("there are no trees here", Sim.Step(w, new Make(P, "hung_cache"), 60).InterruptedReason);
+        Assert.Equal("there are no trees here", Sim.Step(w, new Make(P, "hung_cache"), 60).Reason);
         Assert.Empty(w.Caches);
     }
 
