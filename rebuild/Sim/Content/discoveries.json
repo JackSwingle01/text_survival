@@ -156,6 +156,7 @@
   // pools (loot.json), each outcome's own line read after the opening. Not ported, the outcomes' other parts:
   //   OldCampsite: fear (Unsettling 15%, Panicking 10%, Frightening 10%), the Disturbed tension, the human remains (10%).
   //   KillSite: "something growls, you back away" (20%, nothing taken) and the feeding wolf's fight (15%), left out of the odds.
+  //   KillSite, BearCache: the meat they gave. Found meat is a real carcass, so they hold bone and hide.
   //   BearCache: the ClaimedTerritory tension (80%) and the returning bear's fight (20%, left out of the odds).
   //   BoneScatter: the "look for signs" choice (wolf sign, the bear's ClaimedTerritory tension).
   //   WaterSource: thin ice at the edge (15%: cold and wet, no water) and bad water when drunk at once (nausea); the source is always there.
@@ -177,14 +178,14 @@
    "smallGameFactor": 1.45 },
   "RockBurrows": { "name": "Rock Burrows", "found": ["Among the boulders, holes and ledges marked with droppings and feathers. Small things shelter here."],
    "smallGameFactor": 1.45 },
-  "KillSite": { "name": "Kill Site", "found": ["The smell hits you first. Something died here recently - not fresh, but not ancient either. A carcass, picked over but not empty."],
-   "verb": "Scavenge meat", "work": "Salvage", "minutes": 15, "outcomes": [
-   { "weight": 0.40, "line": "No scavengers in sight. You claim the scraps.", "loot": ["BasicMeat"] },
-   { "weight": 0.25, "line": "A raven takes off as you approach. Nothing else watches.", "loot": ["BasicMeat", "BoneHarvest"] } ] },
-  "BearCache": { "name": "Bear's Cache", "found": ["Deep in the cave, a mound of dirt and debris. The smell of rotting meat. The bear has cached its kills here."],
+  "KillSite": { "name": "Kill Site", "found": ["The smell hits you first. Something died here recently - not fresh, but not ancient either. A carcass, picked over to the bone."],
+   "verb": "Gather bones", "work": "Salvage", "minutes": 15, "outcomes": [
+   { "weight": 0.40, "line": "No scavengers in sight. The meat is long gone, but the bones are sound.", "loot": ["BoneHarvest"] },
+   { "weight": 0.25, "line": "A raven takes off as you approach. It has left nothing but bone and a scrap of hide.", "loot": ["GnawedRemains"] } ] },
+  "BearCache": { "name": "Bear's Cache", "found": ["Deep in the cave, a mound of dirt and debris. The smell of old rot. The bear has cached its kills here."],
    "verb": "Dig into cache", "work": "Salvage", "minutes": 20, "outcomes": [
-   { "weight": 0.50, "line": "You uncover frozen carcasses. Partially eaten, but there's meat here.", "loot": ["BasicMeat"] },
-   { "weight": 0.30, "line": "The cache is fresh. The bear hasn't been gone long.", "loot": ["SmallGame"] } ] },
+   { "weight": 0.50, "line": "You uncover the bones of its kills, gnawed and cracked. The bear came back for the meat.", "loot": ["BoneHarvest"] },
+   { "weight": 0.30, "line": "Bone and torn hide. The bear hasn't been gone long.", "loot": ["GnawedRemains"] } ] },
   "HiddenCache": { "name": "Hidden Cache", "found": ["Something about this rock formation seems deliberate. You pry at the stones and find a hollow space behind them. Someone hid supplies here."],
    "pile": true, "outcomes": [
    { "weight": 0.50, "line": "A good haul. Whoever cached this had the right idea.", "loot": ["HiddenCache"] },

@@ -423,7 +423,7 @@ public class PoolsTests
         Assert.Equal(Camp(w, 1), discovered.Pool);
         Assert.InRange(discovered.Minute, 25, 40); // half an hour of perception-weighted search, roughly
         Assert.True(Pools.Knows(w, P, Camp(w, 1)));
-        Assert.Equal("the Bush is picked clean", Sim.Step(w, new Gather(P, 1), 60).Reason);
+        Assert.Equal("nothing is left to take from the Bush", Sim.Step(w, new Gather(P, 1), 60).Reason);
 
         var other = new Agent { Id = new AgentId(3), Tile = Map.Of(w).Camp, Mind = new Mind { FromInput = true, Memory = new Memory() } };
         w.Agents[other.Id] = other;

@@ -178,7 +178,7 @@ internal sealed partial class Deciding
     static bool IsSnare(Gear g) => Items.Def(g).Tool == ToolType.Snare;
 
     Next? SnareToTake() =>
-        Allowed<PickUpGear>(p => Items.GearKinds[p.Gear].Tool == ToolType.Snare) is { } take ? new(take, 1, 1)
+        Allowed<PickUpGear>(p => p.From == null && Items.GearKinds[p.Gear].Tool == ToolType.Snare) is { } take ? new(take, 1, 1)
         : Allowed<Make>(m => m.Target == null && m.Prefer == null && Recipes.Get(m.Recipe).Result.Gear is string kind && Items.GearKinds[kind].Tool == ToolType.Snare) is { } make
             ? new(make, Verbs.UntilDoneMinutes, Recipes.Get(make.Recipe).Minutes) : null;
 

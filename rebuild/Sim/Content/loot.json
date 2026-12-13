@@ -5,7 +5,7 @@
 //   resource, kg     a resource, kg drawn uniform in [min, max] per piece; pieces [min, max] inclusive (default 1)
 //   gear             one of these gear kinds, uniform; durabilityPct [min, max] of its maximum (default whole)
 //   pick, of         [min, max] distinct rolls from "of", shuffled (old "roll 2-4 of these")
-// Kinds and resources must name real ones; ContentTests checks.
+// Kinds and resources must name real ones; ContentTests checks. No table holds raw meat: found meat is a carcass.
 {
  "AbandonedCamp": [
   { "resource": "Stick", "kg": [0.3, 0.3], "pieces": [2, 2] },
@@ -90,15 +90,12 @@
    { "resource": "Stick", "kg": [0.4, 0.8] }, { "resource": "Tinder", "kg": [0.2, 0.5] }, { "resource": "Berries", "kg": [0.2, 0.4] },
    { "pick": [1, 1], "of": [ { "resource": "PineBranch", "kg": [1.5, 2.5] }, { "resource": "BirchBranch", "kg": [1.5, 2.5] }, { "resource": "OakBranch", "kg": [1.5, 2.5] } ] } ] }
  ],
- "BasicMeat": [
-  { "resource": "RawMeat", "kg": [0.5, 0.9] }
- ],
  "TinderBundle": [
   { "resource": "Tinder", "kg": [0.4, 0.8] }
  ],
- "SmallGame": [
-  { "resource": "RawMeat", "kg": [0.4, 0.7] },
-  { "chance": 0.7, "resource": "Bone", "kg": [0.15, 0.3] },
-  { "chance": 0.4, "resource": "Hide", "kg": [0.1, 0.2] }
+ // What a scavenger left of a kill: no meat, which is only ever a real carcass.
+ "GnawedRemains": [
+  { "resource": "Bone", "kg": [0.15, 0.3], "pieces": [1, 2] },
+  { "resource": "Hide", "kg": [0.1, 0.2] }
  ]
 }
