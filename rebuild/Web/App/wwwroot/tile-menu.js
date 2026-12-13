@@ -1,6 +1,6 @@
 // A clicked tile's menu, TileMenuDto from the host's TileMenu: the main game's drawer and the band's page both show it. The tile's
 // sheet first, its empty groups left off, then who is there, the one selected opening its side panels beneath its row.
-import { deg, esc, img, opinionHtml, pct, sheetHtml, sym, vitalLevel } from './util.js';
+import { deg, esc, img, opinionHtml, pct, sheetEntryHtml, sheetHtml, sym, vitalLevel } from './util.js';
 
 /** The bar colours and glyphs of the player's survival panel, by vital. */
 const VITALS = {
@@ -19,8 +19,8 @@ const row = (label, value) =>
 /** A panel only when it has something to hold: an empty list is no panel, not one that says "None". */
 const panelOf = (glyph, title, items) => (items.length ? panel(glyph, title, items.join('')) : '');
 
-/** One on the tile as the player's side panels show the player: their opinion of the player where there is one, mind, vitals
- *  and alerts, then effects, injuries, capacities and pack where there are any. */
+/** One on the tile as the player's side panels show the player: their mind, with their opinion of the player where there is
+ *  one, vitals and alerts, then effects, injuries, capacities and pack where there are any. */
 function actorDetail(a, now) {
   const p = a.panel;
   const bars = p.vitals
@@ -37,8 +37,11 @@ function actorDetail(a, now) {
     ...p.pack.gear.map((g) => row(g.name, g.holds ?? pct(g.conditionPct))),
   ];
   return `<div class="tile-detail">
-    ${a.opinion ? `<div class="se">${opinionHtml(a.opinion, now)}</div>` : ''}
-    ${panel('psychology', 'Mind', p.mind.map((l) => `<div class="tile-mind">${esc(l)}</div>`).join(''))}
+    ${panel(
+      'psychology',
+      'Mind',
+      `<div class="ses">${p.mind.map((e) => sheetEntryHtml(e, now)).join('')}${a.opinion ? `<div class="se">${opinionHtml(a.opinion, now)}</div>` : ''}</div>`,
+    )}
     ${panel(
       'favorite',
       'Survival',
@@ -84,8 +87,9 @@ export const tileMenuChips = (d) =>
 
 /** The menu's body. now: the view's minute, for how long ago a fact was so; picked: the actor opened, by id; unseen: what ground
  *  never seen says; lead: who heads it, by id, above the tile's sheet: the band's page puts the one it follows there, so the
- *  sheet, which differs from tile to tile, never moves them as they go: nothing on the page moves on its own. */
-export function tileMenuBody(d, { now, picked, unseen, lead: first }) {
+ *  sheet, which differs from tile to tile, never moves them as they go: nothing on the page moves on its own; pileOpen: whether
+ *  the player has opened the pile to its goods, kept by the page until they shut it. */
+export function tileMenuBody(d, { now, picked, unseen, lead: first, pileOpen = false }) {
   if (!d.sheet) return `<div class="tile-menu"><p class="note">${esc(unseen)}</p></div>`;
   const sheet = { ...d.sheet, groups: d.sheet.groups.filter((g) => g.entries.length) };
   const lead = d.actors.filter((a) => a.id === first);
@@ -93,7 +97,7 @@ export function tileMenuBody(d, { now, picked, unseen, lead: first }) {
   const list = actors.length
     ? `<div class="sec"><div class="sec-h"><span class="label">Who is here</span></div><div class="menu">${actors.map((a) => actorRow(a, a.id === picked) + (a.id === picked ? actorDetail(a, now) : '')).join('')}</div></div>`
     : '';
-  const facts = sheet.groups.length || sheet.seenMinute != null ? sheetHtml(sheet, now) : '';
+  const facts = sheet.groups.length || sheet.seenMinute != null ? sheetHtml(sheet, now, { pileOpen }) : '';
   return `<div class="tile-menu">${lead.length ? list + facts : facts + list}</div>`;
 }
 

@@ -70,7 +70,7 @@ sealed class ViewBuilder(World world, int gen, AgentId? who = null)
     }
 
     /// The player's side panels for this person: vitals, alerts, body and pack, as they feel doing what they are doing.
-    public PersonPanelDto Panel(string name, IReadOnlyList<string> mind)
+    public PersonPanelDto Panel(string name, IReadOnlyList<SheetEntryDto> mind)
     {
         var p = _player;
         var feeling = Sim.Feels(world, p.Id, Sim.ActivityOf(p) ?? new Wait(p.Id));

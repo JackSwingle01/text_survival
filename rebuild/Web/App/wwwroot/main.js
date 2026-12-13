@@ -90,6 +90,7 @@ const S = {
   walking: false,
   displayMinute: null, // the clock as shown while time is being played out
   selected: null,
+  pileOpen: false, // whether the player has opened a pile in a tile's menu to its goods: open on every tile until they shut it
   dockStop: 0, // which place the phone's verb grid is scrolled to
   makeSel: null, // the entry selected in the make drawer: a recipe, or a repair's recipe:target
   openItem: null, // the pack row opened: its facts and its verbs
@@ -1010,6 +1011,10 @@ document.addEventListener('click', (e) => {
     else if (!S.busy) closeDrawer();
     return;
   } // a click beside the popup
+  if (e.target.closest('[data-pile]') && S.drawer?.kind === 'place') {
+    S.pileOpen = !S.pileOpen;
+    return render();
+  }
   const actor = e.target.closest('[data-actor]');
   if (actor && S.drawer?.kind === 'place') {
     const id = Number(actor.dataset.actor);
@@ -1502,7 +1507,12 @@ function renderPlace(d, v) {
   head('ui/location', menu.place, tileMenuChips(menu));
   setHtml(
     $('sideBody'),
-    tileMenuBody(menu, { now: v.minute, picked: d.picked, unseen: 'You have never seen this ground.' }),
+    tileMenuBody(menu, {
+      now: v.minute,
+      picked: d.picked,
+      unseen: 'You have never seen this ground.',
+      pileOpen: S.pileOpen,
+    }),
   );
 }
 /** Opens a tile's menu: the host builds it for the tile looked at, in this view and each after. */

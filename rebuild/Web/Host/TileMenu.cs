@@ -8,7 +8,7 @@ static class TileMenu
 
     /// sheet: the viewer's, none on ground never seen, which then names no place. shown: who on the tile the viewer may list. In
     /// sight the list is who is there, so the sheet's own sightings are left off; out of sight they are the animals as last seen.
-    public static TileMenuDto Of(World w, TileId t, TileSheetDto? sheet, Func<Agent, bool> shown, Func<Agent, IReadOnlyList<string>> mind,
+    public static TileMenuDto Of(World w, TileId t, TileSheetDto? sheet, Func<Agent, bool> shown, Func<Agent, IReadOnlyList<SheetEntryDto>> mind,
         Func<Agent, OpinionDto?>? opinion = null)
     {
         if (sheet == null) return new TileMenuDto(t.X, t.Y, Unexplored, null, null, []);
@@ -22,7 +22,7 @@ static class TileMenu
 
     /// One on the tile, by name: a person's own, an animal's species, numbered where more than one of its kind is there, never its
     /// group's words; an animal's group as how many it is one of; what it is doing as a look takes it in.
-    static TileActorDto Actor(World w, Agent a, int groupCount, Dictionary<Species, List<Agent>> ofKind, Func<Agent, IReadOnlyList<string>> mind,
+    static TileActorDto Actor(World w, Agent a, int groupCount, Dictionary<Species, List<Agent>> ofKind, Func<Agent, IReadOnlyList<SheetEntryDto>> mind,
         Func<Agent, OpinionDto?>? opinion)
     {
         string name = Fauna.HasHands(a) ? Names.Person(w, a.Id)
@@ -34,27 +34,81 @@ static class TileMenu
         return new TileActorDto(a.Id.Value, Words.SpeciesIcon(a.Species), name, doing, group, panel, opinion?.Invoke(a));
     }
 
-    /// What anyone has in mind: a person's wants and camp, an animal's insides as the observer reads them; then the plan they are on
-    /// and its steps, the activity, and what they last chose for.
-    public static List<string> Mind(World w, Agent a)
+    /// What anyone has in mind, as a sheet's entries, one fact to a line: a person's wants and camp, an animal's fear, last meal
+    /// and den; then the plan they are on, with when it began, the time it is given and its steps. Never what the row above says,
+    /// what they are doing or an animal's group, nor a mind's workings a look could not read, such as a choice's type or a raw priority.
+    public static List<SheetEntryDto> Mind(World w, Agent a)
     {
-        var lines = new List<string>();
+        var entries = new List<SheetEntryDto>();
+        var mind = a.Mind;
         if (Fauna.HasHands(a))
         {
-            var wants = BandWords.Wants(Priorities.Of(w, a.Id));
-            lines.Add(wants.Count > 0 ? Names.Cap(string.Join("; ", wants)) : "Wants nothing pressing");
-            lines.Add(a.Mind.Camp is TileId c ? $"Camp: {c.X},{c.Y}" : "Camp: none");
+            var p = Priorities.Of(w, a.Id);
+            var wants = Enum.GetValues<Stat>().Where(s => p[s] >= Priority.Want).OrderByDescending(s => p[s]).ThenBy(s => s).ToList();
+            entries.Add(new(new("ui/target", "Wants", wants.Count == 0 ? "Nothing pressing" : null),
+                [.. wants.Select(s => new SheetFactDto(NeedIcon(Goals.Of(s)), Names.Cap(BandWords.Need(Goals.Of(s))), HowBadly(p[s])))]));
+            entries.Add(One("shelter", "Camp", mind.Camp is not TileId c ? "None" : c == a.Tile ? "Here" : Away(w, a, c)));
         }
-        else lines.AddRange(LiveView.Insides(w, a));
-        var mind = a.Mind;
+        else
+        {
+            if (Fauna.Fleeing(mind)) entries.Add(One("ui/flee", "Fleeing"));
+            entries.Add(One("ui/warning", "Fear", Names.Pct(mind.Fear)));
+            if (mind.LastFedMinute > Survival.Mind.Never) entries.Add(new(new("ui/food", "Last fed", null, mind.LastFedMinute), []));
+            if (mind.Camp is TileId den) entries.Add(One("danger", "Den", den == a.Tile ? "Here" : Away(w, a, den)));
+        }
         if (mind.Plan is { } plan)
-            lines.Add($"Plan: {BandWords.Need(plan.Goal)} at {Words.Of(plan.Priority)}, {Ago(w.Minute - plan.StartedMinute)} in, {plan.TimeLimitMinutes} min allowed");
-        foreach (var step in mind.Steps.Take(4))
-            lines.Add($"  then {Words.Of(step.Verb)} at {BandWords.At(w, step.At)}{(step.WorkMinutes > 0 ? $", {step.WorkMinutes} min" : "")}");
-        lines.Add($"Doing: {LiveView.Doing(a)}");
-        if (mind.LastDecision is { Serves: { } served }) lines.Add($"Last chose for: {BandWords.Need(served)}");
-        return lines;
+            entries.Add(new(new(NeedIcon(plan.Goal), "Plan", $"For {BandWords.Need(plan.Goal)}"), [
+                new("ui/clock", "Began", null, plan.StartedMinute),
+                new("ui/clock", "Given", Names.Hours(plan.TimeLimitMinutes / 60.0)),
+                .. mind.Steps.Take(4).Select(step => new SheetFactDto(StepIcon(step.Verb), Names.Title(step.Verb), Where(w, a, step.At))),
+            ]));
+        return entries;
     }
 
-    static string Ago(long minutes) => minutes < 60 ? $"{minutes} min" : $"{minutes / 60} h {minutes % 60} min";
+    static SheetEntryDto One(string icon, string label, string? value = null) => new(new(icon, label, value), []);
+
+    /// How hard a want presses, in a word.
+    static string HowBadly(Priority p) => p switch
+    {
+        Priority.Critical => "Urgent",
+        Priority.Need => "Strong",
+        _ => "Mild",
+    };
+
+    /// A tile as someone's mind holds it, from where they stand: here, their camp, or its ground and how far off which way.
+    static string Where(World w, Agent a, TileId t) => t == a.Tile ? "Here" : t == a.Mind.Camp ? "Camp" : Away(w, a, t);
+
+    static string Away(World w, Agent a, TileId t)
+    {
+        int tiles = Math.Abs(t.X - a.Tile.X) + Math.Abs(t.Y - a.Tile.Y);
+        return $"{Names.Title(Map.Of(w).TerrainAt(t))}, {tiles} {(tiles == 1 ? "tile" : "tiles")} {Names.Of(Map.HeadingTo(a.Tile, t))}";
+    }
+
+    static string NeedIcon(Goal g) => g switch
+    {
+        Goal.Warmth => "ui/temperature",
+        Goal.Water or Goal.Dirty => "ui/water",
+        Goal.Food => "ui/food",
+        Goal.Rest => "ui/moon",
+        Goal.Health => "ui/medicine",
+        Goal.Company => "ui/company",
+        Goal.Job => "ui/project",
+        Goal.Kit => "ui/gear",
+        _ => throw new ArgumentOutOfRangeException(nameof(g), g, null),
+    };
+
+    static string StepIcon(StepVerb v) => v switch
+    {
+        StepVerb.Go or StepVerb.Follow => "ui/follow",
+        StepVerb.Flee => "ui/flee",
+        StepVerb.Gather or StepVerb.Explore => "ui/foraging",
+        StepVerb.Hunt => "ui/spear",
+        StepVerb.Butcher => "ui/knife",
+        StepVerb.Fire => "ui/fire",
+        StepVerb.Eat => "ui/food",
+        StepVerb.Drink => "ui/water",
+        StepVerb.Rest or StepVerb.Wait => "ui/moon",
+        StepVerb.Stanch => "ui/medicine",
+        _ => "ui/backpack",
+    };
 }
