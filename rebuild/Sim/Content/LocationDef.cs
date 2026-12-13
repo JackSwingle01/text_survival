@@ -9,7 +9,7 @@ public sealed record LocationDef(
     string Id, string Name, Placement Placement,
     double Hazard, double Wind, double Cover, double Visibility,
     double Weight = 0, IReadOnlyList<Terrain>? Terrain = null, bool Elite = false,
-    string? Traits = null, string? DiscoveryText = null, string? FirstVisitEvent = null,
+    string? Traits = null, string? DiscoveryText = null,
     double TemperatureDeltaF = 0, double Traversal = 1, bool Dark = false, bool Escape = false, bool Vantage = false,
     EdgeType? Edges = null, bool IsCrossingExit = false, IReadOnlyList<SiteFeature>? Features = null,
     int AtLeast = 0)

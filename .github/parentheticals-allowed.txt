@@ -238,7 +238,7 @@
 15 rebuild/Sim/Content/Content.Tables.cs
 2 rebuild/Sim/Content/Content.cs
 1 rebuild/Sim/Content/LocationDef.cs
-4 rebuild/Sim/Content/SiteFeature.cs
+3 rebuild/Sim/Content/SiteFeature.cs
 1 rebuild/Sim/Content/SiteWater.cs
 1 rebuild/Sim/Core/Activity/Activities.cs
 1 rebuild/Sim/Core/Activity/Activity.cs
