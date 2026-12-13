@@ -33,3 +33,10 @@ Review (done in this session: no sub-agent tool): scout, design, adversarial rev
 Follow-up: the Butcher step runs until the carcass is done, so a hunter at a caribou takes 11 kg for a 2,000 kcal meal;
   pre-existing, it now carries it all to the fire.
 Follow-up: the trip kit's food (`KitKg`) may keep raw meat, which is no food on the trip below Critical.
+Measured: NPC bench, 20 seeds × 60 days against `baselines`: 14 alive against 15. Starvation deaths 3 → 1, but seed 808
+  dies of thirst on day 3 and 606, 707 and 909 to wolves; main today keeps all four alive. Traced: 808 at Food Need in
+  the dark on day 1.8 hunts small game at camp where main gathered berries a tile south; by daylight `Explore` finds no
+  edge from camp, so Water Critical drops "with nowhere to look" each decision until it dies. 606 and 909 carried no raw
+  meat for days before their wolf; 707 carried one cut, picked up at Want eleven minutes before.
+Follow-up: `Explore` at Water Critical with water at zero can find nowhere to look from camp in daylight and the body
+  waits there to die: seed 808 on this branch, day 2 onward. Pre-existing; this change only walks into it.
