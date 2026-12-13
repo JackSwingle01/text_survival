@@ -103,8 +103,8 @@ public class BandHostTests
         Assert.Contains(row.Panel.Vitals, v => v.Stat == "food");
         Assert.Contains(row.Panel.Vitals, v => v.Stat == "company");
         Assert.True(row.Panel.Pack!.CapacityKg > 0);
-        Assert.StartsWith("Job: free for the day", row.Panel.Mind[0]);
-        Assert.Contains(row.Panel.Mind, l => l.StartsWith("Wants ") || l.StartsWith("Needs "));
+        Assert.Equal(new SheetFactDto("ui/project", "Job", "Free for the day"), row.Panel.Mind[0].Fact);
+        Assert.Contains(row.Panel.Mind, e => e.Fact.Label == "Wants");
     }
 
     /// Four ravens and a cave bear on one tile: each is a row of its own, named by its species and told apart, the ravens each one of
@@ -175,7 +175,8 @@ public class BandHostTests
         var panel = Assert.Single(tile.Actors, p => p.Id == beast.Id.Value).Panel;
         Assert.Contains(panel.Vitals, v => v.Stat == "food");
         Assert.Null(panel.Pack);
-        Assert.Contains(panel.Mind, l => l.StartsWith("Herd: "));
+        Assert.Contains(panel.Mind, e => e.Fact.Label == "Fear");
+        Assert.DoesNotContain(panel.Mind, e => e.Fact.Label == "Herd");
     }
     static FollowDto Follow(BandHost host, int id) => JsonSerializer.Deserialize(host.Follow(id), HostJson.Default.FollowDto)!;
 

@@ -51,8 +51,9 @@ public sealed record TileSheetDto(int X, int Y, string Title, long? SeenMinute, 
 /// Open: shown open; a closed group is an expander.
 public sealed record SheetGroupDto(string Title, bool Open, IReadOnlyList<SheetEntryDto> Entries);
 /// One thing on the sheet: its own fact, and its facts beneath it. Opinion:
-/// a person's, of the player, only while they stand on the player's tile.
-public sealed record SheetEntryDto(SheetFactDto Fact, IReadOnlyList<SheetFactDto> Lines, OpinionDto? Opinion = null);
+/// a person's, of the player, only while they stand on the player's tile. Parts: what a thing holds, shown shut until the player
+/// opens it: shut, each part's fact, a total; open, each with its lines, what it is made of, beneath it.
+public sealed record SheetEntryDto(SheetFactDto Fact, IReadOnlyList<SheetFactDto> Lines, OpinionDto? Opinion = null, IReadOnlyList<SheetEntryDto>? Parts = null);
 /// What a person thinks of the player, -1 to 1, to two places: the survivor's own read of how they are regarded, by the
 /// decision that the UI shows what a competent survivor would perceive. Causes: what moved it, the latest first, each a line with
 /// its minute; none once they have faded or before anything has.
@@ -307,9 +308,10 @@ public sealed record GroundDto(int X, int Y, string Terrain);
 /// A watched day's moment: the valley live, whether it has reached the dusk report and whether the night after it has reached first
 /// light; the band's view then holds the report.
 public sealed record BandWatchDto(ObserverViewDto Live, bool Dusk, bool FirstLight);
-/// Anyone on the map as the player's side panels show the player, and what is on their mind in words. An animal carries no pack.
+/// Anyone on the map as the player's side panels show the player, and what is on their mind as a sheet's entries. An animal carries
+/// no pack.
 public sealed record PersonPanelDto(int Id, string Name, IReadOnlyList<VitalDto> Vitals, IReadOnlyList<AlertDto> Alerts, BodyDto Body, PackDto? Pack,
-    IReadOnlyList<string> Mind);
+    IReadOnlyList<SheetEntryDto> Mind);
 /// A tile clicked on a map, as its menu: the place, unexplored on ground never seen, and its terrain; the viewer's sheet
 /// of it, none on ground never seen; and who is there among those the viewer is shown.
 public sealed record TileMenuDto(int X, int Y, string Place, string? Terrain, TileSheetDto? Sheet, IReadOnlyList<TileActorDto> Actors);

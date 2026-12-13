@@ -631,13 +631,13 @@ export const stackIcon = (category, resource) =>
 
 /** A TileSheetDto as the drawer shows it, following documentation/ui-rules.md: each group under its heading, a
  *  closed group as an expander; each entry a row on a band striped in turn, its own facts beneath it on the same band;
- *  one fact to a line with its icon. now: the view's minute, for how long ago a fact was so. */
-export function sheetHtml(sheet, now) {
-  const line = (f, cls) => factLine(f, cls, now);
-  const entry = (e) =>
-    `<div class="se">${line(e.fact, 'sf')}${e.lines.map((l) => line(l, 'sf sub')).join('')}${e.opinion ? opinionHtml(e.opinion, now) : ''}</div>`;
+ *  one fact to a line with its icon. now: the view's minute, for how long ago a fact was so; pileOpen: whether the player has
+ *  opened a pile to its goods, as sheetEntryHtml shows it. */
+export function sheetHtml(sheet, now, { pileOpen = false } = {}) {
   const body = (g) =>
-    g.entries.length ? `<div class="ses">${g.entries.map(entry).join('')}</div>` : '<p class="note">Nothing noted.</p>';
+    g.entries.length
+      ? `<div class="ses">${g.entries.map((e) => sheetEntryHtml(e, now, pileOpen)).join('')}</div>`
+      : '<p class="note">Nothing noted.</p>';
   const head = (g) => `<span class="label">${esc(g.title)}</span>`;
   const group = (g) =>
     g.open
@@ -648,6 +648,17 @@ export function sheetHtml(sheet, now) {
       ? `<p class="stale">As you last saw it</p><p class="note">Seen ${ago(now - sheet.seenMinute)}</p>`
       : '';
   return `${stale}<div class="sheet">${sheet.groups.map(group).join('')}</div>`;
+}
+
+/** A SheetEntryDto on its band: its fact, its lines beneath, a person's opinion of the player. A pile, an entry with parts, is a
+ *  disclosure: its row opens it; shut, it shows each part's total; open, each part with its goods beneath it. */
+export function sheetEntryHtml(e, now, open = false) {
+  const line = (f, cls) => factLine(f, cls, now);
+  if (e.parts)
+    return `<div class="se pile"><button class="pile-h" data-pile aria-expanded="${open}">${line(e.fact, 'sf')}${sym('chevron_right', 'tile-chev')}</button>${e.parts
+      .map((p) => line(p.fact, 'sf sub') + (open ? p.lines.map((l) => line(l, 'sf sub part')).join('') : ''))
+      .join('')}</div>`;
+  return `<div class="se">${line(e.fact, 'sf')}${e.lines.map((l) => line(l, 'sf sub')).join('')}${e.opinion ? opinionHtml(e.opinion, now) : ''}</div>`;
 }
 
 /** A sheet's fact as a line: its icon, label, and value, then how long ago it was so. */

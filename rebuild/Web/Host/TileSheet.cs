@@ -107,7 +107,7 @@ static class TileSheet
             null => One("body", "A body"),
         },
         // Seen from afar, a pile's goods are not known.
-        SignKind.Pile => new(new("cache", "Pile"), [.. (mem.Pile ?? []).Select(p => new SheetFactDto("ui/storage", Names.Title(p.Key), Names.Kg(p.Value), visited))]),
+        SignKind.Pile => PileEntry(mem.Pile ?? [], visited),
         SignKind.Prints => sign.Prints is { } p ? new(new(Words.TrackIcon(p.Maker), "Prints", Names.Title(p.Maker)), [
                 new("ui/tracks", "Count", p.Traffic.ToString(System.Globalization.CultureInfo.InvariantCulture)),
                 new("ui/follow", "Heading", p.Pattern == TrafficPattern.Heading ? Names.Title(p.Heading) : "Mixed"),
@@ -123,6 +123,33 @@ static class TileSheet
         SignKind.Felled => new(new("forest", "Felled trees"), [new("ui/inspect", "Stumps", sign.Stumps!.Value.ToString(System.Globalization.CultureInfo.InvariantCulture))]),
         _ => throw new ArgumentOutOfRangeException(nameof(sign), sign.Kind, null),
     };
+
+    /// A pile by its weight, in four parts that are always there, so the sheet keeps its height as its goods change: its food by
+    /// what it would feed, its fuel, its water and the rest; each opens to its goods. Seen from afar, it holds nothing known.
+    public static SheetEntryDto PileEntry(IReadOnlyDictionary<Resource, double> pile, long? visited)
+    {
+        var parts = pile.Where(p => p.Value > 0).GroupBy(p => PartOf(p.Key)).ToDictionary(g => g.Key, g => g.ToList());
+        List<KeyValuePair<Resource, double>> of(PilePart part) => parts.GetValueOrDefault(part) ?? [];
+        double kg(PilePart part) => of(part).Sum(p => p.Value);
+        SheetEntryDto part(PilePart part, string icon, string label, string value) =>
+            new(new(icon, label, value), [.. of(part).Select(p => new SheetFactDto(icon, Names.Title(p.Key), Names.InLiters(p.Key) ? Names.Liters(p.Value) : Names.Kg(p.Value)))]);
+        if (pile.Count == 0) return new(new("cache", "Pile"), []);
+        double kcal = of(PilePart.Food).Sum(p => p.Value * Items.Resources[p.Key].KcalPerKg);
+        return new(new("cache", "Pile", Names.Kg(pile.Values.Sum()), visited), [], Parts: [
+            part(PilePart.Food, "ui/food", "Food", $"{kcal.ToString("#,0", System.Globalization.CultureInfo.InvariantCulture)} kcal"),
+            part(PilePart.Fuel, "ui/fuel", "Fuel", Names.Kg(kg(PilePart.Fuel))),
+            part(PilePart.Water, "ui/water", "Water", Names.Liters(kg(PilePart.Water))),
+            part(PilePart.Other, "ui/materials", "Other", Names.Kg(kg(PilePart.Other))),
+        ]);
+    }
+
+    enum PilePart { Food, Fuel, Water, Other }
+
+    static PilePart PartOf(Resource r) =>
+        r == Resource.Water ? PilePart.Water
+        : Items.Resources[r].Category == ResourceCategory.Food ? PilePart.Food
+        : Fire.IsFuel(r) ? PilePart.Fuel
+        : PilePart.Other;
 
     static SheetEntryDto Aged(string icon, string label, SeenSign sign) => new(new(icon, label), [new("ui/clock", "Last", null, sign.MadeMinute)]);
 

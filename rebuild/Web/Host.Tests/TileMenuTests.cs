@@ -34,7 +34,7 @@ public class TileMenuTests
         Assert.Equal(Words.SpeciesIcon(Species.Human), row.Icon);
         Assert.Contains(row.Panel.Vitals, v => v.Stat == "food");
         Assert.True(row.Panel.Pack!.CapacityKg > 0);
-        Assert.Contains(row.Panel.Mind, l => l.StartsWith("Doing: "));
+        Assert.Equal(["Wants", "Camp"], row.Panel.Mind.Take(2).Select(e => e.Fact.Label));
         Assert.Equal(Math.Round(Opinion.Of(her, p), 2), row.Opinion!.Value);
         Assert.DoesNotContain(menu.Sheet!.Groups, g => g.Title == TileSheet.AnimalsGroup);
     }

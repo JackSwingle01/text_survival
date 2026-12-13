@@ -843,6 +843,32 @@ button {
 .sf .ms {
   color: var(--text-faint);
 }
+/* A pile on the sheet: its row is a disclosure, the chevron in a column of its own, which its parts' values keep clear of so
+   they line up under the pile's weight; open, each part's goods beneath it, a step further in. */
+.pile-h {
+  display: grid;
+  grid-template-columns: 1fr 20px;
+  gap: 4px;
+  align-items: center;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.pile-h[aria-expanded="true"] .tile-chev {
+  transform: rotate(90deg);
+}
+.pile > .sf {
+  padding-right: 24px;
+}
+.sf.sub.part {
+  padding-left: 32px;
+  color: var(--bone-3);
+}
 /* A person's opinion of the player under their entry: a bar from its middle, the middle marked. */
 .opbar {
   position: relative;
@@ -3825,10 +3851,6 @@ button {
   gap: 8px;
   padding: 4px 0 10px 12px;
   border-left: 2px solid var(--health-green);
-}
-.tile-mind {
-  font-size: 13px;
-  line-height: 1.5;
 }
 .tile-vital {
   width: 64px;
