@@ -139,7 +139,8 @@ public class NpcTests(ITestOutputHelper output)
     // ---- the tree ----
 
     /// No tinder, and tinder to be found by foraging nearby: it gathers before it strikes, and strikes once it has
-    /// what it went for, never walking back and forth between two places.
+    /// what it went for, never walking back and forth between two places under one plan. A new plan, such as rest
+    /// come due on arriving, may turn it back.
     [Fact]
     public void NoTinder_ItGathersThenLights_WithoutPingPonging()
     {
@@ -149,22 +150,23 @@ public class NpcTests(ITestOutputHelper output)
         foreach (var t in Fire.Tinders) TestKit.Remove(pack, t);
         TestKit.Give(Items.PileAt(w, camp), Resource.BirchBranch, 20);
         w.Minute = 9 * 60; // evening: a fire is wanted tonight
-        var moves = new List<(TileId To, bool Worked)>(); // where it stepped, and whether it did anything there before moving on
+        var moves = new List<(TileId To, bool Worked, Plan? Plan)>(); // where it stepped, whether it did anything there before moving on, and under what plan
         bool lit = false;
         for (int step = 0; step < 60 && !lit; step++)
         {
             var (a, minutes) = Decide(w, npc);
+            var plan = npc.Mind.Plan;
             if (a is StartFire) { lit = true; break; }
             Assert.False(a is StartFire, "struck with no tinder");
             var r = Sim.Step(w, a, Math.Min(minutes, 60));
-            if (r.Events.OfType<Moved>().LastOrDefault(m => m.Who == npc.Id) is { } moved) moves.Add((moved.To, false));
-            else if (moves.Count > 0) moves[^1] = (moves[^1].To, true);
+            if (r.Events.OfType<Moved>().LastOrDefault(m => m.Who == npc.Id) is { } moved) moves.Add((moved.To, false, plan));
+            else if (moves.Count > 0) moves[^1] = moves[^1] with { Worked = true };
         }
         output.WriteLine($"moves: {string.Join(" ", moves.Select(m => m.To))}; tinder {Fire.Tinders.Sum(t => Items.Have(pack, t)):0.00}");
         Assert.True(lit, "it never came to light the fire");
         Assert.True(Fire.Tinders.Sum(t => Items.Have(pack, t)) >= Verbs.TinderKg);
         for (int i = 2; i < moves.Count; i++)
-            Assert.False(moves[i].To == moves[i - 2].To && !moves[i - 1].Worked, $"turned straight back at {moves[i - 1].To}");
+            Assert.False(moves[i].To == moves[i - 2].To && !moves[i - 1].Worked && moves[i].Plan == moves[i - 1].Plan, $"turned straight back at {moves[i - 1].To}");
     }
 
     /// Two sources alike but for the walk: it goes to the nearer.
