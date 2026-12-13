@@ -82,12 +82,14 @@ public class TroddenEdgesTests
     }
 
     [Fact]
-    public void OnBareGround_TheSameTroddenEdge_SavesLittle()
+    public void OnBareGround_TheSameTroddenEdge_StillSaves_ButLessThanInDeepSnow()
     {
         var (trodden, bare) = Twins(Thaw, 1440);
         Assert.Equal(0, Ground.Underfoot(bare, Rock).SnowDepthM);
         Assert.Equal(TrailTier.Trail, Tracks.TierOf(trodden, Forest, Rock));
-        Assert.InRange(PersonCrosses(bare) - PersonCrosses(trodden), 0, 1);
+        int saved = PersonCrosses(bare) - PersonCrosses(trodden);
+        var (snowyTrodden, snowyBare) = Twins(HeavySnow, 1440);
+        Assert.InRange(saved, 1, PersonCrosses(snowyBare) - PersonCrosses(snowyTrodden) - 1);
     }
 
     [Fact]

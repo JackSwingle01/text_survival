@@ -27,6 +27,7 @@ export const SYMBOL = {
   'ui/blocked': 'block',
   'ui/blood': 'bloodtype',
   'ui/bone': 'skeleton',
+  'ui/burial': 'deceased',
   'ui/call-help': 'campaign',
   'ui/call-retreat': 'logout',
   'ui/cancel': 'close',
@@ -270,6 +271,9 @@ const ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ESC[c]);
 /** Text for the pixel face: it draws "fi" and "fl" as one glyph, so a zero-width non-joiner keeps them apart. */
 export const px = (s) => esc(s).replace(/f(?=[il])/g, 'f‌');
+
+/** The clothing's heat store, ClothingHeatDto, as the old web game's tooltip read it: held over capacity, in °F. */
+export const clothingHeld = (h) => `${(h.pct * h.capacityF).toFixed(1)}°F / ${h.capacityF.toFixed(1)}°F`;
 
 /** A hover tip: title, then lines; a line may start g: for good, b: for bad or m: for muted. */
 export const tip = (title, lines = []) => `data-tip="${esc([title, ...lines].join('|'))}"`;
@@ -664,11 +668,11 @@ export const opinionBar = (v) => {
 
 /** A remembered fire as the map draws it: lit, embers, or a cold pit. */
 export const fireIcon = (phase) => (phase === 'Cold' ? 'fire_pit_cold' : phase === 'Embers' ? 'embers' : 'fire');
-/** Each view.map.places flag and its icon, on the map and in the place's lines. */
+/** Each view.map.places flag and its icon, on the map and in the place's lines. A station is drawn with its own
+ *  stationIcon, what waits or is worked there. */
 export const MARK_ICON = {
   shelter: 'shelter',
   rack: 'curing',
-  station: 'ui/meat',
   den: 'danger',
   discovery: 'ui/inspect',
   pile: 'loot',
@@ -677,18 +681,19 @@ export const MARK_ICON = {
   snare: 'trap',
   body: 'body',
   bones: 'bones',
+  grave: 'ui/burial',
   carcass: 'carcass',
 };
 
 /** The icons a view.map.places entry is drawn with, in the map's corner scheme: shelter, rack and
- *  station top left; den and discovery top right; pile, cache, bedding and snare bottom left; fire, body, bones and carcass bottom right.
+ *  station top left; den and discovery top right; pile, cache, bedding and snare bottom left; fire, body, bones, grave and carcass bottom right.
  *  Those sharing a corner step in toward the middle; a corner with more than its room shrinks, never reaching the
  *  other corner of its row. Out of sight, when `vis` is false, they are dimmed, as last seen. Each: { name, x, y, size, alpha },
  *  x and y within the cell. */
 export function placeIcons(p, { cell = 48, sp = 32, vis = true } = {}) {
   const dim = (a) => (vis ? 1 : a),
     pad = 4;
-  const mark = (key, k, alpha) => p[key] && [MARK_ICON[key], k, alpha];
+  const mark = (key, k, alpha) => p[key] && [key === 'station' ? p.stationIcon : MARK_ICON[key], k, alpha];
   const rows = [
     [
       [
@@ -709,6 +714,7 @@ export function placeIcons(p, { cell = 48, sp = 32, vis = true } = {}) {
         p.fire && [fireIcon(p.fire), 0.75, dim(0.55)],
         mark('body', 0.5, dim(0.6)),
         mark('bones', 0.5, dim(0.6)),
+        mark('grave', 0.5, dim(0.6)),
         mark('carcass', 0.6, dim(0.6)),
       ],
     ],

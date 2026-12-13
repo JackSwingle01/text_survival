@@ -61,8 +61,6 @@ public class WorldView(World world, IMemory memory)
     public virtual bool OpenWater(TileId tile) => memory.OpenWater(world, tile);
 
     public virtual GroundSeen Ground(TileId tile) => memory.Ground(world, tile);
-
-    public virtual bool InRange(TileId tile) => true;
 }
 
 public readonly record struct GroundSeen(double SnowDepthM, double PondLiquidM);
@@ -89,8 +87,8 @@ public static class Planner
     /// Each total x 1 ± up to this, so agents with the same view don't all choose alike in one minute.
     public const double Noise = 0.05;
 
-    /// travel + amount ÷ rate + kcal ÷ the earning rate, x ask's noise, x (1 + cohesion) with no kin there; a source the view refuses
-    /// and ground out of range refused; only there, if given; accept (an NPC's warmth filter) passes the source taken, staying too.
+    /// travel + amount ÷ rate + kcal ÷ the earning rate, x ask's noise, x (1 + cohesion) with no kin there; a source the view
+    /// refuses is refused; only there, if given; accept (an NPC's warmth filter) passes the source taken, staying too.
     public static Pick Choose(World world, AgentId who, WorldView view, Asking ask, Func<TileId, Source?> sourceAt, bool routeAway = true,
         TileId? only = null, Func<TileId, bool>? accept = null)
     {
@@ -112,7 +110,7 @@ public static class Planner
         if (!routeAway) return Stay();
         double best = double.PositiveInfinity, bestMinutes = 0;
         TileId? bestTile = null;
-        var routes = Trip.Routes(world, who, MaxRouteMinutes, refused: Closed(view, here), until: (t, minutes) =>
+        var routes = Trip.Routes(world, who, MaxRouteMinutes, refused: view.Avoiding(here), until: (t, minutes) =>
         {
             if ((minutes + ask.Amount / ask.BestPerMinute) * (1 - ask.Noise) >= Math.Min(best, stay / StayFactor)) return true;
             if (t == here || only is TileId o && t != o) return false;
@@ -131,7 +129,7 @@ public static class Planner
         if (here == to) return null;
         bool reached = false;
         int walk = 0;
-        var routes = Trip.Routes(world, who, MaxRouteMinutes, refused: Closed(view, here),
+        var routes = Trip.Routes(world, who, MaxRouteMinutes, refused: view.Avoiding(here),
             until: (t, minutes) =>
             {
                 if (t != to) return false;
@@ -139,11 +137,5 @@ public static class Planner
                 return true;
             });
         return reached ? new Pick(goal, priority, to, [.. routes.RouteTo(to)], Minutes: walk) : null;
-    }
-
-    static Func<TileId, bool> Closed(WorldView view, TileId here)
-    {
-        var avoiding = view.Avoiding(here);
-        return t => !view.InRange(t) || avoiding(t);
     }
 }

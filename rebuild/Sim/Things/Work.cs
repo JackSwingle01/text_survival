@@ -632,6 +632,25 @@ public static class Work
         return OpenWaterAt(world, tile) is { River: false, Tile: var t } && m.SiteAt(t)?.Water is { Stagnant: true } && !Map.IsFrozen(m, t, world.Minute);
     }
 
+    enum DrinksFrom { Pack, Here, Fire }
+
+    /// What a drink here takes, and how Stagnant it is: the pack's water, or the water here where it is fresher or the pack
+    /// holds none, else the fire's melted snow, which is never Stagnant and so beats Stagnant water carried.
+    static (DrinksFrom From, double Stagnant) DrinkSource(World world, Agent agent, Inventory pack)
+    {
+        bool carried = Items.Have(pack, Resource.Water) > 0;
+        double packStagnant = carried ? Effects.Severity(Items.AmountEffectsOf(pack, Resource.Water), EffectKind.Stagnant) : 0;
+        if (CanDrinkHere(world, agent.Tile) && (StagnantHere(world, agent.Tile) ? 1 : 0) is var here && (!carried || here < packStagnant)) return (DrinksFrom.Here, here);
+        if (packStagnant > 0 && Stations.WaterHereKg(world, agent) > Items.SliverKg) return (DrinksFrom.Fire, 0);
+        return carried ? (DrinksFrom.Pack, packStagnant) : (DrinksFrom.Fire, 0);
+    }
+
+    /// How Stagnant the water a drink here would take is.
+    public static double DrinkStagnant(World world, Agent agent, Inventory pack) => DrinkSource(world, agent, pack).Stagnant;
+
+    /// A plan's test: the water a drink on this tile takes is a still site's, ice aside; a river beside it comes first.
+    public static bool StillWaterAt(GeneratedMap m, TileId tile) => !m.BesideRiver(tile) && m.SiteAt(tile)?.Water is { Stagnant: true };
+
     /// A wash takes off dirt and blood: it helps only while there is some.
     public static bool WashWouldHelp(BodyState body) => Effects.Severity(body, EffectKind.Dirty) > 0 || Effects.Severity(body, EffectKind.Bloody) > 0;
 
@@ -742,15 +761,9 @@ public static class Work
                 {
                     double room = (Body.MaxHydrationMl - body.HydrationMl) / 1000;
                     double liters = Math.Round(Math.Min(Math.Min(d.Liters, MaxDrinkLiters), room), 2);
-                    // Melted snow and ice are never stagnant.
-                    double stagnant = 0;
-                    if (Items.Have(pack, Resource.Water) > 0)
-                    {
-                        stagnant = Effects.Severity(Items.AmountEffectsOf(pack, Resource.Water), EffectKind.Stagnant);
-                        liters = Items.Take(pack, Resource.Water, liters);
-                    }
-                    else if (!CanDrinkHere(world, agent.Tile)) liters = Stations.DrinkWater(world, agent, liters);
-                    else if (StagnantHere(world, agent.Tile)) stagnant = 1;
+                    var (from, stagnant) = DrinkSource(world, agent, pack);
+                    if (from == DrinksFrom.Pack) liters = Items.Take(pack, Resource.Water, liters);
+                    else if (from == DrinksFrom.Fire) liters = Stations.DrinkWater(world, agent, liters);
                     Body.Drink(body, liters * 1000);
                     // Cold water takes the edge off overheating.
                     if (Effects.Has(body, EffectKind.Hyperthermia))
@@ -955,7 +968,7 @@ public static class Work
             case BuryBody grave:
                 if (!Remains.IsHumanBody(world, grave.Body)) return StopReason.Stopped(NothingToBury);
                 if (s.Minutes < s.TargetMinutes) return null;
-                Remains.Bury(world, grave.Body);
+                Remains.Bury(world, grave.Body, agent.Id);
                 return BuriedBody;
             case SearchBody sb:
                 {

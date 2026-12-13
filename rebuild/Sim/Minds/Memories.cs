@@ -82,13 +82,13 @@ public static class Memories
     public static long LastGlanceMinute(long minute) => minute - (minute % GlanceMinutes + GlanceMinutes) % GlanceMinutes;
 
     /// Before a mind decides: the tile underfoot as it is now, unless taken in this minute or the last; a look about if it has not looked from here (its first decision).
-    public static void BeforeDeciding(World world, Agent agent)
+    public static void BeforeDeciding(World world, Agent agent, List<WorldEvent> events)
     {
         var memory = Of(agent);
         if (memory.LookedFrom != agent.Tile)
         {
             memory.LookedFrom = agent.Tile;
-            Glance(world, agent);
+            Glance(world, agent, events);
         }
         if (memory.Place(world, agent.Tile)?.VisitedMinute is not long v || v < world.Minute - 1) Receipt(world, agent, agent.Tile);
     }
@@ -198,28 +198,28 @@ public static class Memories
         return nearer;
     }
 
-    /// One of its kind not seen this look: a body it notices ends what it thought of them; seen gone from where it last saw
-    /// them, one it holds as company is marked gone from there, and any other forgotten. A death tells no one: only its body,
-    /// found, does.
+    /// One of its kind not seen this look: their remains noticed end what it thought of them; seen gone from where it last
+    /// saw them, one it holds as company is marked gone from there, and any other forgotten. A death tells no one: only its
+    /// remains, found, do.
     static void SawKin(World world, Agent agent, IMemory memory, Noticing noticing, List<WorldEvent>? events)
     {
-        List<(AgentId Id, TileId At)>? bodies = null;
+        List<(AgentId Id, Sign Remains)>? found = null;
         List<AgentId>? forgotten = null, gone = null;
         if (agent.Mind.LearnedOpinions is { } learned)
             foreach (var id in learned.Keys)
-                if (memory.LastSeen?.ContainsKey(id) != true && BodySeen(world, noticing, id) is TileId at) (bodies ??= []).Add((id, at));
+                if (memory.LastSeen?.ContainsKey(id) != true && RemainsNoticed(world, noticing, id) is { } remains) (found ??= []).Add((id, remains));
         if (memory.LastSeen is { } seen)
             foreach (var (id, s) in seen)
             {
                 if (s.Minute == world.Minute) continue;
-                if (BodySeen(world, noticing, id) is TileId at) (bodies ??= []).Add((id, at));
+                if (RemainsNoticed(world, noticing, id) is { } remains) (found ??= []).Add((id, remains));
                 else if (!s.Gone && !SeenGoneFrom(noticing, s.Tile, s.Species, seenThere: false)) continue;
                 else if (!HeldAsCompany(agent, id, s)) (forgotten ??= []).Add(id);
                 else if (!s.Gone) (gone ??= []).Add(id);
             }
-        foreach (var (id, at) in bodies ?? [])
+        foreach (var (id, remains) in found ?? [])
         {
-            if (Opinion.Holds(agent, id)) events?.Add(new FoundBody(world.Minute, agent.Id, id, at));
+            if (Opinion.Holds(agent, id)) events?.Add(new FoundRemains(world.Minute, agent.Id, id, remains.LocationFeature.Tile, remains.Kind));
             Opinion.FoundDead(agent, id);
             memory.LastSeen?.Remove(id);
         }
@@ -238,8 +238,8 @@ public static class Memories
     static bool SeenGoneFrom(Noticing noticing, TileId tile, Species species, bool seenThere) =>
         !seenThere && noticing.WouldNotice(tile, species);
 
-    static TileId? BodySeen(World world, Noticing noticing, AgentId id) =>
-        world.Agents.TryGetValue(id, out var dead) && !Sim.IsAlive(dead) && noticing.Notices(Signs.BodyOf(dead)) ? dead.Tile : null;
+    static Sign? RemainsNoticed(World world, Noticing noticing, AgentId id) =>
+        Remains.SignOf(world, id) is { } remains && noticing.Notices(remains) ? remains : null;
 
     /// Learned and at its company line or above, until the fade apart takes it under.
     static bool HeldAsCompany(Agent agent, AgentId id, SeenLast s) =>

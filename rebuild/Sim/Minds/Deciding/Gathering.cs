@@ -149,6 +149,7 @@ internal sealed partial class Deciding
             if (!Pools.Knows(world, Id, id)) continue;
             // Buried under the snow: no plan here digs it out yet.
             if (Barred(new LocationFeature(LocationFeatureKind.Pool, t, i))) continue;
+            if (req.AnyOf.Contains(Resource.Water) && !DrinksStillNow && Pools.DrawsStagnant(world, id)) continue;
             int minutes = pools[i] switch
             {
                 ForagePool => MaxStintMinutes,

@@ -181,7 +181,7 @@ public class SaveFixtureTests
 
     /// A small world with a bit of most of what a save holds: a fire burning, a pile, a shelter and
     /// bedding, a lean-to with its branches, a crossing made, an NPC, a wolf pack, the player's memory of the pack, explored and remembered ground, rng
-    /// streams, a journal, a made thing's parts and an unfinished one in the pack, a worn piece being mended, meat half cooked at the fire, meat spoiled in the pack and waiting on a carcass, a well-fed, dirty, cut, nauseous, sore player and an NPC asleep and stiff. Not World.New: its two dozen herds would make the fixture half a megabyte.
+    /// streams, a journal, a made thing's parts and an unfinished one in the pack, a worn piece being mended, meat half cooked at the fire, meat spoiled in the pack and waiting on a carcass, a well-fed, dirty, cut, nauseous, sore player and an NPC asleep and stiff, a grave and a person's bones. Not World.New: its two dozen herds would make the fixture half a megabyte.
     internal static World SampleWorld()
     {
         var map = Map.Generate(17);
@@ -349,6 +349,13 @@ public class SaveFixtureTests
         var axe = new Make(P, "flint_axe", Prefer: [Resource.OakBranch, Resource.Sinew]);
         Making.Begin(w, axe, []);
         w.Agent(P).Doing = new Doing { Plain = axe, MinutesLeft = 30, Held = true };
+        // A person dead and buried beside camp, and another's body scattered to bones that keep whose they are.
+        var buriedOne = Npc.Spawn(w, new TileId(camp.X + 2, camp.Y));
+        Body.MarkDead(w.Agent(buriedOne).Body, w.Minute, Body.TheCold);
+        Remains.Bury(w, LocationFeatures.OfAgent(w, buriedOne), P);
+        var scattered = Npc.Spawn(w, new TileId(camp.X + 2, camp.Y + 1));
+        Carcasses.Bones(w, new TileId(camp.X + 2, camp.Y + 1), Remains.Human, 70, 3, w.Minute - 9000, Body.TheCold, Remains.ScatterHours, scattered);
+        Agents.Remove(w, scattered);
         // A tile remembered with bones, a carcass read as found, a body, a rack and a cache on it: what the map draws and the
         // tile sheet reads as last seen, a minute heard asleep there, and its small game as last hunted.
         Memory.Of(w.Agent(P)).Places[new TileId(camp.X + 3, camp.Y)] = new TileMemory

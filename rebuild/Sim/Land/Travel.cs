@@ -152,13 +152,17 @@ public static class Traversal
         Species species = Species.Human) =>
         Trip.Terms(world, body, from, to, sky, encumbrancePct, species).TotalMinutes;
 
-    public static int SegmentMinutes(GeneratedMap m, TileId tile, double speed, WeatherSample sky)
+    public static int SegmentMinutes(GeneratedMap m, TileId tile, double speed, WeatherSample sky) =>
+        checked((int)Math.Ceiling(ExactSegmentMinutes(m, tile, speed, sky)));
+
+    /// SegmentMinutes unrounded. easeLevel: the share of the ground's slowdown a trodden edge's tier takes off.
+    internal static double ExactSegmentMinutes(GeneratedMap m, TileId tile, double speed, WeatherSample sky, double easeLevel = 0)
     {
         if (!(speed > 0)) throw new ArgumentOutOfRangeException(nameof(speed), speed, "a body at speed zero cannot walk: ask CannotWalk first");
-        double multiplier = Map.TravelHazardLevel(m, tile, sky.Minute);
+        double multiplier = Map.TravelHazardLevel(m, tile, sky.Minute) * (1 - easeLevel);
         if (sky.WindLevel > 0.5) multiplier *= 1 + Exposure.OpenWindLevel(m, tile, sky) * 0.3;
         if (sky.PrecipitationPct > 0.5) multiplier *= 1 + sky.PrecipitationPct * 0.2;
-        return checked((int)Math.Ceiling(Map.BaseTraversalMinutes(m, tile) * (1 + multiplier) / speed));
+        return Map.BaseTraversalMinutes(m, tile) * (1 + multiplier) / speed;
     }
 
     public static int EdgeMinutes(World world, TileId from, TileId to) => Map.Of(world).EdgeBetween(from, to)?.TraversalMinutes() ?? 0;

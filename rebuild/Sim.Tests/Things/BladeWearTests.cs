@@ -144,11 +144,16 @@ public class BladeWearTests
         var knife = pack.Gear.Single(g => g.Kind == "flint_knife");
         knife.Durability = knifeUses;
         if (stone) pack.Gear.Add(Items.Make("stone"));
-        // Fuel for tonight on the camp's pile, so Warmth is not at Need.
+        // Fuel for tonight on the camp's pile, so Warmth is not at Need; the body sated and the camp's water and food
+        // stocked, so the kit is its only Want and the Want pick has nothing else to draw.
         var pile = Items.PileAt(w, Map.Of(w).Camp);
         Items.AddKg(pile, Resource.Tinder, 1);
         Items.AddKg(pile, Resource.Stick, 20);
         Items.AddKg(pile, Resource.OakBranch, 40);
+        Items.AddKg(pile, Resource.Water, Npc.WaterStockL);
+        Items.AddKg(pile, Resource.Berries, Npc.FoodStockKcal / Items.Resources[Resource.Berries].KcalPerKg + 1);
+        TestKit.TopUp(npc.Body);
+        npc.Mind.TargetFatKg = npc.Body.FatKg;
         return (w, npc, knife);
     }
 
