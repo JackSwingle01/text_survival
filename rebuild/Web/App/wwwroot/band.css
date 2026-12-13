@@ -79,7 +79,7 @@ body.band {
 .band-inspect {
   display: flex;
   flex-direction: column;
-  height: min(62vh, 640px);
+  height: var(--menu-h);
   margin-bottom: 14px;
   background: var(--ink);
   border: 1px solid var(--ember);
