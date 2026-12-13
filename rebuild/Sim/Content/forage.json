@@ -1,6 +1,8 @@
 // What searching the ground turns up, by table (old FeatureFactory forage tables). A terrain or cave
 // names its table in terrain.json; a named place carries its own in locations.json. Finds per hour
 // are density x abundance; each find weighs between minKg and maxKg. Loaded once by Content.
+// Every terrain's base density is 1, so a table's abundances are its ground's own yield: a table
+// is written for density 1, and a poorer ground is a poorer table, not a lower density.
 // Rates are what a person really gathers (#152): a first hour on fresh good ground gives about 300 g of
 // fibre, 200 g of birch bark and 30 g of resin on forest, 100 g of willow bark on marsh and 50 g of flint
 // on rock. Each resource rose by one factor in every row of it, here and in locations.json, so a place
