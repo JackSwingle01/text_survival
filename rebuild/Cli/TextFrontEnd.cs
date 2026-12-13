@@ -66,23 +66,24 @@ sealed class TextFrontEnd
         if (dev) _dev = new Dev(host, output);
     }
 
-    public void Start(int seed)
-    {
-        string view = _host.NewGame(seed);
-        _dev?.Watch();
-        Show(view);
-        Status();
-    }
+    public void Start(int seed) => Start(new NewGameDto(seed), TextWriter.Null);
 
     /// The hours of the pass each slice lives before saying how far it has got.
     const int SettleSliceMinutes = 6 * 60;
 
-    /// A new world with its settling pass run first (--settle). progress gets a line a slice and what became of the
-    /// band; the output gets what a plain start gives it, from the day the player arrives.
-    public void StartSettled(int seed, SettleOptions settle, TextWriter progress)
+    /// A new world as the page's new-game screen makes it. With a settling pass first (--settle), progress gets a line a
+    /// slice and what became of the band; the output gets what a plain start gives it, from the day the player arrives.
+    public void Start(NewGameDto game, TextWriter progress)
     {
-        _host.NewSettledGame(seed, settle.Days, settle.People);
-        Settle(progress);
+        string view = _host.NewGame(game);
+        if (game.Settle)
+        {
+            Settle(progress);
+            return;
+        }
+        _dev?.Watch();
+        Show(view);
+        Status();
     }
 
     /// Runs the host's pass under way to its end, then starts as a plain start does.

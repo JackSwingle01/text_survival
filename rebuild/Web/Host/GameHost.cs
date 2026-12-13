@@ -41,12 +41,27 @@ public sealed class GameHost
     /// Read access for tests and dev scenarios; the page never sees it.
     internal World World => W;
 
-    public string NewGame(int seed)
+    public string NewGame(int seed) => NewGame(new NewGameDto(seed));
+
+    /// A NewGameDto as the page posts it.
+    public string NewGame(string json) =>
+        NewGame(JsonSerializer.Deserialize(json, HostJson.Default.NewGameDto) ?? throw new JsonException("No new game"));
+
+    /// The one way a game begins. Returns its first view; with Settle, the settling pass's progress instead: Settle runs it
+    /// on, and the slice that ends it begins the game. The pass is off unless a front end asks, since it takes minutes.
+    public string NewGame(NewGameDto game)
     {
+        var start = new GameStart(game.Seed, game.Camp, SeasonNamed(game.Season));
+        if (game.Settle) return BeginSettling(SettlingPass.Begin(start, game.Days, game.People));
         _settling = null;
-        Begin(World.Start(seed)); // it has already looked around once: the map opens on what is in view
+        Begin(World.Start(start)); // it has already looked around once: the map opens on what is in view
         return View();
     }
+
+    /// A season by its name, in any case.
+    public static Season SeasonNamed(string name) =>
+        Enum.GetValues<Season>().Where(s => string.Equals(s.ToString(), name, StringComparison.OrdinalIgnoreCase)).Cast<Season?>().FirstOrDefault()
+        ?? throw new ArgumentException($"No season '{name}': one of {string.Join(", ", Enum.GetNames<Season>())}", nameof(name));
 
     void Begin(World world)
     {
@@ -54,13 +69,8 @@ public sealed class GameHost
         Reset();
         var with = world.Agents.Values.Where(a => !a.Mind.FromInput && Fauna.HasHands(a) && Company.IsCompany(a, world.Agent(AgentId.Player))).Select(a => Names.Person(world, a.Id)).ToList();
         _log.Add(new LogDto(world.Minute, with.Count == 0 ? "Separated from the tribe in the crossing. You are alone at the camp."
-            : $"Separated from the tribe in the crossing. {string.Join(" and ", with)} made it to the camp with you.", "plain", "shelter")); _log.Add(new LogDto(world.Minute, "Your goal is to cross the dangerous mountain pass in the east.", "plain", "shelter"));
+            : $"Separated from the tribe in the crossing. {Names.And(with)} made it to the camp with you.", "plain", "shelter")); _log.Add(new LogDto(world.Minute, "Your goal is to cross the dangerous mountain pass in the east.", "plain", "shelter"));
     }
-
-    /// A new game with a settling pass before it (SettlingPass): off unless a front end asks, since the pass takes
-    /// minutes. This only begins it; Settle runs it in the caller's slices, and until it is done there is no game to view.
-    public string NewSettledGame(int seed, int days = SettlingPass.Days, int people = SettlingPass.People) =>
-        BeginSettling(SettlingPass.Begin(seed, days, people));
 
     internal string BeginSettling(SettlingPass pass)
     {
@@ -72,7 +82,7 @@ public sealed class GameHost
     /// player's game: View answers from then on.
     public string Settle(int minutes)
     {
-        var pass = _settling ?? throw new InvalidOperationException("No settling pass under way: call NewSettledGame first");
+        var pass = _settling ?? throw new InvalidOperationException("No settling pass under way: call NewGame with Settle first");
         pass.Advance(minutes);
         return Conclude(pass);
     }
@@ -80,7 +90,7 @@ public sealed class GameHost
     /// Ends the pass under way at the minute it has reached and begins the player's game there.
     public string StopSettling()
     {
-        var pass = _settling ?? throw new InvalidOperationException("No settling pass under way: call NewSettledGame first");
+        var pass = _settling ?? throw new InvalidOperationException("No settling pass under way: call NewGame with Settle first");
         pass.Stop();
         return Conclude(pass);
     }

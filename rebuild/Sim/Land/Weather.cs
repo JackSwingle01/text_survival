@@ -126,12 +126,28 @@ public static class Weather
 
     public static Season SeasonAt(long minute) => DayOfYear(minute) switch
     {
-        < 80 => Season.Winter, // to Mar 20; spring from Mar 21, summer Jun 21, fall Sep 23, winter Dec 21
-        < 172 => Season.Spring,
-        < 266 => Season.Summer,
-        < 355 => Season.Fall,
+        < SpringBegins => Season.Winter,
+        < SummerBegins => Season.Spring,
+        < FallBegins => Season.Summer,
+        < WinterBegins => Season.Fall,
         _ => Season.Winter,
     };
+
+    // Days of the year: spring from Mar 21, summer Jun 21, fall Sep 23, winter Dec 21.
+    const int SpringBegins = 80, SummerBegins = 172, FallBegins = 266, WinterBegins = 355;
+
+    static int FirstDayOf(Season season) => season switch
+    {
+        Season.Winter => WinterBegins,
+        Season.Spring => SpringBegins,
+        Season.Summer => SummerBegins,
+        Season.Fall => FallBegins,
+        _ => throw new ArgumentOutOfRangeException(nameof(season), season, "No such season"),
+    };
+
+    /// The 09:00 a game that opens in this season begins on: as far into the season as minute 0 is into summer, so a
+    /// summer start is minute 0 and each other season's comes after it, within the year.
+    public static long StartMinute(Season season) => MinuteOn(FirstDayOf(season) + StartDayOfYear - SummerBegins);
 
     static int SunriseHour(long minute) => SeasonAt(minute) switch { Season.Winter => 8, Season.Summer => 4, _ => 6 };
     static int SunsetHour(long minute) => SeasonAt(minute) switch { Season.Winter => 16, Season.Summer => 20, _ => 18 };

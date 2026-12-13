@@ -19,6 +19,13 @@ public static class Npc
         return id;
     }
 
+    /// People who came through together: each thinks of each other as a companion of the player.
+    internal static void Acquaint(World world, IReadOnlyList<AgentId> ids)
+    {
+        foreach (var id in ids)
+            foreach (var other in ids.Where(o => o != id)) Opinion.Set(world.Agent(id), world.Agent(other), CompanionOpinion);
+    }
+
     public static AgentId Spawn(World world, TileId tile, TileId? camp = null)
     {
         var id = new AgentId(world.NextAgentId++);

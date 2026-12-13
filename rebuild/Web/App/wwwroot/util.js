@@ -311,15 +311,30 @@ export function sameVerb(before, verb, after) {
 
 /** The new-game screen's Advanced options, the world-generation choices: whether a settling pass runs first, for how
  *  many days and with how big a band. Off by default, since the pass takes minutes. */
-export const WORLD_GEN = { settle: false, days: 10, people: 20 };
+export const WORLD_GEN = { settle: false, days: 10, people: 20, camp: 1, season: 'Summer' };
 
 /** The most an Advanced number takes: days or people past it would only stall the page. */
 export const WORLD_GEN_MAX = 999;
 
-/** A number typed into an Advanced option: a whole number from 1 to WORLD_GEN_MAX, or the fallback. */
-export function worldGenNumber(raw, fallback) {
+/** The most people who start at the player's camp: the Sim's GameStart.MostAtCamp. */
+export const CAMP_MAX = 10;
+
+/** The seasons a game opens in, Weather's Season by name, in the year's order. */
+export const SEASONS = ['Winter', 'Spring', 'Summer', 'Fall'];
+
+/** A number typed into an Advanced option: a whole number from min to max, or the fallback. */
+export function worldGenNumber(raw, fallback, min = 1, max = WORLD_GEN_MAX) {
   const n = Math.floor(Number(raw));
-  return Number.isFinite(n) && n >= 1 ? Math.min(n, WORLD_GEN_MAX) : fallback;
+  return Number.isFinite(n) && n >= min ? Math.min(n, max) : fallback;
+}
+
+/** The world-generation choices a URL names, ?camp=N and ?season=NAME, over the defaults: what ?seed= starts at once. */
+export function worldGenFrom(params) {
+  const gen = { ...WORLD_GEN };
+  if (params.has('camp')) gen.camp = worldGenNumber(params.get('camp'), gen.camp, 0, CAMP_MAX);
+  const season = SEASONS.find((s) => s.toLowerCase() === params.get('season')?.toLowerCase());
+  if (season) gen.season = season;
+  return gen;
 }
 
 /** The generation screen's lines for a settling pass's progress, and its bar's width. */

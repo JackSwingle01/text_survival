@@ -1,4 +1,4 @@
-// The page's whole interface to the game: newGame (or newSettledGame), act, view, save and load, each a promise. This
+// The page's whole interface to the game: newGame, act, view, save and load, each a promise. This
 // implementation runs the game in a Web Worker; a server would replace this one file with fetch calls
 // to the same five operations (documentation/rebuild/2026-11-21-wasm-hosting-spike.md).
 /** The game minutes of a settling pass each message to the worker lives: how often its progress is heard, and how
@@ -26,13 +26,13 @@ export function createClient(url = new URL('./worker.js', import.meta.url)) {
       worker.postMessage({ id, op, arg }, transfer ?? []);
     });
   return {
-    /** A new world from this seed; resolves to the first view. */
-    newGame: (seed) => call('newGame', seed),
-    /** A new world with its settling pass of { days, people } run first, which takes minutes; resolves to the first
-     *  view. onProgress hears { donePct, day, days, crossed, dead, inValley } after each slice: the pass is cut up so
-     *  that there is something to hear. Once signal aborts, the next message stops the pass where it has got to. */
-    newSettledGame: async (seed, { days, people }, onProgress = () => {}, signal = null) => {
-      let at = await call('newSettledGame', { seed, days, people });
+    /** A new world as the new-game screen chooses it, one record: { seed, camp, season } and, with settle, the settling
+     *  pass of { days, people } run first, which takes minutes. Resolves to the first view. onProgress hears
+     *  { donePct, day, days, crossed, dead, inValley } after each slice of a pass: it is cut up so that there is something
+     *  to hear. Once signal aborts, the next message stops the pass where it has got to. */
+    newGame: async (options, onProgress = () => {}, signal = null) => {
+      let at = await call('newGame', options);
+      if (!options.settle) return at;
       for (onProgress(at); !at.done; onProgress(at))
         at = await (signal?.aborted ? call('stopSettling') : call('settle', SETTLE_SLICE_MINUTES));
       return call('view');

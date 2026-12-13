@@ -23,20 +23,21 @@ function fakeGame() {
   });
   const line = (text) => w.log.push({ minute: w.minute, text });
   return {
-    newGame: async (seed) => {
-      w = { seed, minute: 0, x: seed, log: [] };
+    // A winter world begins later in the year; a pass of whole hours, an hour a slice, stopped where the signal finds it.
+    newGame: async ({ seed, settle, days, season }, onProgress = () => {}, signal = null) => {
+      const began = season === 'Winter' ? 100_000 : 0;
+      w = { seed, minute: began, x: seed, log: [] };
       underway = null;
-      return view();
-    },
-    // A pass of whole hours, an hour a slice, stopped where the signal finds it.
-    newSettledGame: async (seed, { days }, onProgress = () => {}, signal = null) => {
-      w = { seed, minute: 0, x: seed, log: [] };
-      underway = null;
-      for (;;) {
-        const done = w.minute >= days * 1440;
-        onProgress({ donePct: w.minute / (days * 1440), days, done });
-        if (done || signal?.aborted) break;
-        w.minute += 60;
+      // A stop is heard as the host says it: done, on the last day begun.
+      for (let lived = 0; settle; lived += 60) {
+        const done = lived >= days * 1440;
+        onProgress({ donePct: lived / (days * 1440), days, done });
+        if (done) break;
+        if (signal?.aborted) {
+          onProgress({ donePct: 1, days: Math.max(1, Math.ceil(lived / 1440)), done: true });
+          break;
+        }
+        w.minute = began + lived + 60;
       }
       return view();
     },
@@ -85,13 +86,13 @@ test('the log is on only with ?log, and posts only to a URL it names', () => {
 
 test('each call is logged with its time, its minute and place, what is under way, and only the journal lines it brought', async () => {
   const { client, log } = withLog(fakeGame(), { now: clock(), build: 'abc123' });
-  await client.newGame(7);
+  await client.newGame({ seed: 7 });
   await client.act({ verb: '1.2', minutes: 20 });
   await client.act({ advance: 20 });
   await Promise.resolve();
   assert.equal(log.session.build, 'abc123');
   const [born, started, done] = log.entries;
-  assert.deepEqual([born.op, born.arg, born.minute, born.place], ['newGame', 7, 0, 'tile 7']);
+  assert.deepEqual([born.op, born.arg, born.minute, born.place], ['newGame', { seed: 7 }, 0, 'tile 7']);
   assert.deepEqual(started.lines, ['You wait.']);
   assert.equal(started.underway.finished, false);
   assert.deepEqual(done.lines, ['Done waiting.']);
@@ -104,36 +105,54 @@ test('each call is logged with its time, its minute and place, what is under way
 test('a game begun with a settling pass is logged as one call, hears its progress, and replays', async () => {
   const { client, log } = withLog(fakeGame(), { now: clock() });
   const heard = [];
-  await client.newSettledGame(7, { days: 10, people: 20 }, (p) => heard.push(p));
+  await client.newGame({ seed: 7, settle: true, days: 10, people: 20 }, (p) => heard.push(p));
   await client.act({ verb: '1.2', minutes: 20 });
   assert.equal(heard.at(-1).done, true);
   assert.deepEqual(
-    [log.entries[0].op, log.entries[0].arg, log.entries[0].minute],
-    ['newSettledGame', { seed: 7, days: 10, people: 20 }, 14400],
+    [log.entries[0].op, log.entries[0].arg, log.entries[0].minute, log.entries[0].lived],
+    ['newGame', { seed: 7, settle: true, days: 10, people: 20 }, 14400, 14400],
   );
   const again = await replay(JSON.parse(JSON.stringify(log)), fakeGame());
   assert.equal(again.minute, 14400);
 });
 
-test('a settling pass stopped part way replays to the same minute', async () => {
-  const { client, log } = withLog(fakeGame(), { now: clock() });
-  const stop = new AbortController();
-  await client.newSettledGame(7, { days: 2, people: 5 }, (p) => p.donePct >= 0.25 && stop.abort(), stop.signal);
-  assert.equal(log.entries[0].minute, 720);
-  const again = await replay(JSON.parse(JSON.stringify(log)), fakeGame());
-  assert.equal(again.minute, 720);
+test('a settling pass stopped part way replays to the same minute, in a season that begins later in the year', async () => {
+  for (const season of ['Summer', 'Winter']) {
+    const { client, log } = withLog(fakeGame(), { now: clock() });
+    const stop = new AbortController();
+    await client.newGame(
+      { seed: 7, settle: true, days: 2, people: 5, camp: 10, season },
+      (p) => p.donePct >= 0.25 && stop.abort(),
+      stop.signal,
+    );
+    const began = season === 'Winter' ? 100_000 : 0;
+    assert.deepEqual([log.entries[0].minute, log.entries[0].lived], [began + 720, 720], season);
+    const again = await replay(JSON.parse(JSON.stringify(log)), fakeGame());
+    assert.equal(again.minute, began + 720, season);
+  }
+});
+
+test('a log from before the one record replays: a seed alone, and a settled game under its own op', async () => {
+  const record = {
+    session: {},
+    entries: [
+      { op: 'newGame', arg: 4, minute: 0 },
+      { op: 'newSettledGame', arg: { seed: 7, days: 2, people: 5 }, minute: 720 },
+    ],
+  };
+  assert.equal((await replay(record, fakeGame())).minute, 720);
 });
 
 test('a failed call is logged with its error, and still throws', async () => {
   const { client, log } = withLog(fakeGame(), { now: clock() });
-  await client.newGame(1);
+  await client.newGame({ seed: 1 });
   await assert.rejects(client.act({ verb: 'bad' }), /No verb bad/);
   assert.equal(log.entries.at(-1).error, 'No verb bad');
 });
 
 test('a save is kept at the start and every six game hours, never while a verb is under way', async () => {
   const { client, log } = withLog(fakeGame(), { now: clock() });
-  await client.newGame(1);
+  await client.newGame({ seed: 1 });
   assert.ok(log.entries[0].save, 'the first view');
   for (let h = 0; h < 7; h++) {
     await client.act({ verb: 'w', minutes: 60 });
@@ -150,7 +169,7 @@ test('a save is kept at the start and every six game hours, never while a verb i
 
 test('marks and drawers are logged at the minute last seen', async () => {
   const { client, log } = withLog(fakeGame(), { now: clock() });
-  await client.newGame(1);
+  await client.newGame({ seed: 1 });
   await client.act({ verb: 'w', minutes: 15 });
   await client.act({ advance: 15 });
   const shown = log.mark();
@@ -170,7 +189,7 @@ test('marks and drawers are logged at the minute last seen', async () => {
 test('a replay on a fresh game reaches the same world, loads included', async () => {
   const game = fakeGame(),
     { client, log } = withLog(game, { now: clock() });
-  await client.newGame(4);
+  await client.newGame({ seed: 4 });
   await client.act({ verb: 'w', minutes: 30 });
   await client.act({ advance: 30 });
   const bytes = await client.save();
@@ -190,7 +209,7 @@ test('a replay on a fresh game reaches the same world, loads included', async ()
 
 test('a replay says where the game has changed under the log', async () => {
   const { client, log } = withLog(fakeGame(), { now: clock() });
-  await client.newGame(4);
+  await client.newGame({ seed: 4 });
   await client.act({ verb: 'w', minutes: 30 });
   await client.act({ advance: 30 });
   const record = JSON.parse(JSON.stringify(log));
@@ -210,7 +229,7 @@ test('with an endpoint, entries go out in batches; a failed post keeps them for 
   console.warn = () => {};
   try {
     const { client, log } = withLog(fakeGame(), { endpoint: '/p', post, now: clock(), build: 'b1' });
-    await client.newGame(1);
+    await client.newGame({ seed: 1 });
     await log.flush();
     assert.equal(log.sink.failures, 1);
     assert.equal(log.sink.sent, 0);

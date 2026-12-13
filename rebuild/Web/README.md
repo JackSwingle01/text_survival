@@ -16,7 +16,7 @@ shots/       Screenshots from shots.mjs (not committed).
 
 ## The boundary
 
-The page reaches the game only through `wwwroot/client.js`: `newGame(seed)`, `act(action)`, `view()`,
+The page reaches the game only through `wwwroot/client.js`: `newGame(options)`, `act(action)`, `view()`,
 `save()`, `load(bytes)`, each a promise. Today they post to the worker; a server would replace that one
 file with `fetch` calls to the same five operations.
 
@@ -180,7 +180,7 @@ tools/publish.sh /tmp/text-survival-web -p:Aot=false       # interpreter (about 
 node tools/serve.mjs /tmp/text-survival-web/wwwroot 8183   # then open http://127.0.0.1:8183/
 ```
 
-`?seed=N` picks the world; `?scenario=fight` starts in a prepared state, and `Host/Scenarios.cs` lists the names. The settling pass is a choice on the start screen, which a URL without `?seed` opens: open Advanced, tick "Settle the valley first" and set its days and band size. It is off by default because it takes minutes; the generation screen counts its days, and Stop enters the game where it has got to.
+`?seed=N` picks the world, and with it `?camp=N`, the people at your camp, and `?season=winter` start it with the new-game screen's choices; `?scenario=fight` starts in a prepared state, and `Host/Scenarios.cs` lists the names. The settling pass is a choice on the start screen, which a URL without `?seed` opens: open Advanced, tick "Settle the valley first" and set its days and band size. Advanced also holds the people at your camp and the starting season. It is off by default because it takes minutes; the generation screen counts its days, and Stop enters the game where it has got to.
 
 The host and its tests need no workload: `dotnet test rebuild/Web/Host.Tests`.
 

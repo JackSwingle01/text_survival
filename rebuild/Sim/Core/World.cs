@@ -98,23 +98,39 @@ public sealed class World
 
     public static World New(int seed) => New(seed, null);
 
-    /// A run as the player starts it, with one other at the camp; both look around again, each knowing the other is
-    /// there. World.New is the bare world tests, benches and the observer build on.
-    public static World Start(int seed) => Arrive(New(seed));
+    /// A run as the player starts it, with one other at the camp, in summer.
+    public static World Start(int seed) => Start(new GameStart(seed));
 
-    internal static World Arrive(World world)
+    /// A run as the player starts it: the world made on its season's morning, the people
+    /// chosen at the camp; all look around again, each knowing the others are there. World.New is the bare world tests,
+    /// benches and the observer build on.
+    public static World Start(GameStart start) => Arrive(New(start.Seed, Weather.StartMinute(start.Season), null), start.AtCamp);
+
+    /// Those who made it through the crossing with the player: each a companion, and each thinks of the others as of the
+    /// player, since they crossed together.
+    internal static World Arrive(World world, int atCamp)
     {
-        var companion = Npc.Companion(world);
+        var companions = new List<AgentId>();
+        while (companions.Count < atCamp)
+        {
+            var id = Npc.Companion(world);
+            if (companions.Any(o => Names.Person(world, o) == Names.Person(world, id))) Survival.Agents.Remove(world, id);
+            else companions.Add(id);
+        }
+        Npc.Acquaint(world, companions);
         Memories.Glance(world, world.Agents[AgentId.Player]);
-        Memories.Glance(world, world.Agent(companion));
+        foreach (var id in companions) Memories.Glance(world, world.Agent(id));
         return world;
     }
 
-    /// beforeAnimals: run on the laid land before any animal is placed on it (the haul report's herds on old forage).
-    internal static World New(int seed, Action<World>? beforeAnimals)
+    internal static World New(int seed, Action<World>? beforeAnimals) => New(seed, 0, beforeAnimals);
+
+    /// minute: the world's first, and the player's. beforeAnimals: run on the laid land before any animal is placed on it,
+    /// as the haul report lays old forage under its herds.
+    internal static World New(int seed, long minute, Action<World>? beforeAnimals)
     {
         var map = Map.Generate(seed);
-        var world = new World { Seed = seed, GeneratedMap = map };
+        var world = new World { Seed = seed, GeneratedMap = map, Minute = minute, PlayerBeganMinute = minute };
         world.Agents[AgentId.Player] = NewPlayer(world);
         Survival.Shelters.Place(world, map.Camp, Survival.Shelters.CampOverhang);
         Survival.Shelters.PlaceBedding(world, map.Camp, BeddingKind.Camp, new Cause(null, Items.StartingCampCause));

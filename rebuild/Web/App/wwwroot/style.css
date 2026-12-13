@@ -1487,7 +1487,8 @@ button {
   color: var(--bone-3);
   font-size: 11px;
 }
-.adv-opt input[type="number"] {
+.adv-opt input[type="number"],
+.adv-opt select {
   width: 72px;
   padding: 4px 6px;
   background: var(--ink);
@@ -1495,6 +1496,9 @@ button {
   border: 2px solid var(--seam);
   font: inherit;
   font-variant-numeric: tabular-nums;
+}
+.adv-opt select {
+  width: 96px;
 }
 .adv-opt input:disabled {
   color: var(--bone-3);
