@@ -43,6 +43,17 @@ public class GameStartTests
         }
     }
 
+    /// The choices are the world's once it starts: its minute and its people, which a save already holds.
+    [Fact]
+    public void A_winter_start_with_ten_at_camp_saves_and_loads_as_it_was()
+    {
+        var w = World.Start(new GameStart(Seed, AtCamp: 10, Season: Season.Winter));
+        string json = Save.ToJson(w);
+        var loaded = TestWorlds.Load(json);
+        Assert.Equal((w.Minute, w.PlayerBeganMinute, 10), (loaded.Minute, loaded.PlayerBeganMinute, AtCamp(loaded).Count));
+        Assert.Equal(json, Save.ToJson(loaded));
+    }
+
     [Theory]
     [InlineData(-1)]
     [InlineData(11)]

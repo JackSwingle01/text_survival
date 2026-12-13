@@ -51,17 +51,17 @@ public sealed class GameHost
     /// on, and the slice that ends it begins the game. The pass is off unless a front end asks, since it takes minutes.
     public string NewGame(NewGameDto game)
     {
-        var start = new GameStart(game.Seed, game.Camp, SeasonNamed(game.Season));
+        var start = new GameStart(game.Seed, game.Camp, SeasonNamed(game.Season)
+            ?? throw new ArgumentException($"No season '{game.Season}': one of {string.Join(", ", Enum.GetNames<Season>())}", nameof(game)));
         if (game.Settle) return BeginSettling(SettlingPass.Begin(start, game.Days, game.People));
         _settling = null;
         Begin(World.Start(start)); // it has already looked around once: the map opens on what is in view
         return View();
     }
 
-    /// A season by its name, in any case.
-    public static Season SeasonNamed(string name) =>
-        Enum.GetValues<Season>().Where(s => string.Equals(s.ToString(), name, StringComparison.OrdinalIgnoreCase)).Cast<Season?>().FirstOrDefault()
-        ?? throw new ArgumentException($"No season '{name}': one of {string.Join(", ", Enum.GetNames<Season>())}", nameof(name));
+    /// A season by its name, in any case; null for a name that is none.
+    public static Season? SeasonNamed(string name) =>
+        Enum.GetValues<Season>().Where(s => string.Equals(s.ToString(), name, StringComparison.OrdinalIgnoreCase)).Cast<Season?>().FirstOrDefault();
 
     void Begin(World world)
     {

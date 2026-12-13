@@ -41,3 +41,15 @@ Revised: a settled game's replay stopped the pass at the first view's minute, wh
 the playtest log keeps `lived` (the pass's minutes when the game began) on the newGame entry; logs from before it
 (a bare seed, or `newSettledGame`) still replay.
 Revised: the opening line joined names with " and " → `Names.And` ("A, B and C"), moved from BandWords, so ten read as a list; one or two read as before.
+Revised: pre-existing node tests `playtest.test.mjs` (every `newGame(N)` → `newGame({ seed: N })`, the fake game's
+`newGame` takes the record and settles it, the settled tests call `newGame` with `settle`) and `page.test.mjs`
+(`WORLD_GEN` gains `camp: 1, season: 'Summer'`) → follow the one new-game record.
+Revised (review): `Npc.Acquaint` copied `Opinion.Acquaint`'s loop at another opinion → `Opinion.Acquaint` takes the
+opinion, and the companions call it with `Npc.CompanionOpinion`.
+Revised (review): the CLI checked season names apart from the host's parse → `GameHost.SeasonNamed` returns null for
+no season, and both the CLI and `NewGame` read it.
+Revised (review): no test held that a save keeps a season start → `GameStartTests` saves and loads a winter start with
+ten at camp; the minute and people are already saved fields, so the save format is unchanged and no fixture regenerates.
+Revised: no sub-agent tool in this session → the code review ran inline on both axes, standards and spec.
+Revised: the fast suite's ratchets caught `Weather.FirstDayOf`'s catch-all arm and comments over the Sim's limit in
+Names.cs, Opinion.cs and World.cs → the arm goes (every season is named), and the comments that restated the code go.

@@ -5,7 +5,7 @@ namespace Survival;
 /// People: who is put in the world, the fat a body is used to, and what it can spare.
 public static class Npc
 {
-    const double CompanionOpinion = 0.8;
+    internal const double CompanionOpinion = 0.8;
     public const double TargetFatHalfLifeDays = 3;
     /// What a Want keeps at camp, on the pile or carried: about two days for one person.
     public const double WaterStockL = 6, FoodStockKcal = 4000;
@@ -17,13 +17,6 @@ public static class Npc
         var id = Spawn(world, camp, camp);
         Opinion.Set(world.Agent(id), world.Agent(AgentId.Player), CompanionOpinion);
         return id;
-    }
-
-    /// People who came through together: each thinks of each other as a companion of the player.
-    internal static void Acquaint(World world, IReadOnlyList<AgentId> ids)
-    {
-        foreach (var id in ids)
-            foreach (var other in ids.Where(o => o != id)) Opinion.Set(world.Agent(id), world.Agent(other), CompanionOpinion);
     }
 
     public static AgentId Spawn(World world, TileId tile, TileId? camp = null)

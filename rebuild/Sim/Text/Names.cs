@@ -123,7 +123,6 @@ public static class Names
     public static string Person(World world, AgentId who) =>
         Content.Tables.PersonNames[world.Birth("name", who).NextInt(Content.Tables.PersonNames.Count)];
 
-    /// "a", "a and b", "a, b and c".
     public static string And(IEnumerable<string> words)
     {
         var list = words.ToList();

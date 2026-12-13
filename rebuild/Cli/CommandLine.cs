@@ -88,7 +88,7 @@ static class CommandLine
             output.WriteLine($"Error: --people takes from 0 to {GameStart.MostAtCamp}");
             return 1;
         }
-        if (season != null && !Enum.GetNames<Season>().Contains(season, StringComparer.OrdinalIgnoreCase))
+        if (season != null && GameHost.SeasonNamed(season) == null)
         {
             output.WriteLine($"Error: --season takes one of {string.Join(", ", Enum.GetNames<Season>())}");
             return 1;

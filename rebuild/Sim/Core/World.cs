@@ -98,7 +98,6 @@ public sealed class World
 
     public static World New(int seed) => New(seed, null);
 
-    /// A run as the player starts it, with one other at the camp, in summer.
     public static World Start(int seed) => Start(new GameStart(seed));
 
     /// A run as the player starts it: the world made on its season's morning, the people
@@ -106,8 +105,7 @@ public sealed class World
     /// benches and the observer build on.
     public static World Start(GameStart start) => Arrive(New(start.Seed, Weather.StartMinute(start.Season), null), start.AtCamp);
 
-    /// Those who made it through the crossing with the player: each a companion, and each thinks of the others as of the
-    /// player, since they crossed together.
+    /// They crossed together, so each thinks of the others as of the player.
     internal static World Arrive(World world, int atCamp)
     {
         var companions = new List<AgentId>();
@@ -117,7 +115,7 @@ public sealed class World
             if (companions.Any(o => Names.Person(world, o) == Names.Person(world, id))) Survival.Agents.Remove(world, id);
             else companions.Add(id);
         }
-        Npc.Acquaint(world, companions);
+        Opinion.Acquaint(world, companions, Npc.CompanionOpinion);
         Memories.Glance(world, world.Agents[AgentId.Player]);
         foreach (var id in companions) Memories.Glance(world, world.Agent(id));
         return world;

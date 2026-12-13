@@ -142,7 +142,6 @@ public static class Weather
         Season.Spring => SpringBegins,
         Season.Summer => SummerBegins,
         Season.Fall => FallBegins,
-        _ => throw new ArgumentOutOfRangeException(nameof(season), season, "No such season"),
     };
 
     /// The 09:00 a game that opens in this season begins on: as far into the season as minute 0 is into summer, so a
