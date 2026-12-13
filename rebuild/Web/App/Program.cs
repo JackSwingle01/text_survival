@@ -35,6 +35,7 @@ public static partial class Game
     [JSExport] internal static string BandWatch(int minutes) => Council.Watch(minutes);
     [JSExport] internal static string BandMap() => Council.TruthMap();
     [JSExport] internal static string BandInspect(int x, int y) => Council.Inspect(x, y);
+    [JSExport] internal static string BandFollow(int id) => Council.Follow(id);
 
     static void Main() { }
 }

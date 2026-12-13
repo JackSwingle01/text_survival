@@ -88,6 +88,7 @@ public class BandHostTests
         Assert.Null(row.Group);
         Assert.False(string.IsNullOrEmpty(row.Doing));
         Assert.Contains(row.Panel.Vitals, v => v.Stat == "food");
+        Assert.Contains(row.Panel.Vitals, v => v.Stat == "company");
         Assert.True(row.Panel.Pack!.CapacityKg > 0);
         Assert.StartsWith("Job: free for the day", row.Panel.Mind[0]);
         Assert.Contains(row.Panel.Mind, l => l.StartsWith("Wants ") || l.StartsWith("Needs "));
@@ -162,5 +163,49 @@ public class BandHostTests
         Assert.Contains(panel.Vitals, v => v.Stat == "food");
         Assert.Null(panel.Pack);
         Assert.Contains(panel.Mind, l => l.StartsWith("Herd: "));
+    }
+    static FollowDto Follow(BandHost host, int id) => JsonSerializer.Deserialize(host.Follow(id), HostJson.Default.FollowDto)!;
+
+    /// Following a member by id: the menu is the tile they stand on, wherever they go, with them in its list as Inspect lists
+    /// them; dead, they can be followed no longer, and the page is told so in words.
+    [Fact]
+    public void A_followed_member_is_shown_on_the_tile_they_move_to_and_dead_is_lost()
+    {
+        var host = new BandHost();
+        var dawn = View(host.New(3));
+        var w = host.World;
+        var her = w.Agent(new AgentId(dawn.People[0].Id));
+        var first = Follow(host, her.Id.Value);
+        Assert.Null(first.Lost);
+        Assert.Equal((her.Tile.X, her.Tile.Y), (first.Menu!.X, first.Menu.Y));
+        Assert.Contains(first.Menu.Actors, a => a.Id == her.Id.Value);
+        var away = Survival.Sight.InView(w, her).First(t => t != her.Tile && Map.Of(w).TerrainAt(t).IsPassable());
+        her.Tile = away;
+        var moved = Follow(host, her.Id.Value);
+        Assert.Equal((away.X, away.Y), (moved.Menu!.X, moved.Menu.Y));
+        Assert.Equal(host.Inspect(away.X, away.Y), JsonSerializer.Serialize(moved.Menu, HostJson.Default.TileMenuDto));
+        foreach (var b in her.Members) Body.MarkDead(b, w.Minute, Body.UnnamedInjuries);
+        var dead = Follow(host, her.Id.Value);
+        Assert.Null(dead.Menu);
+        Assert.Equal("Dead.", dead.Lost);
+    }
+
+    /// An animal is followed only while the band sees it, as Inspect lists it only then; one gone from the world is lost too.
+    [Fact]
+    public void A_followed_animal_is_lost_out_of_the_bands_sight_and_gone_from_the_world()
+    {
+        var host = new BandHost();
+        var dawn = View(host.New(3));
+        var w = host.World;
+        var at = w.Agent(new AgentId(dawn.People[0].Id)).Tile;
+        var raven = Agents.SpawnGroup(w, Species.Raven, at, 1)[0];
+        Assert.Contains(Follow(host, raven.Value).Menu!.Actors, a => a.Id == raven.Value);
+        var sight = Band.Members(w).Select(w.Agent).SelectMany(a => Survival.Sight.InView(w, a)).ToHashSet();
+        var m = Map.Of(w);
+        w.Agent(raven).Tile = Enumerable.Range(0, m.Width).SelectMany(x => Enumerable.Range(0, m.Height).Select(y => new TileId(x, y)))
+            .First(t => !sight.Contains(t) && m.TerrainAt(t).IsPassable());
+        Assert.Equal("Out of the band's sight.", Follow(host, raven.Value).Lost);
+        Agents.Remove(w, raven);
+        Assert.Equal("Gone from the valley.", Follow(host, raven.Value).Lost);
     }
 }

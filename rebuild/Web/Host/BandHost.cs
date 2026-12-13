@@ -93,10 +93,29 @@ public sealed class BandHost
     {
         var t = new TileId(x, y);
         if (!Map.Of(W).InBounds(t)) throw new ArgumentException($"Tile {x},{y} is off the map");
-        bool seen = Sight().Contains(t);
+        return JsonSerializer.Serialize(Menu(t, Sight()), HostJson.Default.TileMenuDto);
+    }
+
+    /// Whom the leader follows, by id: the menu of the tile they stand on now, as Inspect gives it; or why they can be followed no
+    /// longer: dead, gone from the world, or, for anyone outside the band, out of the band's sight, where Inspect would not list them.
+    public string Follow(int id)
+    {
+        var who = new AgentId(id);
+        var sight = Sight();
+        string? lost = !W.Agents.TryGetValue(who, out var a) ? "Gone from the valley."
+            : !Sim.IsAlive(a) ? "Dead."
+            : !Band.Members(W).Contains(who) && !sight.Contains(a.Tile) ? "Out of the band's sight."
+            : null;
+        var dto = new FollowDto(id, lost == null ? Menu(a!.Tile, sight) : null, lost);
+        return JsonSerializer.Serialize(dto, HostJson.Default.FollowDto);
+    }
+
+    TileMenuDto Menu(TileId t, HashSet<TileId> sight)
+    {
+        bool seen = sight.Contains(t);
         var members = Band.Members(W);
         List<string> mind(Agent a) => members.Contains(a.Id) ? [JobLine(a), .. TileMenu.Mind(W, a)] : TileMenu.Mind(W, a);
-        return JsonSerializer.Serialize(TileMenu.Of(W, t, SheetOf(t), a => seen || members.Contains(a.Id), mind), HostJson.Default.TileMenuDto);
+        return TileMenu.Of(W, t, SheetOf(t), a => seen || members.Contains(a.Id), mind);
     }
 
     /// The tile as the player's sheet tells it, through the eyes of a member who sees it now, else one who has seen it.

@@ -33,6 +33,7 @@ export const SYMBOL = {
   'ui/capacities': 'accessibility_new',
   'ui/charcoal': 'fireplace',
   'ui/clock': 'schedule',
+  'ui/company': 'groups',
   'ui/confirm': 'check_circle',
   'ui/continue': 'arrow_forward',
   'ui/dodge': 'directions_run',
@@ -206,6 +207,12 @@ export const ago = (m) =>
         ? `${Math.round(m / 60)}h ago`
         : `${Math.round(m / 1440)}d ago`;
 export const pct = (v) => `${Math.round(v * 100)}%`;
+/** A vital bar's level, as the UI design's Vitals section sets it: 'crit' under 15%, 'low' under 35%; or, for a stat whose VitalDto carries
+ *  its own lines, under its Need and its Want. */
+export const vitalLevel = (x) => {
+  const [crit, low] = x.needPct != null ? [x.needPct, x.wantPct] : [0.15, 0.35];
+  return x.pct < crit ? 'crit' : x.pct < low ? 'low' : '';
+};
 export const deg = (f) => `${Math.round(f)}°F`;
 export const signed = (n, unit = '') => `${n > 0 ? '+' : n < 0 ? '−' : ''}${Math.abs(n)}${unit}`;
 export const cap = (s) => (s ? s[0].toUpperCase() + s.slice(1) : s);

@@ -189,6 +189,7 @@ sealed class ViewBuilder(World world, int gen, AgentId? who = null)
             new("food", Math.Clamp(b.CaloriesPct, 0, 1), [$"{b.CaloriesKcal:0} kcal in the stomach", $"Fat {b.FatKg:0.0} kg", $"Muscle {b.MuscleKg:0.0} kg"]),
             new("water", Math.Clamp(b.HydrationPct, 0, 1), [$"{Names.Pct(b.HydrationPct)}", $"{b.HydrationMl / 1000:0.0} L"]),
             new("rest", Rested(b), [$"{Names.Pct(Rested(b))}"]),
+            new("company", Math.Clamp(b.CompanyPct, 0, 1), [$"{Names.Pct(b.CompanyPct)}"], Priorities.CompanyWantPct, Priorities.CompanyNeedPct),
             new("vitality", Body.Vitality(b), [VitalityWords(b)]),
         ];
     }

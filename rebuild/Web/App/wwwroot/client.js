@@ -66,6 +66,8 @@ export function createClient(url = new URL('./worker.js', import.meta.url)) {
       map: () => call('bandMap'),
       /** A tile: the band's people on it with the player's side panels and their minds, and anyone else there. */
       inspect: (x, y) => call('bandInspect', { x, y }),
+      /** Someone by id: { menu } of the tile they are on now, or { lost } in words once they can be followed no longer. */
+      follow: (id) => call('bandFollow', id),
     },
   };
 }

@@ -58,6 +58,7 @@ import {
   sleepForecast,
   KIND_ICON,
   pressGate,
+  vitalLevel,
 } from './util.js';
 
 const $ = (id) => document.getElementById(id);
@@ -619,6 +620,7 @@ const VITAL = {
   food: ['Food', 'ui/food'],
   water: ['Water', 'ui/water'],
   rest: ['Rest', 'ui/energy'],
+  company: ['Company', 'ui/company'],
   vitality: ['Vitality', 'ui/vitality'],
 };
 function renderStatus() {
@@ -630,13 +632,14 @@ function renderStatus() {
     food: 'var(--fire-orange)',
     water: 'var(--water-blue)',
     rest: 'var(--energy-yellow)',
+    company: 'var(--company-violet)',
     vitality: 'var(--health-green)',
   };
   const bars = v.vitals
     .map(
       (
         x,
-      ) => `<div class="vbar ${LOW(x.pct)} ${FINE(x.stat, x.pct)}" ${tip(VITAL[x.stat][0], [...x.details, ...(trendDir(x.stat) ? [trendRate(x.stat)] : [])])}>
+      ) => `<div class="vbar ${vitalLevel(x)} ${FINE(x.stat, x.pct)}" ${tip(VITAL[x.stat][0], [...x.details, ...(trendDir(x.stat) ? [trendRate(x.stat)] : [])])}>
       ${img(VITAL[x.stat][1])}<span class="vtrack" style="--c:${color[x.stat]}"><i style="width:${Math.round(x.pct * 100)}%"></i></span>${trendMark(x.stat)}</div>`,
     )
     .join('');
@@ -665,6 +668,7 @@ const VITAL_BAR = {
   food: ['food', 'restaurant'],
   water: ['water', 'water_drop'],
   rest: ['energy', 'bolt'],
+  company: ['company', 'groups'],
 };
 /** The old fire status's colours, read off the fire's own phase. */
 const FIRE_STATUS = { Cold: 'cold', Embers: 'fire-warning', Low: 'fire-critical' };
@@ -718,7 +722,7 @@ function renderPanels() {
     ${panel(
       'favorite',
       'Survival',
-      `${['vitality', 'food', 'water', 'rest'].map((k) => statBar(VITAL_BAR[k][0], VITAL_BAR[k][1], vit[k].pct, vitalTip(vit[k]), LOW(vit[k].pct), FINE(k, vit[k].pct))).join('')}
+      `${['vitality', 'food', 'water', 'rest', 'company'].map((k) => statBar(VITAL_BAR[k][0], VITAL_BAR[k][1], vit[k].pct, vitalTip(vit[k]), vitalLevel(vit[k]), FINE(k, vit[k].pct))).join('')}
       ${v.alerts.map((a) => `<button class="effect-item alert-line ${a.kind === 'danger' ? 'danger' : 'warning'}" data-open="body" ${tip(a.text, a.lines)}>${img(a.icon)}<span>${esc(a.text)}</span></button>`).join('')}`,
       'survival-section',
     )}
@@ -1609,6 +1613,7 @@ function renderBody(d, v) {
       ${g('Food', 'ui/food', vit.food.pct, '#eadfc8', `${Math.round(b.caloriesKcal)} kcal`, 'food')}
       ${g('Water', 'ui/water', vit.water.pct, '#b9d3dc', `${(b.hydrationMl / 1000).toFixed(1)} L`, 'water')}
       ${g('Rest', 'ui/energy', vit.rest.pct, '#eadfc8', pct(b.restedPct), 'rest')}
+      ${g('Company', 'ui/company', vit.company.pct, 'var(--company-violet)', pct(vit.company.pct), null, vitalLevel(vit.company))}
       ${b.bloodPct < 0.995 ? g('Blood', 'ui/vitality', b.bloodPct, '#d97a6a', pct(b.bloodPct), null, b.bloodPct < 0.7 ? 'low' : '') : ''}
     </div>
     ${v.alerts.length ? section('Now', `<div class="factors">${v.alerts.map((a) => `<div class="kv minus">${img(a.icon)}<span>${esc(a.text)}${smalls(a.lines)}</span><span class="v"></span></div>`).join('')}</div>`) : ''}
