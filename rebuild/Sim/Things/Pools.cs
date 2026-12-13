@@ -45,6 +45,10 @@ public sealed record PileFind(string Name, IReadOnlyList<StockItem> Items, IRead
 public sealed record SmallGameFind(string Name, double DensityFactor, double RevealAtHours, IReadOnlyList<string>? Found = null,
     double PlacementHeightM = 0.2) : PoolDef(Name);
 
+/// A den, nothing to gather: SmallGameDens raids it for one of the tile's small game of the kinds in Animals.
+public sealed record SmallGameDen(string Name, IReadOnlyList<Species> Animals, double RevealAtHours, IReadOnlyList<string>? Found = null,
+    double PlacementHeightM = 0.3) : PoolDef(Name);
+
 /// How a stock is worked. A harvest takes no impairment check, bad legs slow a salvage, and a detail is a light look.
 public enum StockKind { Harvest, Salvage, Detail }
 
@@ -56,7 +60,7 @@ public sealed record FindDef(string Name, StockKind? Work = null, int Minutes = 
     double? Wind = null, double WindSpread = 0, double? InsulationCap = null, double? OverheadCap = null, double? WindCap = null,
     string? Loot = null, CarcassRow? Carcass = null, bool Pile = false, IReadOnlyList<string>? Found = null,
     IReadOnlyList<FindOutcome>? Outcomes = null, double? SmallGameFactor = null, string? Verb = null, StockLook? Frozen = null,
-    bool Stagnant = false);
+    IReadOnlyList<Species>? Den = null, bool Stagnant = false);
 
 /// One way a find can turn out: its loot tables rolled together, none meaning nothing there, each scaled by Scale in
 /// kilos and in how many it picks, told by Line after the find's found line.
@@ -89,6 +93,7 @@ public sealed record DiscoveryTables(IReadOnlyDictionary<string, FindDef> Finds,
 [JsonDerivedType(typeof(TreeState), "trees")]
 [JsonDerivedType(typeof(StockState), "stock")]
 [JsonDerivedType(typeof(LaidState), "laid")]
+[JsonDerivedType(typeof(DenState), "den")]
 public abstract class PoolState;
 
 public sealed class ForageState : PoolState
@@ -364,6 +369,7 @@ public static class Pools
         CarcassFind find => find with { RevealAtHours = reveal },
         PileFind find => find with { RevealAtHours = reveal },
         SmallGameFind find => find with { RevealAtHours = reveal },
+        SmallGameDen den => den with { RevealAtHours = reveal },
         null => null,
         _ => throw new InvalidOperationException($"No reveal for a {made.GetType().Name}"),
     };
@@ -377,6 +383,7 @@ public static class Pools
     {
         if (d.Shelter is ShelterKind kind) return new ShelterFind(ShelterOf(d, kind, rng), revealAtHours, Found: d.Found);
         if (d.SmallGameFactor is double factor) return new SmallGameFind(d.Name, factor, revealAtHours, d.Found);
+        if (d.Den is { } denning) return new SmallGameDen(d.Name, denning, revealAtHours, d.Found);
         if (d.Carcass is { } c)
         {
             var animals = c.SmallGame
@@ -485,7 +492,7 @@ public static class Pools
     public static PoolState? StateOf(World world, PoolId id) =>
         world.Tiles.TryGetValue(id.Tile, out var t) && t.Pools?.TryGetValue(id.Index, out var s) == true ? s : null;
 
-    static T StateFor<T>(World world, PoolId id, Func<T> create) where T : PoolState
+    internal static T StateFor<T>(World world, PoolId id, Func<T> create) where T : PoolState
     {
         var tile = TileOf(world, id.Tile);
         tile.Pools ??= [];
@@ -592,6 +599,7 @@ public static class Pools
             CarcassFind f => f.Found,
             PileFind f => f.Found,
             SmallGameFind f => f.Found,
+            SmallGameDen f => f.Found,
             _ => null,
         };
         if (found is not { Count: > 0 }) return null;
@@ -926,7 +934,7 @@ public static class Pools
 
     /// Discovery is the agent's memory, not the tile's. Forage, timber and a named site's stock in
     /// plain sight are not hidden; every other stock and every other find is.
-    public static bool IsHidden(PoolDef def) => def is StockPool { RevealAtHours: > 0 } or ShelterFind or CarcassFind or PileFind or SmallGameFind;
+    public static bool IsHidden(PoolDef def) => def is StockPool { RevealAtHours: > 0 } or ShelterFind or CarcassFind or PileFind or SmallGameFind or SmallGameDen;
 
     /// Whether finding this pool lays a feature on the tile in its place: once found, it is that location feature, not a pool.
     public static bool LaysItsOwnFeature(PoolDef def) => def is CarcassFind or PileFind;
@@ -938,6 +946,7 @@ public static class Pools
         CarcassFind f => (f.RevealAtHours, f.PlacementHeightM),
         PileFind f => (f.RevealAtHours, f.PlacementHeightM),
         SmallGameFind f => (f.RevealAtHours, f.PlacementHeightM),
+        SmallGameDen f => (f.RevealAtHours, f.PlacementHeightM),
         _ => throw new InvalidOperationException($"{def.Name} is not hidden"),
     };
 

@@ -218,7 +218,7 @@ tools/publish.sh /tmp/text-survival-web -p:Aot=false       # interpreter (about 
 node tools/serve.mjs /tmp/text-survival-web/wwwroot 8183   # then open http://127.0.0.1:8183/
 ```
 
-`?seed=N` picks the world; `?settle=1` runs the settling pass before a new game, which is off by default because it takes minutes; `?scenario=fight` starts in a prepared state, and `Host/Scenarios.cs` lists the names.
+`?seed=N` picks the world; `?scenario=fight` starts in a prepared state, and `Host/Scenarios.cs` lists the names. The settling pass is a choice on the start screen, which a URL without `?seed` opens: open Advanced, tick "Settle the valley first" and set its days and band size. It is off by default because it takes minutes; the generation screen counts its days, and Stop enters the game where it has got to.
 
 The host and its tests need no workload: `dotnet test rebuild/Web/Host.Tests`.
 

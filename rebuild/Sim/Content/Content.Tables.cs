@@ -223,6 +223,7 @@ public static partial class Content
         problems.AddRange(TechnologyProblems(technologies, makeRecipes));
         problems.AddRange(PieceProblems(resources, forage, locations, discoveries, loot, terrain.Felling, firewoodKg, packKg, campKg));
         problems.AddRange(FirewoodProblems(firewoodKg.Keys.ToHashSet(), forage, locations, discoveries, loot, packKg, makeRecipes, materials));
+        problems.AddRange(MeatProblems(locations, discoveries, loot));
         problems.AddRange(DeadRows(locations, loot, terrain, forage, discoveries, accidents));
         foreach (var kind in CodeGear) if (!items.Gear.ContainsKey(kind)) problems.Add($"items.json: no gear kind '{kind}', which the code names");
         foreach (var id in CodeLocations) if (!locations.Any(l => l.Id == id)) problems.Add($"locations.json: no location '{id}', which the code names");
@@ -1246,6 +1247,21 @@ public static partial class Content
         foreach (var r in materials.Keys) if (firewood.Contains(r)) yield return $"shelters.json materials: {r} is only ever fuel";
     }
 
+    /// Found meat is a real carcass: no salvage, find or site stock holds raw meat.
+    static IEnumerable<string> MeatProblems(IReadOnlyList<LocationDef> locations, DiscoveriesFile discoveries, IReadOnlyDictionary<string, IReadOnlyList<LootRoll>> loot)
+    {
+        const string carcass = "raw meat comes only off a carcass";
+        foreach (var l in locations)
+            foreach (var f in l.All)
+                if (f is SiteStock { Items: { } stock } site && stock.Any(i => i.Resource == Resource.RawMeat)) yield return $"locations.json {l.Id} {site.Name}: {carcass}";
+        IEnumerable<FindItem> Flat(IEnumerable<FindItem> items) => items.SelectMany(i => i.Shuffle is { } s ? Flat(s) : [i]);
+        foreach (var (name, d) in discoveries.Finds.Concat(discoveries.Details))
+            if (Flat(d.Items ?? []).Any(i => i.Resource == Resource.RawMeat || i.AnyOf?.Contains(Resource.RawMeat) == true)) yield return $"discoveries.json {name}: {carcass}";
+        IEnumerable<LootRoll> Rolls(IEnumerable<LootRoll> rolls) => rolls.SelectMany(x => x.Of is { } of ? Rolls(of).Prepend(x) : [x]);
+        foreach (var (name, rolls) in loot)
+            if (Rolls(rolls).Any(x => x.Resource == Resource.RawMeat)) yield return $"loot.json {name}: {carcass}";
+    }
+
     static IEnumerable<string> ForageProblems(IReadOnlyDictionary<string, IReadOnlyList<ForageItem>> forage)
     {
         foreach (var (name, items) in forage)
@@ -1287,6 +1303,11 @@ public static partial class Content
         foreach (var l in locations)
             foreach (var find in l.All.OfType<SiteFind>().Where(s => OfSmallGame(s.Find)))
                 yield return $"locations.json {l.Id}: {find.Find} needs a terrain's small game";
+        // A den's occupant is the place's own small game, drawn when it is raided.
+        foreach (var l in locations)
+            foreach (var find in l.All.OfType<SiteFind>().Where(s => f.Finds.TryGetValue(s.Find, out var d) && d.Den != null))
+                if (l.All.OfType<SiteSmallGame>().FirstOrDefault() is not { } mix || !mix.Animals.Any(a => f.Finds[find.Find].Den!.Contains(a.Animal)))
+                    yield return $"locations.json {l.Id}: {find.Find} needs small game here of a kind that dens";
         foreach (var d in f.CavePerMap)
         {
             if (!f.Finds.ContainsKey(d.Find)) yield return $"discoveries.json cavePerMap: no find '{d.Find}'";
@@ -1305,8 +1326,9 @@ public static partial class Content
         IReadOnlyDictionary<string, IReadOnlyList<LootRoll>> loot, bool detail)
     {
         if (d.Found is not { Count: > 0 } || d.Found.Any(string.IsNullOrWhiteSpace)) yield return "no found lines";
-        int shapes = (d.Work != null ? 1 : 0) + (d.Shelter != null ? 1 : 0) + (d.Carcass != null ? 1 : 0) + (d.Pile ? 1 : 0) + (d.SmallGameFactor != null ? 1 : 0);
-        if (shapes != 1) { yield return "a find is a stock (work), a shelter, a carcass, a pile or small game, one of them"; yield break; }
+        int shapes = (d.Work != null ? 1 : 0) + (d.Shelter != null ? 1 : 0) + (d.Carcass != null ? 1 : 0) + (d.Pile ? 1 : 0) + (d.SmallGameFactor != null ? 1 : 0)
+            + (d.Den != null ? 1 : 0);
+        if (shapes != 1) { yield return "a find is a stock (work), a shelter, a carcass, a pile, small game or a den, one of them"; yield break; }
         if (d.Work != null && string.IsNullOrWhiteSpace(d.Verb)) yield return "a stock names its verb (the rule is in the file's header)";
         if (d.Verb != null && d.Work == null) yield return "only a stock has a verb";
         if (d.Frozen != null && (d.Items?.Any(i => i.Resource == Resource.Water) != true || d.Outcomes != null || d.Loot != null))
@@ -1336,6 +1358,13 @@ public static partial class Content
             if (c.Animals is { } animals && (animals.Count == 0 || animals.Any(a => a.Weight <= 0))) yield return "a carcass needs animals, each with a weight";
             if (c.EatenPct is not [var lo, var hi] || lo < 0 || hi < lo || hi >= 1) yield return "eatenPct is [min, max] in 0-1";
             if (d.Items != null || d.Minutes != 0 || d.Loot != null) yield return "a carcass has no items, minutes or loot";
+            yield break;
+        }
+        if (d.Den is { } denning)
+        {
+            if (detail) yield return "a detail is not a den";
+            if (denning.Count == 0) yield return "a den names the small game that dens";
+            if (d.Items != null || d.Minutes != 0 || d.Loot != null) yield return "a den has no items, minutes or loot";
             yield break;
         }
         if (d.SmallGameFactor is double factor)

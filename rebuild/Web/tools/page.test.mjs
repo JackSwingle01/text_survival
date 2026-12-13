@@ -22,7 +22,10 @@ import {
   idleOn,
   IDLE_MS,
   sameVerb,
-  settles,
+  WORLD_GEN,
+  WORLD_GEN_MAX,
+  worldGenNumber,
+  settleTimeLeft,
   settlingProgress,
   stackIcon,
   sheetHtml,
@@ -96,12 +99,32 @@ test('a verb pressed in one view is found again in the next, by what it is and i
   assert.equal(sameVerb(before, before[0], after.slice(2)), null); // gone from the new view
 });
 
-test('the settling pass runs only when the URL asks for it, and shows its day and a bar', () => {
-  assert.equal(settles(new URLSearchParams('seed=7')), false);
-  assert.equal(settles(new URLSearchParams('settle=0')), false);
-  assert.equal(settles(new URLSearchParams('seed=7&settle=1')), true);
-  assert.deepEqual(settlingProgress({ donePct: 0.254, day: 3, days: 10 }), { line: 'Day 3 of 10', width: '25%' });
-  assert.deepEqual(settlingProgress({ donePct: 1, day: 10, days: 10 }), { line: 'Day 10 of 10', width: '100%' });
+test('the settling pass is off unless the Advanced options turn it on, and a typed number falls back when it is no count', () => {
+  assert.deepEqual(WORLD_GEN, { settle: false, days: 10, people: 20 });
+  assert.equal(worldGenNumber('3', 10), 3);
+  assert.equal(worldGenNumber('2.7', 10), 2);
+  assert.equal(worldGenNumber('5000', 10), WORLD_GEN_MAX);
+  for (const bad of ['', '0', '-2', 'ten']) assert.equal(worldGenNumber(bad, 10), 10, bad);
+});
+
+test('the generation screen shows the day, who still marches, has crossed and has died, and a bar', () => {
+  assert.deepEqual(settlingProgress({ donePct: 0.254, day: 3, days: 10, inValley: 17, crossed: 2, dead: 1 }), {
+    day: 'Day 3 of 10',
+    marching: '17 still marching',
+    crossed: '2 crossed',
+    died: '1 died',
+    width: '25%',
+  });
+  assert.equal(settlingProgress({ donePct: 1, day: 10, days: 10, inValley: 0, crossed: 20, dead: 0 }).width, '100%');
+});
+
+test('the time left comes from the rate so far, once an hour of the pass has run', () => {
+  assert.equal(settleTimeLeft(0, 10, 0), 'Measuring the time left');
+  assert.equal(settleTimeLeft(1 / 300, 10, 5000), 'Measuring the time left'); // under an hour of ten days
+  assert.equal(settleTimeLeft(0.25, 10, 60000), 'About 3 minutes left');
+  assert.equal(settleTimeLeft(0.5, 10, 60000), 'About a minute left');
+  assert.equal(settleTimeLeft(0.9, 10, 60000), 'Under a minute left');
+  assert.equal(settleTimeLeft(0.1, 10, 1200000), 'About 3 hours left');
 });
 
 test('a receipt closes on Escape, Space or Enter, and any other key closes it and acts', () => {

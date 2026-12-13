@@ -2808,7 +2808,7 @@
       { "animal": "Ptarmigan", "weight": 1 }
      ]
     },
-    { "kind": "event", "event": "deadfall_den", "revealAtHours": 1 }
+    { "kind": "find", "find": "DeadfallDen", "revealAtHours": 1 }
    ]
   },
   {

@@ -281,6 +281,14 @@ public static class Fire
         return lit;
     }
 
+    /// A torch alight in this person's hand: a pit on the tile is not one.
+    public static bool HoldsLitTorch(World world, AgentId who)
+    {
+        foreach (var f in world.Fires.Values)
+            if (f.CarriedBy == who && IsActive(f)) return true;
+        return false;
+    }
+
     /// Here, so work and fire both read it without depending on each other.
     public static AbilityContext AbilityContextFor(World world, Agent agent) =>
         new(Items.EncumbrancePct(agent), 1 - Weather.SeeingPct(Weather.LightLevel(world, agent.Tile)));
@@ -505,7 +513,9 @@ public static class Fire
             ToolType.FireStriker => 0.90,
             ToolType.BowDrill => 0.50,
             ToolType.HandDrill => 0.35,
-            _ => throw new ArgumentOutOfRangeException(nameof(tool), tool, "Not a fire starter"),
+            ToolType.Axe or ToolType.Knife or ToolType.WaterContainer or ToolType.Spear or ToolType.Club or ToolType.Torch
+                or ToolType.Needle or ToolType.Shovel or ToolType.Tent or ToolType.Snare
+                => throw new ArgumentOutOfRangeException(nameof(tool), tool, "Not a fire starter"),
         };
         return new Odds(Names.Title(tool), basePct, Odds.Moving(
             OddsTerm.Add("Firecraft", Skills.FirecraftPct(skillLevel)),

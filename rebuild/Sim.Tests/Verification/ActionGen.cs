@@ -8,7 +8,7 @@ namespace Survival.Tests.Verification;
 
 /// What the player means to do, before it meets the world: Resolve turns it into a real activity
 /// chosen from what is on the tile, in the pack and in the fire at that moment.
-public enum Act { Wait, Rest, Sleep, Travel, Gather, StartFire, AddFuel, LightTorch, Eat, UseRemedy, Drink, Wash, PutDown, PickUp, Bury, RepairCache, DigOut, BreakFree, Butcher, Build, Improve, Fight, Make, Abandon, WalkAbout, PutOn, TakeFinished, TakeBack, StopWork, GatherCharcoal, Hunt, HuntSmallGame, SetSnare, CheckSnare, TakeUpSnare, PutDownGear, PickUpGear, PackTent, TakeOff, Wear, Give, AskFor, ComeWithMe, GoYourOwnWay, Study, Talk, WouldYou, BuryBody, SearchBody }
+public enum Act { Wait, Rest, Sleep, Travel, Gather, StartFire, AddFuel, LightTorch, Eat, UseRemedy, Drink, Wash, PutDown, PickUp, Bury, RepairCache, DigOut, BreakFree, Butcher, Build, Improve, Fight, Make, Abandon, WalkAbout, PutOn, TakeFinished, TakeBack, StopWork, GatherCharcoal, Hunt, HuntSmallGame, SetSnare, CheckSnare, TakeUpSnare, PutDownGear, PickUpGear, PackTent, TakeOff, Wear, Give, AskFor, ComeWithMe, GoYourOwnWay, Study, Talk, WouldYou, BuryBody, SearchBody, RaidDen }
 
 /// One scripted activity. Pick chooses among the valid options (a pool, a direction, a fuel); it is
 /// a plain int so that shrinking it walks toward the first option.
@@ -74,7 +74,8 @@ static class ActionGen
             (1, Gen.Const(Act.GatherCharcoal)), (1, Gen.Const(Act.Hunt)), (1, Gen.Const(Act.HuntSmallGame)), (1, Gen.Const(Act.SetSnare)), (1, Gen.Const(Act.CheckSnare)), (1, Gen.Const(Act.TakeUpSnare)), (1, Gen.Const(Act.PutDownGear)), (1, Gen.Const(Act.PickUpGear)),
             (1, Gen.Const(Act.PackTent)), (1, Gen.Const(Act.TakeOff)), (1, Gen.Const(Act.Wear)),
             (1, Gen.Const(Act.Give)), (1, Gen.Const(Act.AskFor)), (1, Gen.Const(Act.ComeWithMe)), (1, Gen.Const(Act.GoYourOwnWay)), (1, Gen.Const(Act.Study)), (1, Gen.Const(Act.Talk)), (1, Gen.Const(Act.WouldYou)),
-            (1, Gen.Const(Act.BuryBody)), (1, Gen.Const(Act.SearchBody)))
+            (1, Gen.Const(Act.BuryBody)), (1, Gen.Const(Act.SearchBody)),
+            (1, Gen.Const(Act.RaidDen)))
         .SelectMany(act => Gen.Select(Gen.Int[0, 63], MinutesFor(act, scale), (pick, minutes) => new Intent(act, pick, minutes)));
 
     public static Gen<Script> ScriptGen(int minIntents, int maxIntents, double scale) =>
@@ -199,6 +200,12 @@ static class ActionGen
                 {
                     var bodies = w.Agents.Values.Where(a => a.Tile == tile && Remains.LiesAsBody(a)).Select(a => a.Id).ToList();
                     return new SearchBody(P, PickOf(bodies, pick, P)); // none here: the player's own id, refused
+                }
+            case Act.RaidDen:
+                {
+                    var pools = Pools.At(w, tile);
+                    var dens = Enumerable.Range(0, pools.Count).Where(k => pools[k] is SmallGameDen).ToList();
+                    return new RaidDen(P, PickOf(dens, pick, 0), (DenWay)(pick / 2 % 2)); // none here: pool 0, refused
                 }
             case Act.BreakFree:
                 {

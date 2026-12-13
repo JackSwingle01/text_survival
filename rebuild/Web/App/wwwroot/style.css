@@ -1441,6 +1441,64 @@ button {
 .loading .lbar {
   width: 220px;
 }
+.loading .gen {
+  display: grid;
+  gap: 4px;
+  justify-items: center;
+  margin-top: 6px;
+  font-variant-numeric: tabular-nums;
+}
+.loading .gen .act {
+  margin-top: 8px;
+}
+.adv {
+  padding: 0 22px 4px;
+  display: grid;
+  gap: 8px;
+  text-align: left;
+}
+.adv-chev {
+  color: var(--bone-3);
+  transition: transform 0.15s;
+}
+.adv-row[aria-expanded="true"] .adv-chev {
+  transform: rotate(90deg);
+}
+.adv-body {
+  display: grid;
+  gap: 8px;
+  padding: 0 0 4px 12px;
+}
+.adv-opt {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 10px;
+  align-items: center;
+  font-size: 14px;
+}
+.adv-opt input[type="checkbox"] {
+  order: 1;
+  width: 18px;
+  height: 18px;
+  accent-color: var(--ochre);
+}
+.adv-opt small {
+  display: block;
+  color: var(--bone-3);
+  font-size: 11px;
+}
+.adv-opt input[type="number"] {
+  width: 72px;
+  padding: 4px 6px;
+  background: var(--ink);
+  color: inherit;
+  border: 2px solid var(--seam);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+}
+.adv-opt input:disabled {
+  color: var(--bone-3);
+}
 .loading.err .plate {
   border-color: var(--blood);
 }

@@ -243,8 +243,12 @@
 1 rebuild/Sim/Core/Activity/Activities.cs
 1 rebuild/Sim/Core/Activity/Activity.cs
 1 rebuild/Sim/Core/Activity/Hold.cs
-4 rebuild/Sim/Core/Agent.cs
-7 rebuild/Sim/Core/Ids.cs
+2 rebuild/Sim/Core/Agent/Agent.cs
+2 rebuild/Sim/Core/Agent/Agents.cs
+2 rebuild/Sim/Core/Ids/CacheId.cs
+2 rebuild/Sim/Core/Ids/RackId.cs
+2 rebuild/Sim/Core/Ids/SnareId.cs
+1 rebuild/Sim/Core/Ids/StreamName.cs
 3 rebuild/Sim/Core/Mind.cs
 6 rebuild/Sim/Core/Nearby.cs
 2 rebuild/Sim/Core/Odds.cs
