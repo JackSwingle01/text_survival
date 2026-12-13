@@ -1,6 +1,6 @@
 namespace Survival;
 
-/// GLOSSARY, Spoiling and Nauseous. The numbers are effects.json Nauseous's nausea row and items.json's nauseaChance.
+/// GLOSSARY, Spoiling, Stagnant and Nauseous. The numbers are effects.json Nauseous's nausea row and items.json's nauseaChance.
 public static class Nausea
 {
     static NauseaDef Def => Effects.Nausea;
@@ -38,10 +38,16 @@ public static class Nausea
 
     public const string TooSick = "too sick to eat";
 
-    /// Draws only when the meal could bring it on. Only an onset empties the stomach; returns whether there was one.
-    internal static bool AfterMeal(BodyState body, Resource food, Inventory eaten, Rng rng)
+    internal static bool AfterMeal(BodyState body, Resource food, Inventory eaten, Rng rng) => Roll(body, Chance(eaten, food), rng);
+
+    public static double DrinkChance(double stagnant, double liters) =>
+        stagnant <= 0 || liters <= 0 ? 0 : 1 - Math.Pow(1 - Def.StagnantChancePerLiter * Math.Min(stagnant, 1), liters);
+
+    internal static bool AfterDrink(BodyState body, double stagnant, double liters, Rng rng) => Roll(body, DrinkChance(stagnant, liters), rng);
+
+    /// Draws only when the meal or drink could bring it on. Only an onset empties the stomach; returns whether there was one.
+    static bool Roll(BodyState body, double chance, Rng rng)
     {
-        double chance = Chance(eaten, food);
         if (chance <= 0 || rng.NextDouble() >= chance) return false;
         bool onset = !Effects.Has(body, EffectKind.Nauseous);
         Effects.Add(body, EffectKind.Nauseous, Def.OnsetSeverity);

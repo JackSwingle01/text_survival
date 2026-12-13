@@ -71,6 +71,13 @@ public static class Work
     public static int BreakFreeMinutes(Carcass c) => Math.Max(MinBreakFreeMinutes, (int)Math.Ceiling(
         ItemEffects.Freezing.BreakFreeMinutes * Math.Cbrt(Carcasses.LyingKg(c) / ItemEffects.Freezing.BreakFreeAtKg) - 1e-9));
 
+    public const string NothingToBury = "there is no body here to bury", NotThePlayersBody = "the player's body stays where it fell",
+        FoughtOver = "there is a fight over it";
+    public const int BuryBodyMinutes = 60, BuryBodyWithAShovelMinutes = 30;
+
+    /// The ground, frozen or not, makes no difference: only a shovel does.
+    public static int BuryBodyMinutesWith(Inventory pack) => Items.Tool(pack, ToolType.Shovel) != null ? BuryBodyWithAShovelMinutes : BuryBodyMinutes;
+
     /// Each opens a work session, lives it a minute at a time and settles it at the end, however it stopped.
     internal static readonly ActivityDef[] Activities =
     [
@@ -112,6 +119,7 @@ public static class Work
         Worked<TakeOff>("takeoff", "takeoff", Hold.Busy, offer: (_, _, t, v) => v with { Gear = t.Gear }),
         Worked<PutDownGear>("putdowngear", "putdown", Hold.Busy, offer: (_, _, p, v) => v with { Gear = p.Gear }),
         Worked<PickUpGear>("pickupgear", "take", Hold.Busy, offer: (_, _, u, v) => v with { Gear = u.Gear }),
+        Worked<BuryBody>("burybody", "dig", Hold.Labouring),
     ];
 
     public static Hold GatherHold(World world, PoolId pool) => Pools.Def(world, pool) switch
@@ -147,7 +155,7 @@ public static class Work
     public static readonly StopReason Ate = StopReason.Finished("ate"), Dressed = StopReason.Finished("dressed"), Chewed = StopReason.Finished("chewed"),
         Drank = StopReason.Finished("drank"), WashedReason = StopReason.Finished("washed"), TreeCutUp = StopReason.Finished("tree cut up"),
         ButcheredReason = StopReason.Finished("butchered"), DugOut = StopReason.Finished("dug out"),
-        BrokeFree = StopReason.Finished("broken free"), Searched = StopReason.Finished("searched");
+        BrokeFree = StopReason.Finished("broken free"), BuriedBody = StopReason.Finished("buried"), Searched = StopReason.Finished("searched");
 
     /// Work's refusals, met part-way: the work stops on them.
     public static readonly StopReason TooDarkStop = StopReason.Interrupted(TooDark), PackFullStop = StopReason.Interrupted(PackFull),
@@ -333,7 +341,7 @@ public static class Work
         Butcher => ButcherNeeds,
         WalkAbout => [Faculty.Speed, Faculty.Perception],
         Eat or Drink => [Crippled.ToEat(species)],
-        UseRemedy or Wash or PickUp or PutDown or PickUpGear or PutDownGear or SearchBody => [Faculty.Dexterity],
+        UseRemedy or Wash or PickUp or PutDown or PickUpGear or PutDownGear or BuryBody or SearchBody => [Faculty.Dexterity],
         _ => [],
     };
 
@@ -437,6 +445,17 @@ public static class Work
                     // Anything else in the way bars breaking it free as it bars butchering.
                     if (conditions.FirstOrDefault(c => c.Blocking && c.Kind != ConditionKind.FrozenIn) is { } other) return new(other.Reason!, other.Missing);
                     return frozenIn.Missing is { } missing ? new(NothingToBreakItFreeWith, missing) : null;
+                }
+            case BuryBody b:
+                {
+                    if (!Remains.IsHumanBody(world, b.Body)) return new(NothingToBury);
+                    // The run's outcome reads the player's body; a body fought over is left alone, as Remains.Hour leaves it.
+                    if (Remains.PersonOf(b.Body) == AgentId.Player) return new(NotThePlayersBody, Never: true);
+                    if (Remains.PersonOf(b.Body) is { } person && Combat.EncounterOf(world, person) != null) return new(FoughtOver);
+                    if (agent.Tile != b.Body.Tile) return new(Conditions.OutOfReach);
+                    // A grave is dug around bones frozen to the ground as on any other ground.
+                    return Conditions.Of(world, agent.Id, b.Body).FirstOrDefault(c => c.Blocking && c.Kind != ConditionKind.FrozenIn) is { } barred
+                        ? new(barred.Reason!, barred.Missing) : null;
                 }
             case SearchBody sb:
                 {
@@ -546,20 +565,32 @@ public static class Work
     };
 
     /// Water to drink here: a river or a lake underfoot, ice or not, a site's water while it is not ice, or an
-    /// open lake a step away. Ice should need a hole cut; that needs ice thickness, which Ground does not model yet.
-    public static bool HasOpenWater(World world, TileId tile)
+    /// open lake a step away; null with none. Ice should need a hole cut; that needs ice thickness, which Ground does not model yet.
+    static OpenWater? OpenWaterAt(World world, TileId tile)
     {
         var m = Map.Of(world);
-        if (m.BesideRiver(tile) || m.TerrainAt(tile) == Terrain.Water) return true;
-        if (m.SiteAt(tile)?.Water != null && !Map.IsFrozen(m, tile, world.Minute)) return true;
-        return MapGen.Neighbors(tile).Any(n => m.InBounds(n) && m.TerrainAt(n) == Terrain.Water && !Map.IsFrozen(m, n, world.Minute)
-            && Map.Blocked(m, tile, n) == null);
+        if (m.BesideRiver(tile)) return new(tile, River: true);
+        if (m.TerrainAt(tile) == Terrain.Water || m.SiteAt(tile)?.Water != null && !Map.IsFrozen(m, tile, world.Minute)) return new(tile, River: false);
+        foreach (var n in MapGen.Neighbors(tile))
+            if (m.InBounds(n) && m.TerrainAt(n) == Terrain.Water && !Map.IsFrozen(m, n, world.Minute) && Map.Blocked(m, tile, n) == null) return new(n, River: false);
+        return null;
     }
 
-    /// Water a person can drink here: open water or an unfrozen pond standing on the tile.
+    readonly record struct OpenWater(TileId Tile, bool River);
+
+    public static bool HasOpenWater(World world, TileId tile) => OpenWaterAt(world, tile) != null;
+
+    /// Only a site's stagnant water, while it is not ice, is still: a river, a lake and what stands on the ground are not.
+    static bool StagnantHere(World world, TileId tile)
+    {
+        var m = Map.Of(world);
+        return OpenWaterAt(world, tile) is { River: false, Tile: var t } && m.SiteAt(t)?.Water is { Stagnant: true } && !Map.IsFrozen(m, t, world.Minute);
+    }
+
     /// A wash takes off dirt and blood: it helps only while there is some.
     public static bool WashWouldHelp(BodyState body) => Effects.Severity(body, EffectKind.Dirty) > 0 || Effects.Severity(body, EffectKind.Bloody) > 0;
 
+    /// Water a person can drink here: open water or an unfrozen pond standing on the tile.
     public static bool CanDrinkHere(World world, TileId tile) =>
         HasOpenWater(world, tile) || Ground.Underfoot(world, tile).DrinkableWaterM >= MinStandingWaterM;
 
@@ -666,13 +697,22 @@ public static class Work
                 {
                     double room = (Body.MaxHydrationMl - body.HydrationMl) / 1000;
                     double liters = Math.Round(Math.Min(Math.Min(d.Liters, MaxDrinkLiters), room), 2);
-                    if (Items.Have(pack, Resource.Water) > 0) liters = Items.Take(pack, Resource.Water, liters);
+                    // Melted snow and ice are never stagnant.
+                    double stagnant = 0;
+                    if (Items.Have(pack, Resource.Water) > 0)
+                    {
+                        stagnant = Effects.Severity(Items.AmountEffectsOf(pack, Resource.Water), EffectKind.Stagnant);
+                        liters = Items.Take(pack, Resource.Water, liters);
+                    }
                     else if (!CanDrinkHere(world, agent.Tile)) liters = Stations.DrinkWater(world, agent, liters);
+                    else if (StagnantHere(world, agent.Tile)) stagnant = 1;
                     Body.Drink(body, liters * 1000);
                     // Cold water takes the edge off overheating.
                     if (Effects.Has(body, EffectKind.Hyperthermia))
                         Effects.Set(body, EffectKind.Hyperthermia, Effects.Severity(body, EffectKind.Hyperthermia) - 0.15 * (liters / 0.25));
                     events.Add(new Drank(world.Minute, agent.Id, agent.Tile, liters));
+                    if (Nausea.AfterDrink(body, stagnant, liters, world.Rng("drink", agent.Id)))
+                        events.Add(new EffectStarted(world.Minute, agent.Id, agent.Tile, EffectKind.Nauseous));
                     return new WorkSession { Activity = activity, TargetMinutes = DrinkMinutes };
                 }
             case PutDown { Into: CacheId into } s:
@@ -744,6 +784,8 @@ public static class Work
                 return new WorkSession { Activity = activity, TargetMinutes = DigMinutes(world, agent.Tile) };
             case BreakFree f:
                 return new WorkSession { Activity = activity, TargetMinutes = BreakFreeMinutes(world, agent.Tile, f.Carcass) };
+            case BuryBody:
+                return new WorkSession { Activity = activity, TargetMinutes = BuryBodyMinutesWith(pack) };
             case SearchBody:
                 return new WorkSession { Activity = activity, TargetMinutes = SearchBodyMinutes };
             default:
@@ -853,6 +895,11 @@ public static class Work
                 if (Carcasses.Find(world, agent.Tile, f.Carcass) is not { } freed) return StopReason.Interrupted("there's nothing left to break free");
                 freed.LooseMinute = world.Minute;
                 return BrokeFree;
+            case BuryBody grave:
+                if (!Remains.IsHumanBody(world, grave.Body)) return StopReason.Interrupted(NothingToBury);
+                if (s.Minutes < s.TargetMinutes) return null;
+                Remains.Bury(world, grave.Body);
+                return BuriedBody;
             case SearchBody sb:
                 {
                     if (s.Minutes < s.TargetMinutes) return null;

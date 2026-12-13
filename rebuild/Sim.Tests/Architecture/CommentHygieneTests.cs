@@ -44,9 +44,7 @@ public class CommentHygieneTests
     /// may only go down; the daily ratchet run (documentation/ratchets.md) files a batch at a time to bring under the limit.
     static readonly Dictionary<string, int> OverCommentLimit = new()
     {
-        ["Activity.cs"] = 15,
         ["Agent.cs"] = 13,
-        ["ContentOverrides.cs"] = 20,
         ["Rng.cs"] = 15,
         ["Shelter.cs"] = 12,
         ["Sight.cs"] = 24,
