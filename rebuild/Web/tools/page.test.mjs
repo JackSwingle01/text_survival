@@ -38,6 +38,7 @@ import {
   isFreshHurt,
   frontSymbol,
   FRONT_SYMBOL,
+  SKY_SYMBOL,
   SYMBOL,
   img,
   KIND_ICON,
@@ -46,7 +47,19 @@ import {
   DOUBLE_PX,
   vitalLevel,
 } from '../App/wwwroot/util.js';
-import { readFileSync, readdirSync, existsSync } from 'node:fs';
+import { readFileSync, readdirSync, existsSync, statSync } from 'node:fs';
+import {
+  ALL_NAMES,
+  certainGlyphs,
+  FONT,
+  FONT_URL,
+  FONT_URL_FILES,
+  fontHash,
+  namedGlyphs,
+  pageGlyphs,
+  readNames,
+  SUBSET,
+} from './icon-font.mjs';
 
 test('a seed or a scenario in the URL starts that game at once; otherwise the start screen', () => {
   assert.equal(startsAtOnce(new URLSearchParams('seed=7')), true);
@@ -902,6 +915,33 @@ test('every ui/ and tracks/ icon name written in the page or the host has a Mate
     for (const [, name] of read(f).matchAll(/["'`]((?:ui|tracks)\/[a-z-]+)["'`]/g))
       if (!SYMBOL[name]) missing.add(`${name} (${f})`);
   assert.deepEqual([...missing], []);
+});
+
+// The page's icon font is a subset of Material Symbols: a glyph the code names that the subset lacks would show as its
+// name. tools/icon-font.mjs cuts a new subset.
+test('every glyph the page names is in its icon font, which stays small and is fetched by its own hash (#1055)', () => {
+  const subset = new Set(readNames(SUBSET));
+  const missing = [...namedGlyphs()].filter((n) => !subset.has(n)).sort();
+  assert.deepEqual(missing, [], 'run node rebuild/Web/tools/icon-font.mjs to cut a subset with them');
+  const all = new Set(readNames(ALL_NAMES));
+  assert.deepEqual(
+    [...subset].filter((n) => !all.has(n)),
+    [],
+    'a subset name Material Symbols does not know',
+  );
+  assert.ok(statSync(FONT).size < 50_000, `the icon font is ${statSync(FONT).size} bytes`);
+  for (const f of FONT_URL_FILES) {
+    const vs = [...readFileSync(f, 'utf8').matchAll(FONT_URL)].map((m) => m[1]);
+    assert.deepEqual(vs, [fontHash()], `${f.pathname} names the font once, at its hash`);
+  }
+});
+
+test('the glyph names the code means are found through a helper, a ternary and an icon span', () => {
+  const certain = certainGlyphs(),
+    page = pageGlyphs();
+  for (const n of ['volume_off', 'volume_up', 'chevron_right', 'arrow_forward', 'question_mark', SKY_SYMBOL.clear])
+    assert.ok(certain.has(n), n);
+  for (const n of ['monitor_heart', 'layers', 'device_thermostat', 'apparel']) assert.ok(page.has(n), n);
 });
 
 // A verb's kind is its ActivityDef's Page in the Sim: each one declared plainly has its own icon,

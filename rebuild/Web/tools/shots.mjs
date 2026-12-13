@@ -1,5 +1,5 @@
 // Headless checks of the web UI: drives the published page in Chrome over the DevTools protocol,
-// screenshots each step into rebuild/Web/shots/, and fails on any console error or uncaught exception.
+// screenshots each step into rebuild/Web/shots/, and fails on any console error, uncaught exception, or icon showing its name.
 //
 //   node shots.mjs <wwwroot> --run                 the scripted run: walk, fire, forage, make a staff, save, load
 //   node shots.mjs <wwwroot> --shot fire [--shot make ...] [--phone]   one state each, named in STATES
@@ -759,8 +759,21 @@ async function goto(cdp, url, { idle = false, ready = true } = {}) {
   await new Promise((r) => setTimeout(r, 600)); // icons decode, the camera settles
 }
 
+/** The icons on screen that show their name, or nothing, rather than a glyph: one the icon font's subset lacks draws its
+ *  name's letters in another face, wider than the 1em a glyph takes. tools/icon-font.mjs cuts the subset. */
+const NAMED_ICONS = `document.fonts.ready.then(() => [...document.querySelectorAll('.material-symbols-outlined')]
+  .filter((e) => e.getClientRects().length)
+  .filter((e) => {
+    const r = document.createRange();
+    r.selectNodeContents(e);
+    const w = r.getBoundingClientRect().width, em = parseFloat(getComputedStyle(e).fontSize);
+    return !w || w > em * 1.25;
+  })
+  .map((e) => e.textContent.trim()))`;
+
 async function shot(cdp, name) {
   await new Promise((r) => setTimeout(r, 350));
+  for (const n of new Set(await cdp.evaluate(NAMED_ICONS))) cdp.problems.push(`${name}: the icon "${n}" shows as text`);
   const r = await cdp.send('Page.captureScreenshot', { format: 'png' });
   const file = path.join(out, `${name}.png`);
   fs.writeFileSync(file, Buffer.from(r.result.data, 'base64'));
@@ -1944,7 +1957,7 @@ try {
 }
 for (const n of cdp.notes) console.log(`  ${n}`);
 if (cdp.problems.length) {
-  console.error('Console errors:');
+  console.error('Console errors, and icons showing their names:');
   for (const p of cdp.problems) console.error(`  ${p}`);
   failed = true;
 }
