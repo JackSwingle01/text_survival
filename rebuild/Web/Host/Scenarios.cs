@@ -6,7 +6,7 @@ namespace Survival.Web;
 /// of the boundary a player's client uses; the page calls it only for ?scenario=.
 public static class Scenarios
 {
-    public static readonly IReadOnlyList<string> Names = ["supplied", "fight", "dead", "won", "winter", "trails", "bleeding", "frostbite", "fall", "nauseous", "teas", "sore", "cough", "cuts", "wet", "carcass", "frozen", "dusk", "nightfire", "buried", "frozenin", "occupied", "fed", "sheet", "remains", "found", "used", "used-winter", "opinion", "asked", "cold", "spent", "working", "prowler", "body"];
+    public static readonly IReadOnlyList<string> Names = ["supplied", "fight", "dead", "won", "winter", "trails", "bleeding", "frostbite", "fall", "nauseous", "teas", "sore", "cough", "cuts", "wet", "carcass", "frozen", "dusk", "nightfire", "buried", "frozenin", "occupied", "dead-body", "fed", "sheet", "remains", "found", "used", "used-winter", "opinion", "asked", "cold", "spent", "working", "prowler", "body"];
 
     /// Prints laid for a scenario lie this near the player, where a few animals' fresh prints are noticed.
     const double PrintsNoticedTiles = 2;
@@ -157,6 +157,14 @@ public static class Scenarios
                     Items.AddPiece(pack, Resource.PineNeedleTea, 0.36);
                     Items.Add(pack, Resource.PineNeedles, 0.06);
                     Effects.Set(p.Body, EffectKind.Cough, 0.5);
+                    break;
+                }
+            // A person dead of the cold on the player's tile, their kit still on them: Bury is on offer.
+            case "dead-body":
+                {
+                    var dead = w.Agent(Npc.Spawn(w, p.Tile));
+                    dead.Body.BloodPct = 0;
+                    Body.MarkDead(dead.Body, w.Minute, Body.TheCold);
                     break;
                 }
             // A hare dead eight hours at a thaw on the player's tile: its line says how spoiled it is.
