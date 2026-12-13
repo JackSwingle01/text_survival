@@ -6,15 +6,12 @@ namespace Survival;
 /// Never copies of world objects: a summary of what was notable, as it was when seen.
 public sealed class Memory : IMemory
 {
-    /// How long a predator seen keeps a person off its tiles.
-    public const int ThreatMemoryMinutes = 60;
-
     public List<PoolId> Discovered { get; init; } = [];
     /// Sorted for the same reason as Inventory.Kg: found pools are removed from it.
     public SortedDictionary<PoolId, double> SearchHours { get; init; } = [];
     /// A bare tile seen from a distance is not kept: the save stays small.
     public SortedDictionary<TileId, TileMemory> Places { get; init; } = [];
-    /// Keyed by a herd's first animal; forgotten after Memories.SightingMemoryMinutes.
+    /// Keyed by a herd's first animal; kept until seen elsewhere or its tile is seen without it.
     public SortedDictionary<AgentId, Sighting> Sightings { get; init; } = [];
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public SortedDictionary<AgentId, SeenLast>? LastSeen { get; set; }
     /// Every tile ever in view, with its ground and trails as last seen. Tiles only grow; a route seen gone is forgotten.
@@ -38,10 +35,10 @@ public sealed class Memory : IMemory
 
     IEnumerable<KeyValuePair<AgentId, Sighting>> IMemory.Sightings => Sightings;
 
-    public IEnumerable<Sighting> Threats(long minute)
+    public IEnumerable<Sighting> Threats()
     {
         foreach (var s in Sightings.Values)
-            if (s.Threat && minute - s.Minute <= ThreatMemoryMinutes) yield return s;
+            if (s.Threat) yield return s;
     }
 
     [JsonIgnore]
@@ -82,9 +79,11 @@ public sealed class Memory : IMemory
         return [.. was.Select(s => s.Value)];
     }
 
-    /// A person keeps where they last saw a herd: only carcasses they would see from here and do not are gone.
+    /// A herd they would notice there and do not, and a carcass they would see and do not, are gone.
     public void SawGone(World world, Agent self, Noticing noticing, IReadOnlyCollection<(TileId Tile, Species Species)> herds)
     {
+        foreach (var (id, s) in Sightings.ToList())
+            if (!herds.Contains((s.Tile, s.Species)) && noticing.WouldNotice(s.Tile, s.Species)) Sightings.Remove(id);
         foreach (var (tile, id) in Carcasses.ToList())
             if (noticing.Sees(tile) && Survival.Carcasses.Find(world, tile, id) == null)
             {
@@ -94,11 +93,8 @@ public sealed class Memory : IMemory
             }
     }
 
-    public void Forget(long minute)
-    {
-        foreach (var (id, s) in Sightings.ToList())
-            if (minute - s.Minute > Memories.SightingMemoryMinutes) Sightings.Remove(id);
-    }
+    /// A person forgets no one they saw by time alone: only a look that would see them and does not.
+    public void Forget(long minute) { }
 
     public void SawLand(World world, Agent self, Noticing noticing)
     {

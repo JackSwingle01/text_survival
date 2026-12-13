@@ -313,8 +313,9 @@ public class NpcPlanTests(ITestOutputHelper output)
         Assert.IsType<Drink>(act);
     }
 
-    /// Seed 202's loop: Critical with thirst, walking to water a wolf has come beside. It flees, and no plan made while the
-    /// wolf is there goes back to that water: no plan chooses a tile in a predator's reach, at any priority.
+    /// Seed 202's loop: Critical with thirst, walking to water a wolf has come beside. It flees with its plan kept under the
+    /// flee, the plan then ends on a threat where it was going, and no plan made while the wolf is there goes back to that
+    /// water: no plan chooses a tile in a predator's reach, at any priority.
     [Fact]
     public void WaterItFled_IsNotChosenWhileThePredatorIsThere()
     {
@@ -333,12 +334,14 @@ public class NpcPlanTests(ITestOutputHelper output)
         Minds.Decide(w, npc, []);
         output.WriteLine($"{mind.Plan}; {string.Join(", ", mind.Steps)}; failed {string.Join(", ", mind.FailedSources)}");
         Assert.Equal(StepVerb.Flee, mind.Steps[0].Verb);
-        Assert.DoesNotContain(mind.Steps, s => s.At == bank);
+        var kept = mind.Plan;
+        Assert.NotNull(kept);
         for (int i = 0; i < 30; i++)
         {
             Sim.Advance(w, 1);
-            Assert.NotEqual(bank, TargetOf(npc));
+            if (!ReferenceEquals(mind.Plan, kept)) Assert.NotEqual(bank, TargetOf(npc));
         }
+        Assert.NotSame(kept, mind.Plan);
     }
 
     /// A wolf beside it: it flees to the nearest tile out of the wolf's reach, several tiles off, walking away and on until

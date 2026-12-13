@@ -31,19 +31,34 @@ public class MemoryContractTests
 
     [Theory]
     [MemberData(nameof(Kinds))]
-    public void ASightingWritten_IsReadBackAsAThreat_UntilItIsForgotten(string kind)
+    public void ASightingWritten_IsReadBackAsAThreat_UntilItsTileIsSeenWithoutIt(string kind)
     {
         var (w, watcher) = Watching(kind);
         var memory = watcher.Mind.Memory;
         memory.Sighted([new AgentId(40)], new Sighting(There, Species.Bear, 1, w.Minute) { Threat = true }, matters: true);
-        Assert.Equal([There], memory.Threats(w.Minute).Select(s => s.Tile));
+        Assert.Equal([There], memory.Threats().Select(s => s.Tile));
         Assert.True(new WorldView(w, memory).Threat(There));
-        memory.Forget(w.Minute + 30);
-        Assert.Equal([There], memory.Threats(w.Minute + 30).Select(s => s.Tile));
-        long later = w.Minute + Memories.SightingMemoryMinutes + 1;
-        memory.Forget(later);
+        memory.Forget(w.Minute + 30 * 1440);
+        Assert.Equal([There], memory.Threats().Select(s => s.Tile)); // no time limit
+        var noticing = Noticing.Of(w, watcher);
+        Assert.True(noticing.WouldNotice(There, Species.Bear));
+        memory.SawGone(w, watcher, noticing, [(There, Species.Bear)]);
+        Assert.Equal([There], memory.Threats().Select(s => s.Tile)); // seen there still
+        memory.SawGone(w, watcher, noticing, []);
         Assert.Empty(memory.Sightings);
-        Assert.Empty(memory.Threats(later));
+        Assert.Empty(memory.Threats());
+    }
+
+    [Theory]
+    [MemberData(nameof(Kinds))]
+    public void AHerdSeenElsewhere_IsRememberedThereAlone(string kind)
+    {
+        var (w, watcher) = Watching(kind);
+        var memory = watcher.Mind.Memory;
+        var elsewhere = new TileId(There.X + 2, There.Y);
+        memory.Sighted([new AgentId(40)], new Sighting(There, Species.Bear, 1, w.Minute) { Threat = true }, matters: true);
+        memory.Sighted([new AgentId(40)], new Sighting(elsewhere, Species.Bear, 1, w.Minute + 600) { Threat = true }, matters: true);
+        Assert.Equal([elsewhere], memory.Threats().Select(s => s.Tile));
     }
 
     [Theory]
@@ -97,7 +112,7 @@ public class MemoryContractTests
 
     static string Reads(World w, IMemory m) => string.Join("; ",
         string.Join(",", m.Sightings.Select(s => $"{s.Key}:{s.Value.Species}@{s.Value.Tile}x{s.Value.Count}/{s.Value.Minute}{(s.Value.Threat ? "!" : "")}")),
-        string.Join(",", m.Threats(w.Minute).Select(s => s.Tile)),
+        string.Join(",", m.Threats().Select(s => s.Tile)),
         string.Join(",", m.Carcasses),
         string.Join(",", m.FoodTiles),
         m.Place(w, Here)?.VisitedMinute,

@@ -3,11 +3,10 @@ using System.Text.Json.Serialization;
 namespace Survival;
 
 /// The memory of an agent that knows the land (IMemory): it reads the slow world as it is (terrain, water, ground, grazing),
-/// and keeps only what moves: the agents that matter to it for KeepMinutes, where it last saw its kind, the food it noticed
-/// until it sees it gone, and where it stood within the hour. So the save stays small (decision 2026-11-22-animals-read-the-slow-world-true).
+/// and keeps only what moves: the agents that matter to it and the food it noticed, each until it sees it gone or elsewhere,
+/// where it last saw its kind, and where it stood within the hour. So the save stays small (decision 2026-11-22-animals-read-the-slow-world-true).
 public sealed class NativeMemory : IMemory
 {
-    public const long KeepMinutes = 180;
     const long VisitKeepMinutes = 60;
 
     /// Its threats and quarry, under each herd's first member's id, without the rest of the herd's ids.
@@ -49,7 +48,7 @@ public sealed class NativeMemory : IMemory
 
     IEnumerable<KeyValuePair<AgentId, Sighting>> IMemory.Sightings => Sightings ?? [];
 
-    public IEnumerable<Sighting> Threats(long minute)
+    public IEnumerable<Sighting> Threats()
     {
         if (Sightings == null) yield break;
         foreach (var s in Sightings.Values)
@@ -137,9 +136,6 @@ public sealed class NativeMemory : IMemory
 
     public void Forget(long minute)
     {
-        if (Sightings != null)
-            foreach (var (id, s) in Sightings.ToList())
-                if (minute - s.Minute > KeepMinutes) Sightings.Remove(id);
         if (Visits != null)
             foreach (var (tile, v) in Visits.ToList())
                 if (minute - v > VisitKeepMinutes) Visits.Remove(tile);

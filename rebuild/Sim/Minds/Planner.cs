@@ -13,7 +13,7 @@ public class WorldView(World world, IMemory memory)
     /// How near a known threat it keeps off: the planner, the routes and the flee all read threats at this reach.
     protected virtual int ReachOf(Sighting threat) => 1;
 
-    protected virtual IReadOnlyList<(TileId At, int Reach)> Threats => threats ??= Reaches(memory.Threats(world.Minute));
+    protected virtual IReadOnlyList<(TileId At, int Reach)> Threats => threats ??= Reaches(memory.Threats());
 
     protected IReadOnlyList<(TileId At, int Reach)> Reaches(IEnumerable<Sighting> threats)
     {

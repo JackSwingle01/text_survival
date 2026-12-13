@@ -19,7 +19,7 @@ public interface IMemory
 
     IEnumerable<KeyValuePair<AgentId, Sighting>> Sightings { get; }
 
-    IEnumerable<Sighting> Threats(long minute);
+    IEnumerable<Sighting> Threats();
 
     SortedDictionary<AgentId, SeenLast>? LastSeen { get; set; }
 

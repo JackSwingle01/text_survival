@@ -7,6 +7,7 @@ using Xunit.Abstractions;
 /// run; NPC_BENCH_OUT appends each seed's line to a file as that seed finishes (finish order, so sort it), so
 /// seeds can be split across processes and a seed that never ends hides no other. It runs only with
 /// NPC_BENCH set: NPC_BENCH=1 dotnet test rebuild/Sim.Tests -c Release --filter NpcBenchReport
+/// Threat drops and nowhere drops: needs dropped for a threat close by and for nowhere to look. Flees: flee detours begun.
 /// Kills: Killed by it. Dirty: its Dirty at the end, death or the last day. Farthest camp: in tiles from the start camp.
 /// The nightly run keeps main's on the `baselines` branch (.github/workflows/nightly.yml).
 public class NpcBenchReport(ITestOutputHelper output)
@@ -39,7 +40,8 @@ public class NpcBenchReport(ITestOutputHelper output)
         var w = World.New(seed);
         var npc = NpcBench.Spawn(w, Map.Of(w).Camp);
         var agent = w.Agent(npc);
-        int decisions = 0, fires = 0, felled = 0, refused = 0, stuck = 0, dropped = 0, injuries = 0, coldNights = 0, hunts = 0, campMoves = 0, kills = 0, washes = 0, smallGame = 0;
+        int decisions = 0, fires = 0, felled = 0, refused = 0, stuck = 0, dropped = 0, injuries = 0, coldNights = 0, hunts = 0, campMoves = 0, kills = 0, washes = 0, smallGame = 0, threatDrops = 0, nowhereDrops = 0, flees = 0;
+        bool fleeing = false;
         double kcal = 0, forageMinutes = 0, huntMinutes = 0, lowestCoreF = agent.Body.CoreTempF;
         var reversals = new Reversals(npc);
         var camp = Memories.CampOf(w, agent);
@@ -73,7 +75,11 @@ public class NpcBenchReport(ITestOutputHelper output)
                     case TreeFelled t when t.Who == npc: felled++; break;
                     case PlanRefused r when r.Who == npc: refused++; break;
                     case NeedStuck s when s.Who == npc: stuck++; break;
-                    case NeedDropped x when x.Who == npc: dropped++; break;
+                    case NeedDropped x when x.Who == npc:
+                        dropped++;
+                        if (x.Reason.Contains("a threat close by")) threatDrops++;
+                        if (x.Reason.Contains("nowhere to look")) nowhereDrops++;
+                        break;
                     case Injured i when i.Who == npc: injuries++; break;
                     case Ate a when a.Who == npc: kcal += a.Kcal; break;
                     case EncounterEnded x when x.Agent == npc: hunts++; break;
@@ -82,6 +88,9 @@ public class NpcBenchReport(ITestOutputHelper output)
                     case SmallGameTaken g when g.Who == npc: smallGame++; break;
                 }
             }
+            bool fleeingNow = agent.Mind.Steps is [{ Verb: StepVerb.Flee }, ..];
+            if (fleeingNow && !fleeing) flees++;
+            fleeing = fleeingNow;
             if ((agent.Mind).LastDecision is { } d && !ReferenceEquals(d, decided)) (decided, decisions) = (d, decisions + 1);
             lowestCoreF = Math.Min(lowestCoreF, agent.Body.CoreTempF);
             if (Weather.MinuteOfDay(w.Minute) == 2 * 60 && !Fire.FlamesOn(w, agent.Tile).Any()) coldNights++;
@@ -99,6 +108,6 @@ public class NpcBenchReport(ITestOutputHelper output)
                $"fat {agent.Body.FatKg,4:0.0} kg, lowest core {lowestCoreF:0.0}F, {kcal / Math.Max(1, lived),5:0} kcal/day, forage {forageMinutes / 60 / Math.Max(1, lived):0.0} h/day, " +
                $"small game {smallGame} in {huntMinutes / 60 / Math.Max(1, lived):0.0} h/day, " +
                $"fires {fires}, felled {felled}, fights {hunts}, injuries {injuries}, nights without a flame {coldNights}, " +
-               $"camp moves {campMoves}, reversals {reversals.Count}, decisions {decisions}, refused {refused}, stuck {stuck}, dropped {dropped}, kills {kills}, washes {washes}, dirty {Effects.Severity(agent.Body, EffectKind.Dirty):0.00}, farthest camp {farthestCamp} tiles";
+               $"camp moves {campMoves}, reversals {reversals.Count}, decisions {decisions}, refused {refused}, stuck {stuck}, dropped {dropped} (a threat close by {threatDrops}, nowhere to look {nowhereDrops}), flees {flees}, kills {kills}, washes {washes}, dirty {Effects.Severity(agent.Body, EffectKind.Dirty):0.00}, farthest camp {farthestCamp} tiles";
     }
 }

@@ -96,7 +96,7 @@ public sealed class PlanRunner(World world, Agent agent, WorldView view, ISteppe
     }
 
     public static readonly Interruption WorsePriority = new("a worse priority"), PastTimeLimit = new("the time limit"), Done = new("done"),
-        StepsDone = new("its steps are done"), StepFailed = new("a step failed"), ThreatAtItsGoal = new("a threat where it was going");
+        StepsDone = new("its steps are done"), StepFailed = new("a step failed");
 
     /// Why the plan ends here, off the way: a priority that displaces it with a step for it (hasAStepFor), its time limit, its goal
     /// met, or the mind's own news.
@@ -237,7 +237,7 @@ public sealed class PlanRunner(World world, Agent agent, WorldView view, ISteppe
     }
 
     /// The flee detour's step, threatened here: to the nearest tile out of every threat's reach (ties nearer home) by ways that
-    /// never come nearer one; none such, none. A plan whose next target is in reach ends.
+    /// never come nearer one; none such, none. The plan waits under it, kept: news, not the flee, ends a plan.
     public PlanStep? FleeStep(TileId home, WorldView threats)
     {
         if (threats.ThreatTo(Here) == null) return null;
@@ -251,7 +251,6 @@ public sealed class PlanRunner(World world, Agent agent, WorldView view, ISteppe
         var safe = routes.Minutes.Keys.Where(t => t != Here && !threats.Threat(t))
             .OrderBy(t => routes.Minutes[t]).ThenBy(t => MapGen.Manhattan(t, home)).ThenBy(t => t).Cast<TileId?>().FirstOrDefault();
         if (safe is not TileId to) return null;
-        if (PlanHead() is { } fled && threats.Threat(fled.At)) ClearPlan(ThreatAtItsGoal);
         return new PlanStep(StepVerb.Flee, to);
     }
 
