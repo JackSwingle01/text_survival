@@ -44,7 +44,7 @@ public static class Company
         return BaseFillPctPerMinute * Math.Sqrt(opinions);
     }
 
-    static bool FillsMe(Agent me, Agent k) => k.Species == me.Species && Sim.IsAlive(k) || KeepsWith(me, k);
+    public static bool FillsMe(Agent me, Agent k) => k.Species == me.Species && Sim.IsAlive(k) || KeepsWith(me, k);
 
     public static List<Agent> FillersNear(World world, Agent me) => Nearby.Within(world, me.Tile, SenseTiles).Where(k => k.Id != me.Id && FillsMe(me, k)).ToList();
 

@@ -311,6 +311,14 @@ kit, the in-hand detour, asking, making camp, coming for people and carrion are 
 #981 one stage, `Deciding.InForce`, walks and works the plan in force, and only an interrupt ends it before the
 ladder: `Minds.Decide` is the detour check, the plan in force, then the ladder.
 
+Each planner answers "no known source" itself, inside its own source listing and never as a branch in the ladder: food,
+water, fuel and medicine explore, `Deciding.LookFor`; company, `Deciding.NoneMadeOut`, goes to where it last saw one of
+its kind it thinks well of and explores outward from there once it finds them gone, and remembering none it skips,
+`Pursuit.Skip`. Company reads where anyone is from memory alone, `IMemory.LastSeen`, written by `Memories.SawKin`. A
+skipped Need holds at its priority with no plan, and every "nothing at Need" gate reads `Deciding.ActedOn`, the worst
+stat it can act on, so a skipped Need shuts none. A death tells no one: an agent learns it by seeing the body, which
+unlearns its opinion and drops the dead from company's sources, by the decision 2026-12-13-death-is-found.
+
 ```mermaid
 flowchart TD
     Look["Look about"] --> Detour{"A detour fires?"}
@@ -345,7 +353,7 @@ The ladder it chooses from:
 flowchart LR
     Rank["Rank every goal by its priority:<br/>each stat's, the kit and the job;<br/>Critical, then Need, then Want"] --> Ties["Ties in the ladder's order"]
     Ties --> Kit["Kit:<br/>a dull blade sharpened,<br/>never above Want"] --> Health["Health"] --> Warmth["Warmth:<br/>making camp first<br/>with none in reach tonight"] --> Water["Water"] --> Rest["Rest"] --> Food["Food"]
-    Food --> Company["Company:<br/>drained apart from its kind by cohesion,<br/>filled by the root of what it thinks of each there,<br/>planned as every stat, never Critical;<br/>people beside it Talk"]
+    Food --> Company["Company:<br/>drained apart from its kind by cohesion,<br/>filled by the root of what it thinks of each there,<br/>planned as every stat, never Critical;<br/>people beside it Talk;<br/>none made out: where it last saw one,<br/>then outward; remembering none, skipped"]
     Company --> Dirty["Dirty:<br/>never above Want"]
     Dirty --> Job["The job:<br/>Need while one is open, last at every tie;<br/>the march's is Critical with kin ahead;<br/>explore's leg the nearest frontier back by dusk"]
 ```

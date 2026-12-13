@@ -91,22 +91,60 @@ public class CompanyTests(ITestOutputHelper output)
         Assert.True(Company.CompanyAt(w, straggler, straggler.Tile), $"the straggler stopped at {straggler.Tile}");
     }
 
-    /// Short of company with none of its kind in sight, its company is a Need like any other, and it goes looking for its kind:
-    /// a person explores. An animal knows its range, so with no edge to explore it waits on, as any Need with nowhere to look.
-    [Fact]
-    public void AtNeed_WithNoneInSight_ItExploresForItsKind()
+    /// A person alone in an empty valley, fed, watered and rested by day, its company at Need.
+    static (World World, Agent Npc) Lonely()
     {
         var w = ConservationWorlds.Bare(15);
         w.Agents.Remove(AgentId.Player);
-        var straggler = w.Agent(Npc.Spawn(w, Map.Of(w).Camp));
-        straggler.Body.CompanyPct = 0.1;
-        straggler.Body.CaloriesKcal = Body.CaloriesCapacityKcal(straggler.Body);
-        straggler.Body.FatKg = straggler.Mind.TargetFatKg;
-        straggler.Body.HydrationMl = Body.MaxHydrationMlOf(straggler.Body);
-        Minds.Decide(w, straggler, []);
-        Assert.Equal(Priority.Need, straggler.Mind.DecidedPriorities!.Value[Goal.Company]);
-        Assert.True(Goal.Company == straggler.Mind.Plan?.Goal, $"{straggler.Mind.LastDecision}: {string.Join(", ", straggler.Mind.LastDecision!.Dropped)}");
-        Assert.True(straggler.Mind.Steps is [.., { Verb: StepVerb.Explore }], string.Join(", ", straggler.Mind.Steps));
+        var npc = w.Agent(Npc.Spawn(w, Map.Of(w).Camp));
+        npc.Body.CompanyPct = 0.1;
+        npc.Body.CaloriesKcal = Body.CaloriesCapacityKcal(npc.Body);
+        npc.Body.FatKg = npc.Mind.TargetFatKg;
+        npc.Body.HydrationMl = Body.MaxHydrationMlOf(npc.Body);
+        return (w, npc);
+    }
+
+    /// Short of company, remembering none of its kind: company's planner skips, with no plan and no explore. The Need holds,
+    /// told once as passed over, and the ladder goes on to what it can act on.
+    [Fact]
+    public void AtNeed_RememberingNoOne_ItSkips_AndTheLadderGoesOn()
+    {
+        var (w, npc) = Lonely();
+        var events = new List<WorldEvent>();
+        Minds.Decide(w, npc, events);
+        Assert.Equal(Priority.Need, npc.Mind.DecidedPriorities!.Value[Goal.Company]);
+        Assert.NotEqual(Goal.Company, npc.Mind.Plan?.Goal);
+        Assert.Equal((Priority.Need, "skips: knows none of its kind"), npc.Mind.LastDecision!.Dropped[Goal.Company]);
+        Assert.DoesNotContain(events, e => e is NeedStuck);
+        Assert.DoesNotContain(npc.Mind.Steps, s => s.Verb == StepVerb.Explore);
+    }
+
+    /// Short of company, remembering one it thinks well of whom it no longer makes out: its company plan goes to where it last
+    /// saw them, read from memory alone, as they are gone from the world; once there, finding them gone, explores outward.
+    [Fact]
+    public void AtNeed_RememberingOneItThinksWellOf_ItGoesWhereItLastSawThem_ThenExplores()
+    {
+        var (w, npc) = Lonely();
+        var there = new TileId(npc.Tile.X + 3, npc.Tile.Y);
+        var friend = w.Agent(Npc.Spawn(w, there, there));
+        Opinion.Set(npc, friend, 0.5);
+        TestKit.Observe(w, npc);
+        Assert.Equal(there, Memories.Of(npc).LastSeen![friend.Id].Tile);
+        Agents.Remove(w, friend.Id);
+
+        Minds.Decide(w, npc, []);
+        Assert.True(Goal.Company == npc.Mind.Plan?.Goal, $"{npc.Mind.LastDecision}: {string.Join(", ", npc.Mind.LastDecision!.Dropped)}");
+        Assert.True(npc.Mind.Steps is [.., { Verb: StepVerb.Go } go] && go.At == there, string.Join(", ", npc.Mind.Steps));
+
+        npc.Mind.Plan = null;
+        npc.Mind.Steps.Clear();
+        npc.Tile = there;
+        w.Minute += 30;
+        TestKit.Observe(w, npc);
+        Assert.True(Memories.Of(npc).LastSeen![friend.Id].Gone);
+        Minds.Decide(w, npc, []);
+        Assert.True(Goal.Company == npc.Mind.Plan?.Goal, $"{npc.Mind.LastDecision}");
+        Assert.True(npc.Mind.Steps is [.., { Verb: StepVerb.Explore }], string.Join(", ", npc.Mind.Steps));
     }
 
     /// The fill is the root of what it thinks of each of its kind there, summed: a stranger fills it by the root of its share of
@@ -172,7 +210,8 @@ public class CompanyTests(ITestOutputHelper output)
         Assert.Equal(Goal.Company, person.Mind.Plan?.Goal);
     }
 
-    /// Asleep with no company it repays less and wakes, and the player is told why; beside a friend it sleeps through.
+    /// Asleep with no company it repays less and wakes, and the player's log says why, though no tile's journal files it;
+    /// beside a friend it sleeps through.
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
@@ -189,7 +228,7 @@ public class CompanyTests(ITestOutputHelper output)
         Assert.Equal(alone ? 0.75 : 1, Body.AloneSleepPct(player.Body), 3);
         var lines = new List<string>();
         for (int i = 0; i < 8; i++)
-            lines.AddRange(Sim.Step(w, new Sleep(player.Id), 60).Events.Select(e => Narration.Of(w, e)?.Text).OfType<string>());
+            lines.AddRange(Narration.Heard(w, Sim.Step(w, new Sleep(player.Id), 60).Events).Select(n => n.Text));
         output.WriteLine(string.Join("\n", lines));
         Assert.Equal(alone, lines.Contains("You sleep badly, alone."));
     }

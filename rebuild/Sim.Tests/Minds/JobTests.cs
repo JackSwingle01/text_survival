@@ -160,6 +160,18 @@ public class JobTests
         Assert.Contains(report, line => line.StartsWith("  In the night, ") && line.EndsWith(" died at camp: the cold."));
     }
 
+    /// A member woken alone in the night is told at first light, though no tile's journal files it; one who slept through is not.
+    [Fact]
+    public void TheNightsReport_SaysWhoSleptBadlyAlone()
+    {
+        var (w, person, _) = Morning();
+        var day = new BandDay(w.Minute, [new PersonDay(person.Id, null, null, null, AtCamp: true)], default, default);
+        Assert.DoesNotContain(BandWords.Report(w, Band.Night(w, day, [])), line => line.Contains("slept badly"));
+        var night = Band.Night(w, day, [new SleptBadly(w.Minute, person.Id, person.Tile)]);
+        Assert.Equal([person.Id], night.SleptBadly);
+        Assert.Contains($"  In the night, {Names.Person(w, person.Id)} slept badly, alone.", BandWords.Report(w, night));
+    }
+
     [Fact]
     public void AJobClosedBackAtCamp_ThenOutAgain_IsToldAsOutAgain_NotAsNeverBack()
     {

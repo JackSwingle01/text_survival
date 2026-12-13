@@ -83,12 +83,16 @@ public static class Band
     /// The minute the night after a report ends: first light, at least a minute on.
     public static long FirstLight(World world) => world.Minute + Math.Max(1, Weather.MinutesUntilDaylight(world, world.Minute));
 
-    /// At first light, with the night's events: who of those alive at the report died in it.
+    /// At first light, with the night's events: who of those alive at the report died in it, and who lived it sleeping badly.
     public static BandDay Night(World world, BandDay day, IReadOnlyList<WorldEvent> night)
     {
         var camp = Map.Of(world).Camp;
-        var awake = day.People.Where(p => p.DiedOf == null).Select(p => p.Who);
-        return day with { Night = [.. awake.Where(m => !Sim.IsAlive(world.Agent(m))).Select(m => Told(world, m, camp, night))] };
+        var awake = day.People.Where(p => p.DiedOf == null).Select(p => p.Who).ToList();
+        return day with
+        {
+            Night = [.. awake.Where(m => !Sim.IsAlive(world.Agent(m))).Select(m => Told(world, m, camp, night))],
+            SleptBadly = [.. awake.Where(m => Sim.IsAlive(world.Agent(m)) && night.Any(e => e is SleptBadly s && s.Who == m))],
+        };
     }
 
     static PersonDay Told(World world, AgentId who, TileId camp, IReadOnlyList<WorldEvent> events)

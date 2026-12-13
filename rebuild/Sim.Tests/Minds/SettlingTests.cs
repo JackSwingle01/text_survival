@@ -47,7 +47,7 @@ public class SettlingTests(ITestOutputHelper output)
     }
 
     [Fact]
-    public void WhoeverStandsOnTheFarSide_HasLeftTheWorld_AndItsKinForgetIt()
+    public void WhoeverStandsOnTheFarSide_HasLeftTheWorld_AndItsKinStillThinkOfIt()
     {
         var w = TestWorlds.Bare(Seed);
         var pass = SettlingPass.Begin(w, 2, 60);
@@ -56,7 +56,7 @@ public class SettlingTests(ITestOutputHelper output)
         pass.Advance(1);
         Assert.False(w.Agents.ContainsKey(gone.Id));
         Assert.Equal((1, 1, 0), (pass.Crossed, pass.InValley, pass.Dead));
-        Assert.Null(kin.Mind.LearnedOpinions);
+        Assert.True(Opinion.Holds(kin, gone.Id), "leaving the world tells no one: what its kin hold of it fades (decision 2026-12-13-death-is-found)");
     }
 
     [Fact]
