@@ -271,10 +271,10 @@ export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ESC[c]);
 /** Text for the pixel face: it draws "fi" and "fl" as one glyph, so a zero-width non-joiner keeps them apart. */
 export const px = (s) => esc(s).replace(/f(?=[il])/g, 'f‌');
 
-/** A hover tip: title, then lines; a line may start g: for good, b: for bad or m: for muted. */
 /** The clothing's heat store, ClothingHeatDto, as the old web game's tooltip read it: held over capacity, in °F. */
 export const clothingHeld = (h) => `${(h.pct * h.capacityF).toFixed(1)}°F / ${h.capacityF.toFixed(1)}°F`;
 
+/** A hover tip: title, then lines; a line may start g: for good, b: for bad or m: for muted. */
 export const tip = (title, lines = []) => `data-tip="${esc([title, ...lines].join('|'))}"`;
 
 /** A URL that names a seed or a scenario starts that game at once; any other opens

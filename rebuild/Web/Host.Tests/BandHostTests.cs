@@ -37,9 +37,9 @@ public class BandHostTests
         var dawn = View(host.New(3));
         var first = host.World.Agent(new AgentId(dawn.People[0].Id)).Body;
         first.ClothingHeatBufferPct = 0.6;
-        var heat = View(host.View()).People[0].ClothingHeat!;
+        var heat = View(host.View()).People[0].ClothingHeat;
         Assert.Equal(0.6, heat.Pct, 3);
-        Assert.Equal(first.ClothingWeightKg * 2.0, heat.CapacityF, 1);
+        Assert.Equal(Body.ClothingHeatCapacityF(first.ClothingWeightKg), heat.CapacityF, 2);
     }
 
     [Fact]

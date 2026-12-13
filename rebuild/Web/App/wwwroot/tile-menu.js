@@ -19,6 +19,13 @@ const row = (label, value) =>
 /** A panel only when it has something to hold: an empty list is no panel, not one that says "None". */
 const panelOf = (glyph, title, items) => (items.length ? panel(glyph, title, items.join('')) : '');
 
+/** The clothing's heat store, ClothingHeatDto, as the old web game's orange bar, never coloured low; named and with its
+ *  share beside it where it stands among the vitals. */
+export const clothingBar = (h, named = false) =>
+  `<div class="survival-stat" title="Clothing\n${clothingHeld(h)}"><span class="stat-icon">${sym('apparel', '')}</span>
+    ${named ? '<span class="tile-vital">Clothing</span>' : ''}<div class="bar bar--warmth"><div class="bar__fill" style="width:${Math.round(h.pct * 100)}%"></div></div>
+    ${named ? `<span class="num tile-vital-v">${pct(h.pct)}</span>` : ''}</div>`;
+
 /** One on the tile as the player's side panels show the player: their opinion of the player where there is one, mind, vitals
  *  and alerts, then effects, injuries, capacities and pack where there are any. */
 function actorDetail(a, now) {
@@ -32,9 +39,6 @@ function actorDetail(a, now) {
     })
     .join('');
   const b = p.body;
-  const clothing = `<div class="survival-stat" title="Clothing\n${clothingHeld(b.clothingHeat)}"><span class="stat-icon">${sym('apparel', '')}</span>
-    <span class="tile-vital">Clothing</span><div class="bar bar--warmth"><div class="bar__fill" style="width:${Math.round(b.clothingHeat.pct * 100)}%"></div></div>
-    <span class="num tile-vital-v">${pct(b.clothingHeat.pct)}</span></div>`;
   const pack = p.pack && [
     ...p.pack.stacks.map((x) => row(x.name, `${x.kg} kg`)),
     ...p.pack.gear.map((g) => row(g.name, g.holds ?? pct(g.conditionPct))),
@@ -45,7 +49,7 @@ function actorDetail(a, now) {
     ${panel(
       'favorite',
       'Survival',
-      `${bars}${clothing}${p.alerts.map((x) => `<div class="effect-item ${x.kind === 'danger' ? 'danger' : 'warning'}">${esc(x.text)}</div>`).join('')}
+      `${bars}${clothingBar(b.clothingHeat, true)}${p.alerts.map((x) => `<div class="effect-item ${x.kind === 'danger' ? 'danger' : 'warning'}">${esc(x.text)}</div>`).join('')}
       ${row('Body', deg(b.coreTempF))}${row('Stomach', `${Math.round(b.caloriesKcal)} kcal`)}${row('Water', `${(b.hydrationMl / 1000).toFixed(1)} L`)}${row('Clothing', `${b.clothingClo} clo`)}`,
     )}
     ${panelOf(

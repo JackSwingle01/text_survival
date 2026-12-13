@@ -50,13 +50,12 @@ public static partial class Body
     const double BaseHealingPerHour = 0.1;
 
     const double ThermalMassFPerKg = 2.0;
-
-    /// What the clothing's heat store holds when full, in degrees of core warmth: its thermal mass.
-    public static double ClothingHeatCapacityF(double clothingWeightKg) => clothingWeightKg * ThermalMassFPerKg;
     const double MaxSweatMlPerHour = 1000;
     const double ConstrictedGradientF = 14.0; // skin near 29C: the winter state
     const double DilatedGradientF = 2.8;      // skin near 35C: flushed, shedding heat
     const double M2KPerWattPerClo = 0.155;
+
+    public static double ClothingHeatCapacityF(double clothingWeightKg) => clothingWeightKg * ThermalMassFPerKg;
 
     /// Skin circulation, 0 shut to 1 open. Constriction ends where shivering starts, dilation where sweating starts, so neither costly response fires while blood alone could cope.
     static double VasomotorTone(double coreF) => coreF < BaseCoreTempF
