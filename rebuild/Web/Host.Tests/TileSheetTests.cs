@@ -66,6 +66,28 @@ public class TileSheetTests
         Assert.True(Marked());
     }
 
+    /// Each discovered find is its own line, named as the find is, not one "Something you discovered" for all.
+    [Fact]
+    public void Two_discovered_finds_on_a_tile_are_two_lines_each_with_its_own_name()
+    {
+        var h = new GameHost();
+        h.NewGame(Seed);
+        var w = h.World;
+        var p = w.Agent(AgentId.Player);
+        var m = Map.Of(w);
+        var ids = Enumerable.Range(0, m.Width).SelectMany(x => Enumerable.Range(0, m.Height).Select(y => new TileId(x, y)))
+            .Select(t => Pools.At(w, t).Select((def, i) => new PoolId(t, i)).Where(id => Pools.Def(w, id) is StockPool).Take(2).ToList())
+            .First(l => l.Count == 2);
+        var tile = ids[0].Tile;
+        p.Tile = tile;
+        Memory.Of(p).Places.TryAdd(tile, new TileMemory { SeenMinute = w.Minute });
+        foreach (var id in ids) Memory.Of(p).Discovered.Add(id);
+
+        var labels = Group(Look(h, tile), "Here").Entries.Select(e => e.Fact.Label).ToList();
+        Assert.DoesNotContain("Something you discovered", labels);
+        foreach (var id in ids) Assert.Contains(Pools.Def(w, id).Name, labels);
+    }
+
     /// In sight the menu's list is who is there, so the sheet's animals are left off it.
     [Fact]
     public void A_known_tile_opens_with_its_groups_in_order_and_Ground_and_Shelter_closed()
