@@ -88,6 +88,8 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         var h = new GameHost();
         h.NewGame(Seed);
         var w = h.World;
+        // A hungry companion would take the meat off the fire, anyone's to take, before the player could.
+        foreach (var other in w.Agents.Values.Where(a => (!a.Mind.FromInput && a.Species == Species.Human)).Select(a => a.Id).ToList()) Agents.Remove(w, other);
         var me = w.Agent(AgentId.Player);
         if (Fire.PitAt(w, me.Tile) == null)
             w.Fires[new FireId(w.NextFireId++)] = new FireState { Tile = me.Tile };
@@ -158,6 +160,8 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         var h = new GameHost();
         h.NewGame(Seed);
         var w = h.World;
+        // A hungry companion would take the meat off the fire, anyone's to take, before the player could.
+        foreach (var other in w.Agents.Values.Where(a => (!a.Mind.FromInput && a.Species == Species.Human)).Select(a => a.Id).ToList()) Agents.Remove(w, other);
         var me = w.Agent(AgentId.Player);
         if (Fire.PitAt(w, me.Tile) == null)
             w.Fires[new FireId(w.NextFireId++)] = new FireState { Tile = me.Tile };

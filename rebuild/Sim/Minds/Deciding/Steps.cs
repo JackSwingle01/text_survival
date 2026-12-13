@@ -74,8 +74,8 @@ internal sealed partial class Deciding
 
     bool IStepper.IsSource(PlanStep step) => IsSource(step);
 
-    /// An explore hop is handed back once its tile is an edge no longer: it need not stand on one to see past it.
-    bool IStepper.HandsBack(PlanStep step) => step.Verb == StepVerb.Explore && !IsEdge(step.At);
+    /// An explore hop is handed back once its tile is a frontier no longer: it need not stand on one to see past it.
+    bool IStepper.HandsBack(PlanStep step) => step.Verb == StepVerb.Explore && !Frontier.Is(world, memory, step.At);
 
     /// The step's verb on arrival: a source's done test is carrying CarryKg of what it fetches; eating where food lies goes on
     /// until the goal is met or the source is gone (marked, unless it is quarry) or thinned past its forecast.
@@ -252,8 +252,8 @@ internal sealed partial class Deciding
     {
         Goal.Warmth => Hands && AtFireSite && Cold ? LightOrTend(HoursToDaylight()) : null,
         Goal.Water => !Hands ? null
-            : Allowed<Drink>() is { } drink ? new(drink, Work.DrinkMinutes, Work.DrinkMinutes)
-            : PileHere is { } s && Items.Have(s, Resource.Water) > DustKg ? Take(Resource.Water, Math.Min(KitWaterL, Items.Have(s, Resource.Water)), [])
+            : DrinkHere() is { } drink ? new(drink, Work.DrinkMinutes, Work.DrinkMinutes)
+            : PileHere is { } s && Items.Have(s, Resource.Water) > DustKg && (DrinksStillNow || !Stagnant(s)) ? Take(Resource.Water, Math.Min(KitWaterL, Items.Have(s, Resource.Water)), [])
             : MeltHere(),
         Goal.Health => ActedOn(PrioritiesNow) <= PrioritiesNow[Goal.Health] ? TreatFromPack() : null,
         Goal.Job => JobInHand(),

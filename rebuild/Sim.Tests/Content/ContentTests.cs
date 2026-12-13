@@ -81,6 +81,18 @@ public class ContentTests
         Assert.All(new[] { "TripStumble", "SharpHazards", "IceSlip", "RockyTerrain", "FallImpact", "Sprains" }, n => Assert.True(t.Accidents.ContainsKey(n), n));
     }
 
+    /// The frozen traveller is the settling pass's to leave, and the deep hole and fish run moved to the
+    /// fishing and ice designs: none is held as a draw that leaves nothing.
+    [Theory]
+    [InlineData("event: frozen_traveler")]
+    [InlineData("event: deep_hole")]
+    [InlineData("event: fish_run")]
+    public void NoDiscoveryDraw_WaitsForACutEvent(string cut)
+    {
+        var d = Content.Tables.Discoveries;
+        Assert.DoesNotContain(d.Terrains.Values.SelectMany(x => x).Concat(d.Cave), draw => draw.WaitsFor == cut);
+    }
+
     static IEnumerable<FindItem> FlattenItems(IEnumerable<FindItem> items) => items.SelectMany(i => (IEnumerable<FindItem>)[i, .. FlattenItems(i.Shuffle ?? [])]);
 
     /// Loaded once, at first touch, and nothing loaded can be changed by a caller.

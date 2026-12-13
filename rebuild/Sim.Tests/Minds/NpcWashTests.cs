@@ -4,7 +4,8 @@ using Survival.Tests.Verification;
 using Xunit.Abstractions;
 using static TestKit;
 
-/// The NPC washes (#266): a Want above half Dirty, last on the ladder, and a wash before it idles when dirty at all.
+/// The NPC washes (#266): a Want above half Dirty, drawn by the Want pick among its Wants, and a wash
+/// before it idles when dirty at all.
 /// Each world is hand-built, with no animals.
 public class NpcWashTests(ITestOutputHelper output)
 {
@@ -14,7 +15,7 @@ public class NpcWashTests(ITestOutputHelper output)
     /// Warm, by day, at camp: watered, a winter's fire on the pile, rested, fed, and no food it knows of and the small
     /// game hunted out everywhere in autumn, when it does not grow back, so food's Want (its least, FoodPriority) has nothing to pursue. No snow or water on the camp
     /// tile, nor carried water.
-    static (World World, Agent Npc) Calm()
+    internal static (World World, Agent Npc) Calm()
     {
         var w = ConservationWorlds.Bare(15);
         w.Minute = Weather.MinuteOn(NinthOfOctoberDay);
@@ -43,7 +44,7 @@ public class NpcWashTests(ITestOutputHelper output)
     }
 
     /// Snow on the camp tile, and the camp's water stock (Npc.WaterStockL) on its pile, so no melt for the stock comes first.
-    static void SnowAtCamp(World w, Agent npc)
+    internal static void SnowAtCamp(World w, Agent npc)
     {
         TestKit.SnowOn(w, npc.Tile);
         TestKit.Give(Items.PileAt(w, npc.Tile), Resource.Water, Npc.WaterStockL);
@@ -51,7 +52,7 @@ public class NpcWashTests(ITestOutputHelper output)
 
     static void Dirty(Agent npc, double severity) => Effects.Set(npc.Body, EffectKind.Dirty, severity);
 
-    static TileId EastOfCamp(World w, int tiles)
+    internal static TileId EastOfCamp(World w, int tiles)
     {
         var camp = Map.Of(w).Camp;
         var at = new TileId(camp.X + tiles, camp.Y);
@@ -87,21 +88,6 @@ public class NpcWashTests(ITestOutputHelper output)
         var washed = log.OfType<Washed>().First(e => e.Who == npc.Id);
         Assert.NotEqual(Map.Of(w).Camp, washed.Tile);
         Assert.Equal(WashedIn.Snow, washed.In);
-    }
-
-    [Fact]
-    public void AboveHalfDirty_AnotherStatAtWant_ThatStatComesFirst()
-    {
-        var (w, npc) = Calm();
-        SnowAtCamp(w, npc);
-        Dirty(npc, 0.7);
-        npc.Body.HydrationMl = 0.55 * Body.MaxHydrationMl; // the day's loss would take it to Need: water at Want
-        var water = EastOfCamp(w, 2);
-        Memory.Of(npc).Places[water] = new TileMemory { SeenMinute = w.Minute, VisitedMinute = w.Minute, Water = true };
-        var (a, _) = Minds.Decide(w, npc, []);
-        output.WriteLine($"{a}; plan {MindOf(npc).Plan}");
-        Assert.NotEqual(Goal.Dirty, MindOf(npc).Plan?.Goal);
-        Assert.IsNotType<Wash>(a);
     }
 
     [Fact]

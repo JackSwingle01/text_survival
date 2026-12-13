@@ -22,4 +22,4 @@ public sealed record EffectDef(double SeverityPerHour, double? TreatmentAboveSev
 
 /// Nauseous only: effects.json's comment says what each number does.
 public sealed record NauseaDef(double FromSpoilingLevel, double ChanceAtSpoiled, double OnsetSeverity, double StomachLostLevel, double WaterLostMl,
-    double RefusesEatingAbove, double StagnantChancePerLiter);
+    double RefusesEatingAbove, double StagnantChancePerLiter, Priority StagnantDrunkFrom);

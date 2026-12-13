@@ -2,7 +2,7 @@ using System.Text.Json.Serialization;
 
 namespace Survival;
 
-/// A person's full memory (IMemory): their map, the ground as last seen, piles, fires, dangers, and whom they saw where.
+/// A person's full memory: their map, the ground as last seen, piles, fires, dangers, and whom they saw where.
 /// Never copies of world objects: a summary of what was notable, as it was when seen.
 public sealed class Memory : IMemory
 {
@@ -23,7 +23,7 @@ public sealed class Memory : IMemory
     /// Never saved: the same tile and budget give the same view, so after a load the first look casts it afresh.
     internal SightView? View;
 
-    /// For what reads a person's detail (the page, pools searched, snares).
+    /// For what reads a person's detail.
     public static Memory Of(Agent agent) =>
         agent.Mind.Memory as Memory ?? throw new ArgumentException($"{agent.Id} keeps no full memory", nameof(agent));
 
@@ -112,7 +112,7 @@ public sealed class Memory : IMemory
                 pits.TryAdd(f.Tile, id);
         var dens = Memories.Dens(world);
         var signTiles = Signs.TilesWith(world);
-        // Every other tile in view would be passed over (nothing seen, nothing remembered), so it is not visited at all.
+        // Every other tile in view would show nothing to remember, so it is not visited at all.
         view.TreesOrWater ??= [.. view.Tiles.Where(t => Pools.At(world, t).Any(p => p is TreePool) || m.TerrainAt(t).IsPassable() && Work.HasOpenWater(world, t))];
         var look = new SortedSet<TileId>(view.TreesOrWater);
         look.UnionWith(view.Tiles.Where(signTiles.Contains));
@@ -252,7 +252,7 @@ public sealed class Memory : IMemory
         return new Receipt(self.Id, tile, since, full, happened, changes);
     }
 
-    /// A carcass noticed from afar: kept as seen, its reading left for standing beside it (Visit).
+    /// A carcass noticed from afar: kept as seen, its reading left for standing beside it.
     public void SawCarcass(World world, TileId tile, Carcass carcass)
     {
         if (Snares.Holding(world, tile, carcass.Id) != null) return;
@@ -269,7 +269,7 @@ public sealed class Memory : IMemory
         }
     }
 
-    /// A person learns a pile's or cache's contents standing at it (Visit), not by a smell on the wind.
+    /// A person learns a pile's or cache's contents standing at it, not by a smell on the wind.
     public void SawPile(TileId tile, long minute) { }
 
     public void SawCache(CacheId cache, TileId tile, long minute) { }
@@ -302,7 +302,7 @@ public sealed class Memory : IMemory
     static string Kg(double kg) => kg.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture);
 }
 
-/// What one tile looked like when last seen: from a distance only what shows from afar, standing on it everything (VisitedMinute).
+/// What one tile looked like when last seen: from a distance only what shows from afar, standing on it everything.
 public sealed class TileMemory
 {
     public long SeenMinute { get; set; }
@@ -315,7 +315,7 @@ public sealed class TileMemory
     /// Hours the fire will burn as of VisitedMinute: only someone beside it judges the fuel, so a look from afar leaves it.
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public double? FireHours { get; set; }
     public double? LitHoursLeftAt(long minute) => FireHours is double h && VisitedMinute is long v ? h - (minute - v) / 60.0 : null;
-    /// What was at the tile's stations (its fire and racks), as of VisitedMinute (Stations.MarkAt): seen beside them, never from afar.
+    /// What was at the tile's stations as of VisitedMinute: seen beside them, never from afar.
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public StationMark? Station { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public List<SeenCarcass>? Carcasses { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public List<SeenBody>? Bodies { get; set; }
@@ -327,9 +327,9 @@ public sealed class TileMemory
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? Shelter { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? Bedding { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public Danger Danger { get; set; }
-    /// Perception-weighted hours spent searching here, foraging or walking through (Pools.Search): effort, whatever was found.
+    /// Perception-weighted hours spent searching here, foraging or walking through: effort, whatever was found.
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public double SearchedHours { get; set; }
-    /// The person's own snare here as they last left it (Snares): never read live, so a catch since shows only on checking.
+    /// The person's own snare here as they last left it: never read live, so a catch since shows only on checking.
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public SnareSeen? Snare { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool Foraged { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public SmallGameSeen? SmallGame { get; set; }
@@ -337,7 +337,7 @@ public sealed class TileMemory
     [JsonIgnore] public bool Visited => VisitedMinute != null;
 }
 
-/// A sign as a person read it (Noticing.Notices(Sign)). Never its cause: what made it is for the reader to work out.
+/// A sign as a person read it. Never its cause: what made it is for the reader to work out.
 public sealed record SeenSign(LocationFeature LocationFeature, SignKind Kind,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] long? MadeMinute = null)
 {
@@ -345,7 +345,7 @@ public sealed record SeenSign(LocationFeature LocationFeature, SignKind Kind,
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public TrailTier? Tier { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public int? Stumps { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? Name { get; init; }
-    /// How much of the ground was used, to hundredths (Sign.Level).
+    /// How much of the ground was used, to hundredths.
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public double? Level { get; init; }
 
     public static SeenSign Of(Sign s) => new(s.LocationFeature, s.Kind, s.MadeMinute)
@@ -370,7 +370,7 @@ public readonly record struct Glimpsed(bool Trees, bool Water, FirePhase? Fire, 
 /// A herd or a person seen on Tile at Minute, kept under its first animal's id; Others are the rest of the herd.
 public sealed record Sighting(TileId Tile, Species Species, int Count, long Minute)
 {
-    /// A threat to the one who saw it (Fauna.Threatens), judged as it was seen.
+    /// A threat to the one who saw it, judged as it was seen.
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool Threat { get; init; }
     /// The goal its plan serves and the step it is on, or with no step to read, its activity's save key: Memories.DoingOf.
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public Goal? Goal { get; init; }
@@ -394,14 +394,14 @@ public enum ChangeKind { Fire, Pile, Carcass, Shelter }
 /// A change from memory to now; Was or Now is null for something that appeared or went.
 public sealed record Change(ChangeKind Kind, string Subject, string? Was, string? Now);
 
-/// "What happened here since you last saw it": the journal over the time away, told only at camp (Full); in the field, only the changes.
+/// "What happened here since you last saw it": the journal over the time away, told in full only at camp; in the field, only the changes.
 public sealed record Receipt(AgentId Who, TileId Tile, long? SinceMinute, bool Full,
     IReadOnlyList<WorldEvent> Happened, IReadOnlyList<Change> Changes)
 {
     [JsonIgnore] public bool IsEmpty => Happened.Count == 0 && Changes.Count == 0;
 }
 
-/// A bounded per-tile list of world events, kept only for tiles someone has a stake in. Written a minute at a time (Sim), so chunking cannot change it.
+/// A bounded per-tile list of world events, kept only for tiles someone has a stake in. Written a minute at a time, so chunking cannot change it.
 public static class Journal
 {
     public const int MaxEntriesPerTile = 32;
@@ -436,7 +436,7 @@ public static class Journal
     }
 
     /// What a place's story is made of; everything else makes way for these, so nothing can push out the fire going out.
-    // A carcass going (butchered away) has no filed event: Butchered is a step's tally (Files).
+    // A carcass butchered away has no filed event: Butchered is a step's tally.
     public static bool IsNotable(World world, WorldEvent e) => e switch
     {
         FireDied or FireBurnedToEmbers or ShelterCollapsed or Died or Injured or Killed or EncounterEnded or WoundedEscaped
