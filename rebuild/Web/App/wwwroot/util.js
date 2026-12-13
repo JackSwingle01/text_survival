@@ -652,11 +652,12 @@ export const MARK_ICON = {
   snare: 'trap',
   body: 'body',
   bones: 'bones',
+  grave: 'ui/burial',
   carcass: 'carcass',
 };
 
 /** The icons a view.map.places entry is drawn with, in the map's corner scheme: shelter, rack and
- *  station top left; den and discovery top right; pile, cache, bedding and snare bottom left; fire, body, bones and carcass bottom right.
+ *  station top left; den and discovery top right; pile, cache, bedding and snare bottom left; fire, body, bones, grave and carcass bottom right.
  *  Those sharing a corner step in toward the middle; a corner with more than its room shrinks, never reaching the
  *  other corner of its row. Out of sight, when `vis` is false, they are dimmed, as last seen. Each: { name, x, y, size, alpha },
  *  x and y within the cell. */
@@ -684,6 +685,7 @@ export function placeIcons(p, { cell = 48, sp = 32, vis = true } = {}) {
         p.fire && [fireIcon(p.fire), 0.75, dim(0.55)],
         mark('body', 0.5, dim(0.6)),
         mark('bones', 0.5, dim(0.6)),
+        mark('grave', 0.5, dim(0.6)),
         mark('carcass', 0.6, dim(0.6)),
       ],
     ],

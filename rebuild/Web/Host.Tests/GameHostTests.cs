@@ -699,6 +699,30 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         Assert.Contains(places, p => (p.X, p.Y) == (found.Tile.X, found.Tile.Y) && p.Discovery);
     }
 
+    /// A grave reaches the map as its own mark: one dug beside camp, seen, and one held only in memory, far out of sight.
+    [Fact]
+    public void The_map_marks_a_grave_seen_and_a_grave_remembered()
+    {
+        var h = new GameHost();
+        h.NewGame(Seed);
+        var w = h.World;
+        var player = w.Agent(AgentId.Player);
+        var m = Map.Of(w);
+        var near = Enumerable.Range(1, 3).Select(dx => new TileId(player.Tile.X + dx, player.Tile.Y))
+            .First(t => m.InBounds(t) && m.TerrainAt(t).IsPassable());
+        w.Graves[new AgentId(900)] = new Grave(near, w.Minute, new Cause(AgentId.Player, "dug by you"));
+        var far = new TileId(player.Tile.X < m.Width / 2 ? m.Width - 1 : 0, player.Tile.Y);
+        var memory = Memory.Of(player);
+        memory.Places[far] = new TileMemory { SeenMinute = w.Minute, Signs = [SeenSign.Of(Signs.GraveOf(new AgentId(901), new Grave(far, w.Minute, new Cause(AgentId.Player, "dug by you"))))] };
+
+        Sim.Step(w, new Wait(AgentId.Player), 1);
+
+        var places = MapView.Remembered(w, player).Places;
+        Assert.Contains(places, p => (p.X, p.Y) == (near.X, near.Y) && p.Grave);
+        var remembered = places.Single(p => (p.X, p.Y) == (far.X, far.Y));
+        Assert.True(remembered is { Grave: true, Body: false, Bones: false }, $"{remembered}");
+    }
+
     /// The remains scenario, played: each mark the player stood beside is on the map, and the far bones, out
     /// of sight, stay as seen when the world takes them away.
     [Fact]
@@ -711,6 +735,7 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         Assert.Contains(places, p => p is { Fire: "Cold", Rack: true });
         Assert.Contains(places, p => p is { Carcass: true, Bones: true });
         Assert.Contains(places, p => p.Body);
+        Assert.Contains(places, p => p.Grave);
         Assert.Contains(places, p => p is { Cache: true, Pile: true });
         Assert.Contains(places, p => p.Discovery);
         var visible = v.Map.Visible.ToHashSet();
