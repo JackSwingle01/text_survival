@@ -26,7 +26,6 @@ internal sealed partial class Deciding
     /// Still water waits for its thirst to reach Nausea.StagnantDrunkFrom, as raw meat waits for eatenRawFrom; an animal drinks it as it comes.
     bool DrinksStillNow => !Hands || PrioritiesNow[Stat.Water] >= Nausea.StagnantDrunkFrom;
 
-    /// A drink here, unless what it takes is Stagnant and the thirst not yet bad enough for that.
     Drink? DrinkHere() => Allowed<Drink>() is { } drink && (DrinksStillNow || Work.DrinkStagnant(world, Here, pack) <= 0) ? drink : null;
 
     static bool Stagnant(Inventory held) => Effects.Severity(Items.AmountEffectsOf(held, Resource.Water), EffectKind.Stagnant) > 0;
