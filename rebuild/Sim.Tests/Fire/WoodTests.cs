@@ -132,7 +132,7 @@ public class WoodTests(ITestOutputHelper output)
         var w = WithPools(new ForagePool("forage", 1.0, Pools.MixedForest), Deadfall());
         Know(w, 1);
         var byHand = Sim.Step(w, new Gather(P, 1), 6 * 60);
-        Assert.Equal("nothing is left to take from the Deadfall", byHand.InterruptedReason);
+        Assert.Equal("you need an axe", byHand.InterruptedReason); // the stop says what the refusal says
         Assert.True(Have(w, Branches) > 0 && Items.Have(Items.Pack(w, P), Resource.Stick) > 0);
         Assert.Equal(0, Have(w, Firewood));
         Assert.Equal("you need an axe", Sim.Refusal(w, new Gather(P, 1))?.Reason); // the firewood waits for an axe

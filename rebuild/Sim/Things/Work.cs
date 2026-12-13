@@ -477,8 +477,12 @@ public static class Work
                     if (CacheHere(world, agent, into) is not { } gearIn) return new("no such cache here");
                     if (Conditions.Refusal(world, agent.Id, gearIn) is { } gearInBarred) return gearInBarred;
                     if (!pack.Gear.Any(x => x.Kind == p.Gear)) return new($"no {GearWords(p.Gear)} in your pack", new MissingGear(p.Gear));
-                    double room = Caches.RoomKg(world.Caches[into]);
-                    return Items.WeightKg(MostWorn(pack, p.Gear)) > room + 1e-9 ? new($"no room in the {Names.Of(world.Caches[into].Kind)} for {GearWords(p.Gear)}") : null;
+                    // The water the containers left can't hold goes in with it.
+                    var down = MostWorn(pack, p.Gear);
+                    double held = Items.Works(down) ? Items.Def(down).WaterLiters : 0;
+                    double spill = Math.Max(0, Items.Have(pack, Resource.Water) - (Items.WaterCapacityL(pack) - held));
+                    return Items.WeightKg(down) + spill > Caches.RoomKg(world.Caches[into]) + 1e-9
+                        ? new($"no room in the {Names.Of(world.Caches[into].Kind)} for {GearWords(p.Gear)}") : null;
                 }
             case PutDownGear p:
                 if (Conditions.PutDownRefusal(world, agent.Id, agent.Tile) is { } gearPileBarred) return gearPileBarred;
@@ -758,6 +762,7 @@ public static class Work
                     var taken = LeastWorn(cached, u.Gear)!;
                     cached.Gear.Remove(taken);
                     pack.Gear.Add(taken);
+                    Caches.Tidy(world, from);
                     return new WorkSession { Activity = activity };
                 }
             case PickUpGear u:
@@ -853,7 +858,8 @@ public static class Work
                                 // What the water containers can't take is spilled.
                                 Items.Take(drawn, Resource.Water, Math.Max(0, Items.Have(drawn, Resource.Water) - Math.Max(0, Items.WaterRoomKg(pack))));
                                 Keep(world, agent, s, drawn, events);
-                                if (!Pools.HasStock(world, id, pack)) return StopReason.Interrupted(NothingLeft(world, id));
+                                if (!Pools.HasStock(world, id, pack))
+                                    return StopReason.Interrupted(Pools.MissingTool(world, id, pack) is ToolType t ? $"you need {Names.A(Names.Of(t))}" : NothingLeft(world, id));
                                 return Pools.WaterFull(world, id, pack) ? StopReason.Interrupted(WaterFull(pack).Reason) : null;
                             }
                         default:

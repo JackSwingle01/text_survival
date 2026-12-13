@@ -496,6 +496,27 @@ public class VerbsTests
         Assert.Equal("no flint knife in the rock cleft", Sim.Refusal(w, take.Activity)?.Reason);
     }
 
+    /// A full waterskin goes into a cache with its water, and the cache must have room for both.
+    [Fact]
+    public void AFullWaterskin_GoesInACache_OnlyWithRoomForItsWater()
+    {
+        var w = Camp(out _);
+        var pack = Items.Pack(w, P);
+        pack.Gear.RemoveAll(g => Items.Def(g).WaterLiters > 0);
+        pack.Gear.Add(Items.Make("waterskin"));
+        Items.Take(pack, Resource.Water, Items.Have(pack, Resource.Water));
+        Items.Add(pack, Resource.Water, 4);
+        var id = Caches.Place(w, w.Agent(P).Tile, CacheKind.RockCleft);
+        var cleft = w.Caches[id].Contents;
+        TestKit.Give(cleft, Resource.Stone, Caches.RoomKg(w.Caches[id]) - 1);
+        var put = new PutDownGear(P, "waterskin", id);
+        Assert.Equal("no room in the rock cleft for waterskin", Sim.Refusal(w, put)?.Reason);
+        Items.Take(pack, Resource.Water, 3.5);
+        Assert.Equal(StepOutcome.Finished, Sim.Step(w, put, 1).Outcome);
+        Assert.Equal(0.5, Items.Have(cleft, Resource.Water), 9);
+        Assert.True(Caches.RoomKg(w.Caches[id]) >= 0);
+    }
+
     /// Every camp recipe is offered to build, refused with what it lacks (no hidden recipes), as the rest are.
     [Fact]
     public void EveryStructure_IsOfferedToBuild()

@@ -31,6 +31,18 @@
 - Targeted classes, then the fast suite (`Category!=Slow`): one failure, WoodTests' deadfall wording, updated; all pass.
 - `./run lint --fix`: clean but for ruff, actionlint and shfmt, not installed here and not reached by this change.
 
+## Review
+
+A fresh-context review of the first commit found five points; four fixed in their own commit:
+
+- Revised: gear put in a cache counts the water its going spills into the cache against the cache's room.
+- Revised: the stock stop says "you need an axe" when only tool-bound items are left (a deadfall's firewood by
+  hand), as the refusal after it does; it said the stock was empty when it was not.
+- Revised: the kill site's opening reads "picked over to the bone", no longer "not empty".
+- Revised: taking gear out of a snow cache tidies it away when emptied, as taking a resource does.
+- Kept: no event for a gear take from a cache; the pile's gear take has none either.
+- Fast suite after the fixes: 3212 passed, 0 failed.
+
 ## Follow-ups
 
 - Not checked in the CLI or the page: getting a cache on a tile there needs a built one, and the verbs reach both
