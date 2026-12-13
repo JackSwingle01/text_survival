@@ -311,6 +311,10 @@ kit, the in-hand detour, asking, making camp, coming for people and carrion are 
 #981 one stage, `Deciding.InForce`, walks and works the plan in force, and only an interrupt ends it before the
 ladder: `Minds.Decide` is the detour check, the plan in force, then the ladder.
 
+The ladder's next shape is planned, not built, in the spec 2026-12-13 decide-loop-goals: every plan with at least one
+step, goals as records with asked goals at Want, a weighted Want pick, an idle tier below Want, and camp moves. Each
+stage that builds a part of it brings this section and the diagrams below up to what it built.
+
 Each planner answers "no known source" itself, inside its own source listing and never as a branch in the ladder: food,
 water, fuel and medicine explore, `Deciding.LookFor`; company, `Deciding.NoneMadeOut`, goes to where it last saw one of
 its kind it thinks well of and explores outward from there once it finds them gone, and remembering none it skips,
