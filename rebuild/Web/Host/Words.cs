@@ -73,7 +73,7 @@ static class Words
         "wear" or "takeoff" => "ui/equip",
         "fight" => "ui/spear",
         "travel" => "ui/follow",
-        "hunt" or "huntsmallgame" or "setsnare" or "checksnare" => "ui/target",
+        "hunt" or "huntsmallgame" or "raidden" or "setsnare" or "checksnare" => "ui/target",
         "make" or "abandon" => "ui/project",
         "puton" or "takefinished" or "takeback" or "stopwork" => "ui/meat",
         "give" or "askfor" or "comewithme" or "goyourownway" => "ui/person",

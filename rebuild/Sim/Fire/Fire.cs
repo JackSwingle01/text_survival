@@ -281,6 +281,14 @@ public static class Fire
         return lit;
     }
 
+    /// A torch alight in this person's hand: a pit on the tile is not one.
+    public static bool HoldsLitTorch(World world, AgentId who)
+    {
+        foreach (var f in world.Fires.Values)
+            if (f.CarriedBy == who && IsActive(f)) return true;
+        return false;
+    }
+
     /// Here, so work and fire both read it without depending on each other.
     public static AbilityContext AbilityContextFor(World world, Agent agent) =>
         new(Items.EncumbrancePct(agent), 1 - Weather.SeeingPct(Weather.LightLevel(world, agent.Tile)));

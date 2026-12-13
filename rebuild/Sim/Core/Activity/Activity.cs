@@ -41,6 +41,8 @@ public sealed record HuntSmallGame(AgentId Who) : Activity(Who);
 public sealed record SetSnare(AgentId Who, string Gear) : Activity(Who);
 public sealed record CheckSnare(AgentId Who, SnareId Snare) : Activity(Who);
 public sealed record TakeUpSnare(AgentId Who, SnareId Snare) : Activity(Who);
+public sealed record RaidDen(AgentId Who, int Pool, DenWay Way) : Activity(Who);
+public enum DenWay { Smoke, Reach }
 
 public sealed record Hunt(AgentId Who, AgentId Prey) : Activity(Who);
 public sealed record Fight(AgentId Who, CombatAction Action, int? Target = null, Cell? To = null) : Activity(Who);
