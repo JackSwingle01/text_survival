@@ -136,7 +136,7 @@ public class CliTests
         long before = cli.View.Minute;
         cli.Run("wait 60");
         var after = cli.View;
-        Assert.Null(after.Job is { Finished: false } ? after.Job : null);
+        Assert.Null(after.Underway is { Finished: false } ? after.Underway : null);
         Assert.Equal(60, after.Minute - before);
     }
 
@@ -163,7 +163,7 @@ public class CliTests
             cli.Run($"do {forage.Label}");
         }
         var after = cli.View;
-        Assert.False(after.Job is { Finished: false }, "the CLI left the body's sleep under way");
+        Assert.False(after.Underway is { Finished: false }, "the CLI left the body's sleep under way");
         Assert.False(Body.IsAsleep(host.World.Agent(AgentId.Player).Body));
         Assert.Contains("You are no longer asleep.", output.ToString());
     }

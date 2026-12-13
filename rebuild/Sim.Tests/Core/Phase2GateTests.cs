@@ -342,7 +342,7 @@ public class Phase2GateTests(ITestOutputHelper output)
         if (!Alive(w)) return new StepResult([], 0, StepOutcome.Refused, "dead");
         var r = Sim.Step(w, a, minutes);
         // A predator has come for the camper: nothing else can be done until the fight is over.
-        if (r.Outcome == StepOutcome.Refused && r.InterruptedReason == Sim.InAnEncounter && FightItOut(w)) r = Sim.Step(w, a, minutes);
+        if (r.Outcome == StepOutcome.Refused && r.Reason == Sim.InAnEncounter && FightItOut(w)) r = Sim.Step(w, a, minutes);
         if (r.Stop == StopReason.Died || Log != null && r.Events.Any(e => e is Died))
             Log?.Invoke($"died at {w.Minute} during {a}: core {w.Agent(P).Body.CoreTempF:0.0} kcal {w.Agent(P).Body.CaloriesKcal:0} water {w.Agent(P).Body.HydrationMl:0} blood {w.Agent(P).Body.BloodPct:0.00} speed {Body.Speed(w.Agent(P).Body):0.00} dexterity {Body.Dexterity(w.Agent(P).Body):0.00} perception {Body.Perception(w.Agent(P).Body):0.00} fitness {Body.Fitness(w.Agent(P).Body, Species.Human):0.00} effects {string.Join(",", w.Agent(P).Body.Effects.Select(e => $"{e.Kind}:{e.Severity:0.00}"))}");
         return r;
@@ -387,7 +387,7 @@ public class Phase2GateTests(ITestOutputHelper output)
                 var r = S(w, leg, 180);
                 injuries += r.Events.OfType<Injured>().Count();
                 // Too hurt to walk: rest it off, and try again.
-                if (r.InterruptedReason?.StartsWith(Traversal.CannotWalkPrefix) == true) { S(w, new Rest(P), 120); continue; }
+                if (r.Reason?.StartsWith(Traversal.CannotWalkPrefix) == true) { S(w, new Rest(P), 120); continue; }
                 if (r.Stop == Traversal.Arrived || r.Stop == StopReason.Died || r.MinutesElapsed == 0) break;
             }
         }

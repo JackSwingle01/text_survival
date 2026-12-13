@@ -47,7 +47,7 @@ public class WorkTests
         };
         var r = Sim.Step(w, a, 30);
         Assert.Equal(0, r.MinutesElapsed);
-        Assert.NotNull(r.InterruptedReason);
+        Assert.NotNull(r.Reason);
         Assert.Equal(before, Save.ToJson(w));
     }
 
@@ -66,7 +66,7 @@ public class WorkTests
         var r = Sim.Step(one, new Gather(P, 0), 300);
         int chunked = 0;
         string? last = null;
-        while (last == null) { var q = Sim.Step(quarters, new Gather(P, 0), 15); chunked += q.MinutesElapsed; last = q.InterruptedReason; }
+        while (last == null) { var q = Sim.Step(quarters, new Gather(P, 0), 15); chunked += q.MinutesElapsed; last = q.Reason; }
         Assert.Equal((Work.TreeCutUp, 101, 101), (r.Stop, r.MinutesElapsed, chunked));
         var axe1 = Items.Tool(Items.Pack(one, P), ToolType.Axe)!;
         var axe2 = Items.Tool(Items.Pack(quarters, P), ToolType.Axe)!;
@@ -189,11 +189,11 @@ public class WorkTests
     public void Chopping_NeedsAnAxe_FellsTheTree_ThenCutsFirewoodUntilTheTrunkIsGone()
     {
         var w = WithPools(Forage, Trees);
-        Assert.Equal("you need an axe to fell trees", Sim.Step(w, new Gather(P, 1), 60).InterruptedReason);
+        Assert.Equal("you need an axe to fell trees", Sim.Step(w, new Gather(P, 1), 60).Reason);
         Axe(w);
         RoomForATree(w);
         var fall = Sim.Step(w, new Gather(P, 1), 60);
-        Assert.Null(fall.InterruptedReason);
+        Assert.Null(fall.Reason);
         Assert.Single(fall.Events.OfType<TreeFelled>()); // down at 40 minutes, and cutting on
         Assert.True(Items.Have(Items.Pack(w, P), Resource.BirchFirewood) > 0);
         var r = Sim.Step(w, new Gather(P, 1), 60);
@@ -216,7 +216,7 @@ public class WorkTests
         double speed = Body.Share(lame.Agent(P).Body, Species.Human, Faculty.Speed);
         Assert.True(speed < Body.Share(lame.Agent(P).Body, Species.Human, Faculty.Dexterity)); // the legs set the time
         Assert.Equal(Work.TreeCutUp, Sim.Step(healthy, new Gather(P, 1), 101).Stop);
-        Assert.Null(Sim.Step(lame, new Gather(P, 1), 100).InterruptedReason);
+        Assert.Null(Sim.Step(lame, new Gather(P, 1), 100).Reason);
         Assert.Equal(1 / Work.TimeFactor(speed), Pools.ChopProgressPct(lame, new PoolId(Map.Of(lame).Camp, 1)), tolerance: 0.005); // the legs heal a little meanwhile (#344), and soreness builds (#447)
 
         var tired = WithPools(Forage, Trees);
@@ -233,9 +233,9 @@ public class WorkTests
         var w = WithPools(Forage, Bush());
         Know(w, 1);
         var r = Sim.Step(w, new Gather(P, 1), 60);
-        Assert.Equal(("the Bush is picked clean", 25), (r.InterruptedReason, r.MinutesElapsed));
+        Assert.Equal(("the Bush is picked clean", 25), (r.Reason, r.MinutesElapsed));
         Assert.Equal(2.0, Items.Have(Items.Pack(w, P), Resource.Berries), 9);
-        Assert.Equal("the Bush is picked clean", Sim.Step(w, new Gather(P, 1), 60).InterruptedReason);
+        Assert.Equal("the Bush is picked clean", Sim.Step(w, new Gather(P, 1), 60).Reason);
     }
 
     /// A press of Harvest works half an hour; pressed again it goes on, and the last press says, and works, only what
@@ -251,14 +251,14 @@ public class WorkTests
         var g = (Gather)verb.Activity;
         Assert.Equal(80, Work.StockMinutesLeft(w, w.Agent(P), g));
         var first = Sim.Step(w, g, verb.Minutes);
-        Assert.Equal((null, 30), (first.InterruptedReason, first.MinutesElapsed));
+        Assert.Equal((null, 30), (first.Reason, first.MinutesElapsed));
         Assert.Equal(1.0, Items.Have(Items.Pack(w, P), Resource.Bone), 9);
         Assert.Equal(50, Work.StockMinutesLeft(w, w.Agent(P), g));
         Sim.Step(w, g, verb.Minutes);
         var lastVerb = Verbs.At(w, P).All.Single(v => v.Activity is Gather { Pool: 1 });
         Assert.Equal(20, lastVerb.Minutes); // the press says what is left, not half an hour
         var last = Sim.Step(w, g, lastVerb.Minutes);
-        Assert.Equal(("the Bone Heap is picked clean", 20), (last.InterruptedReason, last.MinutesElapsed));
+        Assert.Equal(("the Bone Heap is picked clean", 20), (last.Reason, last.MinutesElapsed));
         Assert.Equal(4.0, Items.Have(Items.Pack(w, P), Resource.Bone), 9);
         Assert.Equal(0, Work.StockMinutesLeft(w, w.Agent(P), g));
     }
@@ -269,9 +269,9 @@ public class WorkTests
     {
         var w = WithPools(Forage, Bush() with { Items = [.. Bush().Items.Select(i => i with { RequiresTool = ToolType.Axe })] });
         Know(w, 1);
-        Assert.Equal("you need an axe", Sim.Step(w, new Gather(P, 1), 60).InterruptedReason);
+        Assert.Equal("you need an axe", Sim.Step(w, new Gather(P, 1), 60).Reason);
         Axe(w);
-        Assert.Equal("the Bush is picked clean", Sim.Step(w, new Gather(P, 1), 60).InterruptedReason);
+        Assert.Equal("the Bush is picked clean", Sim.Step(w, new Gather(P, 1), 60).Reason);
     }
 
     [Fact]
@@ -281,7 +281,7 @@ public class WorkTests
         var w = WithPools(Forage, camp);
         Know(w, 1);
         var r = Sim.Step(w, new Gather(P, 1), 120);
-        Assert.Equal(("the Camp is picked clean", 46), (r.InterruptedReason, r.MinutesElapsed));
+        Assert.Equal(("the Camp is picked clean", 46), (r.Reason, r.MinutesElapsed));
         Assert.Contains(Items.Pack(w, P).Gear, g => g.Kind == "worn_knife");
     }
 
@@ -311,7 +311,7 @@ public class WorkTests
         Know(w, 1);
         FastForwardTo(w, 22);
         Assert.Equal(Work.TooDark, Sim.Step(w, new Gather(P, 1), 10).Reason); // refused
-        Assert.Null(Sim.Step(w, new Gather(P, 0), 5).InterruptedReason);
+        Assert.Null(Sim.Step(w, new Gather(P, 0), 5).Reason);
         LightAPit(w);
         Assert.NotEqual(Work.TooDarkStop, Sim.Step(w, new Gather(P, 1), 10).Stop);
     }
@@ -397,7 +397,7 @@ public class WorkTests
         Assert.Equal((0.6, 300.0), (ate.Kg, ate.Kcal));
         Assert.Equal(0.4, Items.Have(Items.Pack(w, P), Resource.Berries), 9);
         Assert.True(body.HydrationMl > 1000 + 120 - 30, "berries carry water");
-        Assert.Equal("Stone is not food", Sim.Step(w, new Eat(P, Resource.Stone, 1), 10).InterruptedReason);
+        Assert.Equal("Stone is not food", Sim.Step(w, new Eat(P, Resource.Stone, 1), 10).Reason);
     }
 
     [Fact]
@@ -405,7 +405,7 @@ public class WorkTests
     {
         var w = WithPools(Forage);
         w.Agent(P).Body.HydrationMl = 1000;
-        Assert.Equal("no water here", Sim.Step(w, new Drink(P), 5).InterruptedReason); // camp has no river
+        Assert.Equal("no water here", Sim.Step(w, new Drink(P), 5).Reason); // camp has no river
         TestKit.Give(Items.Pack(w, P), Resource.Water, 3);
         var r = Sim.Step(w, new Drink(P, 5), 5);
         Assert.Equal((Work.Drank, 2), (r.Stop, r.MinutesElapsed));

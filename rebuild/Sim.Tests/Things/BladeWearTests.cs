@@ -42,7 +42,7 @@ public class BladeWearTests
         var w = Noon(out var pack);
         var knife = Knife(pack, 30);
         TestKit.GivePieces(pack, Resource.CuredHide, 1);
-        Assert.Null(Sim.Step(w, new Make(P, "hide_strips"), 1).InterruptedReason);
+        Assert.Null(Sim.Step(w, new Make(P, "hide_strips"), 1).Reason);
         Assert.Equal(Making.MadeIt, Making.Complete(w, w.Agent(P), Recipes.Get("hide_strips"), null, []));
         Assert.Equal(29, knife.Durability);
     }
@@ -99,7 +99,7 @@ public class BladeWearTests
         var w = Noon(out var pack);
         pack.Gear.Add(Items.Make("stone"));
         var knife = Knife(pack, 10);
-        Assert.Null(Sim.Step(w, new Make(P, "sharpen", "flint_knife"), 1).InterruptedReason);
+        Assert.Null(Sim.Step(w, new Make(P, "sharpen", "flint_knife"), 1).Reason);
         Assert.Equal(Making.MadeIt, Making.Complete(w, w.Agent(P), Recipes.Get("sharpen"), null, [], "flint_knife"));
         Assert.Equal(20, knife.Durability);
     }
@@ -162,6 +162,7 @@ public class BladeWearTests
         var (w, npc, knife) = WithNpc(15, stone: true);
         var a = Decides(w, npc);
         Assert.True(Sharpens(a), $"chose {a}");
+        Assert.Equal((Goal.Kit, Priority.Want), (npc.Mind.Plan?.Goal, npc.Mind.Plan?.Priority));
         Assert.NotEqual(StepOutcome.Refused, Sim.Step(w, a, Verbs.UntilDoneMinutes).Outcome);
         Assert.Equal(23, knife.Durability);
     }
@@ -170,9 +171,9 @@ public class BladeWearTests
     public void AnNpc_WithAStatAtNeed_DoesNotSharpen()
     {
         var (w, npc, _) = WithNpc(15, stone: true);
-        TestKit.ClearResources((npc.Mind).Pack);
         npc.Body.HydrationMl = 0.3 * Body.MaxHydrationMl;
-        Assert.False(Sharpens(Decides(w, npc)));
+        var a = Decides(w, npc);
+        Assert.False(Sharpens(a), $"chose {a}");
     }
 
     [Fact]
@@ -189,22 +190,29 @@ public class BladeWearTests
         Assert.False(Sharpens(Decides(w, npc)));
     }
 
+    /// Low on blood with no wound to dress, only time mends it: a Need it can do nothing about holds back no Want.
     [Fact]
-    public void AnNpc_WithHealthAtNeed_DoesNotSharpen()
+    public void AnNpc_WithHealthAtNeed_ItCanDoNothingFor_StillSharpens()
     {
         var (w, npc, _) = WithNpc(15, stone: true);
         npc.Body.BloodPct = 0.7;
-        Assert.False(Sharpens(Decides(w, npc)));
+        var a = Decides(w, npc);
+        Assert.True(Sharpens(a), $"chose {a}");
+        Assert.Equal(Priority.Need, npc.Mind.LastDecision!.Dropped[Goal.Health].Priority);
     }
 
-    /// Cut short, the sharpen holds the knife in its project: the NPC goes on with it, even at Need.
+    /// Cut short, the sharpen holds the knife in its project: a Need comes first, and then its Kit Want goes on with it.
     [Fact]
-    public void AnNpc_GoesOnWithASharpenCutShort()
+    public void AnNpc_GoesOnWithASharpenCutShort_OnceItsNeedIsMet()
     {
         var (w, npc, knife) = WithNpc(15, stone: true);
         Assert.NotEqual(StepOutcome.Refused, Sim.Step(w, Decides(w, npc), 3).Outcome);
         Assert.DoesNotContain(knife, (npc.Mind).Pack.Gear);
         npc.Body.HydrationMl = 0.3 * Body.MaxHydrationMl;
+        var drink = Decides(w, npc);
+        Assert.False(Sharpens(drink), $"chose {drink}");
+        Assert.Equal(Goal.Water, npc.Mind.LastDecision?.Serves);
+        npc.Body.HydrationMl = Body.MaxHydrationMl;
         var a = Decides(w, npc);
         Assert.True(Sharpens(a), $"chose {a}");
         Sim.Step(w, a, Verbs.UntilDoneMinutes);

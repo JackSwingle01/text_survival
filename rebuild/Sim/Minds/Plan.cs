@@ -2,13 +2,13 @@ using System.Text.Json.Serialization;
 
 namespace Survival;
 
-/// A plan's goal (the stat, at the priority it was taken at), when it was made and its time limit (PlanRunner.TimeLimit).
+/// A plan's goal at the priority it was taken at, when it was made and its time limit (PlanRunner.TimeLimit).
 public sealed record Plan(
-    [property: JsonConverter(typeof(JsonStringEnumConverter<Stat>))] Stat Stat,
+    [property: JsonConverter(typeof(JsonStringEnumConverter<Goal>))] Goal Goal,
     [property: JsonConverter(typeof(JsonStringEnumConverter<Priority>))] Priority Priority,
     long StartedMinute, int TimeLimitMinutes);
 
-public enum StepVerb { Go, Pack, TopUp, Gather, PickUp, Butcher, Hunt, Fire, Explore, Flee, Eat, Drink, Rest, Wait, Follow }
+public enum StepVerb { Go, Pack, TopUp, Gather, PickUp, Butcher, Hunt, Fire, Explore, Flee, Eat, Drink, Rest, Wait, Follow, MakeRoom, Stanch, InHand }
 
 /// Walk to At, then do the verb there, done carrying CarryKg of what it Fetches. PerMinute: the source's forecast, then (Begun)
 /// what it paid on arrival. Follows: who a Follow step keeps with, At where they are going.
@@ -22,7 +22,7 @@ public sealed record PlanStep(
     int WorkMinutes = 0,
     double? CarryKg = null,
     IReadOnlyList<Resource>? Fetches = null,
-    IReadOnlyList<Resource>? Keep = null,
+    IReadOnlyList<Resource>? Keeps = null,
     TileId? From = null,
     double PerMinute = 0,
     bool Begun = false,

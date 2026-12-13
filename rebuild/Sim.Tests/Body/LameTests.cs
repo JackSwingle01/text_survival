@@ -40,7 +40,7 @@ public class LameTests
         Assert.Contains(why, missing.Because);
         Assert.Contains(named, refused.Reason);
         var r = Sim.Step(w, walk, 60);
-        Assert.Equal((refused.Reason, 0), (r.InterruptedReason, r.MinutesElapsed));
+        Assert.Equal((refused.Reason, 0), (r.Reason, r.MinutesElapsed));
     }
 
     [Fact]

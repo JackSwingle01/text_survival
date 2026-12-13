@@ -21,6 +21,8 @@ public sealed class World
             field = value;
         }
     }
+    /// Tests close the valley here, and no herd comes in from outside it. The game's is always open.
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool ValleyClosed { get; set; }
     public long Minute { get; set; }
     internal WeatherTimeline? WeatherCache;
     /// Owned by Tracks.

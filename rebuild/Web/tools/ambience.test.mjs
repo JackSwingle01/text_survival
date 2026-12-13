@@ -119,8 +119,8 @@ const view = ({
   sky = { falling: 'none', fallingPct: 0 },
   terms = [],
   fire = null,
-  job = null,
-} = {}) => ({ clock: { windMph, ...sky }, feels: { terms: [{ name: 'Air', deltaF: 10 }, ...terms] }, fire, job });
+  underway = null,
+} = {}) => ({ clock: { windMph, ...sky }, feels: { terms: [{ name: 'Air', deltaF: 10 }, ...terms] }, fire, underway });
 const SHELTER = [{ name: 'Shelter', deltaF: 8 }];
 
 // As on the page: the ambience is made with the page, and its beds once the first press unlocks the sound.
@@ -152,7 +152,7 @@ test('the beds run on through re-renders, moves, walks, the fire, sleep, rain an
     view({ windMph: 30, terms: SHELTER }), // into a shelter on another tile
     view({ fire: { burning: true, temperatureF: 600 } }), // a fire lit
     view({ fire: { burning: false, temperatureF: 60 } }), // and gone out
-    view({ job: { kind: 'sleep', finished: false } }), // asleep
+    view({ underway: { kind: 'sleep', finished: false } }), // asleep
     view({ sky: { falling: 'rain', fallingPct: 0.7 } }), // rain
     null, // the game over
     view(), // a new game

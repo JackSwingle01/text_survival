@@ -144,10 +144,10 @@ public class OneMindArchitectureTests
         Sim.Advance(w, 1);
         Assert.NotNull(caribou.Mind.Plan);
         var runner = new PlanRunner(w, caribou, new WorldView(w, caribou.Mind.Memory), new StubStepper());
-        Assert.Throws<InvalidOperationException>(() => runner.Adopt(new Plan(Stat.Rest, Priority.Need, w.Minute, 60)));
+        Assert.Throws<InvalidOperationException>(() => runner.Adopt(new Plan(Goal.Rest, Priority.Need, w.Minute, 60)));
         runner.ClearPlan(PlanRunner.Done);
         Assert.Equal(PlanRunner.Done, runner.Ended);
-        runner.Adopt(new Plan(Stat.Rest, Priority.Need, w.Minute, 60));
+        runner.Adopt(new Plan(Goal.Rest, Priority.Need, w.Minute, 60));
     }
 
     /// A busy valley lives a few hours, its plans changing, and Adopt never throws: every person and animal in it takes each
@@ -202,15 +202,55 @@ public class OneMindArchitectureTests
         var chose = agent.Mind.Choice;
         for (int i = 0; i < 6 * 60 && agent.Tile != to; i++)
         {
+            var (at, weighed) = (agent.Tile, agent.Mind.LastDecision);
             Sim.Advance(w, 1);
-            // A new Choice on a tile between must be the walk's own.
-            if (!ReferenceEquals(chose, agent.Mind.Choice) && agent.Tile != from && agent.Tile != to) stages.Add((agent.Tile, agent.Mind.DecidedBy));
+            // A decision made this minute, a new Choice, on a tile between: the walk's own, which ranks nothing.
+            if (!ReferenceEquals(chose, agent.Mind.Choice) && at != from && at != to)
+            {
+                stages.Add((at, agent.Mind.DecidedBy));
+                Assert.Same(weighed, agent.Mind.LastDecision);
+            }
             chose = agent.Mind.Choice;
             Assert.Same(plan, agent.Mind.Plan);
         }
         Assert.Equal(to, agent.Tile);
         Assert.NotEmpty(stages);
-        Assert.All(stages, s => Assert.Equal(Minds.Stage.OnTheWay, s.By));
+        Assert.All(stages, s => Assert.Equal(Minds.Stage.InForce, s.By));
+    }
+
+    /// The plan in force is walked and worked by one stage of Minds.Decide: at its step's tile the verb is done by that stage too,
+    /// for a person and an animal, and the ladder chooses only once the plan in force has ended.
+    [Fact]
+    public void AStepWorkedAtItsTile_IsThePlanInForces_NotTheLadders()
+    {
+        var w = AnimalStrip(water: T(20));
+        var caribou = Caribou(w, T(12), hydrationPct: 0.4);
+        AssertWorkedInForce(w, caribou);
+
+        var p = PersonStrip();
+        var (camp, berries) = (T(5), T(13));
+        var npc = Person(p, camp);
+        npc.Body.CaloriesKcal = 0;
+        TestKit.Give(Items.PileAt(p, berries), Resource.Berries, 2);
+        Memory.Of(npc).Places[berries] = new TileMemory { SeenMinute = p.Minute, VisitedMinute = p.Minute, Pile = new() { [Resource.Berries] = 2 } };
+        AssertWorkedInForce(p, npc);
+    }
+
+    static void AssertWorkedInForce(World w, Agent agent)
+    {
+        int workedThere = 0;
+        var chose = agent.Mind.Choice;
+        for (int i = 0; i < 8 * 60 && workedThere == 0; i++)
+        {
+            var (before, at, head) = (agent.Mind.Plan, agent.Tile, agent.Mind.Steps.FirstOrDefault());
+            Sim.Advance(w, 1);
+            if (ReferenceEquals(chose, agent.Mind.Choice)) continue;
+            chose = agent.Mind.Choice;
+            bool held = before != null && agent.Mind.Plan is { } after && after.StartedMinute == before.StartedMinute;
+            if (agent.Mind.DecidedBy == Minds.Stage.Ladder) Assert.False(held, $"the ladder chose at {at} under the plan in force {before}");
+            if (held && head?.At == at && agent.Mind.DecidedBy == Minds.Stage.InForce) workedThere++;
+        }
+        Assert.True(workedThere > 0, $"{agent.Species}: no step worked at its tile by the plan in force");
     }
 
     // ---- saved ----

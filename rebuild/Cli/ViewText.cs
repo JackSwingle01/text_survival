@@ -154,8 +154,8 @@ static class ViewText
         return $"  {what}: {o.Base} {Pct(o.BasePct)}{string.Concat(terms)} = {Pct(o.TotalPct)}{(o.Capped ? " (capped)" : "")}";
     }
 
-    /// How a job ended, and a forage's haul.
-    public static IEnumerable<string> JobEnd(JobDto j)
+    /// How what was under way ended, and a forage's haul.
+    public static IEnumerable<string> Ended(UnderwayDto j)
     {
         yield return j.Outcome == "refused" ? $"  {j.Label}: refused: {j.Reason}"
             : $"  {j.Label}: {j.Outcome} after {j.DoneMinutes} min{(j.Reason != null ? $": {j.Reason}" : "")}";

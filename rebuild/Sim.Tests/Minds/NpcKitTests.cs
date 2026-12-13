@@ -118,6 +118,41 @@ public class NpcKitTests(ITestOutputHelper output)
         Assert.Equal(500, Items.Have(pack, Resource.Berries) * Items.Resources[Resource.Berries].KcalPerKg, 1);
     }
 
+    /// The make-room detour: setting out for sticks on a pile, its pack is full by the time it gets there. A make-room step goes
+    /// on the head over the pick-up and its plan; with room made it is ticked off and the same plan picks up the sticks.
+    [Fact]
+    public void MakingRoom_IsADetour_AndThePlanPicksUpAfterIt()
+    {
+        var (w, npc, camp) = Alone(Sticks);
+        var pack = MindOf(npc).Pack;
+        var mind = MindOf(npc);
+        Give(npc, "fire_striker");
+        TestKit.Give(pack, Resource.Tinder, 0.25);
+        var pileAt = new TileId(camp.X + 2, camp.Y);
+        npc.Tile = new TileId(camp.X + 4, camp.Y);
+        TestKit.Give(Items.PileAt(w, pileAt), Resource.Stick, 20);
+        Memory.Of(npc).Places[pileAt] = new TileMemory { SeenMinute = w.Minute, VisitedMinute = w.Minute, Pile = new() { [Resource.Stick] = 20 } };
+        Sim.Advance(w, 1);
+        output.WriteLine($"{mind.Plan}; {string.Join(", ", mind.Steps)}");
+        var plan = Assert.IsType<Plan>(mind.Plan);
+        var source = Assert.Single(mind.Steps, s => s.Verb == StepVerb.PickUp && s.At == pileAt);
+
+        TestKit.Give(pack, Resource.Berries, Items.PackRoomKg(pack));
+        var log = new List<WorldEvent>();
+        for (int i = 0; i < 120 && mind.Steps is not [{ Verb: StepVerb.MakeRoom }, ..]; i++) log.AddRange(Sim.Advance(w, 1));
+        Assert.Equal(pileAt, npc.Tile);
+        Assert.Equal(StepVerb.MakeRoom, mind.Steps[0].Verb);
+        Assert.Equal(source, mind.Steps[1]);
+        Assert.Same(plan, mind.Plan);
+
+        for (int i = 0; i < 30 && !log.Any(e => e is PickedUp { Resource: Resource.Stick }); i++) log.AddRange(Sim.Advance(w, 1));
+        output.WriteLine(string.Join("\n", log.Where(e => e is PutOnPile or PickedUp)));
+        Assert.Contains(log, e => e is PutOnPile { Resource: Resource.Berries });
+        Assert.Contains(log, e => e is PickedUp { Resource: Resource.Stick });
+        Assert.Same(plan, mind.Plan);
+        Assert.DoesNotContain(mind.Steps, s => s.Verb == StepVerb.MakeRoom);
+    }
+
     /// Water the kit left on the camp pile is a source: thirsty in the field, with no water it knows of, it walks back and drinks it.
     [Fact]
     public void Thirsty_AwayFromCamp_ItWalksBackForTheWaterOnTheCampPile()

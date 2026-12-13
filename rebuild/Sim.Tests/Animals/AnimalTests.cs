@@ -123,8 +123,8 @@ public class AnimalTests(ITestOutputHelper output)
         Assert.True(MapGen.Manhattan(Map.Step(tile, got.Heading!.Value), split.Tile) < MapGen.Manhattan(tile, split.Tile), "it ran the other way");
         Assert.Contains(Tracks.Read(w, split.Tile), s => s.Maker == Species.Caribou);
 
-        // It lives on its own mind, through the shared travel: it bolts on.
-        var events = Idle(w, 30);
+        // It lives on its own mind, through the shared travel: alone, its company drains and it walks back to its kind.
+        var events = Idle(w, 120);
         Assert.Contains(events.OfType<Moved>(), m => m.Who == escaped);
     }
 
@@ -569,7 +569,7 @@ public class AnimalTests(ITestOutputHelper output)
 
             var butchered = Sim.Step(w, new Butcher(P, carcass.Id), 240);
             double meat = Items.Have(pack, Resource.RawMeat);
-            Assert.True(meat > 1, $"butchering a caribou gave {meat:F2} kg of meat ({butchered.InterruptedReason})");
+            Assert.True(meat > 1, $"butchering a caribou gave {meat:F2} kg of meat ({butchered.Reason})");
             var ate = Sim.Step(w, new Eat(P, Resource.RawMeat, 0.5), 10).Events.OfType<Ate>().Single();
             Assert.True(ate.Kcal > 0);
             output.WriteLine($"seed {seed}: killed, butchered {meat:F1} kg of meat, ate {ate.Kcal:F0} kcal");
@@ -740,8 +740,8 @@ public class AnimalTests(ITestOutputHelper output)
         var caribou = w.Agent(id[0]);
         var mind = caribou.Mind;
         caribou.Body.HydrationMl = 0.3 * Body.MaxHydrationMlOf(caribou.Body);
-        for (int i = 0; i < 60 && !(mind.Plan is { Stat: Stat.Water } && mind.Route.Count >= 3); i++) Idle(w, 1);
-        Assert.True(mind.Plan is { Stat: Stat.Water } && mind.Route.Count >= 3, $"no walk to water: {mind.Plan}");
+        for (int i = 0; i < 60 && !(mind.Plan is { Goal: Goal.Water } && mind.Route.Count >= 3); i++) Idle(w, 1);
+        Assert.True(mind.Plan is { Goal: Goal.Water } && mind.Route.Count >= 3, $"no walk to water: {mind.Plan}");
         var route = mind.Route.ToList();
         var water = TestKit.PlanTarget(caribou);
         var start = caribou.Tile;

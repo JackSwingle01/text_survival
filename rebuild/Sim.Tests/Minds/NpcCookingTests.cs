@@ -3,7 +3,7 @@ using Survival.Tests.Verification;
 using Xunit.Abstractions;
 using static TestKit;
 
-/// A person cooks its raw meat before it eats it, unless its food is at raw meat's eatenRawFrom; its food trip gathers
+/// A person cooks its raw meat or fish before it eats it, unless its food is at the raw food's eatenRawFrom; its food trip gathers
 /// what it wants, carries it to a fire of the planner's choosing and cooks it there.
 public class NpcCookingTests(ITestOutputHelper output)
 {
@@ -29,35 +29,37 @@ public class NpcCookingTests(ITestOutputHelper output)
         return pit;
     }
 
-    static void RawMeat(Inventory inv, int pieces)
+    static void Raw(Inventory inv, Resource raw, int pieces)
     {
-        for (int i = 0; i < pieces; i++) Items.AddPiece(inv, Resource.RawMeat, 0.3);
+        for (int i = 0; i < pieces; i++) Items.AddPiece(inv, raw, 0.3);
     }
 
     static List<Ate> Meals(IEnumerable<WorldEvent> log, Agent npc) => [.. log.OfType<Ate>().Where(e => e.Who == npc.Id)];
 
     /// Hungry three tiles from camp, its camp fire seen burning and nothing to light one with: it walks to the fire and
-    /// eats its meat cooked there, never raw.
-    [Fact]
-    public void AtNeed_AwayFromAFire_ItTakesItsRawMeatToTheFireItRemembers()
+    /// eats its meat or fish cooked there, never raw. Each is a meal once cooked, so nothing sends it gathering first.
+    [Theory]
+    [InlineData(Resource.RawMeat, 3, Resource.CookedMeat)]
+    [InlineData(Resource.RawFish, 6, Resource.CookedFish)]
+    public void AtNeed_AwayFromAFire_ItTakesItsRawFoodToTheFireItRemembers(Resource raw, int pieces, Resource cooked)
     {
         var (w, npc, camp) = Alone();
         Burning(w, camp);
         Observe(w, npc);
         npc.Tile = East(camp, 3);
-        RawMeat(npc.Mind.Pack, 3);
+        Raw(npc.Mind.Pack, raw, pieces);
         npc.Body.CaloriesKcal = 0;
         Assert.Equal(Priority.Need, Priorities.FoodPriority(npc, seeingTo: false));
 
         var (first, _) = Minds.Decide(w, npc, []);
         output.WriteLine($"{first}; steps {string.Join(", ", npc.Mind.Steps)}");
-        Assert.False(first is Eat { Food: Resource.RawMeat }, "it ate its meat raw");
+        Assert.False(first is Eat e0 && e0.Food == raw, $"it ate its {raw} raw");
 
         var log = NpcDriver.Live(w, npc.Id, w.Minute + 180);
         var ate = Meals(log, npc);
         output.WriteLine(string.Join("\n", ate));
-        Assert.DoesNotContain(ate, e => e.Food == Resource.RawMeat);
-        Assert.Contains(ate, e => e.Food == Resource.CookedMeat && e.Tile == camp);
+        Assert.DoesNotContain(ate, e => e.Food == raw);
+        Assert.Contains(ate, e => e.Food == cooked && e.Tile == camp);
     }
 
     /// Hungry with no fire known, but tinder, kindling and wood in its pack: it lights a fire where it stands and cooks.
@@ -69,7 +71,7 @@ public class NpcCookingTests(ITestOutputHelper output)
         TestKit.Give(pack, Resource.Tinder, 0.4);
         TestKit.GivePieces(pack, Resource.Stick, 6);
         TestKit.GivePieces(pack, Resource.BirchFirewood, 2);
-        RawMeat(pack, 3);
+        Raw(pack, Resource.RawMeat, 3);
         npc.Body.CaloriesKcal = 0;
 
         var (first, _) = Minds.Decide(w, npc, []);
@@ -84,20 +86,22 @@ public class NpcCookingTests(ITestOutputHelper output)
         Assert.Contains(ate, e => e.Food == Resource.CookedMeat);
     }
 
-    /// Starving, Critical, with raw meat and a fire three tiles off: it eats the meat raw where it stands.
-    [Fact]
-    public void AtCritical_ItEatsRawMeat()
+    /// Starving, Critical, with raw meat or fish and a fire three tiles off: it eats it raw where it stands.
+    [Theory]
+    [InlineData(Resource.RawMeat)]
+    [InlineData(Resource.RawFish)]
+    public void AtCritical_ItEatsItsRawFood(Resource raw)
     {
         var (w, npc, camp) = Alone();
         Burning(w, camp);
         Observe(w, npc);
         npc.Tile = East(camp, 3);
-        RawMeat(npc.Mind.Pack, 3);
+        Raw(npc.Mind.Pack, raw, 3);
         Body.Starve(npc.Body, Species.Human);
         Assert.Equal(Priority.Critical, Priorities.FoodPriority(npc, seeingTo: false));
 
         var (first, _) = Minds.Decide(w, npc, []);
-        Assert.Equal(Resource.RawMeat, Assert.IsType<Eat>(first).Food);
+        Assert.Equal(raw, Assert.IsType<Eat>(first).Food);
     }
 
     /// Hungry beside a carcass two tiles from its burning camp fire: it cuts all the meat it wants, carries it to the fire,

@@ -462,7 +462,7 @@ public class TileSheetTests
         var (h, w, p, her) = Fed();
         var camp = Memories.CampOf(w, p)!.Value;
         her.Tile = new TileId(camp.X - 1, camp.Y);
-        her.Mind.Plan = new Plan(Stat.Warmth, Priority.Want, w.Minute, 600);
+        her.Mind.Plan = new Plan(Goal.Warmth, Priority.Want, w.Minute, 600);
         her.Mind.Steps = [new PlanStep(StepVerb.Fire, camp)];
         her.Doing = new Doing { Plain = new Travel(her.Id, Direction.East), MinutesLeft = 20 };
         Assert.Equal("Walking east for warmth", Entry(Menu(h, her.Tile), her).Doing);
@@ -486,7 +486,7 @@ public class TileSheetTests
     public void Every_step_and_activity_has_an_icon()
     {
         foreach (var step in Enum.GetValues<StepVerb>())
-            Assert.NotNull(Words.ActivityIcon(new Sighting(default, Species.Wolf, 1, 0) { Stat = Stat.Food, Step = step }));
+            Assert.NotNull(Words.ActivityIcon(new Sighting(default, Species.Wolf, 1, 0) { Goal = Goal.Food, Step = step }));
         foreach (var def in Activities.All) Assert.NotEmpty(Words.ActivityIcon(def.Save));
     }
 
