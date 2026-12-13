@@ -49,7 +49,7 @@ internal sealed partial class Deciding
         double hours = cook.Minutes / 60.0, perMinute = kcal / cook.Minutes;
         var here = FromHere();
         ToSite(Camp);
-        var fireHere = LitHere ? CookHere() ?? Tend(hours) : Strike(hours);
+        var fireHere = LitHere ? Tend(hours) : Strike(hours);
         Source? SetUp(FireForecast f) => f.Missing.Count == 0 ? new Source(perMinute, SetupMinutes: (int)Math.Ceiling(1 / Math.Max(LeastStrikePct, f.StrikePct))) : null;
         Source? hereSource = fireHere == null ? null : LitHere ? new Source(perMinute, SetupMinutes: 1) : SetUp(ForecastAt(Here, hours));
         Source? FireAt(TileId t)
@@ -114,7 +114,7 @@ internal sealed partial class Deciding
         if (StationHere is { } st && Items.KgByResource(st.Ready).Any(x => FoodResources.Contains(x.Key)) && TakeFinished() is { } take) return take;
         if (CookHere() is { } cook) return cook;
         if (ReadyFood(pack, raw: _ => false) is Resource food) return Eat(food);
-        if (PileHere is { } s && ReadyFood(s, raw: r => CooksHere(s, CookFor(r)!) || FeedToCook() != null) is Resource piled)
+        if (PileHere is { } s && ReadyFood(s, raw: r => CooksHere(s, CookFor(r)!) || Tend(double.PositiveInfinity) != null) is Resource piled)
             return Take(piled, Math.Min(Items.Have(s, piled), MealKcal() / KcalCookedPerKg(piled)), []);
         if (FireIdHere is FireId pit && StationHere is { } here && here.Working.Where(t => CookRecipes.Any(r => r.Id == t.Recipe)).ToList() is { Count: > 0 } cooking)
         {

@@ -6,10 +6,10 @@ internal sealed partial class Deciding
 {
     /// Setting out from camp: what lies above the kit goes on the camp pile, heaviest first, then the gear outside it;
     /// a kit piece the pack lacks is taken off the pile. Gear that carries (a bag, a waterskin) stays and is never taken.
-    /// A food trip keeps the raw food it carries for the fire: the trip was planned with it counted towards the meal.
+    /// A food trip at Need keeps the raw food it carries for the fire: ForFood counted it towards the meal when it planned the trip.
     Next? PackKit(IReadOnlyList<Leaf> trip)
     {
-        var keep = mind.Plan?.Goal == Goal.Food ? ForTheFire().ToHashSet() : [];
+        var keep = mind.Plan is { Goal: Goal.Food, Priority: >= Priority.Need } ? ForTheFire().ToHashSet() : [];
         if (PutDownSpare(keep) is { } spare) return spare;
         var kit = KitGear(trip);
         bool InKit(Gear g) => kit.Any(k => ReferenceEquals(k, g));

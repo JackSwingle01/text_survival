@@ -265,4 +265,22 @@ public class NpcCookingTests(ITestOutputHelper output)
         Assert.Contains(log.OfType<Moved>(), e => e.Who == npc.Id);
         Assert.DoesNotContain(log.OfType<PutOnPile>(), e => e.Who == npc.Id && e.Resource == Resource.RawMeat);
     }
+
+    /// Starving, Critical, at its cold camp pit with a frozen cut and the makings: it eats the cut raw, striking no fire for it.
+    [Fact]
+    public void AtCritical_BesideAColdPit_ItEatsItsFrozenCutRaw()
+    {
+        var (w, npc, camp) = Alone(-15);
+        w.Fires[new FireId(w.NextFireId++)] = new FireState { Tile = camp, Pit = PitType.Open };
+        var pack = npc.Mind.Pack;
+        TestKit.Give(pack, Resource.Tinder, 0.4);
+        TestKit.GivePieces(pack, Resource.Stick, 8);
+        TestKit.GivePieces(pack, Resource.BirchFirewood, 2);
+        Items.AddPiece(pack, Resource.RawMeat, 0.75, [new(EffectKind.Frozen, 0.9, false)]);
+        Body.Starve(npc.Body, Species.Human);
+        Assert.Equal(Priority.Critical, Priorities.FoodPriority(npc, seeingTo: false));
+
+        var (first, _) = Minds.Decide(w, npc, []);
+        Assert.Equal(Resource.RawMeat, Assert.IsType<Eat>(first).Food);
+    }
 }
