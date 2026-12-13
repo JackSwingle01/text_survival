@@ -13,6 +13,7 @@
 //                                                   camera and, with --twice, what a double press does
 //   node shots.mjs <wwwroot> --idle                 the idle clock: a minute a second, still under the Save drawer
 //                                                   only, a press starts at once and once, no layout shift, a predator stops it
+//   node shots.mjs <wwwroot> --band-follow [--phone]   the band page: someone followed across tiles, the column's boxes still
 // Every mode but --idle loads the page with ?idle=off: they compare minutes across runs, and the idle clock is wall time.
 // --phone also shoots each state on every other screen in SCREENS and fails when the layout does not fit the screen there.
 // Options: --out <dir>, --seed <n>, --chrome <path>, --still.
@@ -756,6 +757,73 @@ async function phoneTaps(cdp) {
 async function step(cdp, s) {
   return cdp.evaluate(s === 'strike' ? STRIKE : s === 'remembered' ? REMEMBERED : s === 'away' ? AWAY : s);
 }
+
+// ---- the band's follow ----
+
+/** The band page's left column as boxes to hold still while the menu follows someone, and the tile they are on. */
+const BAND_BOXES = `(() => {
+  const at = (sel) => { const e = document.querySelector(sel); if (!e || e.hidden) return null; const r = e.getBoundingClientRect(); return { top: Math.round(r.top), h: Math.round(r.height) }; };
+  const boxes = { inspect: at('#inspect'), menu: at('#inspect .tile-menu'), day: at('#day'), doing: at('#doing'), heard: at('#log'), report: at('#report') };
+  document.querySelectorAll('#inspect .tile-menu .sec').forEach((e, i) => { const r = e.getBoundingClientRect(); boxes['section ' + (i + 1)] = { top: Math.round(r.top), h: Math.round(r.height) }; });
+  return { tile: document.querySelector('#inspect .side-head .num')?.textContent ?? null, following: !!document.querySelector('#inspect .follow-bar:not(.lost)'), boxes };
+})()`;
+/** The boxes outside the menu's own scroll, which must not move or resize while it follows; what is inside it may. */
+const BAND_HELD = ['inspect', 'day', 'doing', 'heard', 'report'];
+
+/** The band page: a day sent out, the first person followed from their line, and each tile they move to measured. Fails when a
+ *  box of the column moves or resizes as they go, as ui-rules.md's "Nothing moves on its own" forbids. Returns what failed, in
+ *  words. */
+async function bandFollow(cdp) {
+  const problems = [];
+  for (const [w, h, suffix, touch] of phone ? [DESKTOP, SCREENS[0]] : [DESKTOP]) {
+    await size(cdp, w, h, touch);
+    await cdp.send('Page.navigate', { url: `${url}band.html?seed=${seed}` });
+    const ready = (expr) =>
+      cdp.evaluate(
+        `(async () => { for (let i = 0; i < 1200; i++) { if (${expr}) return true; await new Promise(r => setTimeout(r, 100)); } return false; })()`,
+      );
+    await sleep(500);
+    if (!(await ready(`document.getElementById('busy')?.hidden && document.querySelector('.band-person')`)))
+      throw new Error('the band page never got ready');
+    await cdp.evaluate(`(document.getElementById('go').click(), true)`);
+    if (!(await ready(`document.querySelector('.band-doing')`))) throw new Error('the day never started');
+    await cdp.evaluate(`(document.querySelector('.band-doing').click(), true)`);
+    if (!(await ready(`document.querySelector('#inspect .follow-bar')`))) throw new Error('following never started');
+    await sleep(1500); // the scroll that brings the menu into view, and the first refresh
+    let last = await cdp.evaluate(BAND_BOXES);
+    const first = last;
+    const name = `band-follow${suffix}`;
+    await shot(cdp, `${name}-0`);
+    console.log(`  ${name}: tile ${last.tile}: ${fmtBoxes(last.boxes)}`);
+    let moves = 0;
+    const moved = new Set();
+    for (let t = 0; t < 600 && moves < 6 && last.following; t++) {
+      await sleep(100);
+      const now = await cdp.evaluate(BAND_BOXES);
+      for (const k of BAND_HELD) {
+        const a = first.boxes[k],
+          b = now.boxes[k];
+        if (a && b && (a.top !== b.top || a.h !== b.h) && !moved.has(k)) {
+          moved.add(k);
+          problems.push(`${name}: ${k} went from top ${a.top} h ${a.h} to top ${b.top} h ${b.h} on tile ${now.tile}`);
+        }
+      }
+      if (now.tile !== last.tile) {
+        moves++;
+        console.log(`  ${name}: tile ${now.tile}: ${fmtBoxes(now.boxes)}`);
+        await shot(cdp, `${name}-${moves}`);
+      }
+      last = now;
+    }
+    if (moves < 3) problems.push(`${name}: the one followed moved only ${moves} tiles in a minute`);
+  }
+  return problems;
+}
+const fmtBoxes = (boxes) =>
+  Object.entries(boxes)
+    .filter(([, b]) => b)
+    .map(([k, b]) => `${k} ${b.top}+${b.h}`)
+    .join(', ');
 
 // ---- the idle clock ----
 
@@ -1611,6 +1679,13 @@ try {
     );
     await new Promise((r) => setTimeout(r, 2500));
     await shot(cdp, 'observe-05-ravine');
+  }
+  if (args.includes('--band-follow')) {
+    console.log("the band's follow");
+    for (const p of await bandFollow(cdp)) {
+      console.error(`  ${p}`);
+      failed = true;
+    }
   }
   if (args.includes('--idle')) {
     console.log('the idle clock');

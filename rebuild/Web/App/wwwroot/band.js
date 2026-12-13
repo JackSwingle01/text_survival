@@ -116,7 +116,7 @@ function render() {
 const tileMenu = (d) =>
   `${following ? followBar(following) : ''}<div class="side-head">${img('ui/location', 'ico x2')}<h2>${esc(d.place)}</h2>${tileMenuChips(d)}
     <button class="xbtn" id="closeInspect" aria-label="Close">ESC</button></div>
-    ${tileMenuBody(d, { now: S.view?.minute ?? 0, picked, unseen: 'None of the band has seen this ground.' })}`;
+    ${tileMenuBody(d, { now: S.view?.minute ?? 0, picked, unseen: 'None of the band has seen this ground.', lead })}`;
 
 let inspected = null,
   inspectedAt = 0,
@@ -125,11 +125,17 @@ let inspected = null,
   shownTile = null,
   /** Whom the menu follows, by id, from tile to tile: { id, name }, and lost, the host's words, once it can follow them no longer. */
   following = null,
+  /** Who heads the menu, above the tile's sheet, by id: the one followed, from the first tile the menu shows them on, kept
+   *  there once let go until another tile is opened. */
+  lead = null,
   /** Where the camera glides to keep the one followed in view; a drag drops it. */
   glide = null;
 async function inspect(t, who = null) {
   const fresh = inspected?.x !== t.x || inspected?.y !== t.y || who != null;
-  if (fresh) picked = who ?? undefined;
+  if (fresh) {
+    picked = who ?? undefined;
+    lead = null;
+  }
   inspected = t;
   inspectedAt = performance.now();
   S.selected = t;
@@ -137,7 +143,7 @@ async function inspect(t, who = null) {
   if (inspected !== t || (following && !following.lost)) return;
   picked = pickOf(d.actors, picked);
   shownTile = d;
-  showInspect();
+  showInspect(fresh);
   if (fresh) $('inspect').scrollIntoView({ block: 'start' });
 }
 
@@ -170,12 +176,17 @@ async function refreshFollow(fresh = false) {
   }
   const m = d.menu;
   following = { ...f, name: m.actors.find((a) => a.id === f.id)?.name ?? f.name };
-  if (inspected?.x !== m.x || inspected?.y !== m.y) inspected = { x: m.x, y: m.y };
+  // On a tile the menu already shows, a row picked keeps its place; they head the menu from the next tile.
+  const moved = inspected?.x !== m.x || inspected?.y !== m.y;
+  if (moved) {
+    inspected = { x: m.x, y: m.y };
+    lead = f.id;
+  }
   S.selected = S.followed = inspected;
   picked = f.id;
   shownTile = m;
   keepFollowedInView();
-  showInspect();
+  showInspect(moved);
   if (fresh) $('inspect').scrollIntoView({ block: 'start' });
 }
 
@@ -197,11 +208,12 @@ function keepFollowedInView() {
   if (goal !== (glide ?? S.cam)) glide = goal;
 }
 
-function showInspect() {
+/** The menu drawn again, scrolled where it was; fresh, on a tile it did not show, from its top. */
+function showInspect(fresh = false) {
   const el = $('inspect'),
-    scroll = el.scrollTop;
+    scroll = fresh ? 0 : (el.querySelector('.tile-menu')?.scrollTop ?? 0);
   el.innerHTML = tileMenu(shownTile);
-  el.scrollTop = scroll;
+  el.querySelector('.tile-menu').scrollTop = scroll;
   el.hidden = false;
 }
 
@@ -211,6 +223,7 @@ function closeInspect() {
   shownTile = null;
   S.selected = null;
   following = null;
+  lead = null;
   S.followed = null;
   glide = null;
   $('inspect').hidden = true;
@@ -260,7 +273,7 @@ function showLive(live) {
   $('doing').innerHTML = people
     .map(
       (a) =>
-        `<div class="band-doing${a.id === following?.id && !following.lost ? ' followed' : ''}" data-x="${a.x}" data-y="${a.y}" data-who="${a.id}" data-name="${esc(a.name)}"><b>${esc(a.name)}</b><div>${esc(a.state ?? '')}</div><div class="muted">${esc(a.doing)}</div></div>`,
+        `<div class="band-doing${a.id === following?.id && !following.lost ? ' followed' : ''}" data-x="${a.x}" data-y="${a.y}" data-who="${a.id}" data-name="${esc(a.name)}"><b>${esc(a.name)}</b><div class="band-state">${esc(a.state ?? '')}</div><div class="muted">${esc(a.doing)}</div></div>`,
     )
     .join('');
   $('log').innerHTML = [...live.log]
