@@ -143,6 +143,7 @@ export const KIND_ICON = {
   repair: 'construction',
   dig: 'construction',
   breakfree: 'construction',
+  searchbody: 'ui/inspect',
   give: 'ui/give',
   ask: 'ui/ask',
   together: 'ui/together',

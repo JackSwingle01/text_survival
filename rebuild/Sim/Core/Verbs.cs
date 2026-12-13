@@ -334,7 +334,7 @@ public static class Verbs
     };
 
     /// Another agent of another kind offers a hunt, a person the proposals; food lying here offers Eat to every body, its
-    /// feeding allowing or refusing it; location features nobody can act on yet have no verbs.
+    /// feeding allowing or refusing it, but a person's body or bones none to a person; location features nobody can act on yet have no verbs.
     static List<(string Label, Activity Activity, int Minutes)> Describe(World world, Agent agent, LocationFeature t, Inventory? pack)
     {
         var who = agent.Id;
@@ -342,10 +342,11 @@ public static class Verbs
         List<(string Label, Activity Activity, int Minutes)> menu = t.Kind switch
         {
             LocationFeatureKind.Agent => AgentVerbs(world, agent, new AgentId(t.Index), pack),
-            LocationFeatureKind.Body => [("Eat", EatAt(agent, t, Resource.RawMeat), 1)],
+            LocationFeatureKind.Body => BodyVerbs(world, agent, t),
             LocationFeatureKind.Track or LocationFeatureKind.Trodden or LocationFeatureKind.Bedding => [],
             LocationFeatureKind.Pool => PoolVerbs(world, agent, t),
-            LocationFeatureKind.Carcass => [.. CarcassVerbs(world, who, t), ("Eat", EatAt(agent, t, Resource.RawMeat), 1)],
+            LocationFeatureKind.Carcass => Remains.IsPerson(agent) && Remains.IsAPersons(Carcasses.Find(world, t.Tile, t.Index)!) ? []
+                : [.. CarcassVerbs(world, who, t), ("Eat", EatAt(agent, t, Resource.RawMeat), 1)],
             LocationFeatureKind.Pile => PileVerbs(who, world.Tiles[t.Tile].Pile!),
             LocationFeatureKind.Fire => FireVerbs(world, who, t, pack, have),
             LocationFeatureKind.Shelter => ShelterVerbs(world, who, t, have),
@@ -354,6 +355,16 @@ public static class Verbs
             LocationFeatureKind.Snare => SnareVerbs(world, agent, t),
         };
         if (StoreFood(world, agent, t) is Resource food) menu.Add(("Eat", EatAt(agent, t, food), 1));
+        return menu;
+    }
+
+    /// Hands search a body; a person never eats one, an animal's feeding allows or refuses it.
+    static List<(string, Activity, int)> BodyVerbs(World world, Agent agent, LocationFeature t)
+    {
+        var dead = new AgentId(t.Index);
+        var menu = new List<(string, Activity, int)>();
+        if (Fauna.HasHands(agent) && Remains.Searchable(world, world.Agent(dead))) menu.Add(("Search the body", new SearchBody(agent.Id, dead), Work.SearchBodyMinutes));
+        if (!Remains.IsPerson(agent)) menu.Add(("Eat", EatAt(agent, t, Resource.RawMeat), 1));
         return menu;
     }
 

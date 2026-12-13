@@ -1,4 +1,4 @@
-Last modified: 2026-11-22
+Last modified: 2026-12-13
 
 # Authored discoveries stay until the world produces them
 
@@ -8,3 +8,8 @@ The discovery content already ported (named places, hidden finds, discovery even
 carcass), not an event. Discoveries that already do so come back; for the others we work out whether
 each can become something real. Each new discovery gets a design session with the user before it is
 built. "No events in the rebuild for now" is a soft rule and may change.
+
+**Amended 2026-12-12 (grilling of #57):** human leftovers not yet built (the frozen traveller, the old fire pit
+under an overhang, the salvageable shelter) are not authored: they come only from the settling pass, so with the
+pass off there are none. The authored human leftovers already built (the Abandoned Camp's salvage, the Hidden
+Cache) stay until the pass is on by default. Spec `documentation/specs/2026-12-12-discoveries-that-need-design.md`.
