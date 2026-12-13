@@ -29,11 +29,13 @@ public sealed class PlanRunner(World world, Agent agent, WorldView view, ISteppe
         KeepOnlyDetours();
     }
 
-    public void Adopt(Plan plan)
+    /// The plan taken with its steps, never without one, and set out on.
+    public Move? Adopt(Plan plan, List<PlanStep> steps, IReadOnlyList<TileId>? route = null, double routeMinutes = 0)
     {
         if (Mind.Plan is { } inForce) throw new InvalidOperationException($"{agent.Id} took a {plan.Goal} plan over its {inForce.Goal} plan in force, with no news to end it");
+        if (steps.Count == 0) throw new InvalidOperationException($"{agent.Id} took a {plan.Goal} plan with no step");
         Mind.Plan = plan;
-        KeepOnlyDetours();
+        return Commit(steps, route, routeMinutes);
     }
 
     public void Worked(PlanStep head)
@@ -121,6 +123,7 @@ public sealed class PlanRunner(World world, Agent agent, WorldView view, ISteppe
     /// The planner's route to the first step, with its minutes, is taken as found: no search again.
     public Move? Commit(List<PlanStep> steps, IReadOnlyList<TileId>? route = null, double routeMinutes = 0)
     {
+        if (steps.Count == 0) throw new InvalidOperationException($"{agent.Id}'s {Mind.Plan?.Goal} plan was given no step");
         double minutes = 0;
         var from = Here;
         if (route != null) Mind.Route = [.. route];

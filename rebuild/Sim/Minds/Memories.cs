@@ -122,7 +122,7 @@ public static class Memories
     }
 
     /// By its first, or fighting while any of it is held: a held mind keeps its last choice. Never the step's target, only
-    /// what it visibly does; a walk to a step reads as the walk, unless the step is itself a way of moving.
+    /// what it visibly does; a walk to a step reads as the walk, unless the step is itself a way of moving; work in place, as its act.
     static (Goal? Goal, StepVerb? Step, string? Activity, bool Walking) DoingOf(World world, List<Agent> group)
     {
         if (group.Any(a => Sim.Held(world, a.Id))) return (null, null, Activities.Save<Fight>(), false);
@@ -134,7 +134,7 @@ public static class Memories
         if (agent.Mind.Steps is [var step, ..])
         {
             if (walking && step.At != agent.Tile) return (goal, step.Verb is StepVerb.Flee or StepVerb.Follow or StepVerb.Hunt ? step.Verb : StepVerb.Go, null, true);
-            if (step.Verb == StepVerb.Wait ? activity is null or Wait or Rest : step.At == agent.Tile && !walking) return (goal, step.Verb, null, false);
+            if (step.Verb == StepVerb.Wait ? activity is null or Wait or Rest : step.Verb != StepVerb.Work && step.At == agent.Tile && !walking) return (goal, step.Verb, null, false);
         }
         return activity != null ? (null, null, Activities.Of(activity).Save, walking) : (null, null, null, false);
     }

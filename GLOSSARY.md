@@ -98,10 +98,12 @@ met when it falls below that priority, which is the plan's done test.
 _Avoid_: aim, purpose, need
 
 **Plan**:
-What an agent has decided to do about its goal: a checklist of steps, a done test and a
+What an agent has decided to do about its goal: a checklist of at least one step, a done test and a
 time limit. Made when the agent sets out, and made again only
 on news: a step failing, an interrupt, the time limit. Out of steps but not done, it makes the next
-trip's steps under the same plan. The plan in force is the one not yet ended; walking it is not deciding.
+trip's steps under the same plan. Work done where the agent stands, a sleep, a warm-up at the fire, a hunt from camp,
+is a plan of one step at its own tile, whose verb does whatever the goal's planner does there; so every plan reads
+its detours and interrupts at a step. The plan in force is the one not yet ended; walking it is not deciding.
 _Avoid_: goal, errand, task
 
 **Job**:
