@@ -15,7 +15,7 @@ import { cue, play, cueForVerb, drawerCue, pressCue, isWeighed, kgMoved, hearFin
 import { createAmbience, ambienceOf } from './ambience.js';
 import { createBodySound, createListener, SILENCE } from './body-sound.js';
 import { deathAt, deathEndsMs } from './death.js';
-import { pickOf, tileMenuBody, tileMenuChips } from './tile-menu.js';
+import { drawScrolled, pickOf, tileMenuBody, tileMenuChips } from './tile-menu.js';
 import {
   walkerAt,
   walkedSoFar,
@@ -1132,6 +1132,7 @@ function oddsSheet(o, { title = 'Chance' } = {}) {
       ${o.capped ? row('', 'Capped', `${Math.round(o.totalPct * 100)}%`) : ''}</div></div>`;
 }
 
+let drawnDrawer = null;
 function renderDrawer() {
   const d = S.drawer,
     v = S.view,
@@ -1141,6 +1142,15 @@ function renderDrawer() {
   $('drawer').hidden = !d || !!v.combat || pop;
   if (!d || v.combat) return;
   if (pop) return renderFirePop(d, v);
+  const fresh = d !== drawnDrawer;
+  drawnDrawer = d;
+  drawScrolled(
+    () => $('sideBody'),
+    () => drawerBody(d, v),
+    fresh,
+  );
+}
+function drawerBody(d, v) {
   ({
     here: renderHere,
     feature: renderFeature,

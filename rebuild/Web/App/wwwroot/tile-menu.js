@@ -81,6 +81,14 @@ export const pickOf = (actors, picked) =>
 export const tileMenuChips = (d) =>
   `${d.terrain && d.place !== d.terrain ? `<span class="terrain-chip">${esc(d.terrain)}</span>` : ''}<span class="num muted">${d.x},${d.y}</span>`;
 
+/** Draws a menu again in the box it scrolls in: where it was scrolled, or from the top when fresh, a tile or drawer the box did
+ *  not show. The box keeps one height, style.css's --menu-h, so what changes in it as the clock runs scrolls inside it. */
+export function drawScrolled(box, draw, fresh) {
+  const top = fresh ? 0 : box().scrollTop;
+  draw();
+  box().scrollTop = top;
+}
+
 /** The menu's body. now: the view's minute, for how long ago a fact was so; picked: the actor opened, by id; unseen: what ground
  *  never seen says. */
 export function tileMenuBody(d, { now, picked, unseen }) {

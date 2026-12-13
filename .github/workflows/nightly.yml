@@ -6,7 +6,7 @@ name: Nightly
 # - property-search: the rebuild's property tests (Gens.Check) on fresh CsCheck seeds at ten times
 #   the iterations, where CI walks one fixed seed so a push fails only when the code changes.
 # - web: the web page in headless Chrome (shots.mjs) against its AOT build: the scripted run with its
-#   log replayed. Its checks join the run's issue as tests do.
+#   log replayed, and a tile's drawer held still while the clock runs. Its checks join the run's issue as tests do.
 # - states: every state on desktop and phones, shots.mjs --all --phone, on the same build, a quarter to a job.
 #   Its checks join the issue too.
 # - steady: the same build played step by step by real input on each screen, each press also doubled
@@ -240,6 +240,7 @@ jobs:
             [ $code = 0 ] || { echo "::error::$name failed"; failed=1; }
           }
           check shots-run-replay --run --replay
+          check shots-drawer-held --drawer-held --phone --seed 3
           echo "failed=$failed" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v7
         if: always()
