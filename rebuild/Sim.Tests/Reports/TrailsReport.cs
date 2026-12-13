@@ -2,7 +2,7 @@ using Survival;
 using Xunit.Abstractions;
 
 /// Whether use builds trails and trails draw use: the NPC bench's lone NPC at the start camp of each seed of
-/// TRAILS_REPORT_SEEDS, by default the bench's, lived TRAILS_REPORT_DAYS days among the valley's animals. At each
+/// TRAILS_REPORT_SEEDS, by default the twenty the nightly NPC bench runs, lived TRAILS_REPORT_DAYS days among the valley's animals. At each
 /// thirtieth day it prints the edges at each tier, and over each thirty days the NPC's minutes a day walking. It
 /// reports and never gates; it runs only with TRAILS_REPORT set:
 /// TRAILS_REPORT=1 dotnet test rebuild/Sim.Tests -c Release --filter TrailsReport --logger "console;verbosity=detailed"

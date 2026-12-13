@@ -41,3 +41,16 @@ Seeds alive at the day on both builds:
 - NPC deaths in 60 days: 4 of 12 on each build, on different seeds, because the change makes each run take a different path.
 
 Follow-up: the remaining 8 bench seeds were not run: `TRAILS_REPORT=1 TRAILS_REPORT_SEEDS=404,505,606,707,808,909,1111,1212`.
+
+## Review
+
+Revised: the share is named `EaseLevel` everywhere, since principles-code.md names a 0-1 value `...Level`. The
+report's comment now says its default seeds are the nightly NPC bench's twenty.
+
+Revised: kept as they are. The two branches of `TroddenTotal` stay separate: a trodden edge under Trace keeps today's
+per-tile rounding. The literal tier numbers stay together in one switch, where they are read as a table.
+
+Follow-up: the CLI's travel line prints only the total (`rebuild/Cli/ViewText.cs`), before and after this change, so
+the Trail saving shows in its breakdown only on the page. The issue assumed the CLI has a breakdown too.
+Follow-up: `Map.TravelHazardLevel` includes river and lake ice, so a trail eases a frozen crossing's slowdown too.
+The slip risk is unchanged. The spec did not say either way.

@@ -90,12 +90,12 @@ public static class Trip
     /// An edge eased by its tier is rounded once, at the join: rounded per tile, a quick tile's share would round away.
     static int TroddenTotal(World world, TileId from, TileId to, double speed, WeatherSample sky, int edge)
     {
-        var (share, shortest) = Tracks.Eases(Tracks.TierOf(world, from, to));
-        if (share <= 0) return Math.Max(shortest, Join(HalfOf(world, from, to, speed, sky), HalfOf(world, to, from, speed, sky), edge));
+        var (easeLevel, shortest) = Tracks.Eases(Tracks.TierOf(world, from, to));
+        if (easeLevel <= 0) return Math.Max(shortest, Join(HalfOf(world, from, to, speed, sky), HalfOf(world, to, from, speed, sky), edge));
         return Math.Max(shortest, Join(Eased(from, to), Eased(to, from), edge));
 
         Half Eased(TileId tile, TileId other) =>
-            new(Traversal.ExactSegmentMinutes(Map.Of(world), tile, speed, sky, share), Ground.Underfoot(world, tile, other).EasedTraversalFactor(share));
+            new(Traversal.ExactSegmentMinutes(Map.Of(world), tile, speed, sky, easeLevel), Ground.Underfoot(world, tile, other).EasedTraversalFactor(easeLevel));
     }
 
     /// Prices one agent's crossings under one sky: the same total Terms gives, without its breakdown. Given a

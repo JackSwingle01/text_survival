@@ -155,11 +155,11 @@ public static class Traversal
     public static int SegmentMinutes(GeneratedMap m, TileId tile, double speed, WeatherSample sky) =>
         checked((int)Math.Ceiling(ExactSegmentMinutes(m, tile, speed, sky)));
 
-    /// SegmentMinutes unrounded. eased: the share of the ground's slowdown a trodden edge's tier takes off.
-    internal static double ExactSegmentMinutes(GeneratedMap m, TileId tile, double speed, WeatherSample sky, double eased = 0)
+    /// SegmentMinutes unrounded. easeLevel: the share of the ground's slowdown a trodden edge's tier takes off.
+    internal static double ExactSegmentMinutes(GeneratedMap m, TileId tile, double speed, WeatherSample sky, double easeLevel = 0)
     {
         if (!(speed > 0)) throw new ArgumentOutOfRangeException(nameof(speed), speed, "a body at speed zero cannot walk: ask CannotWalk first");
-        double multiplier = Map.TravelHazardLevel(m, tile, sky.Minute) * (1 - eased);
+        double multiplier = Map.TravelHazardLevel(m, tile, sky.Minute) * (1 - easeLevel);
         if (sky.WindLevel > 0.5) multiplier *= 1 + Exposure.OpenWindLevel(m, tile, sky) * 0.3;
         if (sky.PrecipitationPct > 0.5) multiplier *= 1 + sky.PrecipitationPct * 0.2;
         return Map.BaseTraversalMinutes(m, tile) * (1 + multiplier) / speed;
