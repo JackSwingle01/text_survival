@@ -12,11 +12,11 @@ public sealed record ForageItem(Resource Resource, double Abundance, double MinK
 public sealed record TreePool(string Name, Resource? Wood, double MinutesToFell, int? Trees = null, double RespawnHoursPerTree = 168) : PoolDef(Name);
 
 /// Each MinutesPerUnit cycle yields one unit of every item still there; salvage and details are one
-/// cycle holding everything. Stings and DormantInIceSeason: discoveries.json's header.
+/// cycle holding everything. Stings and DormantInIceSeason: discoveries.json's header. Stagnant: the water it gives while its water is not ice is Stagnant.
 public sealed record StockPool(
     string Name, string Verb, StockKind Kind, int MinutesPerUnit, IReadOnlyList<StockItem> Items, double RevealAtHours,
     double PlacementHeightM = 0.6, IReadOnlyList<Gear>? Gear = null, IReadOnlyList<string>? Found = null, StockLook? Frozen = null,
-    Stings? Stings = null, bool DormantInIceSeason = false) : PoolDef(Name);
+    Stings? Stings = null, bool DormantInIceSeason = false, bool Stagnant = false) : PoolDef(Name);
 public sealed record Stings(string By, IReadOnlyList<Accident> Hits);
 public sealed record StockLook(string Name, string Verb, IReadOnlyList<string>? Found);
 /// PieceKgs: a salvage's or a pile's pieces as rolled, one unit of them all; null for a harvest, whose unit is a piece.
@@ -57,7 +57,8 @@ public sealed record FindDef(string Name, StockKind? Work = null, int Minutes = 
     double? Wind = null, double WindSpread = 0, double? InsulationCap = null, double? OverheadCap = null, double? WindCap = null,
     string? Loot = null, CarcassRow? Carcass = null, bool Pile = false, IReadOnlyList<string>? Found = null,
     IReadOnlyList<FindOutcome>? Outcomes = null, double? SmallGameFactor = null, string? Verb = null, StockLook? Frozen = null,
-    Stings? Stings = null, bool DormantInIceSeason = false, double? PlacementHeightM = null);
+    Stings? Stings = null, bool DormantInIceSeason = false, double? PlacementHeightM = null,
+    bool Stagnant = false);
 
 /// One way a find can turn out: its loot tables rolled together, none meaning nothing there, each scaled by Scale in
 /// kilos and in how many it picks, told by Line after the find's found line.
@@ -248,13 +249,14 @@ public static class Pools
                     yield return new StockPool(s.Name, VerbOf(s.Name, s.Verb), s.Work, s.Minutes,
                         [.. s.Items!.Select(i => new StockItem(i.Resource, i.UnitsMax is int max ? Between(rng, i.Units, max + 1) : i.Units, i.KgPerUnit, i.RespawnHoursPerUnit,
                             RequiresTool: i.RequiresTool))],
-                        f.RevealAtHours);
+                        f.RevealAtHours, Stagnant: s.Stagnant);
                     break;
                 case SiteFind find:
                     yield return Make(Finds.Finds[find.Find], rng, f.RevealAtHours);
                     break;
                 case SiteWater { Frozen: false } w:
-                    yield return new StockPool(w.Name, "Draw water", StockKind.Harvest, 1, [new StockItem(Resource.Water, 100, 1.0, 0.1)], f.RevealAtHours);
+                    yield return new StockPool(w.Name, "Draw water", StockKind.Harvest, 1, [new StockItem(Resource.Water, 100, 1.0, 0.1)], f.RevealAtHours,
+                        Stagnant: w.Stagnant);
                     break;
             }
         }
@@ -431,7 +433,7 @@ public static class Pools
         int wood = choices.Count > 0 ? rng.NextInt(choices[0].AnyOf.Count) : 0;
         foreach (var (index, anyOf) in choices) items[index] = items[index] with { Resource = anyOf[wood] };
         return new StockPool(d.Name, VerbOf(d.Name, d.Verb), work, d.Minutes, items, revealAtHours, d.PlacementHeightM ?? PlacementHeightM(work), gear.Count > 0 ? gear : null,
-            Found: d.Found, Frozen: d.Frozen, Stings: d.Stings, DormantInIceSeason: d.DormantInIceSeason);
+            Found: d.Found, Frozen: d.Frozen, Stings: d.Stings, DormantInIceSeason: d.DormantInIceSeason, Stagnant: d.Stagnant);
     }
 
     /// One of a find's outcomes, by weight, with its loot tables rolled and merged, and its line after each found line.
@@ -935,6 +937,8 @@ public static class Pools
         }
         for (int i = 0; i < now.Length; i++) s.Units[i] = now[i];
         if (!Enumerable.Range(0, now.Length).Any(Workable)) s.MinutesWorked = 0;
+        if (def.Stagnant && Items.Have(got, Resource.Water) > 0 && !WaterIsIce(world, id.Tile))
+            Items.SetAmountEffects(got, Resource.Water, [new HeldEffect(EffectKind.Stagnant, 1, false)]);
         return got;
     }
 

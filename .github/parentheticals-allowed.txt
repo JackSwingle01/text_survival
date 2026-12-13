@@ -99,7 +99,7 @@
 2 rebuild/Sim.Tests/Kit/NetProgressTests.cs
 1 rebuild/Sim.Tests/Kit/Reversals.cs
 1 rebuild/Sim.Tests/Kit/TestCategories.cs
-5 rebuild/Sim.Tests/Kit/TestWorlds.cs
+4 rebuild/Sim.Tests/Kit/TestWorlds.cs
 1 rebuild/Sim.Tests/Kit/TestWorldsTests.cs
 8 rebuild/Sim.Tests/Land/CacheTests.cs
 5 rebuild/Sim.Tests/Land/ConditionsTests.cs
@@ -238,12 +238,11 @@
 3 rebuild/Sim/Combat/ICombatObserver.cs
 15 rebuild/Sim/Content/Content.Tables.cs
 2 rebuild/Sim/Content/Content.cs
-1 rebuild/Sim/Content/ContentOverrides.cs
 1 rebuild/Sim/Content/LocationDef.cs
 4 rebuild/Sim/Content/SiteFeature.cs
 1 rebuild/Sim/Content/SiteWater.cs
 1 rebuild/Sim/Core/Activity/Activities.cs
-2 rebuild/Sim/Core/Activity/Activity.cs
+1 rebuild/Sim/Core/Activity/Activity.cs
 1 rebuild/Sim/Core/Activity/Hold.cs
 5 rebuild/Sim/Core/Agent.cs
 7 rebuild/Sim/Core/Ids.cs
@@ -367,8 +366,8 @@
 1 rebuild/Web/Host.Tests/SettlingHostTests.cs
 9 rebuild/Web/Host.Tests/TileSheetTests.cs
 14 rebuild/Web/Host/GameHost.cs
-7 rebuild/Web/Host/MapView.cs
 2 rebuild/Web/Host/LiveView.cs
+7 rebuild/Web/Host/MapView.cs
 4 rebuild/Web/Host/Observer.cs
 7 rebuild/Web/Host/TileSheet.cs
 11 rebuild/Web/Host/ViewBuilder.cs

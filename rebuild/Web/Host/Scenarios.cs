@@ -6,7 +6,7 @@ namespace Survival.Web;
 /// of the boundary a player's client uses; the page calls it only for ?scenario=.
 public static class Scenarios
 {
-    public static readonly IReadOnlyList<string> Names = ["supplied", "fight", "dead", "won", "winter", "trails", "bleeding", "frostbite", "fall", "nauseous", "teas", "sore", "cough", "cuts", "wet", "carcass", "frozen", "dusk", "nightfire", "buried", "frozenin", "occupied", "fed", "sheet", "remains", "found", "used", "used-winter", "opinion", "asked", "cold", "spent", "working", "prowler"];
+    public static readonly IReadOnlyList<string> Names = ["supplied", "fight", "dead", "won", "winter", "trails", "bleeding", "frostbite", "fall", "nauseous", "teas", "sore", "cough", "cuts", "wet", "carcass", "frozen", "dusk", "nightfire", "buried", "frozenin", "occupied", "dead-body", "fed", "sheet", "remains", "found", "used", "used-winter", "opinion", "asked", "cold", "spent", "working", "prowler", "body"];
 
     /// Prints laid for a scenario lie this near the player, where a few animals' fresh prints are noticed.
     const double PrintsNoticedTiles = 2;
@@ -159,12 +159,30 @@ public static class Scenarios
                     Effects.Set(p.Body, EffectKind.Cough, 0.5);
                     break;
                 }
+            // A person dead of the cold on the player's tile, their kit still on them: Bury is on offer.
+            case "dead-body":
+                {
+                    var dead = w.Agent(Npc.Spawn(w, p.Tile));
+                    dead.Body.BloodPct = 0;
+                    Body.MarkDead(dead.Body, w.Minute, Body.TheCold);
+                    break;
+                }
             // A hare dead eight hours at a thaw on the player's tile: its line says how spoiled it is.
             case "carcass":
                 {
                     var hare = Carcasses.Create(w, p.Tile, "Hare", BodyState.Create(BodyKind.Quadruped, 2.06, 0.1, 0.5), w.Minute);
                     hare.EffectiveHours = 8;
                     hare.Effects = ItemEffects.SpoilingAt(0.35);
+                    break;
+                }
+            // A person dead of the cold on the player's tile, a spear in their pack and a hide on their chest: searched, not eaten.
+            case "body":
+                {
+                    var dead = w.Agent(Npc.Spawn(w, p.Tile));
+                    Items.PackOf(dead)!.Gear.Add(Items.Make("wooden_spear"));
+                    dead.Body.Worn.Add(Items.Make("bear_hide_chest"));
+                    dead.Body.BloodPct = 0;
+                    Body.MarkDead(dead.Body, w.Minute, Body.TheCold);
                     break;
                 }
             // Mid-January: a hare part frozen on the player's tile, and two cuts carried, one frozen through.

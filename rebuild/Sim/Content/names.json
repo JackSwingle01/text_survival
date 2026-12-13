@@ -238,7 +238,8 @@
   "Cough": "coughing",
   "Soothed": "soothed",
   "Spoiling": "spoiled",
-  "Frozen": "frozen"
+  "Frozen": "frozen",
+  "Stagnant": "stagnant"
  },
  "BodyFunction": {
   "Moving": "moving",
@@ -382,6 +383,8 @@
   "repaircache": "mending a cache",
   "digout": "digging",
   "breakfree": "digging free",
+  "burybody": "burying the dead",
+  "searchbody": "searching a body",
   "wear": "dressing",
   "takeoff": "undressing",
   "putdowngear": "stowing gear",

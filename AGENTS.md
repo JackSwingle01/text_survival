@@ -25,7 +25,7 @@ For the clean-room rebuild (`rebuild/`):
 - Run tests in Release (`-c Release`): Debug is over twice as slow, and CI measures Release.
 - Each red-green cycle, and each commit along the way: only the test classes in hand,
   `dotnet test rebuild/Sim.Tests -c Release --filter "FullyQualifiedName~<ClassName>"`. Before a push,
-  handback or PR: the fast suite, `--filter "Category!=Slow"` (about 3 min on 4 cores, 2026-11-23;
+  handback or PR: the fast suite, `--filter "Category!=Slow"` (about 95 s on 4 cores, 2026-12-13;
   add `&Category!=LongRun` for the quick tests alone).
 - Never run the whole Slow suite. Run a Slow test by name only when it checks what you changed. PR CI
   runs only the fast suite and the web page's node suites (`node --test rebuild/Web/tools/*.test.mjs`);
@@ -89,7 +89,8 @@ a test run is not this check.
   `BALANCE_REPORT=1 dotnet test rebuild/Sim.Tests -c Release --filter "FullyQualifiedName=BalanceReport.Print" --logger "console;verbosity=detailed"`
   (reference bodies, deprivation timelines, death by starvation). Also `NPC_BENCH` (`NpcBenchReport`,
   compare with `npc-bench.txt` on `baselines`), `FOOD_BENCH` (`FoodBenchReport`), `HAUL_REPORT`, `GRAZE_MOVES` (`GrazeMovesReport`, prey tiles a day),
-  `SMALL_GAME_REPORT` (`SmallGameReport`: snare and hunt catch rates, kcal a day by approach, small-game kills by species and taker). Show before (main) and after. Where no report shows the change, use the CLI.
+  `SMALL_GAME_REPORT` (`SmallGameReport`: snare and hunt catch rates, kcal a day by approach, small-game kills by species and taker),
+  `RAW_MEALS`, `RawMealsReport`: the band's meat meals over days of `Band.Start`, raw against cooked, and the fire at each. Show before (main) and after. Where no report shows the change, use the CLI.
 - **Animal behaviour you want to watch: the sim replay.** `SIM_REPLAY` (`SimReplayRecorder`) records the valley's
   animals on one build; record main and the change, and play both side by side in `rebuild/Tools/SimReplay`
   (its README). Publish it as an artifact to hand it over.
