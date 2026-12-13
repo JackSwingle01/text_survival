@@ -14,8 +14,7 @@
 //   on every row, null where none stands (null wood is mixed forest). What is hidden there is discoveries.json's.
 // caves: the underground tiles, Entrance and Floor, as a terrain row (their substrate is bare rock).
 // substrates: the ground under a tile (old SubstrateProfile.For), named by their key. Thickness in metres;
-//   rates per minute. holdsStandingWater, stated on each: whether water can stand on it or runs away. stagnant, stated on
-//   each: whether water standing on it (a puddle, a marsh's pools) is still, and can make a drinker sick (effects.json Stagnant).
+//   rates per minute. holdsStandingWater, stated on each: whether water can stand on it or runs away.
 // waterIce: the days of the year (1 is January 1) the lakes and rivers freeze over and break up; between
 //   freezeDay and thawDay, across the new year, they are ice whatever the weather (Map.IsFrozen). A site's
 //   water that never freezes (a spring) stays open. An open lake is waded: slow and soaking (Ground).
@@ -55,22 +54,22 @@
 
  "substrates": {
   "loam": { "thicknessM": 0.30, "poreCapacityPct": 0.40, "permeabilityMPerMinute": 0.00030, "drainagePerMinute": 0.00080,
-   "retentionPct": 0.35, "runoffPerMinute": 0.0006, "initialSaturationPct": 0.30, "softnessLevel": 0.50, "holdsStandingWater": true, "stagnant": true },
+   "retentionPct": 0.35, "runoffPerMinute": 0.0006, "initialSaturationPct": 0.30, "softnessLevel": 0.50, "holdsStandingWater": true },
   "forestFloor": { "thicknessM": 0.35, "poreCapacityPct": 0.45, "permeabilityMPerMinute": 0.00050, "drainagePerMinute": 0.00100,
-   "retentionPct": 0.40, "runoffPerMinute": 0.0004, "initialSaturationPct": 0.35, "softnessLevel": 0.45, "holdsStandingWater": true, "stagnant": true },
+   "retentionPct": 0.40, "runoffPerMinute": 0.0004, "initialSaturationPct": 0.35, "softnessLevel": 0.45, "holdsStandingWater": true },
   "slope": { "thicknessM": 0.20, "poreCapacityPct": 0.30, "permeabilityMPerMinute": 0.00040, "drainagePerMinute": 0.00250,
-   "retentionPct": 0.25, "runoffPerMinute": 0.0060, "initialSaturationPct": 0.20, "softnessLevel": 0.30, "holdsStandingWater": true, "stagnant": true },
+   "retentionPct": 0.25, "runoffPerMinute": 0.0060, "initialSaturationPct": 0.20, "softnessLevel": 0.30, "holdsStandingWater": true },
   // Takes almost nothing in, so rain ponds at once and then runs off the tile.
   "rock": { "thicknessM": 0.08, "poreCapacityPct": 0.12, "permeabilityMPerMinute": 0.00003, "drainagePerMinute": 0.00300,
-   "retentionPct": 0.10, "runoffPerMinute": 0.0100, "initialSaturationPct": 0.10, "softnessLevel": 0.05, "holdsStandingWater": true, "stagnant": true },
+   "retentionPct": 0.10, "runoffPerMinute": 0.0100, "initialSaturationPct": 0.10, "softnessLevel": 0.05, "holdsStandingWater": true },
   // Holds nearly everything and lets go of none of it: wet in any weather, ponds the moment it rains.
   "peat": { "thicknessM": 0.50, "poreCapacityPct": 0.60, "permeabilityMPerMinute": 0.00005, "drainagePerMinute": 0.00005,
-   "retentionPct": 0.85, "runoffPerMinute": 0.0001, "initialSaturationPct": 0.85, "softnessLevel": 1.00, "holdsStandingWater": true, "stagnant": true },
+   "retentionPct": 0.85, "runoffPerMinute": 0.0001, "initialSaturationPct": 0.85, "softnessLevel": 1.00, "holdsStandingWater": true },
   // Lake ice. Inert here: standing water runs away. While the lake is open it is waded instead (Ground).
   "iceSheet": { "thicknessM": 0.05, "poreCapacityPct": 0.0, "permeabilityMPerMinute": 0.0, "drainagePerMinute": 0.0,
-   "retentionPct": 0.0, "runoffPerMinute": 0.0200, "initialSaturationPct": 0.0, "softnessLevel": 0.0, "holdsStandingWater": false, "stagnant": false },
+   "retentionPct": 0.0, "runoffPerMinute": 0.0200, "initialSaturationPct": 0.0, "softnessLevel": 0.0, "holdsStandingWater": false },
   "impassable": { "thicknessM": 0.05, "poreCapacityPct": 0.0, "permeabilityMPerMinute": 0.0, "drainagePerMinute": 0.0,
-   "retentionPct": 0.0, "runoffPerMinute": 0.0, "initialSaturationPct": 0.0, "softnessLevel": 0.0, "holdsStandingWater": false, "stagnant": false }
+   "retentionPct": 0.0, "runoffPerMinute": 0.0, "initialSaturationPct": 0.0, "softnessLevel": 0.0, "holdsStandingWater": false }
  },
 
  // footing: how bad footing turns into a fall. A crossing onto a tile whose footing is h (its

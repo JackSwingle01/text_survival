@@ -64,7 +64,7 @@
  // over refusesEatingAbove, and fades in hours (from onset: eats again in an hour, gone in three and a half). Juniper lowers it.
  // A meal's chance: 0 below fromSpoilingLevel, rising in a line to chanceAtSpoiled at Spoiling 1; raw meat adds its own (items.json
  // nauseaChance). Starting values, tuned later (treatment spec, "Nausea"). A drink's: stagnantChancePerLiter for each litre
- // of wholly Stagnant water, in proportion to its Stagnant (#1000): a careless drinker is sick some days, not every day.
+ // of wholly Stagnant water, in proportion to its Stagnant: a careless drinker is sick some days, not every day.
  "Nauseous": { "severityPerHour": -0.2, "treatmentAboveSeverity": null, "bodyFunctions": { "Consciousness": -0.3 },
   "nausea": { "fromSpoilingLevel": 0.3, "chanceAtSpoiled": 0.9, "onsetSeverity": 0.7, "stomachLostLevel": 0.5, "waterLostMl": 300, "refusesEatingAbove": 0.5,
    "stagnantChancePerLiter": 0.1 }, "holders": ["Body"] },
@@ -103,9 +103,9 @@
  "Frozen": { "severityPerHour": 0, "treatmentAboveSeverity": null, "holders": ["Item"],
   "freezing": { "hoursThrough": 1, "atKg": 0.5, "atDeltaF": 32, "eatMinutesPerKg": 20, "eatKcalPerKg": 85, "butcherFactor": 1.5, "cookFactor": 2,
    "frozenInAt": 0.5, "freezeOnHours": 2, "breakFreeMinutes": 10, "breakFreeAtKg": 50 } },
- // Water drawn from a still source (a puddle, a marsh, a still pool) while it is not ice: severity is the share of it
- // that was, mixed by weight with what else the container holds, and it never fades. Nauseous's stagnantChancePerLiter
- // reads it. Which sources are still is content: a substrate's, a site water's and a find's "stagnant". Heat clears it
- // (ItemEffects.MadeFrom): boiling water to drink waits on a vessel, and there is none yet.
+ // Water drawn from a still source while it is not ice: severity is the share of it that was, mixed by weight with what
+ // else the container holds, and it never fades. Nauseous's stagnantChancePerLiter reads it. Which sources are still is
+ // content: a site water's, a site stock's and a find's "stagnant". Heat clears it, in ItemEffects.MadeFrom: boiling water
+ // to drink waits on a vessel, and there is none yet.
  "Stagnant": { "severityPerHour": 0, "treatmentAboveSeverity": null, "holders": ["Item"] }
 }

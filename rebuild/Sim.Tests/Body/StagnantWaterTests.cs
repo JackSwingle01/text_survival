@@ -69,7 +69,7 @@ public class StagnantWaterTests
         Sim.Step(w, new Gather(P, 0), 4);
         Assert.Equal(1, StagnantOf(pack), 9);
         int sick = SickDrinks(w, pack, 200);
-        Assert.InRange(sick, 5, 50); // about one litre in ten
+        Assert.InRange(sick, 5, 50);
 
         w = AtASource(stagnant: false, iceSeason: false, out pack);
         Sim.Step(w, new Gather(P, 0), 4);
@@ -143,9 +143,9 @@ public class StagnantWaterTests
         Assert.InRange(SickDrinksHere(w, P, 200), 5, 50);
     }
 
-    /// After two days' rain on the plain, the pond standing there is a puddle: still water.
+    /// After two days' rain on the plain, the pond standing there is rain and snowmelt, never still.
     [Fact]
-    public void DrinkingARainPuddle_SometimesBringsNausea()
+    public void DrinkingFromAPondOnTheGround_NeverBringsNausea()
     {
         var w = PlannerTests.Strip(sky: new WeatherSample(0, WeatherCondition.Rainy, 12, 0.1, 0.8, 0.8, WindDirection.North));
         Sim.Advance(w, 2 * 1440);
@@ -153,7 +153,7 @@ public class StagnantWaterTests
         Assert.True(Ground.Underfoot(w, at).DrinkableWaterM >= Work.MinStandingWaterM, "no pond stood on the plain");
         var npc = w.Agent(Npc.Spawn(w, at));
         TestKit.Remove(Items.PackOf(npc)!, Resource.Water);
-        Assert.InRange(SickDrinksHere(w, npc.Id, 200), 5, 50);
+        Assert.Equal(0, SickDrinksHere(w, npc.Id, 200));
     }
 
     [Fact]
@@ -164,7 +164,7 @@ public class StagnantWaterTests
         Assert.Equal(stagnant, ItemEffects.MadeFrom(stagnant, Resource.Water, heated: false));
     }
 
-    /// Which sources are still is content: the finds, the sites' water and stocks, and the ground's substrates say so.
+    /// Which sources are still is content: the finds and the sites' water and stocks say so.
     [Fact]
     public void WhichSourcesAreStagnant_IsContent()
     {
@@ -180,8 +180,6 @@ public class StagnantWaterTests
         Assert.Contains(waters, x => x.Name == "Beaver Pond" && x.Stagnant);
         Assert.Contains(waters, x => x.Name == "Rapids" && !x.Stagnant);
         Assert.Contains(waters, x => x.Name == "Spring" && !x.Stagnant);
-
-        Assert.True(SubstrateProfile.For(Terrain.Marsh).Stagnant);
-        Assert.False(SubstrateProfile.For(Terrain.Water).Stagnant);
+        Assert.Contains(waters, x => x.Name == "Meltwater Puddle" && !x.Stagnant);
     }
 }

@@ -546,34 +546,32 @@ public static class Work
     };
 
     /// Water to drink here: a river or a lake underfoot, ice or not, a site's water while it is not ice, or an
-    /// open lake a step away. Ice should need a hole cut; that needs ice thickness, which Ground does not model yet.
-    public static bool HasOpenWater(World world, TileId tile)
+    /// open lake a step away; null with none. Ice should need a hole cut; that needs ice thickness, which Ground does not model yet.
+    static OpenWater? OpenWaterAt(World world, TileId tile)
     {
         var m = Map.Of(world);
-        if (m.BesideRiver(tile) || m.TerrainAt(tile) == Terrain.Water) return true;
-        if (m.SiteAt(tile)?.Water != null && !Map.IsFrozen(m, tile, world.Minute)) return true;
-        return MapGen.Neighbors(tile).Any(n => m.InBounds(n) && m.TerrainAt(n) == Terrain.Water && !Map.IsFrozen(m, n, world.Minute)
-            && Map.Blocked(m, tile, n) == null);
+        if (m.BesideRiver(tile)) return new(tile, River: true);
+        if (m.TerrainAt(tile) == Terrain.Water || m.SiteAt(tile)?.Water != null && !Map.IsFrozen(m, tile, world.Minute)) return new(tile, River: false);
+        foreach (var n in MapGen.Neighbors(tile))
+            if (m.InBounds(n) && m.TerrainAt(n) == Terrain.Water && !Map.IsFrozen(m, n, world.Minute) && Map.Blocked(m, tile, n) == null) return new(n, River: false);
+        return null;
     }
 
-    /// Whether the water a drink here takes is still, in HasOpenWater's order: a river runs; a lake, or a site's water, is
-    /// its site water's stagnant while it is open, and safe once it is ice; then the ground's standing water, its substrate's.
-    /// Only asked where CanDrinkHere.
+    readonly record struct OpenWater(TileId Tile, bool River);
+
+    public static bool HasOpenWater(World world, TileId tile) => OpenWaterAt(world, tile) != null;
+
+    /// Only a site's stagnant water, while it is not ice, is still: a river, a lake and what stands on the ground are not.
     static bool StagnantHere(World world, TileId tile)
     {
         var m = Map.Of(world);
-        bool Still(TileId t) => m.SiteAt(t)?.Water is { Stagnant: true } && !Map.IsFrozen(m, t, world.Minute);
-        if (m.BesideRiver(tile)) return false;
-        if (m.TerrainAt(tile) == Terrain.Water || m.SiteAt(tile)?.Water != null && !Map.IsFrozen(m, tile, world.Minute)) return Still(tile);
-        foreach (var n in MapGen.Neighbors(tile))
-            if (m.InBounds(n) && m.TerrainAt(n) == Terrain.Water && !Map.IsFrozen(m, n, world.Minute) && Map.Blocked(m, tile, n) == null) return Still(n);
-        return Ground.Substrate(m, tile).Stagnant;
+        return OpenWaterAt(world, tile) is { River: false, Tile: var t } && m.SiteAt(t)?.Water is { Stagnant: true } && !Map.IsFrozen(m, t, world.Minute);
     }
 
-    /// Water a person can drink here: open water or an unfrozen pond standing on the tile.
     /// A wash takes off dirt and blood: it helps only while there is some.
     public static bool WashWouldHelp(BodyState body) => Effects.Severity(body, EffectKind.Dirty) > 0 || Effects.Severity(body, EffectKind.Bloody) > 0;
 
+    /// Water a person can drink here: open water or an unfrozen pond standing on the tile.
     public static bool CanDrinkHere(World world, TileId tile) =>
         HasOpenWater(world, tile) || Ground.Underfoot(world, tile).DrinkableWaterM >= MinStandingWaterM;
 

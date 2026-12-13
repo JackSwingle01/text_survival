@@ -23,8 +23,7 @@
 //   (the old ForageStrategy discovery messages).
 // frozen: a water detail's name, found lines and verb while its water is ice, as the map draws it (Pools.Look);
 //   the find's own are its open water's.
-// stagnant: its water is still (a puddle, a marsh's open water): drawn while it is not ice, it is Stagnant, and can make a
-//   drinker sick (effects.json Stagnant). Running water, a spring and ice are not.
+// stagnant: its water is still: drawn while it is not ice, it carries effects.json's Stagnant, and can make a drinker sick.
 // An item, rolled in order: chance (default 1), then units [units, unitsMax], then each unit's kg in
 //   [kgPerUnit, kgPerUnitMax] when that is given. A harvest gives units of kgPerUnit, one a cycle,
 //   regrowing one per respawnHoursPerUnit (stated on every harvest item; 0 never). Salvage and details give everything at once, all

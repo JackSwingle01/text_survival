@@ -151,8 +151,7 @@ public class ContentStrictTests
 
     [Theory]
     [InlineData("terrain.json", "\"Cliff\": { \"traversalMinutes\": 0, \"blocking\": true }", "\"Cliff\": { \"traversalMinutes\": 0 }", "blocking")]
-    [InlineData("terrain.json", "\"softnessLevel\": 0.0, \"holdsStandingWater\": false,", "\"softnessLevel\": 0.0,", "holdsStandingWater")]
-    [InlineData("terrain.json", "\"holdsStandingWater\": false, \"stagnant\": false }", "\"holdsStandingWater\": false }", "stagnant")]
+    [InlineData("terrain.json", "\"softnessLevel\": 0.0, \"holdsStandingWater\": false }", "\"softnessLevel\": 0.0 }", "holdsStandingWater")]
     [InlineData("shelters.json", "\"isNatural\": false, \"isSnow\": true", "\"isNatural\": false", "isSnow")]
     // A row that left its holders out would apply to whatever a default guessed.
     [InlineData("effects.json", "\"Bloody\": { \"severityPerHour\": 0, \"treatmentAboveSeverity\": null, \"holders\": [\"Body\"]", "\"Bloody\": { \"severityPerHour\": 0, \"treatmentAboveSeverity\": null", "holders")]

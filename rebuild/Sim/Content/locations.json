@@ -11,8 +11,7 @@
 // felled. smallGame replaces its tile's small-game density and mix (terrain.json); only small game (species.json), never an
 // animal that lives as an agent. water, shelter, cache and event are carried for systems that do not exist yet.
 // chance: the odds generation puts the feature there. revealAtHours: 0 is in plain sight.
-// stagnant (a water or a stock): its water is still, a pond or a bog, and can make a drinker sick while it is open
-//   (effects.json Stagnant; discoveries.json's stagnant for a find).
+// stagnant, on a water or a stock: its water is still and can make a drinker sick while it is open; effects.json's Stagnant.
 // atLeast: no map has fewer of this named place; MapGen adds what the weighted deal left short.
 {
  "locations": [
@@ -926,7 +925,7 @@
      ],
      "chance": 0.25
     },
-    { "kind": "water", "name": "Meltwater Puddle", "description": "A rock hollow where snowmelt collects.", "frozen": false, "fish": 0.7, "stagnant": true, "chance": 0.15 }
+    { "kind": "water", "name": "Meltwater Puddle", "description": "A rock hollow where snowmelt collects.", "frozen": false, "fish": 0.7, "chance": 0.15 }
    ]
   },
   {
