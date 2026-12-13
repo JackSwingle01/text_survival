@@ -194,6 +194,51 @@ public class CompanyTests(ITestOutputHelper output)
         Assert.True(player.Body.CompanyPct >= 0.99 && person.Body.CompanyPct >= 0.99, $"{player.Body.CompanyPct:0.00}, {person.Body.CompanyPct:0.00}");
     }
 
+    /// The other walking off or falling asleep after some minutes ends the talk, finished, and the player is told how long the
+    /// two talked and why it ended, by name. Company filled only for the minutes they shared.
+    [Theory]
+    [InlineData(TalkEnd.Left, 5, "You talked with {0} for 5 minutes; {0} left.")]
+    [InlineData(TalkEnd.FellAsleep, 7, "You talked with {0} for 7 minutes; {0} fell asleep.")]
+    [InlineData(TalkEnd.Left, 1, "You talked with {0} for 1 minute; {0} left.")]
+    public void TheOtherGone_EndsTheTalk_AndTellsHowLong(TalkEnd why, int shared, string told)
+    {
+        var w = Strip();
+        var player = PlayerAt(w, T(5));
+        var person = w.Agent(Npc.Spawn(w, T(5)));
+        Assert.Null(Sim.Start(w, new Rest(person.Id), 60, [], out var resting));
+        person.Doing = resting;
+        player.Body.CompanyPct = person.Body.CompanyPct = 0;
+        var events = new List<WorldEvent>();
+        Assert.Null(Sim.Start(w, new Talk(player.Id, person.Id), Talking.Minutes, events, out var talking));
+        player.Stepping = talking.Activity;
+        for (int i = 0; i < shared; i++)
+        {
+            w.Minute++;
+            Assert.Null(Sim.Live(w, player, talking, events));
+        }
+
+        if (why == TalkEnd.Left) person.Tile = T(6);
+        else
+        {
+            Assert.Null(Sim.Start(w, new Sleep(person.Id), 240, [], out var sleeping));
+            person.Doing = sleeping;
+        }
+        w.Minute++;
+        var stop = Sim.Live(w, player, talking, events);
+
+        string name = Names.Cap(Cause.Describe(w, person.Id));
+        Assert.Equal(StopKind.Finished, stop!.Kind);
+        Assert.Contains(name, stop.Words);
+        var ended = Assert.Single(events.OfType<TalkEnded>());
+        Assert.Equal((player.Id, person.Id, shared, why), (ended.Who, ended.With, ended.MinutesShared, ended.Why));
+        Assert.Equal(string.Format(told, name), Narration.ForPlayer(w, ended)!.Text);
+        Assert.False(Journal.Files(ended), "the player's own tally, told as it happens, not again from camp's journal");
+        // Each shared minute filled both by the talk's share, and the minute alone none: the person lives no minute of its own
+        // here, so the talk is all it has; the player, living its body, may take a little more from being beside it.
+        Assert.Equal(shared / (double)Talking.Minutes, person.Body.CompanyPct, 9);
+        Assert.InRange(player.Body.CompanyPct, shared / (double)Talking.Minutes - 1e-9, 1);
+    }
+
     /// A person short of company, with the player beside it whom it thinks well of, talks with the player. Tonight's wood is
     /// at its camp, so warmth, which outranks company at Need, is not short.
     [Fact]

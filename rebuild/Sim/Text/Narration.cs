@@ -98,6 +98,7 @@ public static class Narration
             ProjectAbandoned x => x.Who == me,
             Gave x => x.Who == me || x.To == me,
             Answered x => x.Who == me || x.To == me,
+            TalkEnded x => x.Who == me,
             JobClosed x => world.Agents.GetValueOrDefault(x.Who)?.Mind.Job?.AskedBy == me,
             Asked x => x.Of == me,
             _ => false,
@@ -165,6 +166,8 @@ public static class Narration
             UsedRemedy x => ($"{Does(x.Who, "put")} {Names.Dose(x.Remedy)} on {x.Injury}.", Tone.Good),
             Ate x => ($"{Does(x.Who, "eat")} {Names.Amount(x.Food, x.Kg, x.Pieces)}.", Tone.Plain),
             Gave x => ($"{Does(x.Who, "give")} {Whom(x.To)} {Names.Amount(x.Resource, x.Kg, x.Pieces)}.", Tone.Plain),
+            TalkEnded x => (x.MinutesShared > 0 ? $"{Who(x.Who)} talked with {Whom(x.With)} for {x.MinutesShared} minute{(x.MinutesShared == 1 ? "" : "s")}; {Who(x.With)} {Ended(x.Why)}."
+                : $"{Who(x.With)} {Ended(x.Why)} before {Whom(x.Who)} could talk.", Tone.Plain),
             Answered x => AnswerLine(world, x, Who(x.Who), Whom(x.To)),
             JobClosed x when world.Agents.GetValueOrDefault(x.Who)?.Mind.Job is { } job
                 => ($"{Who(x.Who)} is done with the work: {BandWords.Job(world, job)}, {x.Reason}.", Tone.Plain),
@@ -192,6 +195,14 @@ public static class Narration
         };
         return line is { } l ? new Narrated(e.Minute, l.Text, l.Tone, e) : null;
     }
+
+    /// How a talk the other person cut short ended, after their name.
+    public static string Ended(TalkEnd why) => why switch
+    {
+        TalkEnd.Left => "left",
+        TalkEnd.FellAsleep => "fell asleep",
+        TalkEnd.Died => "died",
+    };
 
     /// Why a transformation is slow or stopped, as the station's menu says it.
     public static string Why(Slowed why) => why switch
