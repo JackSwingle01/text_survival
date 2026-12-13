@@ -67,8 +67,7 @@ internal sealed partial class Deciding
         return plan;
     }
 
-    /// The one of: fewest minutes a unit that fits, walks and work counted, among sources the planner's threat rule and the
-    /// survival forecast pass.
+    /// The one of: fewest minutes a unit that fits, walks and work counted, among sources the view and the survival forecast pass.
     (Leaf Leaf, double Travel)? Quickest(Req req, double want, TileId site, Tree plan, double roomKg, out bool skippedForRoom)
     {
         skippedForRoom = false;

@@ -198,9 +198,8 @@ public static class Memories
         return nearer;
     }
 
-    /// One of its kind not seen this look: their remains noticed end what it thought of them; seen gone from where it last
-    /// saw them, one it holds as company is marked gone from there, and any other forgotten. A death tells no one: only its
-    /// remains, found, do.
+    /// One of its kind not seen this look: their remains noticed end what it thought of them; seen gone from where last seen,
+    /// company is marked gone and any other forgotten. A death tells no one: only its remains, found, do.
     static void SawKin(World world, Agent agent, IMemory memory, Noticing noticing, List<WorldEvent>? events)
     {
         List<(AgentId Id, Sign Remains)>? found = null;
@@ -234,7 +233,6 @@ public static class Memories
             if (SeenGoneFrom(noticing, s.Tile, s.Species, herds.Contains((s.Tile, s.Species)))) sightings.Remove(id);
     }
 
-    /// An actor is remembered where it was last seen until a look that would notice its kind there does not see it there.
     static bool SeenGoneFrom(Noticing noticing, TileId tile, Species species, bool seenThere) =>
         !seenThere && noticing.WouldNotice(tile, species);
 

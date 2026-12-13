@@ -31,7 +31,6 @@ public class WorldView(World world, IMemory memory)
 
     public TileId? ThreatTo(TileId tile) => Nearest(tile)?.At;
 
-    /// No source within reach of a threat, but where it stands: leaving that is the flee's.
     public bool RefusesSource(TileId tile, TileId here) => tile != here && Threat(tile);
 
     /// A way from here won't go onto a tile it is held off, or within reach of a threat unless farther from one than here.
@@ -87,8 +86,8 @@ public static class Planner
     /// Each total x 1 ± up to this, so agents with the same view don't all choose alike in one minute.
     public const double Noise = 0.05;
 
-    /// travel + amount ÷ rate + kcal ÷ the earning rate, x ask's noise, x (1 + cohesion) with no kin there; a source the view
-    /// refuses is refused; only there, if given; accept (an NPC's warmth filter) passes the source taken, staying too.
+    /// travel + amount ÷ rate + kcal ÷ the earning rate, x ask's noise, x (1 + cohesion) with no kin there; a source in a threat's reach
+    /// refused but here, as leaving is the flee's; only there, if given; accept (an NPC's warmth filter) passes the source taken, staying too.
     public static Pick Choose(World world, AgentId who, WorldView view, Asking ask, Func<TileId, Source?> sourceAt, bool routeAway = true,
         TileId? only = null, Func<TileId, bool>? accept = null)
     {
