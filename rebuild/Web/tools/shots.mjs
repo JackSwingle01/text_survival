@@ -529,6 +529,14 @@ const STATES = {
   'remains-kill': { scenario: 'remains', steps: [placeSheet('q.carcass')] },
   'remains-body': { scenario: 'remains', steps: [placeSheet('q.body')] },
   'remains-bones': { scenario: 'remains', steps: [placeSheet('q.bones && !q.carcass')] },
+  // The Deadfall Maze's den found, a lit torch in hand: Smoke it out and Reach in, with their odds.
+  den: { scenario: 'den', steps: [page.open('here')] },
+  'den-verbs': {
+    scenario: 'den',
+    steps: [
+      `(() => { const i = window.ui.S.view.locationFeatures.findIndex(t => JSON.stringify(t).includes('Den in the Deadfall')); document.querySelector('[data-open="feature:' + i + '"]').click(); return true; })()`,
+    ],
+  },
   // A discovery's carcass dead of something: a frozen hare a wolf killed and ate from, on the tile sheet.
   'found-kill': { scenario: 'found', steps: [placeSheet('q.carcass')] },
   // Used ground: worked, grazed, felled and picked ground, alone and together, on forest, plain, marsh and hills,
