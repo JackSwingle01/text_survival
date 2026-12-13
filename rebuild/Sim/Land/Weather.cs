@@ -89,6 +89,38 @@ public static class Weather
         return (long)Math.Ceiling(ahead / SlowClock.Factor) * 1440;
     }
 
+    /// Minutes of [from, to) on the calendar days that pass the test, counted on the days' own edges.
+    public static long MinutesOnDays(long from, long to, Func<int, bool> onDay)
+    {
+        long total = 0;
+        for (long m = from; m < to;)
+        {
+            long end = Math.Min(to, m - MinuteOfDay(m) + 1440);
+            if (onDay(DayOfYear(m))) total += end - m;
+            m = end;
+        }
+        return total;
+    }
+
+    /// The minute by which MinutesOnDays from `from` reaches `minutes`. A test no day of the year passes never gets there.
+    public static long MinuteAfterDays(long from, long minutes, Func<int, bool> onDay)
+    {
+        long m = from;
+        for (int days = 0; minutes > 0; days++)
+        {
+            if (days > SlowClock.DaysPerYear) throw new ArgumentException("no day of the year passes the test", nameof(onDay));
+            long end = m - MinuteOfDay(m) + 1440;
+            if (onDay(DayOfYear(m)))
+            {
+                if (end - m >= minutes) return m + minutes;
+                minutes -= end - m;
+                days = 0;
+            }
+            m = end;
+        }
+        return m;
+    }
+
     public static int DayNumber(long minute) => (int)(CalendarMinute(minute) / 1440 - (StartDayOfYear - 1)) + 1;
     public static int MinuteOfDay(long minute) => (int)(CalendarMinute(minute) % 1440);
 

@@ -75,8 +75,8 @@ public class ContentTests
             Assert.True(d.Find == null ? d.WaitsFor != null : t.Discoveries.Finds.ContainsKey(d.Find), $"no find {d.Find}");
         foreach (var id in t.Discoveries.DetailDraws.Values.SelectMany(x => x))
             Assert.True(t.Discoveries.Details.ContainsKey(id) || t.Discoveries.ExamineOnly.Contains(id), $"no detail {id}");
-        // Effects named anywhere: accidents. Every pool the code draws is there.
-        foreach (var a in t.Accidents.Values.SelectMany(x => x).Where(a => a.Effect != null))
+        // Effects named anywhere: accidents and stings. Every pool the code draws is there.
+        foreach (var a in t.Accidents.Values.SelectMany(x => x).Concat(t.Discoveries.Finds.Values.SelectMany(f => f.Stings?.Hits ?? [])).Where(a => a.Effect != null))
             Assert.True(t.Effects.ContainsKey(a.Effect!.Value), $"no effect {a.Effect}");
         Assert.All(new[] { "TripStumble", "SharpHazards", "IceSlip", "RockyTerrain", "FallImpact", "Sprains" }, n => Assert.True(t.Accidents.ContainsKey(n), n));
     }

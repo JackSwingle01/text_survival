@@ -199,6 +199,10 @@ public static partial class Body
         return StopReason.Died;
     }
 
+    /// An accident row as it lands, told as dealt by `by`.
+    public static StopReason? Injure(World world, Agent agent, TileId tile, Accident a, Cause by, List<WorldEvent> events) =>
+        Injure(world, agent, tile, new DamageInfo(a.Amount, a.Type, a.Target, By: by), events, a.Effect, a.Severity);
+
     static DamageResult Wound(BodyState body, DamageInfo hit, Rng rng)
     {
         var result = new DamageResult();

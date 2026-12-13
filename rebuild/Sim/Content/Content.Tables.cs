@@ -1337,6 +1337,14 @@ public static partial class Content
             || look.Found is not { Count: > 0 } || look.Found.Any(string.IsNullOrWhiteSpace)))
             yield return "a frozen look has a name, a verb and found lines";
         if (d.Loot != null && !loot.ContainsKey(d.Loot)) yield return $"no loot table '{d.Loot}'";
+        if ((d.Stings != null || d.DormantInIceSeason) && (d.Work != StockKind.Harvest || d.Loot != null || d.Outcomes != null))
+            yield return "only a harvest of items stings or lies dormant";
+        if (d.Stings is { } stings)
+        {
+            if (string.IsNullOrWhiteSpace(stings.By) || stings.Hits is not { Count: > 0 }) yield return "stings name what deals them, and their hits";
+            foreach (var p in (stings.Hits ?? []).SelectMany(AccidentRowProblems)) yield return $"stings: {p}";
+        }
+        if (d.PlacementHeightM is <= 0) yield return $"placementHeightM {d.PlacementHeightM}";
         if (d.Outcomes != null)
         {
             if (detail) yield return "a detail has no outcomes";
@@ -1441,13 +1449,16 @@ public static partial class Content
         foreach (var (name, pool) in accidents)
         {
             if (pool.Count == 0) yield return $"accidents.json {name}: no accidents";
-            foreach (var a in pool)
-            {
-                if (a.Amount <= 0) yield return $"accidents.json {name}: amount {a.Amount}";
-                if ((a.Effect != null) != (a.Severity > 0) || a.Severity > 1) yield return $"accidents.json {name}: an effect, and only an effect, has a severity in 0-1";
-            }
+            foreach (var p in pool.SelectMany(AccidentRowProblems)) yield return $"accidents.json {name}: {p}";
         }
         foreach (var name in CodeAccidents) if (!accidents.ContainsKey(name)) yield return $"accidents.json: no pool '{name}', which the code names";
+    }
+
+    static IEnumerable<string> AccidentRowProblems(Accident a)
+    {
+        if (a.Amount <= 0) yield return $"amount {a.Amount}";
+        if ((a.Effect != null) != (a.Severity > 0) || a.Severity > 1) yield return "an effect, and only an effect, has a severity in 0-1";
+        if (a.Weight <= 0) yield return $"weight {a.Weight}";
     }
 
     /// Every row is used: a table, find, detail, pool or loot table nothing names is a typo'd name

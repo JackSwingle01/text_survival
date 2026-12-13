@@ -1,7 +1,8 @@
 // What a fall on bad ground does to a body, pool by pool (old AccidentVariants; their text is not
 // ported). Which pools a crossing draws from, and how heavily, is Travel's: ice beside a river, worse
 // pools as the ground gets worse. Each accident is one hit (amount, of type, on target) and an effect
-// it may start at a severity. Loaded once by Content; ContentTests checks every name in here resolves.
+// it may start at a severity, and a weight, its share of its pool's draw, 1 unless stated. A bee sting in
+// discoveries.json is the same row. Loaded once by Content; ContentTests checks every name in here resolves.
 {
  "TripStumble": [
   { "target": "AnyLeg", "type": "Blunt", "amount": 0.08 },
