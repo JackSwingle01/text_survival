@@ -12,3 +12,6 @@ Revised (review): with ~4 kg of water ready most nights, the heaviest rule would
 Revised (review): the remembered mark merges the fire's and the racks' work, so out of sight its line under the Fire pit may name a rack's work → kept as today (one mark, under the fire pit, now naming the resource), since splitting memory by station is beyond the ticket.
 Revised: regenerating the save fixture also moves a den's RaidedMinute 107→108, and does on main without this change → kept the fixture's 107; only the Station lines change.
 Follow-up: regenerating sample-save.json on main moves a den's RaidedMinute 107→108: SampleWorld is not what the committed fixture was made from, so every regeneration carries that stray hunk.
+Revised: page.test.mjs's station cases read MARK_ICON.station, which went → they give each place its stationIcon, and the shipped-icons test lists Words.ResourceIcon's names.
+Revised (review): MarkAt and the sheet's Rack entry each walked the tile's racks → one Stations.RackContentsAt.
+Revised (review): the icon names live in Words.ResourceIcon, App.csproj and page.test.mjs's shipped list → kept: the node test is what checks the canvas ships them, and a C# test reading App.csproj would be more machinery than the three-name drift it guards.

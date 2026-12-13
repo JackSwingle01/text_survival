@@ -288,12 +288,12 @@ public static class Stations
 
     static double WarmDelta(double airF) => Math.Max(0, airF - DryingReferenceAirF) / DryingSpanF;
 
-    public static StationMark? MarkAt(World world, TileId tile)
-    {
-        var all = RacksAt(world, tile).Select(id => world.Racks[id].Work).ToList();
-        if (Fire.PitAt(world, tile) is FireId pit && world.Stations.GetValueOrDefault(pit) is { } fire) all.Add(fire);
-        return Mark(all.SelectMany(Contents));
-    }
+    public static StationMark? MarkAt(World world, TileId tile) =>
+        Mark(Fire.PitAt(world, tile) is FireId pit && world.Stations.GetValueOrDefault(pit) is { } fire
+            ? RackContentsAt(world, tile).Concat(Contents(fire)) : RackContentsAt(world, tile));
+
+    public static IEnumerable<StationContent> RackContentsAt(World world, TileId tile) =>
+        RacksAt(world, tile).SelectMany(id => Contents(world.Racks[id].Work));
 
     /// Ready before working; then anything before water, which melting snow leaves most nights; then the heaviest.
     public static StationMark? Mark(IEnumerable<StationContent> contents) =>

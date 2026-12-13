@@ -70,7 +70,7 @@ static class TileSheet
             if (SignEntry(sign, mem!, visited) is { } entry) entries.Add(entry);
         if (mem?.Rack == true)
             entries.Add(new(new("curing", "Rack", null, visited), underfoot
-                ? [.. Stations.RacksAt(world, t).SelectMany(id => Stations.Contents(world.Racks[id].Work)).Select(Content)]
+                ? [.. Stations.RackContentsAt(world, t).Select(Content)]
                 : []));
         if (mem?.Cache == true) entries.Add(One("cache", "Cache", null, visited));
         // As last checked, even underfoot: what it holds now is learned by checking it.
