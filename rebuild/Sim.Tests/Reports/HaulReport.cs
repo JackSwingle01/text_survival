@@ -66,11 +66,12 @@ public class HaulReportTests
         }
     }
 
-    /// Every food row weighs FoodFactor times its pre-#152 weight, at the same abundance: the one factor that feeds the day.
+    /// Every food row gives FoodFactor times its pre-#152 kg an hour: the one factor that feeds the day. Its finds
+    /// come more often and smaller since #1078, each find's bounds shrinking by what its abundance grew.
     const double FoodFactor = 2.16;
 
     [Fact]
-    public void FoodRows_WeighOneFactorMoreThanBefore_AtTheirOldAbundance()
+    public void FoodRows_GiveOneFactorMoreKgAnHourThanBefore_InSmallerFinds()
     {
         static IEnumerable<(string Where, IReadOnlyList<ForageItem> Items)> Rows(ContentTables t) =>
         [
@@ -83,9 +84,9 @@ public class HaulReportTests
             foreach (var item in items.Where(i => Items.Resources[i.Resource].Category == ResourceCategory.Food))
             {
                 var old = before[where].Single(i => i.Resource == item.Resource);
-                Assert.Equal(old.Abundance, item.Abundance, 9);
-                Assert.Equal(old.MinKg * FoodFactor, item.MinKg, 9);
-                Assert.Equal(old.MaxKg * FoodFactor, item.MaxKg, 9);
+                Assert.True(item.Abundance > old.Abundance, $"{where} {item.Resource}: finds no more often than before");
+                Assert.Equal(old.Abundance * old.MinKg * FoodFactor, item.Abundance * item.MinKg, 5);
+                Assert.Equal(old.Abundance * old.MaxKg * FoodFactor, item.Abundance * item.MaxKg, 5);
                 food++;
             }
         Assert.True(food > 0);

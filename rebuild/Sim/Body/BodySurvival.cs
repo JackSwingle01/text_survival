@@ -589,7 +589,8 @@ public static partial class Body
     public static readonly StopReason FellAsleep = StopReason.Stopped("fell asleep"), WornOut = StopReason.Stopped("exhausted"),
         WokeRested = StopReason.Finished("fully rested");
 
-    const double WetTold = 0.10, WetOver = 0.05;
+    const double WetTold = 0.10;
+    public const double WetOver = 0.05;
 
     public static StopReason? Tick(World world, Agent agent, SurvivalContext ctx, List<WorldEvent> events)
     {

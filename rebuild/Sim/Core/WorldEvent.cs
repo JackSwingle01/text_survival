@@ -39,6 +39,7 @@ namespace Survival;
 [JsonDerivedType(typeof(UsedRemedy), "usedremedy")]
 [JsonDerivedType(typeof(Drank), "drank")]
 [JsonDerivedType(typeof(Washed), "washed")]
+[JsonDerivedType(typeof(PouredOut), "pouredout")]
 [JsonDerivedType(typeof(Butchered), "butchered")]
 [JsonDerivedType(typeof(Killed), "killed")]
 [JsonDerivedType(typeof(EncounterEnded), "encounterended")]
@@ -105,7 +106,6 @@ public sealed record Frostbitten(long Minute, AgentId Who, TileId Tile, string R
 public sealed record CrossedThePass(long Minute, AgentId Who, TileId Tile) : WorldEvent(Minute, Tile);
 
 public sealed record Gathered(long Minute, AgentId Who, TileId Tile, string What,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] LuckTier? Luck = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] double? Density = null) : WorldEvent(Minute, Tile);
 public sealed record TutorialShown(long Minute, AgentId Who, TileId Tile, Tutorial Tutorial,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] double? Kg = null) : WorldEvent(Minute, Tile);
@@ -126,6 +126,7 @@ public sealed record TreeFelled(long Minute, AgentId Who, PoolId Pool) : WorldEv
 public sealed record UsedRemedy(long Minute, AgentId Who, TileId Tile, Resource Remedy, string? Injury, RemedyEffect Effect) : WorldEvent(Minute, Tile);
 public sealed record Ate(long Minute, AgentId Who, TileId Tile, Resource Food, double Kg, double Kcal, int Pieces = 0) : WorldEvent(Minute, Tile);
 public sealed record Drank(long Minute, AgentId Who, TileId Tile, double Liters) : WorldEvent(Minute, Tile);
+public sealed record PouredOut(long Minute, AgentId Who, TileId Tile, double Liters) : WorldEvent(Minute, Tile);
 public sealed record Washed(long Minute, AgentId Who, TileId Tile, WashedIn In) : WorldEvent(Minute, Tile);
 public sealed record Butchered(long Minute, AgentId Who, TileId Tile, int Carcass, bool Finished) : WorldEvent(Minute, Tile);
 

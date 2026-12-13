@@ -1830,7 +1830,6 @@ function forageSearch(d, v, f) {
             (l) => (l.kind !== 'rare' && l.icon !== 'ui/foraging') || (l.icon === 'ui/foraging' && finds.length === 0),
           )
         : [];
-  const mood = underway?.mood;
   return `
     <div class="row">${
       running
@@ -1840,15 +1839,13 @@ function forageSearch(d, v, f) {
     <div class="run">
       <div class="runbar ${!running && d.done ? 'ok' : ''}"><span class="fill" style="width:${done * 100}%"></span><span class="ticks10"></span></div>
       <div class="runmeta">${
-        mood
-          ? `<span class="mood ${underway.luck === 'lean' ? 'thin' : 'good'}">${esc(mood)}</span>`
-          : running
-            ? '<span class="mood wait">Searching</span>'
-            : underway?.outcome === 'stopped'
-              ? '<span class="mood wait">Stopped</span>'
-              : underway && (underway.outcome === 'interrupted' || underway.outcome === 'refused') && underway.reason
-                ? `<span class="mood thin">${esc(cap(underway.reason))}</span>`
-                : '<span></span>'
+        running
+          ? '<span class="mood wait">Searching</span>'
+          : underway?.outcome === 'stopped'
+            ? '<span class="mood wait">Stopped</span>'
+            : underway && (underway.outcome === 'interrupted' || underway.outcome === 'refused') && underway.reason
+              ? `<span class="mood thin">${esc(cap(underway.reason))}</span>`
+              : '<span></span>'
       }<span class="num"><span class="${full ? 'minus' : ''}">pack ${pack.packKg.toFixed(1)} / ${pack.capacityKg} kg</span></span></div>
     </div>
     ${ended && finds.length && full ? '<p class="note">Your pack is full: what did not fit is on the ground.</p>' : ''}
@@ -2230,7 +2227,7 @@ function hoverTile(t, e) {
       rows.push(`${img('ui/warning')}Fall risk ${pct(w.trip.risk.totalPct)}`);
     if (!map.inSight(t.x, t.y)) rows.push('<span class="muted">as you last saw it</span>');
   }
-  tipEl.innerHTML = `<div class="t">${px(named?.name ?? (code === '.' ? 'Unexplored' : cap(map.terrainName(code))))}</div>${rows.map((r) => `<div class="r">${r}</div>`).join('')}`;
+  tipEl.innerHTML = `<div class="t">${px(named?.name ?? (code === '.' ? 'Unexplored' : cap(map.terrainName(code, t.x, t.y))))}</div>${rows.map((r) => `<div class="r">${r}</div>`).join('')}`;
   const r = $('mapArea').getBoundingClientRect();
   tipEl.style.left = `${e.clientX - r.left}px`;
   tipEl.style.top = `${e.clientY - r.top - 14}px`;

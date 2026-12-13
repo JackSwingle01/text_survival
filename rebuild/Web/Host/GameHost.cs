@@ -188,7 +188,7 @@ public sealed class GameHost
         public int Done { get; set; }
         /// Work held in Sim between its chunks (Sim.Step with more): a stop must finish it.
         public bool Held { get; set; }
-        /// Its work session, ended or held: what the forage screen draws its finds and mood from.
+        /// Its work session, ended or held: what the forage screen draws its finds from.
         public WorkSession? Session { get; set; }
         public bool Finished { get; private set; }
         /// How it ended (Sim's StepOutcome, or stopped by the client), once it has.

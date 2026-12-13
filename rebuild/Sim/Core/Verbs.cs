@@ -174,6 +174,7 @@ public static class Verbs
                     if (kg > 0)
                     {
                         carried.Add(($"Put down {Names.Of(r)}", new PutDown(who, r, kg), 1));
+                        if (r == Resource.Water) carried.Add(($"Pour out {Names.Of(r)}", new PourOut(who, kg), 1));
                         foreach (var c in Caches.At(world, agent.Tile))
                             if (!Caches.IsBuried(world.Caches[c].Kind)) carried.Add(($"Put {Names.Of(r)} in the {Names.Of(world.Caches[c].Kind)}", new PutDown(who, r, kg, c), 1));
                         if (Items.Resources[r].Category == ResourceCategory.Food) carried.Add(($"Bury {Names.Of(r)} in the snow", new Bury(who, r, kg), 1));
@@ -444,7 +445,7 @@ public static class Verbs
         {
             TreePool => ("Chop", new Gather(who, t.Index), WorkMinutes),
             // Emptied for good, it has nothing more to offer: no verb, rather than one refused forever.
-            StockPool when Pools.Spent(world, new PoolId(t.Tile, t.Index)) => null,
+            StockPool when Pools.Spent(world, new PoolId(t.Tile, t.Index)) || Pools.IsShut(world, new PoolId(t.Tile, t.Index)) => null,
             StockPool => (Pools.Look(world, new PoolId(t.Tile, t.Index)).Verb, new Gather(who, t.Index), StockPressMinutes(world, who, t.Index)),
             ShelterFind => null, // once found it stands as a shelter, its own location feature
             CarcassFind or PileFind => null,

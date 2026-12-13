@@ -8,7 +8,7 @@ namespace Survival.Tests.Verification;
 
 /// What the player means to do, before it meets the world: Resolve turns it into a real activity
 /// chosen from what is on the tile, in the pack and in the fire at that moment.
-public enum Act { Wait, Rest, Sleep, Travel, Gather, StartFire, AddFuel, LightTorch, Eat, UseRemedy, Drink, Wash, PutDown, PickUp, Bury, RepairCache, DigOut, BreakFree, Butcher, Build, Improve, Fight, Make, Abandon, WalkAbout, PutOn, TakeFinished, TakeBack, StopWork, GatherCharcoal, Hunt, HuntSmallGame, SetSnare, CheckSnare, TakeUpSnare, PutDownGear, PickUpGear, PackTent, TakeOff, Wear, Give, AskFor, ComeWithMe, GoYourOwnWay, Talk, WouldYou, BuryBody, SearchBody, RaidDen }
+public enum Act { Wait, Rest, Sleep, Travel, Gather, StartFire, AddFuel, LightTorch, Eat, UseRemedy, Drink, Wash, PutDown, PickUp, Bury, RepairCache, DigOut, BreakFree, Butcher, Build, Improve, Fight, Make, Abandon, WalkAbout, PutOn, TakeFinished, TakeBack, StopWork, GatherCharcoal, Hunt, HuntSmallGame, SetSnare, CheckSnare, TakeUpSnare, PutDownGear, PickUpGear, PackTent, TakeOff, Wear, Give, AskFor, ComeWithMe, GoYourOwnWay, Talk, WouldYou, BuryBody, SearchBody, RaidDen, PourOut }
 
 /// One scripted activity. Pick chooses among the valid options (a pool, a direction, a fuel); it is
 /// a plain int so that shrinking it walks toward the first option.
@@ -75,7 +75,7 @@ static class ActionGen
             (1, Gen.Const(Act.PackTent)), (1, Gen.Const(Act.TakeOff)), (1, Gen.Const(Act.Wear)),
             (1, Gen.Const(Act.Give)), (1, Gen.Const(Act.AskFor)), (1, Gen.Const(Act.ComeWithMe)), (1, Gen.Const(Act.GoYourOwnWay)), (1, Gen.Const(Act.Talk)), (1, Gen.Const(Act.WouldYou)),
             (1, Gen.Const(Act.BuryBody)), (1, Gen.Const(Act.SearchBody)),
-            (1, Gen.Const(Act.RaidDen)))
+            (1, Gen.Const(Act.RaidDen)), (1, Gen.Const(Act.PourOut)))
         .SelectMany(act => Gen.Select(Gen.Int[0, 63], MinutesFor(act, scale), (pick, minutes) => new Intent(act, pick, minutes)));
 
     public static Gen<Script> ScriptGen(int minIntents, int maxIntents, double scale) =>
@@ -169,6 +169,7 @@ static class ActionGen
                 }
             case Act.Drink: return new Drink(P, 0.25 + pick % 4 * 0.25);
             case Act.Wash: return new Wash(P);
+            case Act.PourOut: return new PourOut(P, 0.25 + pick % 4 * 0.25);
             case Act.WalkAbout: return new WalkAbout(P);
             case Act.PutDown:
                 return new PutDown(P, PickOf(Held(_ => true), pick, Resource.Stick), 0.1 + pick % 5 * 0.2);

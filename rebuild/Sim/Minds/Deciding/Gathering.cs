@@ -149,6 +149,7 @@ internal sealed partial class Deciding
             // Buried under the snow: no plan here digs it out yet.
             if (Barred(new LocationFeature(LocationFeatureKind.Pool, t, i))) continue;
             if (req.AnyOf.Contains(Resource.Water) && !DrinksStillNow && Pools.DrawsStagnant(world, id)) continue;
+            if (Pools.IsShut(world, id)) continue;
             int minutes = pools[i] switch
             {
                 ForagePool => MaxStintMinutes,
@@ -248,6 +249,8 @@ internal sealed partial class Deciding
     Next? Take(Resource r, double kg, IEnumerable<Resource> wanted)
     {
         if (Pick<PickUp>(p => p.Resource == r && p.From == null, p => p with { Kg = kg }) is not var (take, refused)) return null;
+        if (Items.InContainers(r) && PileHere is { } pile && MixesStagnant(pile))
+            return refused == null || refused.Missing is MissingState { Lack: Lack.WaterRoomKg } ? PourStagnantFor(pile) : null;
         return WantsRoom(r, refused) switch
         {
             true => MakeRoom(wanted.Append(r).ToHashSet()),

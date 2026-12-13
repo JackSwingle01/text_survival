@@ -35,7 +35,7 @@ file with `fetch` calls to the same five operations.
 - **Time is paced by the client.** A verb starts an activity, `view.underway`; `{"advance":N}` runs it up to N more game
   minutes and returns the view, so the clock is seen to move and a walk animates tile to tile.
   `{"stop":true}` ends it at that minute. Wait, rest, sleep, walking, making and work run in those chunks: Sim continues each across steps, and holds work between them
-  with `Sim.Step`'s `more`, so a chunked search is one search with one luck. The page plays the minutes
+  with `Sim.Step`'s `more`, so a chunked search is one search with one tally. The page plays the minutes
   out at the old game's pace, `paceMs`. A verb with `durations` takes `{"verb":id,"minutes":N}`.
 - **The clock runs while the player is idle**: with nothing under way, the page sends `{"wait":1}`
   every `IDLE_MS` of util.js, a Wait of one minute that leaves nothing under way, so a press, save or load never
