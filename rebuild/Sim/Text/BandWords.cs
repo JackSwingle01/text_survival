@@ -103,23 +103,17 @@ public static class BandWords
         var what = new List<string>();
         if (p.Found is { } f)
         {
-            if (f.Grounds.Count > 0) what.Add($"new ground at {And(f.Grounds.Select(g => At(world, g.Tile)))}");
+            if (f.Grounds.Count > 0) what.Add($"new ground at {Names.And(f.Grounds.Select(g => At(world, g.Tile)))}");
             if (f.Water is TileId water) what.Add($"water at {water.X},{water.Y}");
-            if (f.Herds.Count > 0) what.Add($"herds of {And(f.Herds.Select(Animal))}");
+            if (f.Herds.Count > 0) what.Add($"herds of {Names.And(f.Herds.Select(Animal))}");
             var sign = f.Hunters.Select(Animal).Concat(f.Den ? ["a den"] : []).ToList();
-            if (sign.Count > 0) what.Add($"sign of {And(sign)}");
+            if (sign.Count > 0) what.Add($"sign of {Names.And(sign)}");
         }
         if (what.Count > 0) return $"; found {string.Join(", ", what)}";
         return p.Job?.Kind == GoalKind.Explore ? "; found nothing new" : "";
     }
 
     static string Animal(Species s) => Names.Lower(Names.Of(s));
-
-    static string And(IEnumerable<string> words)
-    {
-        var list = words.ToList();
-        return list.Count < 2 ? string.Concat(list) : $"{string.Join(", ", list.SkipLast(1))} and {list[^1]}";
-    }
 
     /// What a plan is for: "water", "the camp's food", "fetch water for the camp".
     public static string For(World world, Goal goal) => goal.Asked ? Job(world, goal) : Goals.StatOf(goal) is Stat stat ? Need(stat) : goal.Kind switch

@@ -10,8 +10,7 @@ const ready = (async () => {
 })();
 
 const ops = {
-  newGame: (G, seed) => JSON.parse(G.NewGame(seed)),
-  newSettledGame: (G, { seed, days, people }) => JSON.parse(G.NewSettledGame(seed, days, people)),
+  newGame: (G, options) => JSON.parse(G.NewGame(JSON.stringify(options))),
   settle: (G, minutes) => JSON.parse(G.Settle(minutes)),
   stopSettling: (G) => JSON.parse(G.StopSettling()),
   act: (G, action) => JSON.parse(G.Act(JSON.stringify(action))),
