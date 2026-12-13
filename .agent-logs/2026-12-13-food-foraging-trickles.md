@@ -33,7 +33,7 @@ renewal row's per-score figures carry their diet's finds per kg on the old table
 forager 2.567. Measured on seeds 1-5, 17, 42 and 99, each ratio agrees to 0.3% across maps, so capacities and
 arrivals stay as they were. HAUL_REPORT's seed-17 herd curves are the same as main's.
 
-Revised: the forecast's first hour falls about 2% on every row. The ground thins for each minute that turns up
+Revised: the forecast's first hour falls 2-5% on every row, and eight food-focused hours on open land or wetland about 12-14%, as the review measured. The ground thins for each minute that turns up
 anything, and food now turns up in more minutes. The tables' kcal an hour is unchanged, as the spec asks. The thinned
 first hour is not compensated.
 
@@ -51,3 +51,8 @@ check now flags a reversal only under one plan.
   as here: agent95 starves before agent94.
 - The camp tile's 0.38 density keeps the camp's food hour near 85%: 34 of 40 seeds found food in a focused hour, and
   9 of the issue's 10. Raising it is a balance choice for Jack.
+
+Revised, from review: the NoTinder test's exemption compared whole plans, so a re-made plan for the same goal
+would excuse a ping-pong. It compares goals now. The review's other points stay as they are. The 10% test leaves out
+thinning, like the issue's own figures: with thinning, forest is at about 10.0%, Wetland 9.3% and Open 9.6%. Faster
+thinning is a property of the thinning mechanic; the decision record states it, and the PR says so.

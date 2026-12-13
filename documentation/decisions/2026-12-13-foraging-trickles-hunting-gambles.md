@@ -10,4 +10,6 @@ ground's food kcal an hour stays what it was. Forest rows were split by 4, open 
 open land and wetland hold less food and need more, smaller finds to clear the same bar. The rare big find while
 foraging is the hidden berry bush (`Wild Berry Bush`), revealed by searching, not the forage roll. Renewal scores a
 species' ground by the kg an hour of what it eats, not its finds, so how a table splits food into finds moves no herd.
+The ground thins for each minute that turns up anything, so the split thins it a little faster: the first hour loses
+2-5%, and a long food-focused search on open land or wetland yields about an eighth less by its eighth hour.
 See #1078.
