@@ -25,3 +25,5 @@ Revised (review): StopSettling with no pass under way answered with a view, whic
 Revised (review): the host worked out the pass's done share and days from its fields, with a floor for a stop before the first minute → SettlingPass owns DonePct, Day and DaysLong.
 Revised (review): the CLI's help copied the default days and band size, the page's 999 cap sat in three places, and `--settle` with a number past an int threw → the help reads the constants, WORLD_GEN_MAX holds the cap, and a number too big is refused as none; `gen` is `worldGen`.
 Revised (review): the shots `settle` state stopped after an hour, which settles no day → it chooses 3 days and stops on the second.
+Follow-up: with `?settle=1` gone, a URL's `?seed=` skips the start screen, so a chosen seed can't be settled on the page (the CLI's `--seed N --settle` still can); a seed field in Advanced would bring it back if Jack wants it.
+Follow-up: marchers inside the pass when Stop lands stay there as ordinary NPCs, without the march's way over any ground; whether Stop should count them as crossed is Jack's call.
