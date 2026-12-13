@@ -1118,7 +1118,6 @@ const costChip = (c) => `<span class="cost">${img('ui/clock')}${esc(c)}</span>`;
 const progressLines = (p) =>
   [p.finishMinute != null ? `done about ${finishClock(p.finishMinute)}` : 'no finish', p.why].filter(Boolean);
 const finishClock = (m) => `${dayOf(m) !== S.view.clock.day ? `day ${dayOf(m)}, ` : ''}${clock(minuteOfDay(m))}`;
-const stationWords = (s) => (s === 'ready' ? 'Ready at the fire' : 'Working at the fire');
 
 /** Lines under a label, a <small> each. */
 const smalls = (lines) => lines.map((l) => `<small>${esc(l)}</small>`).join('');
@@ -2197,7 +2196,7 @@ function hoverTile(t, e) {
   if (code !== '.') {
     const p = m.places.find((q) => q.x === t.x && q.y === t.y);
     if (p?.fire) rows.push(`${img(p.fire === 'Embers' || p.fire === 'Cold' ? 'embers' : 'fire')}Fire: ${esc(p.fire)}`);
-    if (p?.station) rows.push(`${img('ui/meat')}${stationWords(p.station)}`);
+    if (p?.station) rows.push(`${img(p.stationIcon)}${esc(p.stationWhat)}, ${p.station}`);
     if (p?.shelter) rows.push(`${img('shelter')}${esc(p.shelter)}`);
     if (p?.bedding) rows.push(`${img('bed')}${esc(p.bedding)}`);
     for (const s of m.sightings.filter((s) => s.x === t.x && s.y === t.y)) {

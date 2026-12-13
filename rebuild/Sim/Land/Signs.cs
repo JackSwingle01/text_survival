@@ -1,7 +1,7 @@
 namespace Survival;
 
 /// Trodden: ground a herd lies on.
-public enum SignKind { Body, Carcass, Pile, FirePit, Shelter, Prints, Trail, WorkedGround, Grazed, Felled, Picked, Bones, Trodden, Bedding }
+public enum SignKind { Body, Carcass, Pile, FirePit, Shelter, Prints, Trail, WorkedGround, Grazed, Felled, Picked, Bones, Trodden, Bedding, Grave }
 
 /// One piece of evidence on a tile (emergent-world-design §3.2). MadeMinute is null where the location feature keeps
 /// no clock of its making (pile, fire pit, shelter, bedding, body, stumps): adding one would be a new saved field.
@@ -45,6 +45,7 @@ public static class Signs
                 LocationFeatureKind.Cache => [],
                 LocationFeatureKind.Snare => [],
                 LocationFeatureKind.Trodden => [new Sign(t, SignKind.Trodden, state!.Trodden!.Minute, null)],
+                LocationFeatureKind.Grave => [GraveOf(new AgentId(t.Index), world.Graves[new AgentId(t.Index)])],
             });
         return signs;
     }
@@ -59,6 +60,7 @@ public static class Signs
             if (f.CarriedBy == null) tiles.Add(f.Tile);
         tiles.UnionWith(world.Shelters.Keys);
         tiles.UnionWith(world.Beddings.Keys);
+        foreach (var g in world.Graves.Values) tiles.Add(g.Tile);
         foreach (var edge in world.Trails.Keys)
         {
             tiles.Add(edge.A);
@@ -69,10 +71,12 @@ public static class Signs
         return tiles;
     }
 
-    static Sign Of(World world, LocationFeature t, Carcass c) =>
+    internal static Sign Of(World world, LocationFeature t, Carcass c) =>
         new(t, Remains.StageOf(world, t.Tile, c) == RemainsStage.Flesh ? SignKind.Carcass : SignKind.Bones, c.DiedMinute, c.Cause) { Name = c.Animal };
 
     public static Sign BodyOf(Agent dead) => OfBody(dead.Body, new(LocationFeatureKind.Body, dead.Tile, dead.Id.Value));
+
+    public static Sign GraveOf(AgentId person, Grave g) => new(new(LocationFeatureKind.Grave, g.Tile, person.Value), SignKind.Grave, g.DugMinute, g.Cause);
 
     static Sign OfBody(BodyState body, LocationFeature t) => new(t, SignKind.Body, body.DiedMinute, body.DeathCause);
 

@@ -61,7 +61,7 @@ public static class Feeding
                 : new("its gut takes no meat", Never: true),
             LocationFeatureKind.Pile or LocationFeatureKind.Cache or LocationFeatureKind.Fire or LocationFeatureKind.Rack
                 or LocationFeatureKind.Agent or LocationFeatureKind.Shelter or LocationFeatureKind.Track or LocationFeatureKind.Trodden
-                or LocationFeatureKind.Bedding or LocationFeatureKind.Snare => Takes(Fauna.Eats(agent.Species), eat.Food, "its gut takes none of it", "it does not eat"),
+                or LocationFeatureKind.Bedding or LocationFeatureKind.Snare or LocationFeatureKind.Grave => Takes(Fauna.Eats(agent.Species), eat.Food, "its gut takes none of it", "it does not eat"),
         };
 
     static Refusal? Takes(IReadOnlyList<Resource> takes, Resource food, string none, string not) =>

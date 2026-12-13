@@ -486,6 +486,11 @@ const STATES = {
   sheet: { scenario: 'sheet', steps: [SHEET_CAMP] },
   // The old camp's snare on the map, as last checked.
   'sheet-map': { scenario: 'sheet', steps: [] },
+  // The fire's sheet with melted water waiting: water, with its icon, on the sheet and the map.
+  'sheet-melted': {
+    scenario: 'melted',
+    steps: [`window.ui.openSheet(window.ui.S.view.place.x, window.ui.S.view.place.y).then(() => true)`],
+  },
   // A snare a bear broke, checked: "Broken by a bear" on the camp's sheet.
   'snare-broken': {
     scenario: 'snare-broken',
@@ -572,8 +577,9 @@ const STATES = {
   'nightfire-open': { scenario: 'nightfire', steps: [page.open('fire')] },
   // Winter beside routes worn out of camp and grazing ground, with fresh prints around the player.
   trails: { scenario: 'trails', steps: [] },
-  // One of each mark around camp: a cold pit and a rack, meat and bones, a body, a cache and a pile, a find, far bones dimmed.
+  // One of each mark around camp: a cold pit and a rack, meat and bones, a body, a grave, a cache and a pile, a find, far bones dimmed.
   remains: { scenario: 'remains', steps: [] },
+  'remains-close': { scenario: 'remains', steps: [ZOOM_IN] },
   // Found remains read: the wolf's kill a fox has been at, beside old bones; the person dead of the cold; bones far off.
   'remains-kill': { scenario: 'remains', steps: [placeSheet('q.carcass')] },
   'remains-body': { scenario: 'remains', steps: [placeSheet('q.body')] },
@@ -584,6 +590,7 @@ const STATES = {
     scenario: 'remains',
     steps: [placeSheet('q.cache'), `(document.querySelector('#drawer [data-pile]').click(), true)`],
   },
+  'remains-grave': { scenario: 'remains', steps: [placeSheet('q.grave')] },
   // The Deadfall Maze's den found, a lit torch in hand: Smoke it out and Reach in, with their odds.
   den: { scenario: 'den', steps: [page.open('here')] },
   'den-verbs': {

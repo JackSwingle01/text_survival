@@ -322,6 +322,15 @@ public static class Tracks
 
     public static TrailTier TierOf(World world, TileId a, TileId b) => TierFor(TroddenAt(world, a, b));
 
+    /// In any season, beside the snow it packs: the share of terrain hazard, mud and water's slowdown an edge takes off a crossing.
+    public static (double EaseLevel, int ShortestMinutes) Eases(TrailTier tier) => tier switch
+    {
+        TrailTier.Trail => (0.75, 3),
+        TrailTier.Path => (0.5, 4),
+        TrailTier.Trace => (0.25, 4),
+        TrailTier.None => (0, Traversal.MinimumCrossingMinutes),
+    };
+
     // ---- trodden tiles ----
 
     public const double TroddenTileAt = 0.2;

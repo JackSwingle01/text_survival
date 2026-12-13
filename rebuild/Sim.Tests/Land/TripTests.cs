@@ -103,4 +103,61 @@ public class TripTests
         Assert.True(Trip.Terms(w, body, from, to, calm).TrailMinutes < 0);
         Assert.Equal(Traversal.CrossingMinutes(w, body, from, to, calm), Trip.Terms(w, body, from, to, calm).TotalMinutes);
     }
+
+    /// A summer crossing between two forest tiles, its edge trodden to amount; null for the bare edge.
+    static int SummerForestCrossing(double? amount)
+    {
+        var w = TestWorlds.Bare(17);
+        var m = Map.Of(w);
+        w.Minute = 180 * 1440; // midsummer: no snow, no ice
+        var sky = new WeatherSample(w.Minute, WeatherCondition.Clear, 18, 0, 0, 0, WindDirection.North);
+        var (from, to) = ForestPair(m);
+        foreach (var t in new[] { from, to }) TestKit.EditGround(w, t, (g, _) => g.Layers.RemoveAll(l => l.Material == SurfaceMaterial.Snow));
+        Assert.Equal(0, Ground.Underfoot(w, from).SnowDepthM + Ground.Underfoot(w, to).SnowDepthM);
+        if (amount is double a) w.Trails[new EdgeId(from, to)] = new EdgeTrodden(a, w.Minute);
+        return Trip.Terms(w, BodyState.BaselineHuman(), from, to, sky).TotalMinutes;
+    }
+
+    static (TileId From, TileId To) ForestPair(GeneratedMap m)
+    {
+        for (int x = 0; x < m.Width - 1; x++)
+            for (int y = 0; y < m.Height; y++)
+            {
+                TileId a = new(x, y), b = new(x + 1, y);
+                if (m.TerrainAt(a) == Terrain.Forest && m.TerrainAt(b) == Terrain.Forest && m.SiteAt(a) == null && m.SiteAt(b) == null
+                    && a != m.Camp && b != m.Camp && Map.Blocked(m, a, b) == null && m.EdgeBetween(a, b) == null && !m.BesideRiver(a) && !m.BesideRiver(b))
+                    return (a, b);
+            }
+        throw new InvalidOperationException("no two forest tiles side by side");
+    }
+
+    [Fact]
+    public void InSummer_ATroddenEdge_IsQuicker_TrailBeforePathBeforeTrace()
+    {
+        int bare = SummerForestCrossing(null);
+        int trace = SummerForestCrossing(Tracks.TraceAt), path = SummerForestCrossing(Tracks.PathAt), trail = SummerForestCrossing(Tracks.TrailAt);
+        Assert.True(trail < path && path <= trace && trace < bare, $"trail {trail}, path {path}, trace {trace}, bare {bare}");
+        Assert.Equal(bare, SummerForestCrossing(Tracks.TraceAt / 2)); // walked, but not yet a Trace
+    }
+
+    [Fact]
+    public void InDeepLooseSnow_ATrail_IsQuickerThanBare_AndNoSlowerThanItsPackedSnowAlone()
+    {
+        var w = TestWorlds.Bare(17);
+        var body = BodyState.BaselineHuman();
+        var calm = new WeatherSample(0, WeatherCondition.Clear, -10, 0, 0, 0, WindDirection.North);
+        var (from, to) = (new TileId(2, 33), new TileId(2, 34)); // Forest, then Rock
+        foreach (var t in new[] { from, to })
+            TestKit.EditGround(w, t, (g, _) => g.Layers.Add(new SurfaceLayer { Material = SurfaceMaterial.Snow, ThicknessM = 0.6, CompactionPct = 0.1, FrozenFractionPct = 1 }));
+        int bare = Trip.Terms(w, body, from, to, calm).TotalMinutes;
+        w.Trails[new EdgeId(from, to)] = new EdgeTrodden(Tracks.TrailAt, w.Minute);
+        var m = Map.Of(w);
+        // Before trails eased every season: the snow they pack, each tile's half rounded, floored at the bare floor.
+        double Packed(TileId tile, TileId other) => Traversal.SegmentMinutes(m, tile, Body.Speed(body), calm) * Ground.Underfoot(w, tile, other).TraversalFactor;
+        int snowAlone = Math.Max(Traversal.MinimumCrossingMinutes, (int)Math.Ceiling(Packed(from, to) + Packed(to, from)));
+        var trail = Trip.Terms(w, body, from, to, calm);
+        Assert.True(trail.TotalMinutes < bare, $"trail {trail.TotalMinutes} vs bare {bare}");
+        Assert.True(trail.TotalMinutes <= snowAlone, $"trail {trail.TotalMinutes} vs its packed snow alone {snowAlone}");
+        Assert.Equal(trail.TotalMinutes - bare, trail.TrailMinutes);
+    }
 }

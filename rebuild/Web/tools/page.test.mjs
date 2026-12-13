@@ -715,6 +715,7 @@ test('a place on the map gets one icon for each thing remembered there, each its
   assert.deepEqual(names({ bones: true }), ['bones']);
   assert.deepEqual(names({ carcass: true }), ['carcass']);
   assert.deepEqual(names({ body: true }), ['body']);
+  assert.deepEqual(names({ grave: true }), ['ui/burial']);
   assert.deepEqual(names({ rack: true }), ['curing']);
   assert.deepEqual(names({ cache: true }), ['cache']);
   assert.deepEqual(names({ pile: true }), ['loot']);
@@ -728,6 +729,7 @@ test('a place out of sight is drawn dimmed, as last seen; a station is bright on
   const all = {
     fire: 'Cold',
     bones: true,
+    grave: true,
     carcass: true,
     body: true,
     rack: true,
@@ -739,8 +741,19 @@ test('a place out of sight is drawn dimmed, as last seen; a station is bright on
   };
   for (const i of placeIcons(all, { vis: true })) assert.equal(i.alpha, 1, i.name);
   for (const i of placeIcons(all, { vis: false })) assert.ok(i.alpha < 1, i.name);
-  assert.equal(placeIcons({ station: 'ready' }, { vis: false })[0].alpha, 1);
-  assert.ok(placeIcons({ station: 'working' }, { vis: true })[0].alpha < 1);
+  assert.equal(placeIcons({ station: 'ready', stationIcon: 'ui/water' }, { vis: false })[0].alpha, 1);
+  assert.ok(placeIcons({ station: 'working', stationIcon: 'ui/meat' }, { vis: true })[0].alpha < 1);
+});
+
+test('a station is drawn with the icon of what waits there', () => {
+  assert.deepEqual(
+    placeIcons({ station: 'ready', stationIcon: 'ui/water' }).map((i) => i.name),
+    ['ui/water'],
+  );
+  assert.deepEqual(
+    placeIcons({ station: 'working', stationIcon: 'ui/meat' }).map((i) => i.name),
+    ['ui/meat'],
+  );
 });
 
 test('each icon keeps to its corner and inside the cell, however many share a corner', () => {
@@ -748,6 +761,7 @@ test('each icon keeps to its corner and inside the cell, however many share a co
     all = {
       fire: 'Steady',
       bones: true,
+      grave: true,
       carcass: true,
       body: true,
       rack: true,
@@ -757,6 +771,7 @@ test('each icon keeps to its corner and inside the cell, however many share a co
       shelter: 'Lean-to',
       den: true,
       station: 'ready',
+      stationIcon: 'ui/meat',
     };
   const icons = placeIcons(all, { cell, sp: 32 });
   for (const i of icons) {
@@ -771,7 +786,7 @@ test('each icon keeps to its corner and inside the cell, however many share a co
   for (const n of ['shelter', 'curing']) assert.ok(top(at(n)) && left(at(n)), n);
   for (const n of ['danger', 'ui/inspect']) assert.ok(top(at(n)) && !left(at(n)), n);
   for (const n of ['loot', 'cache']) assert.ok(!top(at(n)) && left(at(n)), n);
-  for (const n of ['fire', 'body', 'bones', 'carcass']) assert.ok(!top(at(n)), n);
+  for (const n of ['fire', 'body', 'bones', 'ui/burial', 'carcass']) assert.ok(!top(at(n)), n);
   assert.ok(!left(at('fire')), 'the fire keeps the bottom right');
   // however full, no two icons on a row lie one on the other
   for (const p of [
@@ -795,7 +810,7 @@ test('each icon keeps to its corner and inside the cell, however many share a co
 test('the place lines name each mark with the icon the map draws it with', () => {
   for (const [mark, name] of Object.entries(MARK_ICON))
     assert.deepEqual(
-      placeIcons({ [mark]: mark === 'station' ? 'ready' : true }).map((i) => i.name),
+      placeIcons({ [mark]: true }).map((i) => i.name),
       [name],
       mark,
     );
@@ -930,7 +945,9 @@ test('every icon the map draws as pixel art is shipped, and no ui/ file is shipp
   const shipped = (name) =>
     existsSync(new URL(`../../../assets/icons/${name}.png`, import.meta.url)) &&
     (!/^(ui|tracks)\//.test(name) || csproj.includes(`assets/icons/${name}.png`));
-  const marks = Object.values(MARK_ICON).concat(['player', 'shelter', 'fire', 'embers', 'fire_pit_cold']);
+  // A station's icon is Words.ResourceIcon's: each name it returns.
+  const stations = ['ui/water', 'ui/meat', 'ui/medicine', 'ui/sticks', 'ui/hide', 'ui/materials'];
+  const marks = Object.values(MARK_ICON).concat(stations, ['player', 'shelter', 'fire', 'embers', 'fire_pit_cold']);
   assert.deepEqual(
     marks.filter((n) => !shipped(n)),
     [],

@@ -213,12 +213,14 @@ public sealed record SurfaceDto(int I,
 
 /// A remembered tile with something on it. Fire: the phase as last seen. FireHoursLeft: the fuel
 /// reckoned when last beside it, aged to now; null when not known to be burning. SeenMinute: when.
-/// Station: "working" or "ready", ready winning, as last seen beside it; null with nothing at its fire.
-/// Carcass: one with meat on it; Bones: one picked clean. Body: a dead person. Discovery: a hidden stock the person discovered here. Bedding: its name, as last seen beside it.
+/// Station: "working" or "ready", as last seen beside it; null with nothing at its fire or racks. StationWhat and StationIcon:
+/// the resource Stations.Mark names, and its icon.
+/// Carcass: one with meat on it; Bones: one picked clean. Body: a dead person. Grave: a dead person's grave. Discovery: a hidden stock the person discovered here. Bedding: its name, as last seen beside it.
 /// SmallGame: the small game's word as last hunted here, at SmallGameMinute.
 public sealed record PlaceMarkDto(int X, int Y, long SeenMinute, string? Fire, double? FireHoursLeft, string? Shelter, bool Carcass,
     bool Pile, bool Den, bool Hurt, string? Station = null, string? Forage = null, bool Bones = false, bool Body = false, bool Rack = false,
-    bool Cache = false, bool Discovery = false, string? Bedding = null, bool Snare = false, string? SmallGame = null, long? SmallGameMinute = null);
+    bool Cache = false, bool Discovery = false, string? Bedding = null, bool Snare = false, string? SmallGame = null, long? SmallGameMinute = null,
+    string? StationWhat = null, string? StationIcon = null, bool Grave = false);
 /// Name: a person's, where it is one. Activity: what a herd or a person was doing when seen, and which way a walk headed, with its icon.
 public sealed record SightingDto(int X, int Y, string Species, int Count, long Minute, string? Name = null, string? Activity = null, string? ActivityIcon = null);
 /// Prints on a tile in sight near the player. Maker: the species' name; Print: how they are
