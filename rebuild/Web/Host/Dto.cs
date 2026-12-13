@@ -161,7 +161,8 @@ public sealed record ClothingHeatDto(double Pct, double CapacityF);
 /// it; Dealt: the minute its latest blow landed or frostbite broke the skin, which the page marks as new until
 /// the body is looked at; Severity: how bad, 0 to 1, which sizes the page's feedback as it lands.
 public sealed record InjuryDto(string Text, string Kind, string? Cause, long? Dealt, double Severity);
-public sealed record EffectDto(string Name, double Severity);
+/// Lines: what the effect does now, for its tooltip; none for a deprivation, whose need says it.
+public sealed record EffectDto(string Name, double Severity, IReadOnlyList<string> Lines);
 
 /// The facts of a death, and no lesson. Cause: what ended the body; By: the attacker, where there was one. Injuries as
 /// the body screen words them; Effects with their severity; Needs: only those past their Need line, each with its value.

@@ -393,6 +393,9 @@ button {
 .ftip .b {
   color: var(--minus);
 }
+.ftip .w {
+  color: var(--warning-amber);
+}
 .ftip .m {
   color: var(--bone-3);
 }
@@ -2593,8 +2596,36 @@ button {
 .panels .stat-row__value--cold {
   color: var(--tech-cyan);
 }
-.panels .survival-stat .stat-icon {
-  color: var(--text-faint);
+/* Each bar's icon takes its stat's tint (old-web.css's, by data-stat), and these for the bars the old page drew elsewhere. */
+.panels .survival-stat[data-stat="temp"] .stat-icon {
+  color: var(--vital-red);
+}
+.panels .survival-stat[data-stat="company"] .stat-icon {
+  color: var(--company-violet);
+}
+.panels .survival-stat[data-stat="carry"] .stat-icon {
+  color: var(--text-dim);
+}
+/* An injury's words wrap beside a bar of a fixed width, so a long one never pushes the bar out of the panel. */
+.panels .injury-name {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.panels .injury-bar-container {
+  flex: 0 0 60px;
+}
+/* The fire's time left trails its phase, dimmer. */
+.panels .fire-status .fire-left {
+  color: var(--bone-3);
+  font-weight: 400;
+}
+/* The trend arrow's slot stays when the arrow goes, so the bar keeps its length. */
+.panels .survival-stat .trend-slot {
+  flex-shrink: 0;
+  width: 10px;
+  font-size: 10px;
+  line-height: 1;
+  text-align: center;
 }
 .panels .survival-stat .stat-icon .ms {
   font-size: 16px;
