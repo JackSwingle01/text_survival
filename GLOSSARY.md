@@ -454,7 +454,8 @@ _Avoid_: surface summary, and ground state but inside Ground
 How packed by feet a place's snow is, from 0 to 1. An edge's trodden amount comes from completed
 crossings, each walker by its weight, saturating so the first count most; it settles away in about a
 month, and snow fallen on it since its last stamp hides it until the next. Read at an edge's half of a
-tile, it raises the top snow's packing. Trail tiers are derived from it. A tile's
+tile, it raises the top snow's packing. Trail tiers are derived from it, and in any season a tier eases a
+crossing of the edge: it takes a share of the terrain's, mud's and water's slowdown off, and lowers the shortest crossing. A tile's
 trodden amount comes only from time spent on it, stamped on a fixed clock, an average over the tile; it settles away in a fortnight,
 and is read within the tile. From 0.2 the tile reads as trodden ground, such as a bedding ground.
 _Avoid_: path wear, trail wear
