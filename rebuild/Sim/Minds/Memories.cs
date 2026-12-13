@@ -5,7 +5,6 @@ namespace Survival;
 public static class Memories
 {
     public const int GlanceMinutes = 15;
-    public const long LastSeenMemoryMinutes = 3 * 1440;
     public const double PilePrecisionKg = 0.1;
 
     public static IMemory Of(Agent agent) => agent.Mind.Memory;
@@ -199,9 +198,9 @@ public static class Memories
         return nearer;
     }
 
-    /// One of its kind not seen this look: a body it notices ends what it thought of them; standing
-    /// where it last saw them and not seeing them, it marks them gone from there; one it holds under its company line, or has learned nothing of,
-    /// is forgotten LastSeenMemoryMinutes after it was seen. A death tells no one: only its body, found, does.
+    /// One of its kind not seen this look: a body it notices ends what it thought of them; seen gone from where it last saw
+    /// them, one it holds as company is marked gone from there, and any other forgotten. A death tells no one: only its body,
+    /// found, does.
     static void SawKin(World world, Agent agent, IMemory memory, Noticing noticing, List<WorldEvent>? events)
     {
         List<(AgentId Id, TileId At)>? bodies = null;
@@ -214,8 +213,9 @@ public static class Memories
             {
                 if (s.Minute == world.Minute) continue;
                 if (BodySeen(world, noticing, id) is TileId at) (bodies ??= []).Add((id, at));
-                else if (!Kept(agent, id, s, world.Minute)) (forgotten ??= []).Add(id);
-                else if (!s.Gone && s.Tile == agent.Tile) (gone ??= []).Add(id);
+                else if (!s.Gone && !SeenGoneFrom(noticing, s.Tile, s.Species, seenThere: false)) continue;
+                else if (!HeldAsCompany(agent, id, s)) (forgotten ??= []).Add(id);
+                else if (!s.Gone) (gone ??= []).Add(id);
             }
         foreach (var (id, at) in bodies ?? [])
         {
@@ -231,16 +231,19 @@ public static class Memories
     internal static void SawHerdsGone(SortedDictionary<AgentId, Sighting> sightings, Noticing noticing, IReadOnlyCollection<(TileId Tile, Species Species)> herds)
     {
         foreach (var (id, s) in sightings.ToList())
-            if (!herds.Contains((s.Tile, s.Species)) && noticing.WouldNotice(s.Tile, s.Species)) sightings.Remove(id);
+            if (SeenGoneFrom(noticing, s.Tile, s.Species, herds.Contains((s.Tile, s.Species)))) sightings.Remove(id);
     }
+
+    /// An actor is remembered where it was last seen until a look that would notice its kind there does not see it there.
+    static bool SeenGoneFrom(Noticing noticing, TileId tile, Species species, bool seenThere) =>
+        !seenThere && noticing.WouldNotice(tile, species);
 
     static TileId? BodySeen(World world, Noticing noticing, AgentId id) =>
         world.Agents.TryGetValue(id, out var dead) && !Sim.IsAlive(dead) && noticing.Notices(Signs.BodyOf(dead)) ? dead.Tile : null;
 
-    /// Learned and at its company line or above, kept until the fade apart takes it under; else LastSeenMemoryMinutes.
-    static bool Kept(Agent agent, AgentId id, SeenLast s, long minute) =>
-        Opinion.Holds(agent, id) && Opinion.Of(agent, id, s.Species) >= SpeciesTable.Of(agent.Species).CompanyLine
-        || minute - s.Minute <= LastSeenMemoryMinutes;
+    /// Learned and at its company line or above, until the fade apart takes it under.
+    static bool HeldAsCompany(Agent agent, AgentId id, SeenLast s) =>
+        Opinion.Holds(agent, id) && Opinion.Of(agent, id, s.Species) >= SpeciesTable.Of(agent.Species).CompanyLine;
 
     public static Receipt Receipt(World world, Agent agent, TileId tile)
     {

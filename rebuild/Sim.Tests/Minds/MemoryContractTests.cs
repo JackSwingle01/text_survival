@@ -59,6 +59,47 @@ public class MemoryContractTests
         Assert.Equal([elsewhere], memory.Threats().Select(s => s.Tile));
     }
 
+    /// One of its kind it holds no opinion of, last seen four days ago on a tile it cannot make out from here: remembered still.
+    [Theory]
+    [MemberData(nameof(Kinds))]
+    public void AStrangerSeenDaysAgo_OutOfSight_IsStillRemembered(string kind)
+    {
+        var (w, watcher) = Watching(kind);
+        var far = new TileId(PlannerTests.Width - 2, Here.Y);
+        Assert.False(Noticing.Of(w, watcher).WouldNotice(far, Species.Wolf), "the stranger's tile is in sight");
+        w.Minute += 4 * 1440;
+        Memories.Of(watcher).LastSeen = new() { [Stranger] = new SeenLast(far, Species.Wolf, w.Minute - 4 * 1440) };
+        Memories.Glance(w, watcher);
+        Assert.Equal(far, Memories.Of(watcher).LastSeen?.GetValueOrDefault(Stranger).Tile);
+    }
+
+    /// The same stranger last seen on a tile it makes out from here, and not there now: forgotten, without standing there.
+    [Theory]
+    [MemberData(nameof(Kinds))]
+    public void AStrangersTileSeenWithoutThem_ForgetsThem(string kind)
+    {
+        var (w, watcher) = Watching(kind);
+        Assert.True(Noticing.Of(w, watcher).WouldNotice(There, Species.Wolf), "the stranger's tile is out of sight");
+        Memories.Of(watcher).LastSeen = new() { [Stranger] = new SeenLast(There, Species.Wolf, w.Minute - 60) };
+        Memories.Glance(w, watcher);
+        Assert.False(Memories.Of(watcher).LastSeen?.ContainsKey(Stranger) == true);
+    }
+
+    /// The same stranger, seen now on another tile: remembered there.
+    [Theory]
+    [MemberData(nameof(Kinds))]
+    public void AStrangerSeenElsewhere_IsRememberedThere(string kind)
+    {
+        var (w, watcher) = Watching(kind);
+        var elsewhere = new TileId(There.X - 1, There.Y);
+        var stranger = PlannerTests.Animal(w, Species.Wolf, elsewhere);
+        Memories.Of(watcher).LastSeen = new() { [stranger.Id] = new SeenLast(There, Species.Wolf, w.Minute - 60) };
+        Memories.Glance(w, watcher);
+        Assert.Equal(elsewhere, Memories.Of(watcher).LastSeen?.GetValueOrDefault(stranger.Id).Tile);
+    }
+
+    static readonly AgentId Stranger = new(40);
+
     [Theory]
     [MemberData(nameof(Kinds))]
     public void ACarcassSeen_IsASource_UntilItIsSeenGone(string kind)
