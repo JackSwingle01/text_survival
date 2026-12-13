@@ -171,4 +171,26 @@ public class NpcStagnantWaterTests(ITestOutputHelper output)
         Assert.True(Items.Have(npc.Mind.Pack, Resource.Water) <= 2 + 1e-9, "melted water went into the pack");
         Assert.Equal(1, Effects.Severity(Items.AmountEffectsOf(npc.Mind.Pack, Resource.Water), EffectKind.Stagnant), 9);
     }
+
+    /// At camp with its thirst met and the camp short of water, stocking camp: the Stagnant water it carries stays in the pack,
+    /// and the camp's water is never made Stagnant by it.
+    [Fact]
+    public void StockingCamp_ItNeverUnloadsStagnantWaterOntoTheCampsWater()
+    {
+        var w = Summer();
+        var camp = Map.Of(w).Camp;
+        var pile = Items.PileAt(w, camp);
+        Items.Add(pile, Resource.Water, 0.5);
+        var npc = Alone(w, camp);
+        npc.Mind.Pack.Gear.Add(Items.Make("waterskin"));
+        StagnantWater(npc.Mind.Pack, 2);
+        Observe(w, npc);
+        Assert.True(Items.Have(pile, Resource.Water) < Npc.WaterStockL, "the camp is not short of water");
+
+        var log = NpcDriver.Live(w, npc.Id, w.Minute + 60);
+        output.WriteLine(string.Join("\n", log.Where(e => e is Drank or Moved or PickedUp or PutOnPile)));
+        Assert.Equal(0, Effects.Severity(Items.AmountEffectsOf(pile, Resource.Water), EffectKind.Stagnant), 9);
+        Assert.Equal(2, Items.Have(npc.Mind.Pack, Resource.Water), 9);
+        Assert.Equal(1, Effects.Severity(Items.AmountEffectsOf(npc.Mind.Pack, Resource.Water), EffectKind.Stagnant), 9);
+    }
 }

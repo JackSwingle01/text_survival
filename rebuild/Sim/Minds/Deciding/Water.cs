@@ -30,6 +30,9 @@ internal sealed partial class Deciding
 
     static bool Stagnant(Inventory held) => Effects.Severity(Items.AmountEffectsOf(held, Resource.Water), EffectKind.Stagnant) > 0;
 
+    IReadOnlyDictionary<Resource, double> Stockable() =>
+        Items.KgByResource(pack).Where(x => x.Key != Resource.Water || !Stagnant(pack)).ToDictionary(x => x.Key, x => x.Value);
+
     static PlanStep DrinkStep(TileId at) => new(StepVerb.Drink, at, WorkMinutes: Work.DrinkMinutes);
 
     double MeltTripMinutes(Tree fire) => fire.Missing.Count > 0 || !SnowAt(Camp) ? double.PositiveInfinity
@@ -39,7 +42,7 @@ internal sealed partial class Deciding
     Pursuit StockCamp(Req stock, Goal goal)
     {
         if (AtCamp && Unload(stock) is { } put) return put;
-        Next? home = Units(stock, Items.KgByResource(pack)) > 1e-6 ? Home() : null;
+        Next? home = Units(stock, Stockable()) > 1e-6 ? Home() : null;
         double shortUnits = StockShort(stock);
         if (shortUnits <= 1e-6 || Weather.IsDarkOut(world, world.Minute)) return home;
         var fire = goal == Goal.Water ? FirePlan(Camp, MeltFireHours) : null;
@@ -65,7 +68,7 @@ internal sealed partial class Deciding
 
     double RoundTripMinutes(TileId t) => FromHere().Minutes[t] + ToSite(Camp).MinutesTo(t, FromHere().Minutes[t]);
 
-    Next? Unload(Req stock) => Items.KgByResource(pack).Where(x => x.Value > DustKg && stock.AnyOf.Contains(x.Key))
+    Next? Unload(Req stock) => Stockable().Where(x => x.Value > DustKg && stock.AnyOf.Contains(x.Key))
         .Select(x => Allowed<PutDown>(p => p.Resource == x.Key && p.Into == null)).FirstOrDefault(p => p != null) is { } down ? new(down, 1, 1) : null;
 
     Next? Home() => GoTo(Camp);
