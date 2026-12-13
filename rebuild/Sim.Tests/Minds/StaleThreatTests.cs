@@ -57,6 +57,45 @@ public class StaleThreatTests(ITestOutputHelper output)
         Assert.Equal(here.X - 4, TargetOf(npc)?.X);
     }
 
+    /// A stranger it holds a threat, remembered where it stands, and berries a tile west: a person no faster than it is kept
+    /// one tile off, and at Need it holds its ground rather than run. A way may lead off from a threat through its reach,
+    /// but no source in that reach is picked, as the planner picks none, so it goes for the berries four west.
+    [Fact]
+    public void AThreatWhereItStands_NoSourceInItsReachIsPicked()
+    {
+        var (w, npc, here) = Hungry();
+        Pile(w, npc, new TileId(here.X - 1, here.Y), Resource.Berries, 2);
+        Memory.Of(npc).Sightings[new AgentId(900)] = new Sighting(here, Species.Human, 1, w.Minute - 60) { Threat = true };
+        Minds.Decide(w, npc, []);
+        output.WriteLine($"plan {MindOf(npc).Plan?.Goal}/{MindOf(npc).Plan?.Priority}: {string.Join(", ", MindOf(npc).Steps)}");
+        Assert.Equal(Goal.Food, MindOf(npc).Plan?.Goal);
+        Assert.DoesNotContain(MindOf(npc).Steps, s => s.Verb == StepVerb.PickUp && MapGen.Manhattan(s.At, here) <= 1);
+    }
+
+    /// The same, fetching tonight's wood for a camp with none, as a fire plan picks its sources: sticks a tile west in the
+    /// stranger's reach, more four west.
+    [Fact]
+    public void AThreatWhereItStands_NoWoodInItsReachIsFetched()
+    {
+        var w = Strip();
+        var here = new TileId(12, 2);
+        var npc = Person(w, here, here);
+        ClearResources(Items.PileAt(w, here));
+        Memory.Of(npc).Places[here].Pile = null;
+        w.Minute = 16 * 60;
+        Observe(w, npc);
+        Memory.Of(npc).LookedFrom = here;
+        w.Minute++;
+        Pile(w, npc, new TileId(here.X - 1, here.Y), Resource.Stick, 10);
+        Pile(w, npc, new TileId(here.X - 4, here.Y), Resource.Stick, 10);
+        Memory.Of(npc).Sightings[new AgentId(900)] = new Sighting(here, Species.Human, 1, w.Minute - 60) { Threat = true };
+        Minds.Decide(w, npc, []);
+        output.WriteLine($"plan {MindOf(npc).Plan?.Goal}/{MindOf(npc).Plan?.Priority}: {string.Join(", ", MindOf(npc).Steps)}");
+        Assert.Equal(Goal.Warmth, MindOf(npc).Plan?.Goal);
+        Assert.DoesNotContain(MindOf(npc).Steps, s => s.Verb == StepVerb.PickUp && MapGen.Manhattan(s.At, here) <= 1);
+        Assert.Contains(MindOf(npc).Steps, s => s.Verb == StepVerb.PickUp && s.At.X == here.X - 4);
+    }
+
     /// The same bear, its tile then looked at from here and seen empty: the sighting goes, and it plans for the nearer berries.
     [Fact]
     public void ABearsTileSeenEmpty_IsPlannedThroughAgain()

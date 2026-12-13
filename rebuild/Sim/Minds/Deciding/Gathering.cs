@@ -67,7 +67,8 @@ internal sealed partial class Deciding
         return plan;
     }
 
-    /// The one of: fewest minutes a unit that fits, walks and work counted, among sources the survival forecast passes.
+    /// The one of: fewest minutes a unit that fits, walks and work counted, among sources the planner's threat rule and the
+    /// survival forecast pass.
     (Leaf Leaf, double Travel)? Quickest(Req req, double want, TileId site, Tree plan, double roomKg, out bool skippedForRoom)
     {
         skippedForRoom = false;
@@ -79,6 +80,7 @@ internal sealed partial class Deciding
         foreach (var (t, outMinutes) in here.Minutes.OrderBy(x => x.Value).ThenBy(x => x.Key))
         {
             if ((outMinutes - legHome) / want >= best) break;
+            if (View.RefusesSource(t, Here)) continue;
             double travel = t == site || plan.Leaves.Any(l => l.Tile == t) ? 0 : outMinutes + back.MinutesTo(t, outMinutes) - legHome;
             foreach (var leaf in Offers(t, req, want, (int)outMinutes, site))
             {
