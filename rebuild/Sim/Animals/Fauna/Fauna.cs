@@ -563,7 +563,6 @@ public static partial class Fauna
     public static bool FoodDue(Agent a) => Priorities.FoodPriority(a, seeingTo: a.Mind.Plan?.Goal == Goal.Food) >= Priority.Need;
 
     public const int MaxHunters = 6;
-    const double OffHoursVigilanceFactor = 0.7;
 
     /// While at least half its kind is about by the sky and the sun, in a den too: it wakes to the day outside.
     public static bool ActiveNow(World world, Species s) => ActivityPct(world, s, world.Minute) >= ActivePct;
@@ -611,9 +610,9 @@ public static partial class Fauna
     {
         var preyMind = prey.Mind;
         double vigilance = 0.5 + Math.Log(Combat.Side(world, prey).Count + 1) * 0.25;
-        vigilance *= Fleeing(preyMind) ? 1.3 : LyingUp(preyMind) ? 0.6 : 1.0;
-        if (!Fleeing(preyMind) && LyingUp(preyMind) && world.Minute - preyMind.FledMinute < JustRanMinutes) vigilance *= 1.4;
-        if (!ActiveNow(world, prey.Species)) vigilance *= OffHoursVigilanceFactor;
+        vigilance *= Fleeing(preyMind) ? Noticing.FleeingAttentionFactor : LyingUp(preyMind) ? Noticing.LyingUpAttentionFactor : 1.0;
+        if (!Fleeing(preyMind) && LyingUp(preyMind) && world.Minute - preyMind.FledMinute < JustRanMinutes) vigilance *= Noticing.JustRanAttentionFactor;
+        if (!ActiveNow(world, prey.Species)) vigilance *= Noticing.OffHoursAttentionFactor;
         double stealth = 0.5 - Combat.Side(world, predator).Count * 0.02, hunger = Hunger(predator);
         if (hunger > 0.7) stealth += 0.15;
         if (hunger > 0.9) stealth += 0.15;
