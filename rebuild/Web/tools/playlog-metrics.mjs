@@ -139,7 +139,10 @@ function funnel(runs) {
     ['Fire lit', (r) => r.entries.find((e) => e.fire)],
     [
       'Ate',
-      (r) => r.entries.find((e) => /^Eat\b/.test(e.underway?.label ?? '') && e.underway.finished && e.underway.outcome === 'finished'),
+      (r) =>
+        r.entries.find(
+          (e) => /^Eat\b/.test(e.underway?.label ?? '') && e.underway.finished && e.underway.outcome === 'finished',
+        ),
     ],
     [
       'Left the start and came back',
