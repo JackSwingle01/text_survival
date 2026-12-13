@@ -252,4 +252,23 @@ public class ProposalTests
         Technologies.Teach(MindOf(unskilled), "smoking");
         Assert.Equal(Answer.Agreed, AnswerIn(Propose(w3, new WouldYou(P, unskilled.Id, smoking))).Answer);
     }
+
+    /// Explore is asked as every job is: offered among Would you...?'s jobs, and agreed or refused by the same rules.
+    [Fact]
+    public void WouldYouExplore_IsOffered_AndAnsweredAsEveryJobAsked()
+    {
+        var explore = new Job(JobKind.Explore, null);
+        var (w, person) = Met();
+        var asked = Verbs.At(w, P).LocationFeatures.Single(t => t.LocationFeature == LocationFeatures.OfAgent(w, person.Id)).Menu.Single(v => v.Activity is WouldYou);
+        Assert.Contains(asked.Variants!, v => v.Activity is WouldYou { Job.Kind: JobKind.Explore } && v.Label == "Explore new ground");
+
+        var agreed = AnswerIn(Propose(w, new WouldYou(P, person.Id, explore)));
+        var (w2, cold) = Met(opinion: 0.1);
+        var tooLittle = AnswerIn(Propose(w2, new WouldYou(P, cold.Id, explore)));
+
+        Assert.Equal([Answer.Agreed, Answer.ThinksTooLittle], [agreed.Answer, tooLittle.Answer]);
+        Assert.Equal(explore with { AskedBy = P, DropOff = w.Agent(P).Mind.Camp }, MindOf(person).Job);
+        Assert.Contains("explore new ground", LineOf(w, agreed));
+        Assert.Null(MindOf(cold).Job);
+    }
 }

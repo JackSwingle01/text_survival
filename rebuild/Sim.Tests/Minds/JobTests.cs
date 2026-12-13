@@ -225,4 +225,124 @@ public class JobTests
             $"camp holds {Items.Have(Items.PileAt(w, camp), Resource.Water):0.0} L; {Told(log)}");
         Assert.Contains(log, e => e is PutOnPile { Resource: Resource.Water } p && p.Who == person.Id);
     }
+
+    static TileId? NearestFrontier(World w, Agent person, double minutesLeft = double.PositiveInfinity) =>
+        Frontier.Next(w, MindOf(person).Memory, person.Tile, Trip.Routes(w, person.Id), Trip.Routes(w, person.Id, into: Map.Of(w).Camp), minutesLeft);
+
+    /// The explorer's leg, read from its own memory: a Go step to the nearest tile beside ground it has never seen.
+    [Fact]
+    public void AnExploreJob_GoesOnAGoStep_ToTheNearestFrontierTile()
+    {
+        var (w, person, _) = Morning();
+        Band.Assign(w, person.Id, new Job(JobKind.Explore, null));
+        Sim.Advance(w, 1);
+        var leg = Assert.Single(MindOf(person).Steps, s => s.Verb == StepVerb.Go);
+        Assert.Equal(Goal.Job, MindOf(person).Plan?.Goal);
+        Assert.Equal(NearestFrontier(w, person), leg.At);
+    }
+
+    /// Arrived at the frontier it saw past, it walks to the next one: the leg is planned again from what it now knows.
+    [Fact]
+    public void AnExplorer_OnArrival_PicksTheNextLeg()
+    {
+        var (w, person, _) = Morning();
+        Band.Assign(w, person.Id, new Job(JobKind.Explore, null));
+        Sim.Advance(w, 1);
+        var first = MindOf(person).Steps.Single(s => s.Verb == StepVerb.Go).At;
+        for (int minute = 0; minute < 240 && person.Tile != first; minute++) Sim.Advance(w, 1);
+        Assert.Equal(first, person.Tile);
+        Sim.Advance(w, 1);
+        var next = Assert.Single(MindOf(person).Steps, s => s.Verb == StepVerb.Go);
+        Assert.NotEqual(first, next.At);
+        Assert.True(Frontier.Is(w, MindOf(person).Memory, next.At), $"{next.At} is no frontier");
+        Assert.Null(MindOf(person).Job!.Closed);
+    }
+
+    /// Two tiles from camp with daylight for the walk back and a quarter of an hour over, no frontier leaves time to get back:
+    /// it heads home. With an hour more it goes on exploring.
+    [Fact]
+    public void AnExplorer_HeadsHome_WhenNoFrontierLeavesTimeToBeBackByDusk()
+    {
+        (TileId Leg, TileId Camp) Leg(int spareMinutes)
+        {
+            var (w, person, sticks) = Morning();
+            person.Tile = sticks;
+            TestKit.Observe(w, person);
+            double back = Trip.Routes(w, person.Id, into: Map.Of(w).Camp).MinutesTo(sticks);
+            long dark = w.Minute + Weather.MinutesUntilDark(w, w.Minute);
+            w.Minute = dark - (long)back - Deciding.DuskSlackMinutes - spareMinutes;
+            w.WeatherCache = null;
+            Band.Assign(w, person.Id, new Job(JobKind.Explore, null));
+            Sim.Advance(w, 1);
+            Assert.Null(MindOf(person).Job!.Closed);
+            return (Assert.Single(MindOf(person).Steps, s => s.Verb == StepVerb.Go).At, Map.Of(w).Camp);
+        }
+
+        var (onward, camp) = Leg(spareMinutes: 75);
+        Assert.NotEqual(camp, onward);
+        Assert.Equal(camp, Leg(spareMinutes: 15).Leg);
+    }
+
+    /// A day's exploring, with the day's water and food in the pack: out leg by leg over ground it had never seen, and back at
+    /// camp before dark, where the job closes.
+    [Fact]
+    [Trait("Category", TestCategories.LongRun)]
+    public void AnExploreJob_GoesOutOverNewGround_AndIsBackAtCampByDusk()
+    {
+        var (w, person, _) = Morning();
+        TestKit.Give(MindOf(person).Pack, Resource.Water, 2);
+        TestKit.Give(MindOf(person).Pack, Resource.Berries, 4);
+        var camp = Map.Of(w).Camp;
+        long dark = w.Minute + Weather.MinutesUntilDark(w, w.Minute);
+        int knew = Memory.Of(person).Explored!.Count;
+        Band.Assign(w, person.Id, new Job(JobKind.Explore, null));
+        var log = LiveTheDay(w, person);
+        var closed = Assert.Single(log.OfType<JobClosed>());
+        int farthest = log.OfType<Moved>().Where(m => m.Who == person.Id).Max(m => MapGen.Chebyshev(m.To, camp));
+        Assert.True(closed.Reason == BandWords.BackAtDusk && closed.Tile == camp && closed.Minute <= dark,
+            $"closed {closed.Reason} at {closed.Tile} minute {closed.Minute}, dark at {dark}, camp {camp}; {Told(log)}");
+        Assert.True(farthest >= 6, $"went no farther than {farthest} tiles from camp");
+        Assert.True(Memory.Of(person).Explored!.Count > knew + 100, $"knew {knew} tiles, now {Memory.Of(person).Explored!.Count}");
+    }
+
+    static TileId Unseen(World w, Agent person, Func<TileId, bool> also) =>
+        Enumerable.Range(0, Map.Of(w).Width).SelectMany(x => Enumerable.Range(0, Map.Of(w).Height).Select(y => new TileId(x, y)))
+            .Where(t => Map.Of(w).TerrainAt(t).IsPassable() && !Memory.Of(person).KnowsGround(t) && also(t))
+            .OrderBy(t => MapGen.Chebyshev(t, Map.Of(w).Camp)).ThenBy(t => t).First();
+
+    /// What a member saw for the first time that day: a kind of ground the band had not seen, where it is, the first water seen,
+    /// the herds and the sign of what hunts; a herd on ground it already knew is no news. The ground goes on the band's list.
+    [Fact]
+    public void TheDuskReport_NamesWhatAMemberFoundOnGroundNewToThem()
+    {
+        var (w, person, _) = Morning();
+        var camp = Map.Of(w).Camp;
+        var dawn = Band.Dawn(w, new Dictionary<AgentId, Job> { [person.Id] = new(JobKind.Explore, null) });
+        var kinds = Band.Grounds(w).Select(g => g.Terrain).ToHashSet();
+        var memory = Memory.Of(person);
+        var ground = Unseen(w, person, t => MapGen.Chebyshev(t, camp) <= 12 && !kinds.Contains(Map.Of(w).TerrainAt(t)));
+        var water = Unseen(w, person, t => t != ground);
+        var den = Unseen(w, person, t => t != ground && t != water);
+        foreach (var t in new[] { ground, water, den }) memory.Explored!.Remember(t, default, w.Minute);
+        memory.Places[water] = new TileMemory { SeenMinute = w.Minute, Water = true };
+        memory.Places[den] = new TileMemory { SeenMinute = w.Minute, Danger = Danger.Den };
+        memory.Sightings[new AgentId(90_001)] = new Sighting(water, Species.Caribou, 6, w.Minute);
+        memory.Sightings[new AgentId(90_002)] = new Sighting(den, Species.Wolf, 3, w.Minute) { Threat = true };
+        memory.Sightings[new AgentId(90_003)] = new Sighting(camp, Species.Bison, 9, w.Minute);
+        w.Minute = dawn.ReportMinute;
+
+        var line = BandWords.Report(w, Band.Dusk(w, dawn, [])).Single(l => l.Contains(Names.Person(w, person.Id)));
+
+        Assert.Contains($"found new ground at {BandWords.At(w, ground)}, water at {water.X},{water.Y}, herds of caribou, sign of wolf and a den", line);
+        Assert.DoesNotContain("bison", line);
+        Assert.Contains(Band.Grounds(w), g => g.Tile == ground);
+    }
+
+    [Fact]
+    public void AnExplorer_WhoFoundNothing_IsToldSo()
+    {
+        var (w, person, _) = Morning();
+        var day = new BandDay(w.Minute, [new PersonDay(person.Id, new Job(JobKind.Explore, null) with { Closed = BandWords.BackAtDusk }, null, null, AtCamp: true)], default, default);
+        Assert.Contains(BandWords.Report(w, day), l => l.EndsWith("explore new ground: back at camp at dusk; found nothing new.", StringComparison.Ordinal));
+    }
 }

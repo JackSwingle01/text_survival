@@ -1,4 +1,4 @@
-Last modified: 2026-12-12
+Last modified: 2026-12-13
 
 # Clean-Room Architecture
 
@@ -347,7 +347,7 @@ flowchart LR
     Ties --> Kit["Kit:<br/>a dull blade sharpened,<br/>never above Want"] --> Health["Health"] --> Warmth["Warmth:<br/>making camp first<br/>with none in reach tonight"] --> Water["Water"] --> Rest["Rest"] --> Food["Food"]
     Food --> Company["Company:<br/>drained apart from its kind by cohesion,<br/>filled by the root of what it thinks of each there,<br/>planned as every stat, never Critical;<br/>people beside it Talk"]
     Company --> Dirty["Dirty:<br/>never above Want"]
-    Dirty --> Job["The job:<br/>Need while one is open, last at every tie;<br/>the march's is Critical with kin ahead"]
+    Dirty --> Job["The job:<br/>Need while one is open, last at every tie;<br/>the march's is Critical with kin ahead;<br/>explore's leg the nearest frontier back by dusk"]
 ```
 
 Where today's code differs from the target, each with the code and the review's catalogue entry:
@@ -361,6 +361,9 @@ Where today's code differs from the target, each with the code and the review's 
   beside it by one plus cohesion, a pull older than the Company goal: taken out, herds spread, measured in the #980 log.
 - **Packmates drawn into a hunt.** The lead's hunt takes in each of its side with food due and no fear,
   `Fauna.Hunters` in `Sim/Animals/Fauna/Fauna.cs`, whatever their own plan. C25.
+- **Two explores.** The explore job walks to `Frontier.Next` in `Sim/Minds/Frontier.cs` a leg at a time, back by dusk;
+  a goal with no source known explores by `Deciding.Explore` in `Deciding/Moving.cs`, its own edge rule weighing unseen
+  ground for the walk. They are to be one explore step.
 - **News is read on a clock.** `Memories.Watch` glances every `Memories.GlanceMinutes`, and the mind's own
   news, `Deciding.Looked`, is read only after a glance; opinion and agreements every `Opinion.LookEveryMinutes`.
   C22.
