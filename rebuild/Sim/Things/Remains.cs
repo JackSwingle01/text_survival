@@ -19,6 +19,9 @@ public sealed record RemainsReading(IReadOnlyList<WoundMaker> Wounds,
     public override int GetHashCode() => HashCode.Combine(Look, Wounds.Count, EatenBy.Count);
 }
 
+/// Where a person lies buried, since DugMinute, and who dug it.
+public sealed record Grave(TileId Tile, long DugMinute, Cause Cause);
+
 /// Stage reads hours stepped each minute; world changes settle only at the top of each clock hour (Hour),
 /// so they happen at the same minute however the clock is stepped and whoever looks.
 public static class Remains
@@ -41,16 +44,36 @@ public static class Remains
         LocationFeatureKind.Carcass => Carcasses.Find(world, t.Tile, t.Index)?.Animal == Human,
         LocationFeatureKind.Agent or LocationFeatureKind.Pool or LocationFeatureKind.Pile or LocationFeatureKind.Fire or LocationFeatureKind.Shelter
             or LocationFeatureKind.Track or LocationFeatureKind.Trodden or LocationFeatureKind.Rack or LocationFeatureKind.Cache
-            or LocationFeatureKind.Bedding or LocationFeatureKind.Snare => false,
+            or LocationFeatureKind.Bedding or LocationFeatureKind.Snare or LocationFeatureKind.Grave => false,
     };
 
     public static AgentId? PersonOf(LocationFeature t) => t.Kind == LocationFeatureKind.Body ? new AgentId(t.Index) : null;
 
-    /// Whatever is still on them goes into the ground with them: a person's pack and what they wore, or the bones.
-    public static void Bury(World world, LocationFeature t)
+    /// Whatever is still on them goes into the ground with them: a person's pack and what they wore, or the bones. The grave
+    /// keeps who lies in it, so one who knew them can still find them.
+    public static void Bury(World world, LocationFeature t, AgentId by)
     {
-        if (PersonOf(t) is { } person) Agents.Remove(world, person);
-        else Carcasses.Remove(world, t.Tile, Carcasses.Find(world, t.Tile, t.Index)!);
+        AgentId person;
+        if (PersonOf(t) is { } lying)
+        {
+            person = lying;
+            Agents.Remove(world, lying);
+        }
+        else
+        {
+            var bones = Carcasses.Find(world, t.Tile, t.Index)!;
+            person = bones.Person ?? throw new InvalidOperationException($"{t}: a person's bones that keep no one's id");
+            Carcasses.Remove(world, t.Tile, bones);
+        }
+        world.Graves[person] = new Grave(t.Tile, world.Minute, new Cause(by, $"dug by {Cause.Describe(world, by)}"));
+    }
+
+    /// What is left of a person as the sign a finder reads: their body where it lies, the bones it scattered to, or their grave.
+    public static Sign? SignOf(World world, AgentId person)
+    {
+        if (world.Agents.TryGetValue(person, out var a)) return LiesAsBody(a) ? Signs.BodyOf(a) : null;
+        if (world.Graves.TryGetValue(person, out var grave)) return Signs.GraveOf(person, grave);
+        return Carcasses.BonesOf(world, person) is var (tile, bones) ? Signs.Of(world, new(LocationFeatureKind.Carcass, tile, bones.Id), bones) : null;
     }
 
     public const string Human = nameof(Species.Human);
@@ -170,7 +193,7 @@ public static class Remains
         var body = dead.Body;
         var cause = body.DeathCause ?? new Cause(null, "its injuries");
         var bones = Carcasses.Bones(world, dead.Tile, Human, body.WeightKg, (body.WeightKg - body.MuscleKg - body.FatKg) * 0.25,
-            body.DiedMinute ?? world.Minute, cause, body.EffectiveHoursDead);
+            body.DiedMinute ?? world.Minute, cause, body.EffectiveHoursDead, dead.Id);
         LayOutKit(world, dead, new Cause(dead.Id, $"what {Cause.Describe(world, dead.Id)} carried, beside {bones.Animal.ToLowerInvariant()} bones"));
         Agents.Remove(world, dead.Id);
     }

@@ -4,8 +4,8 @@ namespace Survival;
 /// Each slowing is the extra minutes over the stage before it, per segment, rounded as the crossing rounds them.
 /// Terrain is the ground's shape, Weather strong wind and heavy precipitation, Pace the body's own speed, negative
 /// for a quick one. Edge is an authored edge. Ground is today's snow, water and mud, with the sum's rounding up;
-/// Shortest is what the floor on a crossing adds. Those are the crossing over the bare tiles; Trail is what the edge's
-/// trodden snow takes off it.
+/// Shortest is what the floor on a crossing adds. Those are the crossing over the bare tiles; Trail is what a trodden
+/// edge takes off it: its packed snow, its tier's share of the ground's slowdown and its lower floor, as Tracks.Eases gives them.
 public sealed record TripTime(int WalkingMinutes, int TerrainMinutes, int WeatherMinutes, int PaceMinutes, int LoadMinutes,
     int EdgeMinutes, int TrailMinutes, int GroundMinutes, int ShortestMinutes)
 {
@@ -71,7 +71,8 @@ public static class Trip
     }
 
     /// One tile's half of a crossing: its segment minutes at this speed under this sky, and how much its ground slows that.
-    internal readonly record struct Half(int Minutes, double GroundFactor);
+    /// A bare tile's minutes are rounded up, as Traversal.SegmentMinutes rounds them.
+    internal readonly record struct Half(double Minutes, double GroundFactor);
 
     /// other: the tile across the edge, for the edge's half of tile; null for the bare tile.
     static Half HalfOf(World world, TileId tile, TileId? other, double speed, WeatherSample sky) =>
@@ -86,8 +87,16 @@ public static class Trip
 
     static int Total(int rounded) => Math.Max(rounded, Traversal.MinimumCrossingMinutes);
 
-    static int TroddenTotal(World world, TileId from, TileId to, double speed, WeatherSample sky, int edge) =>
-        Total(Join(HalfOf(world, from, to, speed, sky), HalfOf(world, to, from, speed, sky), edge));
+    /// An edge eased by its tier is rounded once, at the join: rounded per tile, a quick tile's share would round away.
+    static int TroddenTotal(World world, TileId from, TileId to, double speed, WeatherSample sky, int edge)
+    {
+        var (easeLevel, shortest) = Tracks.Eases(Tracks.TierOf(world, from, to));
+        if (easeLevel <= 0) return Math.Max(shortest, Join(HalfOf(world, from, to, speed, sky), HalfOf(world, to, from, speed, sky), edge));
+        return Math.Max(shortest, Join(Eased(from, to), Eased(to, from), edge));
+
+        Half Eased(TileId tile, TileId other) =>
+            new(Traversal.ExactSegmentMinutes(Map.Of(world), tile, speed, sky, easeLevel), Ground.Underfoot(world, tile, other).EasedTraversalFactor(easeLevel));
+    }
 
     /// Prices one agent's crossings under one sky: the same total Terms gives, without its breakdown. Given a
     /// search's scratch, each bare tile's half is priced once however many crossings share it; a trodden edge's

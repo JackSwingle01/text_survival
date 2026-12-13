@@ -14,7 +14,10 @@
 //   node shots.mjs <wwwroot> --idle                 the idle clock: a minute a second, still under the Save drawer
 //                                                   only, a press starts at once and once, no layout shift, a predator stops it
 //   node shots.mjs <wwwroot> --band-follow [--phone]   the band page: someone followed across tiles, the column's boxes still
-// Every mode but --idle loads the page with ?idle=off: they compare minutes across runs, and the idle clock is wall time.
+//   node shots.mjs <wwwroot> --drawer-held [--phone]   a tile's drawer open while the clock runs: fails if it moves or
+//                                                   resizes, loses its scroll on a redraw, or opens another tile scrolled
+// Every mode but --idle and --drawer-held loads the page with ?idle=off: they compare minutes across runs, and the idle clock
+// is wall time.
 // --phone also shoots each state on every other screen in SCREENS and fails when the layout does not fit the screen there.
 // Options: --out <dir>, --seed <n>, --chrome <path>, --still.
 import { spawn } from 'node:child_process';
@@ -205,6 +208,10 @@ const FUEL_STEADY = `(async () => {
   return true;
 })()`;
 
+/** Three waits, each to its end and its result put away, so the clothing's heat store has moved; then the clothing bar's tooltip, as a mouse shows it. */
+const CLOTHING_WAITS = [1, 2, 3].flatMap(() => [page.run(`v.kind === 'wait'`), page.idle, page.key('Escape')]);
+const CLOTHING_TIP = `(document.querySelector('.bar--warmth').closest('[data-tip]').dispatchEvent(new PointerEvent('pointerover', { bubbles: true, pointerType: 'mouse' })), true)`;
+
 /** The new-game screen's Advanced section and a short settle: open it, choose 3 days with a band of 5, begin, wait for
  *  the estimate of the time left, then for the second day, stop. Each waits for what it acts on, up to a few minutes on
  *  the interpreter build. */
@@ -242,6 +249,9 @@ const STATES = {
   // The Here drawer, facts only: on the camp tile, the pile's items and the shelter named; with the fire lit, its state; one tile into the wild.
   here: { steps: [page.open('here')] },
   'here-fire': { scenario: 'nightfire', steps: [page.open('here')] },
+  // The Temperature panel's orange clothing bar, its tooltip open: by the fire it fills, out in the cold it drains.
+  'clothing-fire': { scenario: 'nightfire', steps: [...CLOTHING_WAITS, CLOTHING_TIP] },
+  'clothing-cold': { scenario: 'winter', steps: [...CLOTHING_WAITS, CLOTHING_TIP] },
   'here-wild': { steps: [page.run(`v.kind === 'walk' && !v.refused`), page.idle, page.open('here')] },
   trip: { steps: [`(window.ui.openTrip(window.ui.S.view.walk.find(w => !w.refused).dir), true)`] },
   'trip-north': { steps: [`(window.ui.openTrip('north'), true)`] },
@@ -474,6 +484,11 @@ const STATES = {
   sheet: { scenario: 'sheet', steps: [SHEET_CAMP] },
   // The old camp's snare on the map, as last checked.
   'sheet-map': { scenario: 'sheet', steps: [] },
+  // The fire's sheet with melted water waiting: water, with its icon, on the sheet and the map.
+  'sheet-melted': {
+    scenario: 'melted',
+    steps: [`window.ui.openSheet(window.ui.S.view.place.x, window.ui.S.view.place.y).then(() => true)`],
+  },
   // A snare a bear broke, checked: "Broken by a bear" on the camp's sheet.
   'snare-broken': {
     scenario: 'snare-broken',
@@ -560,12 +575,14 @@ const STATES = {
   'nightfire-open': { scenario: 'nightfire', steps: [page.open('fire')] },
   // Winter beside routes worn out of camp and grazing ground, with fresh prints around the player.
   trails: { scenario: 'trails', steps: [] },
-  // One of each mark around camp: a cold pit and a rack, meat and bones, a body, a cache and a pile, a find, far bones dimmed.
+  // One of each mark around camp: a cold pit and a rack, meat and bones, a body, a grave, a cache and a pile, a find, far bones dimmed.
   remains: { scenario: 'remains', steps: [] },
+  'remains-close': { scenario: 'remains', steps: [ZOOM_IN] },
   // Found remains read: the wolf's kill a fox has been at, beside old bones; the person dead of the cold; bones far off.
   'remains-kill': { scenario: 'remains', steps: [placeSheet('q.carcass')] },
   'remains-body': { scenario: 'remains', steps: [placeSheet('q.body')] },
   'remains-bones': { scenario: 'remains', steps: [placeSheet('q.bones && !q.carcass')] },
+  'remains-grave': { scenario: 'remains', steps: [placeSheet('q.grave')] },
   // The Deadfall Maze's den found, a lit torch in hand: Smoke it out and Reach in, with their odds.
   den: { scenario: 'den', steps: [page.open('here')] },
   'den-verbs': {
@@ -865,6 +882,61 @@ const fmtBoxes = (boxes) =>
     .filter(([, b]) => b)
     .map(([k, b]) => `${k} ${b.top}+${b.h}`)
     .join(', ');
+// ---- the drawer held still ----
+
+/** The drawer's box and its body's scroll. */
+const DRAWER_BOX = `(() => { const r = document.getElementById('drawer').getBoundingClientRect(), b = document.getElementById('sideBody');
+  return { top: Math.round(r.top), h: Math.round(r.height), scroll: Math.round(b.scrollTop), room: b.scrollHeight - b.clientHeight,
+    minute: window.ui.S.view.minute }; })()`;
+const OPEN_HERE = `window.ui.openSheet(window.ui.S.view.place.x, window.ui.S.view.place.y).then(() => true)`;
+
+/** The player's own tile's drawer open on the idle clock for 25 s, its body scrolled part way: fails when the drawer moves or
+ *  resizes as the minutes pass, as ui-rules.md's "Nothing moves on its own" forbids, when a redraw loses the body's scroll, and
+ *  when the next tile opened is not at its top. Returns what failed, in words. */
+async function drawerHeld(cdp) {
+  const problems = [];
+  for (const [w, h, suffix, touch] of phone ? [DESKTOP, SCREENS[0]] : [DESKTOP]) {
+    const name = `drawer-held${suffix}`;
+    await size(cdp, w, h, touch);
+    await goto(cdp, `${url}?seed=${seed}`, { idle: true });
+    await cdp.evaluate(OPEN_HERE);
+    await sleep(1500);
+    const first = await cdp.evaluate(DRAWER_BOX);
+    const scrolled = Math.min(40, first.room);
+    await cdp.evaluate(`(document.getElementById('sideBody').scrollTop = ${scrolled}, true)`);
+    await shot(cdp, `${name}-0`);
+    console.log(`  ${name}: minute ${first.minute}: top ${first.top}, height ${first.h}, ${first.room} px to scroll`);
+    let last = first,
+      lost = false;
+    for (let t = 0; t < 100; t++) {
+      await sleep(250);
+      const now = await cdp.evaluate(DRAWER_BOX);
+      if (now.top !== last.top || now.h !== last.h) {
+        console.log(`  ${name}: minute ${now.minute}: top ${now.top}, height ${now.h}`);
+        problems.push(
+          `${name}: the drawer went from top ${last.top} h ${last.h} to top ${now.top} h ${now.h} at minute ${now.minute}`,
+        );
+      }
+      if (!lost && now.room >= scrolled && now.scroll !== scrolled) {
+        lost = true;
+        problems.push(
+          `${name}: a redraw at minute ${now.minute} moved the body's scroll from ${scrolled} to ${now.scroll}`,
+        );
+      }
+      last = now;
+    }
+    console.log(`  ${name}: minute ${last.minute}: top ${last.top}, height ${last.h}`);
+    if (last.minute - first.minute < 10)
+      problems.push(`${name}: the clock ran only ${last.minute - first.minute} minutes with the drawer open`);
+    await shot(cdp, `${name}-1`);
+    await cdp.evaluate(
+      `window.ui.openSheet(window.ui.S.view.place.x + 1, window.ui.S.view.place.y).then(() => new Promise(r => setTimeout(() => r(true), 500)))`,
+    );
+    const next = await cdp.evaluate(DRAWER_BOX);
+    if (next.scroll !== 0) problems.push(`${name}: the next tile opened scrolled to ${next.scroll}, not its top`);
+  }
+  return problems;
+}
 
 // ---- the idle clock ----
 
@@ -1724,6 +1796,13 @@ try {
   if (args.includes('--band-follow')) {
     console.log("the band's follow");
     for (const p of await bandFollow(cdp)) {
+      console.error(`  ${p}`);
+      failed = true;
+    }
+  }
+  if (args.includes('--drawer-held')) {
+    console.log('the drawer held still');
+    for (const p of await drawerHeld(cdp)) {
       console.error(`  ${p}`);
       failed = true;
     }

@@ -10,7 +10,7 @@ detours, the plan in force and the ladder, is the review 2026-12-12 decide-speci
 
 ## Status
 
-Each stage is its own child issue of #975, built on `<issue#>-short-name` off `975-decide-loop` and merged back into it.
+Each stage is its own child issue of #975, built on its own branch off `975-goals` and merged back into it.
 The stage that builds a section marks its row built with its merge commit, and in the same merge brings the ladder
 section of `documentation/clean-room-architecture.md` and the GLOSSARY entries it touches up to what it built. Until
 then those two describe the code as it is, and this spec is the only place the planned rule is written.
@@ -18,9 +18,9 @@ then those two describe the code as it is, and this spec is the only place the p
 | Section | Issue | Status |
 |---|---|---|
 | [Every plan has at least one step](#every-plan-has-at-least-one-step) | #1035 | planned |
-| [A job is a goal](#a-job-is-a-goal), with [the Want pick](#the-want-pick) and [two-line camp stores](#two-line-camp-stores) | #1036 | planned, blocked by #1035 |
+| [A job is a goal](#a-job-is-a-goal), with [the Want pick](#the-want-pick) and [two-line camp stores](#two-line-camp-stores) | #1036 | the Want pick: built in 693f81f6; two-line camp stores for water and food: built in 8121f85c; the rest planned, blocked by #1035 |
 | [The idle tier](#the-idle-tier) | #1037 | planned, blocked by #1036 |
-| [Camp moves](#camp-moves), with [the radius removed](#the-radius-is-removed) | #1038 | planned, blocked by #1037 |
+| [Camp moves](#camp-moves), with [the radius removed](#the-radius-is-removed) | #1038 | the radius removed: built in bb749034; camp moves planned, blocked by #1037 |
 
 The band's day count, #1039, is a fix of its own outside this spec and blocked by nothing.
 
@@ -182,7 +182,7 @@ agent's id, so a seed replays the same.
 - `Deciding.Choose` in `Deciding/Deciding.cs`: Critical and Need in the ladder's order as today; at Want, draw, plan the
   drawn goal, and if its planner has no step draw again from the rest. Each planner runs at most once a decide.
 - The weights: one table beside `Priorities.Ladder`, read by goal kind and never by species.
-- The Kit goal's "first at every Want" goes: it is Upkeep at weight 1.
+- The Kit goal's "first at every Want" goes: it is Upkeep at weight 0.5.
 
 **Acceptance.**
 - Over many draws on a fixed state, each Want is picked in proportion to its weight: a test.

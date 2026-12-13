@@ -1,6 +1,6 @@
 // A clicked tile's menu, TileMenuDto from the host's TileMenu: the main game's drawer and the band's page both show it. The tile's
 // sheet first, its empty groups left off, then who is there, the one selected opening its side panels beneath its row.
-import { deg, esc, img, opinionHtml, pct, sheetHtml, sym, vitalLevel } from './util.js';
+import { clothingHeld, deg, esc, img, opinionHtml, pct, sheetHtml, sym, vitalLevel } from './util.js';
 
 /** The bar colours and glyphs of the player's survival panel, by vital. */
 const VITALS = {
@@ -18,6 +18,13 @@ const row = (label, value) =>
   `<div class="stat-row"><span class="stat-row__label">${esc(label)}</span><span class="stat-row__value">${value}</span></div>`;
 /** A panel only when it has something to hold: an empty list is no panel, not one that says "None". */
 const panelOf = (glyph, title, items) => (items.length ? panel(glyph, title, items.join('')) : '');
+
+/** The clothing's heat store, ClothingHeatDto, as the old web game's orange bar, never coloured low; named and with its
+ *  share beside it where it stands among the vitals. */
+export const clothingBar = (h, named = false) =>
+  `<div class="survival-stat" title="Clothing\n${clothingHeld(h)}"><span class="stat-icon">${sym('apparel', '')}</span>
+    ${named ? '<span class="tile-vital">Clothing</span>' : ''}<div class="bar bar--warmth"><div class="bar__fill" style="width:${Math.round(h.pct * 100)}%"></div></div>
+    ${named ? `<span class="num tile-vital-v">${pct(h.pct)}</span>` : ''}</div>`;
 
 /** One on the tile as the player's side panels show the player: their opinion of the player where there is one, mind, vitals
  *  and alerts, then effects, injuries, capacities and pack where there are any. */
@@ -42,7 +49,7 @@ function actorDetail(a, now) {
     ${panel(
       'favorite',
       'Survival',
-      `${bars}${p.alerts.map((x) => `<div class="effect-item ${x.kind === 'danger' ? 'danger' : 'warning'}">${esc(x.text)}</div>`).join('')}
+      `${bars}${clothingBar(b.clothingHeat, true)}${p.alerts.map((x) => `<div class="effect-item ${x.kind === 'danger' ? 'danger' : 'warning'}">${esc(x.text)}</div>`).join('')}
       ${row('Body', deg(b.coreTempF))}${row('Stomach', `${Math.round(b.caloriesKcal)} kcal`)}${row('Water', `${(b.hydrationMl / 1000).toFixed(1)} L`)}${row('Clothing', `${b.clothingClo} clo`)}`,
     )}
     ${panelOf(
@@ -81,6 +88,14 @@ export const pickOf = (actors, picked) =>
 /** What trails the place's name in the header: its terrain where the name is not it, and where it is. */
 export const tileMenuChips = (d) =>
   `${d.terrain && d.place !== d.terrain ? `<span class="terrain-chip">${esc(d.terrain)}</span>` : ''}<span class="num muted">${d.x},${d.y}</span>`;
+
+/** Draws a menu again in the box it scrolls in: where it was scrolled, or from the top when fresh, a tile or drawer the box did
+ *  not show. The box keeps one height, style.css's --menu-h, so what changes in it as the clock runs scrolls inside it. */
+export function drawScrolled(box, draw, fresh) {
+  const top = fresh ? 0 : (box()?.scrollTop ?? 0);
+  draw();
+  box().scrollTop = top;
+}
 
 /** The menu's body. now: the view's minute, for how long ago a fact was so; picked: the actor opened, by id; unseen: what ground
  *  never seen says; lead: who heads it, by id, above the tile's sheet: the band's page puts the one it follows there, so the

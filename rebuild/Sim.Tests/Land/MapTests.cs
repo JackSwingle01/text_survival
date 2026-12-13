@@ -3,7 +3,7 @@ using System.Text.Json;
 namespace Survival.Tests;
 
 /// The generated map. Spec: old GridTests and ValleyWorldTests, plus the old generator's exact
-/// output for a few seeds (captured by running old GridWorldGenerator.Generate(weather, seed)).
+/// output for a few seeds.
 public class MapTests
 {
     /// FNV-1a over every tile's terrain, x-major - the same hash the golden harness took of the old map.
@@ -47,9 +47,8 @@ public class MapTests
         Assert.Equal(new TileId(223, exitY), m.Exit);
     }
 
-    // Old GridWorldGenerator.Generate, hashed in the same encoding (tmp harness p2fix/oldmaphash):
-    // caves (structure, cave id + 1), the generated edge east and south of every tile (type + 1, 0 none),
-    // and the river set (the old _riverAdjacentPositions less lakes, cave floors and the pass stages).
+    // Old GridWorldGenerator.Generate, hashed in the same encoding: caves, the generated edge east and south
+    // of every tile, and the tiles beside a river, which leave out lakes, cave floors and the pass stages.
     public static readonly TheoryData<int, string, string, string> OldStructure = new()
     {
         { 1, "1f22870bc0d34cb7", "f86435bc99f5b763", "5d9aa28d57116876" },
@@ -77,16 +76,16 @@ public class MapTests
         Assert.Equal((caves, edges, river), (c.ToString("x"), e.ToString("x"), r.ToString("x")));
     }
 
-    // Old GridWorldGenerator.Generate's named places (tmp harness p4a/oldplace): every tile that is not
+    // Old GridWorldGenerator.Generate's named places: every tile that is not
     // plain terrain, the camp or a cave mouth, x-major, as "x,y,Name|" hashed FNV-1a by char - the open-land
     // sites, the cave sites and the pass stages, each the old one on the old tile.
     // addedOutcrop: the old deal gave the seed no Obsidian Outcrop, so the one it has is the one every map is
-    // owed (locations.json atLeast); it is left out of the rows, and the rest are the old sites untouched.
+    // owed; it is left out of the rows, and the rest are the old sites untouched.
     public static readonly TheoryData<int, int, string, bool> OldSites = new()
     {
         { 1, 99, "1700e032cfe3c77b", true },
         { 17, 108, "c7f17a7897f594e1", true },
-        { 2048, 102, "77a610aa69ddb41", false }, // the Shale Outcrop renamed the Obsidian Outcrop (#145), on the same tile
+        { 2048, 102, "77a610aa69ddb41", false }, // the Shale Outcrop renamed the Obsidian Outcrop, on the same tile
         { 91237, 93, "81d4b0066110062c", true },
         { 42, 110, "b04bbb6ef5c90d08", true },
     };
@@ -250,10 +249,9 @@ public class MapTests
         Assert.NotEqual(TerrainHash(Map.Generate(5)), TerrainHash(Map.Generate(6)));
     }
 
-    // ---- passability on a hand-built map (old ValleyWorldTests.CaveWallsBlockMovement, GridTests travel options) ----
+    // ---- passability on a hand-built map ----
 
-    /// 4 x 3 plain, with a cave mouth at (1,1), floor at (2,1), a ravine between (0,0) and (1,0),
-    /// and deep water at (3,2).
+    /// A 4 x 3 plain with a cave mouth beside its floor, a ravine on the top row and deep water.
     static GeneratedMap Tiny()
     {
         var terrain = new Terrain[4, 3];
@@ -323,7 +321,7 @@ public class MapTests
         var m = TestWorlds.Map(17);
         var proper = m.PassStageIndex.Single(s => s.Value == 2).Key;
         Assert.Equal(1.0, Map.TravelHazardLevel(m, proper, 0));
-        Assert.Equal(7, Map.BaseTraversalMinutes(m, proper)); // old: (Rock 2 + floor(1.0 * 5)) x 1.0
+        Assert.Equal(7, Map.BaseTraversalMinutes(m, proper)); // old: Rock's 2 + floor(1.0 * 5)
         Assert.Equal(-15, Map.TemperatureDeltaF(m, proper));
         Assert.Equal(0, Map.TravelHazardLevel(m, m.Camp, 0));
         Assert.Equal(1, Map.BaseTraversalMinutes(m, m.Camp));
@@ -338,10 +336,10 @@ public class MapTests
         var world = TestWorlds.New(17);
         string json = Save.ToJson(world);
         Assert.True(json.Length < 1_000_000, $"Save is {json.Length} bytes");
-        // The valley's herds are real state (their bodies and land); everything else must be tiny.
+        // The valley's herds are real state; everything else must be tiny.
         var bare = TestWorlds.Load(json);
         foreach (var id in bare.Agents.Keys.Where(id => id != AgentId.Player).ToList()) bare.Agents.Remove(id);
-        // The player's first look is in it (World.New): what they have explored and the places noted, about 13 kB.
+        // The player's first look is in it: what they have explored and the places noted.
         Assert.True(Save.ToJson(bare).Length < 20_000, $"Save is {Save.ToJson(bare).Length} bytes without its herds: generated terrain leaked into it?");
         Assert.DoesNotContain("Mountain", json);
         // The one tile that differs from its generation is the camp, with the starting firewood on its pile.
@@ -385,7 +383,7 @@ public class MapTests
         Assert.Equal(json, Save.ToJson(Save.FromJson(json)));
     }
 
-    // ---- the agent model (plan decision 2) ----
+    // ---- the agent model ----
 
     [Fact]
     public void Agent_IsMembersAndAMind_BodyDerivedForOneBodyAgents()

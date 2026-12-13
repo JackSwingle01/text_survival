@@ -317,7 +317,6 @@
    { "find": "FrozenSmallGame", "spawnChance": 0.02, "expectedHours": 2.0 },
    { "find": "OldButcheringSite", "spawnChance": 0.02, "expectedHours": 2.5 },
    { "find": "HuntersBlind", "spawnChance": 0.02, "expectedHours": 3.0 },
-   { "waitsFor": "event: frozen_traveler", "spawnChance": 0.02, "expectedHours": 5.0 },
    { "find": "BoneScatter", "spawnChance": 0.02, "expectedHours": 3.0 }
   ],
   "Hills": [
@@ -333,7 +332,6 @@
    { "find": "PyriteSeam", "spawnChance": 0.02, "expectedHours": 4.0 },
    { "find": "HiddenSpring", "spawnChance": 0.02, "expectedHours": 3.5 },
    { "find": "HiddenCache", "spawnChance": 0.03, "expectedHours": 4.0 },
-   { "waitsFor": "event: frozen_traveler", "spawnChance": 0.02, "expectedHours": 5.0 },
    { "find": "WaterSource", "spawnChance": 0.02, "expectedHours": 3.5 }
   ],
   "Rock": [
@@ -360,9 +358,7 @@
   ],
   "Water": [
    { "find": "IceSource", "spawnChance": 0.08, "expectedHours": 1.0 },
-   { "waitsFor": "event: deep_hole", "spawnChance": 0.04, "expectedHours": 2.0 },
-   { "find": "HiddenSpring", "spawnChance": 0.02, "expectedHours": 4.0 },
-   { "waitsFor": "event: fish_run", "spawnChance": 0.02, "expectedHours": 3.0 }
+   { "find": "HiddenSpring", "spawnChance": 0.02, "expectedHours": 4.0 }
   ]
  },
 

@@ -15,7 +15,7 @@ import { cue, play, cueForVerb, drawerCue, pressCue, isWeighed, kgMoved, hearFin
 import { createAmbience, ambienceOf } from './ambience.js';
 import { createBodySound, createListener, SILENCE } from './body-sound.js';
 import { deathAt, deathEndsMs } from './death.js';
-import { pickOf, tileMenuBody, tileMenuChips } from './tile-menu.js';
+import { drawScrolled, pickOf, tileMenuBody, tileMenuChips } from './tile-menu.js';
 import {
   walkerAt,
   walkedSoFar,
@@ -44,6 +44,7 @@ import {
   esc,
   px,
   tip,
+  clothingHeld,
   veilKey,
   deathFacts,
   lastHurt,
@@ -719,6 +720,7 @@ function renderPanels() {
       'thermostat',
       'Temperature',
       `${statBar('temp', 'thermostat', warm.pct, tip('Body', [`${b.coreTempF.toFixed(1)}°F`, ...warm.details, ...(trendDir('warmth') ? [trendRate('warmth')] : [])]), LOW(warm.pct), FINE('warmth', warm.pct))}
+      ${statBar('warmth', 'apparel', b.clothingHeat.pct, tip('Clothing', [clothingHeld(b.clothingHeat)]), '')}
       ${statRow('air', 'Air', deg(c.airF))}
       ${statRow('device_thermostat', 'Feels like', `<button class="link" data-open="feels">${deg(v.feels.totalF)}</button>`, v.feels.totalF < 20 ? 'stat-row__value--cold' : '')}
       ${statRow('checkroom', 'Clothing', `${b.clothingClo} clo`)}`,
@@ -1111,7 +1113,6 @@ const costChip = (c) => `<span class="cost">${img('ui/clock')}${esc(c)}</span>`;
 const progressLines = (p) =>
   [p.finishMinute != null ? `done about ${finishClock(p.finishMinute)}` : 'no finish', p.why].filter(Boolean);
 const finishClock = (m) => `${dayOf(m) !== S.view.clock.day ? `day ${dayOf(m)}, ` : ''}${clock(minuteOfDay(m))}`;
-const stationWords = (s) => (s === 'ready' ? 'Ready at the fire' : 'Working at the fire');
 
 /** Lines under a label, a <small> each. */
 const smalls = (lines) => lines.map((l) => `<small>${esc(l)}</small>`).join('');
@@ -1156,6 +1157,7 @@ function oddsSheet(o, { title = 'Chance' } = {}) {
       ${o.capped ? row('', 'Capped', `${Math.round(o.totalPct * 100)}%`) : ''}</div></div>`;
 }
 
+let drawnDrawer = null;
 function renderDrawer() {
   const d = S.drawer,
     v = S.view,
@@ -1165,6 +1167,15 @@ function renderDrawer() {
   $('drawer').hidden = !d || !!v.combat || pop;
   if (!d || v.combat) return;
   if (pop) return renderFirePop(d, v);
+  const fresh = d !== drawnDrawer;
+  drawnDrawer = d;
+  drawScrolled(
+    () => $('sideBody'),
+    () => drawerBody(d, v),
+    fresh,
+  );
+}
+function drawerBody(d, v) {
   ({
     here: renderHere,
     feature: renderFeature,
@@ -2175,7 +2186,7 @@ function hoverTile(t, e) {
   if (code !== '.') {
     const p = m.places.find((q) => q.x === t.x && q.y === t.y);
     if (p?.fire) rows.push(`${img(p.fire === 'Embers' || p.fire === 'Cold' ? 'embers' : 'fire')}Fire: ${esc(p.fire)}`);
-    if (p?.station) rows.push(`${img('ui/meat')}${stationWords(p.station)}`);
+    if (p?.station) rows.push(`${img(p.stationIcon)}${esc(p.stationWhat)}, ${p.station}`);
     if (p?.shelter) rows.push(`${img('shelter')}${esc(p.shelter)}`);
     if (p?.bedding) rows.push(`${img('bed')}${esc(p.bedding)}`);
     for (const s of m.sightings.filter((s) => s.x === t.x && s.y === t.y)) {

@@ -64,7 +64,7 @@ public static class Conditions
         // The snow under and over a pile, a carcass or a body is one depth: no placement height to bury.
         LocationFeatureKind.Agent or LocationFeatureKind.Body or LocationFeatureKind.Carcass or LocationFeatureKind.Pile or LocationFeatureKind.Fire
             or LocationFeatureKind.Rack or LocationFeatureKind.Cache or LocationFeatureKind.Track or LocationFeatureKind.Trodden
-            or LocationFeatureKind.Bedding or LocationFeatureKind.Snare => null,
+            or LocationFeatureKind.Bedding or LocationFeatureKind.Snare or LocationFeatureKind.Grave => null,
     };
 
     public static bool AnyBuriedAt(World world, AgentId who, TileId tile) =>
