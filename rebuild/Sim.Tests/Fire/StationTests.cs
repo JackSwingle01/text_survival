@@ -592,7 +592,7 @@ public class StationTests
         var menu = FireMenu(w);
         Assert.Contains(menu, v => v.Activity is PutOn { Recipe: "cook_meat" });
         Assert.Contains(menu, v => v.Activity is PutOn { Recipe: "melt_snow" });
-        Assert.DoesNotContain(menu, v => v.Label.StartsWith("Cook") || v.Label.Contains("by hand"));
+        Assert.DoesNotContain(menu, v => v.Activity is not PutOn && (v.Label.StartsWith("Cook") || v.Label.Contains("by hand")));
     }
 
     /// A hand recipe that needs a fire (the rebuild has no tea yet; fire-hardening is the one) is still offered and

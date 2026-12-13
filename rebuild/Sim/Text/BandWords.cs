@@ -12,7 +12,6 @@ public static class BandWords
         JobKind.Hunt => $"hunt small game at {Where(world, d.At)}",
         JobKind.Build => $"build {Names.A(Names.Lower(Recipes.Get(d.Recipe!).Name))}",
         JobKind.Process => "work the meat and fish at the fire and racks",
-        JobKind.Research => $"study {Names.Lower(Technologies.Get(d.Technology!).Name)}",
         JobKind.Water => "fetch water for the camp",
         JobKind.Explore => "explore new ground",
         JobKind.ComeAlong => $"come along with {Cause.Describe(world, d.AskedBy!.Value)}",

@@ -24,11 +24,6 @@ public sealed record Mind
     /// Its last choice off the ladder served its job, or the job is newly set: a job held for a stat is told once, as it turns away.
     [JsonIgnore] public bool OnTheJob { get; internal set; }
 
-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public SortedSet<string>? Knows { get; set; }
-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public SortedDictionary<string, int>? Studied { get; set; }
-
     public List<PlanStep> Steps { get; set; } = [];
 
     public List<TileId> Route { get; set; } = [];
