@@ -59,14 +59,19 @@ static class TileSheet
                 lines.Add(new("ui/fuel", "Fuel", Names.Hours(Fire.HoursItWillBurn(pit))));
             else if (!underfoot && Fire.Burns(phase) && mem?.FireHours is double hours)
                 lines.Add(new("ui/fuel", "Fuel", Names.Hours(hours), visited));
-            if ((underfoot ? Stations.MarkAt(world, t) : mem?.Station) is { } station)
-                lines.Add(new("ui/meat", "At the fire", station == StationMark.Ready ? "Ready" : "Working", visited));
+            if (underfoot && Fire.PitAt(world, t) is FireId fire && world.Stations.GetValueOrDefault(fire) is { } station)
+                lines.AddRange(Stations.Contents(station).Select(Content));
+            else if (!underfoot && mem?.Station is { } seen)
+                lines.Add(new(Words.ResourceIcon(seen.What), Names.Title(seen.What), Names.Title(seen.Stage), visited));
             entries.Add(new(new(Fire.Burns(phase) ? "fire" : "embers", "Fire pit", Names.Title(phase)), lines));
         }
         if (glimpse.Shelter is { } shelter) entries.Add(One("shelter", "Shelter", shelter));
         foreach (var sign in mem?.Signs ?? [])
             if (SignEntry(sign, mem!, visited) is { } entry) entries.Add(entry);
-        if (mem?.Rack == true) entries.Add(One("curing", "Rack", null, visited));
+        if (mem?.Rack == true)
+            entries.Add(new(new("curing", "Rack", null, visited), underfoot
+                ? [.. Stations.RacksAt(world, t).SelectMany(id => Stations.Contents(world.Racks[id].Work)).Select(Content)]
+                : []));
         if (mem?.Cache == true) entries.Add(One("cache", "Cache", null, visited));
         // As last checked, even underfoot: what it holds now is learned by checking it.
         if (mem?.Snare is { } snare) entries.Add(One("trap", Items.GearKinds[snare.Gear].Name, SnareWord(snare), snare.Minute));
@@ -80,6 +85,9 @@ static class TileSheet
         if (glimpse.Water) entries.Add(One("ui/water", "Open water"));
         return entries;
     }
+
+    /// One thing at a station, as standing beside it shows: "Water", "Ready, 4 L".
+    static SheetFactDto Content(StationContent c) => new(Words.ResourceIcon(c.What), Names.Title(c.What), $"{Names.Title(c.Stage)}, {Names.Weighed(c.What, c.Kg)}");
 
     /// A held sign as its trace reads (TileMemory.Signs), with what standing there told of the same thing (its mark, as of
     /// the visit). A fire pit and a shelter are the look from afar's own entries.

@@ -170,9 +170,12 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         long setAt = v.Minute - 1;
         Assert.Equal(setAt + 15, FireMenu(v).Single(x => x.Kind == "takeback").Progress!.FinishMinute);
         Assert.Equal("working", Mark(v));
+        PlaceMarkDto Place(ViewDto x) => x.Map.Places.Single(p => (p.X, p.Y) == (me.Tile.X, me.Tile.Y));
+        Assert.Equal(("Raw meat", "ui/meat"), (Place(v).StationWhat, Place(v).StationIcon));
 
         var waits = WaitUntil(h, x => Mark(x) == "ready");
         v = waits[^1];
+        Assert.Equal(("Cooked meat", "ui/meat"), (Place(v).StationWhat, Place(v).StationIcon));
         var done = Assert.Single(waits.SelectMany(x => x.Log).Distinct(), l => l.Text == "1 cut of cooked meat is done at the fire.");
         Assert.Equal(setAt + 15, done.Minute);
         Assert.Equal("ready", Mark(v));

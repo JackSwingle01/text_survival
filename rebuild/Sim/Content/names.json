@@ -280,6 +280,10 @@
   "ThrowStone": "throw stone", "Shove": "shove", "Intimidate": "intimidate", "Flee": "flee", "CallHelp": "call help",
   "CallRetreat": "call retreat", "PickUp": "pick up", "Turn": "turn", "Chase": "chase"
  },
+ "StationStage": {
+  "Working": "working",
+  "Ready": "ready"
+ },
  "FirePhase": {
   "Cold": "cold",
   "Igniting": "igniting",

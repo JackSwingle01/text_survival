@@ -664,11 +664,11 @@ export const opinionBar = (v) => {
 
 /** A remembered fire as the map draws it: lit, embers, or a cold pit. */
 export const fireIcon = (phase) => (phase === 'Cold' ? 'fire_pit_cold' : phase === 'Embers' ? 'embers' : 'fire');
-/** Each view.map.places flag and its icon, on the map and in the place's lines. */
+/** Each view.map.places flag and its icon, on the map and in the place's lines. A station is drawn with its own
+ *  stationIcon, what waits or is worked there. */
 export const MARK_ICON = {
   shelter: 'shelter',
   rack: 'curing',
-  station: 'ui/meat',
   den: 'danger',
   discovery: 'ui/inspect',
   pile: 'loot',
@@ -688,7 +688,7 @@ export const MARK_ICON = {
 export function placeIcons(p, { cell = 48, sp = 32, vis = true } = {}) {
   const dim = (a) => (vis ? 1 : a),
     pad = 4;
-  const mark = (key, k, alpha) => p[key] && [MARK_ICON[key], k, alpha];
+  const mark = (key, k, alpha) => p[key] && [key === 'station' ? p.stationIcon : MARK_ICON[key], k, alpha];
   const rows = [
     [
       [
