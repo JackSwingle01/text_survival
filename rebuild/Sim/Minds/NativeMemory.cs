@@ -117,12 +117,11 @@ public sealed class NativeMemory : IMemory
         return was ?? (IReadOnlyList<Sighting>)[];
     }
 
-    /// A herd it would notice there and does not, food it would see is gone or bare of what it eats, a cache gone or shut to it.
+    /// A herd it would notice there and does not, food it would see is gone or bare of what it eats, a cache gone or shut to it;
+    /// and where it stood over VisitKeepMinutes ago.
     public void SawGone(World world, Agent self, Noticing noticing, IReadOnlyCollection<(TileId Tile, Species Species)> herds)
     {
-        if (Sightings != null)
-            foreach (var (id, s) in Sightings.ToList())
-                if (!herds.Contains((s.Tile, s.Species)) && noticing.WouldNotice(s.Tile, s.Species)) Sightings.Remove(id);
+        if (Sightings != null) Memories.SawHerdsGone(Sightings, noticing, herds);
         Food?.RemoveAll(f => f switch
         {
             { Carcass: int c } => noticing.Sees(f.Tile) && !HasMeat(world, f.Tile, c),
@@ -131,14 +130,9 @@ public sealed class NativeMemory : IMemory
                 || noticing.Sees(cache.Tile) && !Fauna.EatsFrom(cache.Contents, self),
             _ => noticing.Sees(f.Tile) && !Fauna.EatsFrom(Fauna.StoreContents(world, f.Tile, null), self),
         });
-        Tidy();
-    }
-
-    public void Forget(long minute)
-    {
         if (Visits != null)
             foreach (var (tile, v) in Visits.ToList())
-                if (minute - v > VisitKeepMinutes) Visits.Remove(tile);
+                if (world.Minute - v > VisitKeepMinutes) Visits.Remove(tile);
         Tidy();
     }
 

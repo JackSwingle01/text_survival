@@ -82,8 +82,7 @@ public sealed class Memory : IMemory
     /// A herd they would notice there and do not, and a carcass they would see and do not, are gone.
     public void SawGone(World world, Agent self, Noticing noticing, IReadOnlyCollection<(TileId Tile, Species Species)> herds)
     {
-        foreach (var (id, s) in Sightings.ToList())
-            if (!herds.Contains((s.Tile, s.Species)) && noticing.WouldNotice(s.Tile, s.Species)) Sightings.Remove(id);
+        Memories.SawHerdsGone(Sightings, noticing, herds);
         foreach (var (tile, id) in Carcasses.ToList())
             if (noticing.Sees(tile) && Survival.Carcasses.Find(world, tile, id) == null)
             {
@@ -92,9 +91,6 @@ public sealed class Memory : IMemory
                 if (place.Carcasses.Count == 0) place.Carcasses = null;
             }
     }
-
-    /// A person forgets no one they saw by time alone: only a look that would see them and does not.
-    public void Forget(long minute) { }
 
     public void SawLand(World world, Agent self, Noticing noticing)
     {

@@ -10,7 +10,7 @@ public class NpcPlanTests(ITestOutputHelper output)
     static readonly WeatherSample Cold = new(0, WeatherCondition.Clear, -25, 0.1, 0, 0.2, WindDirection.North);
 
     /// A strip at nine in the morning with no small game: nothing to hunt.
-    static World Strip(WeatherSample? sky = null, int rows = 3, params TileId[] water)
+    internal static World Strip(WeatherSample? sky = null, int rows = 3, params TileId[] water)
     {
         var w = PlannerTests.Strip(sky, rows, water);
         w.Minute = 9 * 60;
@@ -20,7 +20,7 @@ public class NpcPlanTests(ITestOutputHelper output)
     }
 
     /// With tonight's fire's wood and tinder at camp, so no fire is wanted yet.
-    static Agent Person(World w, TileId at, TileId camp)
+    internal static Agent Person(World w, TileId at, TileId camp)
     {
         var npc = w.Agent(Npc.Spawn(w, at, camp));
         var pack = MindOf(npc).Pack;
@@ -33,7 +33,7 @@ public class NpcPlanTests(ITestOutputHelper output)
     }
 
     /// A pile it remembers as it is.
-    static void Pile(World w, Agent npc, TileId at, Resource r, double kg)
+    internal static void Pile(World w, Agent npc, TileId at, Resource r, double kg)
     {
         Give(Items.PileAt(w, at), r, kg);
         Memory.Of(npc).Places[at] = new TileMemory { SeenMinute = w.Minute, VisitedMinute = w.Minute, Pile = new() { [r] = kg } };

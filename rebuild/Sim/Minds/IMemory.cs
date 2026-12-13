@@ -42,8 +42,6 @@ public interface IMemory
 
     void SawGone(World world, Agent self, Noticing noticing, IReadOnlyCollection<(TileId Tile, Species Species)> herds);
 
-    void Forget(long minute);
-
     void SawLand(World world, Agent self, Noticing noticing);
 
     Receipt Visit(World world, Agent self, Noticing noticing);

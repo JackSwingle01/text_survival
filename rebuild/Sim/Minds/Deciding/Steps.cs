@@ -211,11 +211,10 @@ internal sealed partial class Deciding
     bool PackmateSetOut() => Head(Goal.Food) is { PerMinute: <= 0 } head && Fauna.ShunsStrangers(agent.Species)
         && PackmatesTrip() is TileId trip && trip != head.At;
 
-    bool ThreatOnItsWay() => Head() is not null && mind.Plan!.Priority < Priority.Critical && ThreatOnTheWay(mind.Route);
-
-    bool ThreatOnTheWay(List<TileId> route)
+    bool ThreatOnItsWay()
     {
-        foreach (var t in route) if (View.Avoids(t, Here)) return true;
+        if (Head() == null || mind.Plan!.Priority >= Priority.Critical) return false;
+        foreach (var t in mind.Route) if (View.Avoids(t, Here)) return true;
         return false;
     }
 

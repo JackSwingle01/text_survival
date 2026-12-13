@@ -5,7 +5,7 @@ namespace Survival;
 public static class Memories
 {
     public const int GlanceMinutes = 15;
-    public const long SightingMemoryMinutes = 3 * 1440;
+    public const long LastSeenMemoryMinutes = 3 * 1440;
     public const double PilePrecisionKg = 0.1;
 
     public static IMemory Of(Agent agent) => agent.Mind.Memory;
@@ -195,14 +195,13 @@ public static class Memories
                 nearer = true;
         }
         memory.SawGone(world, agent, noticing, herds);
-        memory.Forget(world.Minute);
         SawKin(world, agent, memory, noticing, events);
         return nearer;
     }
 
     /// One of its kind not seen this look: a body it notices ends what it thought of them; standing
     /// where it last saw them and not seeing them, it marks them gone from there; one it holds under its company line, or has learned nothing of,
-    /// is forgotten SightingMemoryMinutes after it was seen. A death tells no one: only its body, found, does.
+    /// is forgotten LastSeenMemoryMinutes after it was seen. A death tells no one: only its body, found, does.
     static void SawKin(World world, Agent agent, IMemory memory, Noticing noticing, List<WorldEvent>? events)
     {
         List<(AgentId Id, TileId At)>? bodies = null;
@@ -229,13 +228,19 @@ public static class Memories
         if (memory.LastSeen?.Count == 0) memory.LastSeen = null;
     }
 
+    internal static void SawHerdsGone(SortedDictionary<AgentId, Sighting> sightings, Noticing noticing, IReadOnlyCollection<(TileId Tile, Species Species)> herds)
+    {
+        foreach (var (id, s) in sightings.ToList())
+            if (!herds.Contains((s.Tile, s.Species)) && noticing.WouldNotice(s.Tile, s.Species)) sightings.Remove(id);
+    }
+
     static TileId? BodySeen(World world, Noticing noticing, AgentId id) =>
         world.Agents.TryGetValue(id, out var dead) && !Sim.IsAlive(dead) && noticing.Notices(Signs.BodyOf(dead)) ? dead.Tile : null;
 
-    /// Learned and at its company line or above, kept until the fade apart takes it under; else SightingMemoryMinutes.
+    /// Learned and at its company line or above, kept until the fade apart takes it under; else LastSeenMemoryMinutes.
     static bool Kept(Agent agent, AgentId id, SeenLast s, long minute) =>
         Opinion.Holds(agent, id) && Opinion.Of(agent, id, s.Species) >= SpeciesTable.Of(agent.Species).CompanyLine
-        || minute - s.Minute <= SightingMemoryMinutes;
+        || minute - s.Minute <= LastSeenMemoryMinutes;
 
     public static Receipt Receipt(World world, Agent agent, TileId tile)
     {

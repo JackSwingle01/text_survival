@@ -38,8 +38,6 @@ public class MemoryContractTests
         memory.Sighted([new AgentId(40)], new Sighting(There, Species.Bear, 1, w.Minute) { Threat = true }, matters: true);
         Assert.Equal([There], memory.Threats().Select(s => s.Tile));
         Assert.True(new WorldView(w, memory).Threat(There));
-        memory.Forget(w.Minute + 30 * 1440);
-        Assert.Equal([There], memory.Threats().Select(s => s.Tile)); // no time limit
         var noticing = Noticing.Of(w, watcher);
         Assert.True(noticing.WouldNotice(There, Species.Bear));
         memory.SawGone(w, watcher, noticing, [(There, Species.Bear)]);
