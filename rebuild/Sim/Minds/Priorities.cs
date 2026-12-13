@@ -52,14 +52,15 @@ public static class Priorities
 
     public const double FedPct = 0.8;
 
-    /// By its own build (targetFatKg), a person's lines scaled to its weight; Need, not Critical, under the floor (weeks of reserve).
+    /// By its own build (targetFatKg), a person's lines scaled to its weight; Need, not Critical, under the floor (weeks of reserve); a Want until sated.
     public static Priority FoodPriority(BodyState body, Species species, double targetFatKg, bool seeingTo)
     {
         if (Starving(body, species)) return Priority.Critical;
         double scale = body.WeightKg / Body.BaselineWeightKg, shortfallKg = targetFatKg - body.FatKg;
         if (body.FatKg < FatFloorKg(body, species) || shortfallKg >= WantedShortfallKcal / Body.KcalPerKgFat * scale || body.CaloriesPct < Deprivations.HungerOnsetPct)
             return Priority.Need;
-        return seeingTo && (shortfallKg > SatisfiedShortfallKcal / Body.KcalPerKgFat * scale || body.CaloriesPct < FedPct) ? Priority.Need : Priority.Want;
+        if (seeingTo && (shortfallKg > SatisfiedShortfallKcal / Body.KcalPerKgFat * scale || body.CaloriesPct < FedPct)) return Priority.Need;
+        return shortfallKg > 0 || body.CaloriesPct < FedPct ? Priority.Want : Priority.None;
     }
 
     public static Priority FoodPriority(Agent agent, bool seeingTo) =>

@@ -29,6 +29,13 @@ until it sees one of its kind. Never Critical for any kind. Its Want starts at h
 wakes the sleeper more often.
 _Avoid_: loneliness, morale, social need
 
+**Food**:
+The stat for what the body has eaten: its stomach and its fat, read against the fat it is used to, `Mind.FatUsedToKg`.
+Critical when starving, a Need when hungry or short of its fat, a Want until sated, and None once sated: the fat at its
+target, the stomach fed and, for hands by day, the camp's pile holding its food stock, as water is None once it lasts the
+day and the camp's water is stocked. Food carried is not yet stocked, so a stocking trip's Want lasts until the haul is home.
+_Avoid_: hunger, calories, nutrition
+
 **Kit**:
 The goal of keeping one's tools fit: a blade dull past `Deciding.SharpenAtPct` is sharpened. A goal that is no stat,
 like the job: it is of the tools, not the body. Never above Want, and first in the ladder, so it is seen to before
@@ -53,7 +60,8 @@ The priority for what it takes to survive the day, or to bring a stat back up to
 _Avoid_: wanted, required
 
 **Want**:
-The priority for anything beyond the day's survival: stockpiling, a surplus, comfort.
+The priority for anything beyond the day's survival: stockpiling, a surplus, comfort. A stat with nothing to top up,
+its body sated and its camp's stock full, is at no priority at all, so the Wants below it on the ladder get their turn.
 _Avoid_: optional, luxury
 
 **Source**:

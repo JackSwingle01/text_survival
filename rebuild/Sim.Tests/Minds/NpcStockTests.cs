@@ -99,6 +99,77 @@ public class NpcStockTests(ITestOutputHelper output)
         Assert.DoesNotContain(after, e => e is Moved m && m.Who == npc.Id);
     }
 
+    /// Met, with the camp's food and water stocks on its pile and snow underfoot to wash in.
+    static (World World, Agent Npc) Sated()
+    {
+        var (w, npc) = Met();
+        var camp = MindOf(npc).Camp!.Value;
+        TestKit.Give(Items.PileAt(w, camp), Resource.Berries, Npc.FoodStockKcal / Items.Resources[Resource.Berries].KcalPerKg + 1);
+        TestKit.Give(Items.PileAt(w, camp), Resource.Water, Npc.WaterStockL);
+        TestKit.SnowOn(w, camp);
+        TestKit.Observe(w, npc);
+        return (w, npc);
+    }
+
+    static Priority FoodRanked(World w, Agent npc)
+    {
+        Minds.Decide(w, npc, []);
+        return MindOf(npc).LastDecision!.Ranked.Where(x => x.Goal == Goal.Food).Select(x => x.Priority).FirstOrDefault();
+    }
+
+    /// Fed, at its target fat, the camp stocked: food has nothing to see to, so a Dirty Want, last on the ladder, is seen to.
+    [Fact]
+    public void Sated_TheCampStocked_FoodIsNone_AndItWashes()
+    {
+        var (w, npc) = Sated();
+        Effects.Set(npc.Body, EffectKind.Dirty, 0.7);
+        var (a, _) = Minds.Decide(w, npc, []);
+        output.WriteLine($"{a}; plan {MindOf(npc).Plan}; ranked {string.Join(", ", MindOf(npc).LastDecision!.Ranked)}");
+        Assert.Equal(Priority.None, MindOf(npc).LastDecision!.Ranked.Where(x => x.Goal == Goal.Food).Select(x => x.Priority).FirstOrDefault());
+        Assert.IsType<Wash>(a);
+        Assert.Equal(Goal.Dirty, MindOf(npc).Plan?.Goal);
+    }
+
+    [Fact]
+    public void Sated_TheCampShortOfFood_FoodIsAWant()
+    {
+        var (w, npc) = Sated();
+        TestKit.Remove(Items.PileAt(w, MindOf(npc).Camp!.Value), Resource.Berries);
+        Assert.Equal(Priority.Want, FoodRanked(w, npc));
+    }
+
+    /// The stock carried is a haul still to bring home: the Want holds until it is on the camp's pile.
+    [Fact]
+    public void Sated_TheStockInThePackAwayFromCamp_FoodIsAWant_AndItGoesHome()
+    {
+        var (w, npc) = Sated();
+        var camp = MindOf(npc).Camp!.Value;
+        TestKit.Remove(Items.PileAt(w, camp), Resource.Berries);
+        TestKit.Give(MindOf(npc).Pack, Resource.Berries, Npc.FoodStockKcal / Items.Resources[Resource.Berries].KcalPerKg + 1);
+        TestKit.Observe(w, npc);
+        npc.Tile = East(w, camp, 2);
+        TestKit.Observe(w, npc);
+        Assert.Equal(Priority.Want, FoodRanked(w, npc));
+        Assert.Equal(Goal.Food, MindOf(npc).Plan?.Goal);
+        Assert.Contains(MindOf(npc).Steps, s => s.At == camp);
+    }
+
+    [Fact]
+    public void Sated_ButFatShortOfItsTarget_FoodIsAWant()
+    {
+        var (w, npc) = Sated();
+        MindOf(npc).TargetFatKg = npc.Body.FatKg + 0.05;
+        Assert.Equal(Priority.Want, FoodRanked(w, npc));
+    }
+
+    [Fact]
+    public void Sated_ButTheStomachShortOfFed_FoodIsAWant()
+    {
+        var (w, npc) = Sated();
+        npc.Body.CaloriesKcal = (Priorities.FedPct - 0.05) * Body.CaloriesCapacityKcal(npc.Body);
+        Assert.Equal(Priority.Want, FoodRanked(w, npc));
+    }
+
     [Fact]
     public void WalkingHome_ItFillsThePackFromThePileUnderfoot_InLadderOrder()
     {
