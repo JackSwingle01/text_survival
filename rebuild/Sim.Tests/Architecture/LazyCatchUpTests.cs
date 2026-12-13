@@ -32,6 +32,7 @@ public class LazyCatchUpTests
         ["World.PlayerBeganMinute"] = "when the player's game began",
         ["BandDawn.ReportMinute"] = "when a band's watched day reaches its dusk report",
         ["WeatherSample.Minute"] = "the minute a sample of the sky is for",
+        ["HalvesKey.Minute"] = "the minute a route search's bare-tile prices are for",
         ["BodyState.DiedMinute"] = "when it died",
         ["BodyState.WoundsLivedThroughMinute"] = "the last minute a body lived, so no minute is lived twice",
         ["Carcass.DiedMinute"] = "when it died",

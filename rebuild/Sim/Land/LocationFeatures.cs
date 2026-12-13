@@ -67,7 +67,8 @@ public static class LocationFeatures
         var found = new List<LocationFeature>();
         foreach (var group in Company.GroupsAt(world, tile)) found.Add(OfAgent(world, group[0].Id));
         var state = world.Tiles.GetValueOrDefault(tile);
-        foreach (var c in state?.Carcasses ?? []) found.Add(new(LocationFeatureKind.Carcass, tile, c.Id));
+        if (state?.Carcasses is { } carcasses)
+            foreach (var c in carcasses) found.Add(new(LocationFeatureKind.Carcass, tile, c.Id));
         var pools = Pools.At(world, tile);
         for (int i = 0; i < pools.Count; i++) found.Add(new(LocationFeatureKind.Pool, tile, i));
         if (state != null && PileOf(state, tile) is LocationFeature pile) found.Add(pile);

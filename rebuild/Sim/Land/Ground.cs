@@ -176,18 +176,24 @@ public static class Ground
     {
         var m = Map.Of(world);
         var sub = Substrate(m, tile);
-        if (Map.IsOpenWater(m, tile, world.Minute))
-        {
-            var water = Baseline(sub);
-            water.Layers.Add(new SurfaceLayer { Material = SurfaceMaterial.Water, ThicknessM = MaxStandingWaterDepthM, WaterSaturationPct = 1 });
-            return new Column(water, sub).Surface;
-        }
+        if (Map.IsOpenWater(m, tile, world.Minute)) return OpenWaterSurfaces.GetOrAdd(sub, OpenWaterOver);
         long target = world.Minute / StepMinutes * StepMinutes;
         var key = ClassOf(m, tile, sub);
         if (world.SurfaceCache is not { } cache || cache.Minute != target) world.SurfaceCache = cache = (target, []);
         if (cache.ByClass.TryGetValue(key, out var kept)) return kept;
         var state = world.GroundCache?.GetValueOrDefault(key) is { } known && known.LastUpdatedMinute == target ? known : OfClass(world, tile, sub, target);
         return cache.ByClass[key] = new Column(state, sub).Surface;
+    }
+
+    /// The open water over each substrate, which nothing else changes: a route search over a lake asks it of every tile.
+    static readonly System.Collections.Concurrent.ConcurrentDictionary<SubstrateProfile, Surface> OpenWaterSurfaces =
+        new(ReferenceEqualityComparer.Instance);
+
+    static Surface OpenWaterOver(SubstrateProfile sub)
+    {
+        var water = Baseline(sub);
+        water.Layers.Add(new SurfaceLayer { Material = SurfaceMaterial.Water, ThicknessM = MaxStandingWaterDepthM, WaterSaturationPct = 1 });
+        return new Column(water, sub).Surface;
     }
 
     /// Read in place when the class is caught up to the minute.
