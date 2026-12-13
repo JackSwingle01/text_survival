@@ -17,6 +17,8 @@ internal sealed partial class Deciding
     };
 
     /// Every Want's weight is at least this, so a Want just over its line still has a chance.
+    internal static readonly long[] DrawSizes = new long[6];
+
     const double LeastWantWeight = 0.05;
 
     /// The Wants with a step, drawn from on the agent's own stream; null when none has one.
@@ -26,6 +28,7 @@ internal sealed partial class Deciding
         foreach (var (goal, priority) in wants)
             if (PlanFor(goal, priority).Step is { } step)
                 drawn.Add((goal, priority, step, Lottery == WantLottery.Uniform ? 1 : Math.Max(LeastWantWeight, WantDeficit(goal))));
+        System.Threading.Interlocked.Increment(ref DrawSizes[Math.Min(drawn.Count, DrawSizes.Length - 1)]);
         if (drawn.Count == 0) return null;
         if (drawn.Count == 1) return (drawn[0].Goal, drawn[0].Priority, drawn[0].Step);
         double roll = world.Rng("want", Id).NextDouble() * drawn.Sum(d => d.Weight);

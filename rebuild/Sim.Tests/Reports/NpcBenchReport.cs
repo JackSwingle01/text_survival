@@ -32,6 +32,7 @@ public class NpcBenchReport(ITestOutputHelper output)
             return line;
         }).ToList();
         foreach (var line in lines) output.WriteLine(line);
+        output.WriteLine("draw sizes 0..5+: " + string.Join(" ", Deciding.DrawSizes));
     }
 
     static string Run(int seed, int days)
@@ -51,7 +52,7 @@ public class NpcBenchReport(ITestOutputHelper output)
         Decision? decided = null;
         Plan? lastPlan = null;
         var wantMix = new SortedDictionary<Goal, int>();
-        long companyWantMinutes = 0;
+        long companyWantMinutes = 0, satedMinutes = 0, fatAtTarget = 0, fed = 0; double gap = 0;
         while (w.Minute < until && Sim.IsAlive(agent))
         {
             if (trace != null && Sim.ActivityOf(agent) is { } now && !ReferenceEquals(now, last))
@@ -87,6 +88,7 @@ public class NpcBenchReport(ITestOutputHelper output)
             }
             if (agent.Mind.Plan is { } p && !ReferenceEquals(p, lastPlan) && p.Priority == Priority.Want) wantMix[p.Goal] = wantMix.GetValueOrDefault(p.Goal) + 1;
             lastPlan = agent.Mind.Plan;
+            { double target = agent.Mind.FatUsedToKg(agent.Body, agent.Species); gap += target - agent.Body.FatKg; bool f = agent.Body.FatKg >= target, c = agent.Body.CaloriesPct >= Priorities.FedPct; if (f) fatAtTarget++; if (c) fed++; if (f && c) satedMinutes++; }
             if (Priorities.CompanyPriority(agent.Body.CompanyPct, false) >= Priority.Want) companyWantMinutes++;
             if ((agent.Mind).LastDecision is { } d && !ReferenceEquals(d, decided)) (decided, decisions) = (d, decisions + 1);
             lowestCoreF = Math.Min(lowestCoreF, agent.Body.CoreTempF);
@@ -106,6 +108,6 @@ public class NpcBenchReport(ITestOutputHelper output)
                $"small game {smallGame} in {huntMinutes / 60 / Math.Max(1, lived):0.0} h/day, " +
                $"fires {fires}, felled {felled}, fights {hunts}, injuries {injuries}, nights without a flame {coldNights}, " +
                $"camp moves {campMoves}, reversals {reversals.Count}, decisions {decisions}, refused {refused}, stuck {stuck}, dropped {dropped}, kills {kills}, washes {washes}, dirty {Effects.Severity(agent.Body, EffectKind.Dirty):0.00}, farthest camp {farthestCamp} tiles, " +
-               $"company want+ {companyWantMinutes / 60.0 / Math.Max(1, lived):0.0} h/day, want plans [{string.Join(" ", wantMix.Select(x => $"{x.Key}={x.Value}"))}]";
+               $"company want+ {companyWantMinutes / 60.0 / Math.Max(1, lived):0.0} h/day, fat-at-target {100.0 * fatAtTarget / w.Minute:0}% fed {100.0 * fed / w.Minute:0}% both {100.0 * satedMinutes / w.Minute:0}% mean gap {gap / w.Minute:0.0} kg, want plans [{string.Join(" ", wantMix.Select(x => $"{x.Key}={x.Value}"))}]";
     }
 }
