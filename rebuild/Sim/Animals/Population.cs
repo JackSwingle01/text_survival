@@ -267,6 +267,7 @@ public static class Population
     /// Species in order, each with chance ArrivalsPerDay x the valley's deficit; no more members than the valley has room for.
     static void Arrive(World world)
     {
+        if (world.ValleyClosed) return;
         var rng = world.Rng("arrivals");
         foreach (var species in Enum.GetValues<Species>())
         {

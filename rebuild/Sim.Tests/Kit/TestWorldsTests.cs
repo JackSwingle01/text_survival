@@ -34,13 +34,15 @@ public class TestWorldsTests
     [Theory]
     [InlineData(17)]
     [InlineData(1)]
-    public void ABareWorld_IsTheSeedsWorld_WithEveryoneButThePlayerRemoved_AndTheCampEmpty(int seed)
+    public void ABareWorld_IsTheSeedsWorld_WithEveryoneButThePlayerRemoved_TheCampEmpty_AndTheValleyClosed(int seed)
     {
         var emptied = TestWorlds.New(seed);
         foreach (var id in emptied.Agents.Keys.Where(id => id != P).ToList()) Agents.Remove(emptied, id);
         TestWorlds.EmptyCamp(emptied);
+        emptied.ValleyClosed = true;
         var bare = TestWorlds.Bare(seed);
         Assert.Equal(Save.ToJson(emptied), Save.ToJson(bare));
+        Assert.True(bare.ValleyClosed);
         Assert.Equal([P], bare.Agents.Keys);
         Assert.Same(TestWorlds.Map(seed), bare.GeneratedMap);
         Assert.NotSame(bare, TestWorlds.Bare(seed));
