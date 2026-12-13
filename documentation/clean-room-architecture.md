@@ -323,6 +323,9 @@ skipped Need holds at its priority with no plan, and every "nothing at Need" gat
 stat it can act on, so a skipped Need shuts none. A death tells no one: an agent learns it by seeing the body, which
 unlearns its opinion and drops the dead from company's sources, by the decision 2026-12-13-death-is-found.
 
+Planning has no radius: a plan's routes, the planner's search and the explore job's way home go over all the ground the
+agent remembers, round the threats it knows of. Every explore reads one frontier rule, `Frontier.Is`, from memory alone.
+
 ```mermaid
 flowchart TD
     Look["Look about"] --> Detour{"A detour fires?"}
@@ -373,9 +376,10 @@ Where today's code differs from the target, each with the code and the review's 
   beside it by one plus cohesion, a pull older than the Company goal: taken out, herds spread, measured in the #980 log.
 - **Packmates drawn into a hunt.** The lead's hunt takes in each of its side with food due and no fear,
   `Fauna.Hunters` in `Sim/Animals/Fauna/Fauna.cs`, whatever their own plan. C25.
-- **Two explores.** The explore job walks to `Frontier.Next` in `Sim/Minds/Frontier.cs` a leg at a time, back by dusk;
-  a goal with no source known explores by `Deciding.Explore` in `Deciding/Moving.cs`, its own edge rule weighing unseen
-  ground for the walk. They are to be one explore step.
+- **Two explore walks.** Both read `Frontier.Is`, but the explore job walks to `Frontier.Next` in
+  `Sim/Minds/Frontier.cs`, the nearest frontier back by dusk, a leg at a time, while a goal with no source known
+  explores by `Deciding.Explore` in `Deciding/Moving.cs`, which weighs unseen ground for the walk and keeps its heading.
+  They are to be one explore step.
 - **News is read on a clock.** `Memories.Watch` glances every `Memories.GlanceMinutes`, and the mind's own
   news, `Deciding.Looked`, is read only after a glance; opinion and agreements every `Opinion.LookEveryMinutes`.
   C22.
