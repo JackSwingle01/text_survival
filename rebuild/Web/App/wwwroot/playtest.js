@@ -32,7 +32,7 @@ const CHUNKS_PER_POST = 100;
 /** Answers that say a post will never be taken however often it is sent: its chunks are dropped. */
 const REFUSED_FOR_GOOD = new Set([400, 413]);
 const OFF_KEY = 'playlog-off';
-const COMMANDS = new Set(['newGame', 'newSettledGame', 'load', 'scenario', 'mark']);
+const COMMANDS = new Set(['newGame', 'load', 'scenario', 'mark']);
 const REPLAYED = new Set(['newGame', 'newSettledGame', 'act', 'view', 'save', 'load', 'scenario']);
 const two = (n) => String(n).padStart(2, '0');
 
@@ -321,35 +321,47 @@ export function withLog(
     entry.save = new TextDecoder().decode(await inner.save());
   }
 
-  const logged = (op, call) => async (arg) => {
-    const t = now();
-    const entry = { t, op, ...(arg !== undefined && { arg: op === 'load' ? new TextDecoder().decode(arg) : arg }) };
-    try {
-      const value = await call(arg);
-      if (op === 'load' || op === 'newGame' || op === 'newSettledGame' || op === 'scenario') {
-        shown = new Set();
-        lastSnapshot = null;
+  const logged =
+    (op, call, more = () => null) =>
+    async (arg) => {
+      const t = now();
+      const entry = { t, op, ...(arg !== undefined && { arg: op === 'load' ? new TextDecoder().decode(arg) : arg }) };
+      try {
+        const value = await call(arg);
+        if (op === 'load' || op === 'newGame' || op === 'scenario') {
+          shown = new Set();
+          lastSnapshot = null;
+        }
+        if (value && typeof value === 'object' && 'minute' in value) {
+          Object.assign(entry, summary(value));
+          await snapshot(value, entry);
+        } else entry.minute = minute;
+        return value;
+      } catch (e) {
+        entry.error = String(e?.message ?? e);
+        entry.minute = minute;
+        throw e;
+      } finally {
+        entry.ms = now() - t;
+        Object.assign(entry, more());
+        push(entry);
       }
-      if (value && typeof value === 'object' && 'minute' in value) {
-        Object.assign(entry, summary(value));
-        await snapshot(value, entry);
-      } else entry.minute = minute;
-      return value;
-    } catch (e) {
-      entry.error = String(e?.message ?? e);
-      entry.minute = minute;
-      throw e;
-    } finally {
-      entry.ms = now() - t;
-      push(entry);
-    }
-  };
+    };
 
   const client = {
     ...inner,
-    newGame: logged('newGame', (seed) => inner.newGame(seed)),
-    newSettledGame: (seed, options, onProgress, signal) =>
-      logged('newSettledGame', (a) => inner.newSettledGame(a.seed, a, onProgress, signal))({ seed, ...options }),
+    newGame: (options, onProgress = () => {}, signal = null) => {
+      let lived = null; // the minutes of a settling pass lived when the game began, which replay stops it at
+      const heard = (p) => {
+        lived = p.minutes;
+        onProgress(p);
+      };
+      return logged(
+        'newGame',
+        (a) => inner.newGame(a, heard, signal),
+        () => lived != null && { lived },
+      )(options);
+    },
     act: logged('act', (action) => inner.act(action)),
     view: logged('view', () => inner.view()),
     save: logged('save', () => inner.save()),
@@ -400,14 +412,21 @@ export function withLog(
   return { client, log };
 }
 
-/** A settling pass as the log had it: stopped at the minute its first view began, if that came before its end. */
-function settleAgain(client, e) {
-  const stop = new AbortController();
-  return client.newSettledGame(
-    e.arg.seed,
-    e.arg,
+/** A new game's record as the log has it: a log from before the record holds a seed alone, or a settled game's
+ *  { seed, days, people } under its own op. */
+export const newGameOptions = (e) =>
+  e.op === 'newSettledGame' ? { ...e.arg, settle: true } : typeof e.arg === 'number' ? { seed: e.arg } : e.arg;
+
+/** A new game as the log had it; a settling pass stopped at the minute its first view began, if that came before its end. */
+function newGameAgain(client, e) {
+  const options = newGameOptions(e);
+  if (!options.settle) return client.newGame(options);
+  const stop = new AbortController(),
+    lived = e.lived ?? e.minute; // a log from before `lived` began its pass at minute 0
+  return client.newGame(
+    options,
     (p) => {
-      if (Math.round(p.donePct * p.days * 1440) >= e.minute) stop.abort();
+      if (p.minutes >= lived) stop.abort();
     },
     stop.signal,
   );
@@ -423,7 +442,7 @@ export async function replay(record, client) {
     let value,
       error = null;
     try {
-      value = e.op === 'newSettledGame' ? await settleAgain(client, e) : await client[e.op](arg);
+      value = e.op === 'newGame' || e.op === 'newSettledGame' ? await newGameAgain(client, e) : await client[e.op](arg);
     } catch (err) {
       error = String(err?.message ?? err);
     }

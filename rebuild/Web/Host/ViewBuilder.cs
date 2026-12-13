@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 
 namespace Survival.Web;
@@ -70,7 +71,7 @@ sealed class ViewBuilder(World world, int gen, AgentId? who = null)
     }
 
     /// The player's side panels for this person: vitals, alerts, body and pack, as they feel doing what they are doing.
-    public PersonPanelDto Panel(string name, IReadOnlyList<string> mind)
+    public PersonPanelDto Panel(string name, IReadOnlyList<SheetEntryDto> mind)
     {
         var p = _player;
         var feeling = Sim.Feels(world, p.Id, Sim.ActivityOf(p) ?? new Wait(p.Id));
@@ -141,7 +142,7 @@ sealed class ViewBuilder(World world, int gen, AgentId? who = null)
         var to = Map.Step(_player.Tile, go.Dir);
         bool known = MapView.Explored(world, _player, to);
         return new TripDto(t.TotalMinutes, [.. t.Terms.Where(x => x.Minutes != 0).Select(x => new TripTermDto(x.Factor, x.Minutes))],
-            known ? Map.Describe(M, to) : "unexplored ground", known,
+            known ? Map.Describe(M, to, world.Minute) : "unexplored ground", known,
             risk is { TotalPct: > 0 } r ? OddsOf(r) : null);
     }
 
@@ -187,9 +188,9 @@ sealed class ViewBuilder(World world, int gen, AgentId? who = null)
         [
             new("warmth", warmth, [$"Body {b.CoreTempF:0.0}°F{(warming ? ", by a fire" : "")}"]),
             new("food", Math.Clamp(b.CaloriesPct, 0, 1), [$"{b.CaloriesKcal:0} kcal in the stomach", $"Fat {b.FatKg:0.0} kg", $"Muscle {b.MuscleKg:0.0} kg"]),
-            new("water", Math.Clamp(b.HydrationPct, 0, 1), [$"{Names.Pct(b.HydrationPct)}", $"{b.HydrationMl / 1000:0.0} L"]),
-            new("rest", Rested(b), [$"{Names.Pct(Rested(b))}"]),
-            new("company", Math.Clamp(b.CompanyPct, 0, 1), [$"{Names.Pct(b.CompanyPct)}"], Priorities.CompanyWantPct, Priorities.CompanyNeedPct),
+            new("water", Math.Clamp(b.HydrationPct, 0, 1), [$"{b.HydrationMl / 1000:0.0} L"]),
+            new("rest", Rested(b), []),
+            new("company", Math.Clamp(b.CompanyPct, 0, 1), [], Priorities.CompanyWantPct, Priorities.CompanyNeedPct),
             new("vitality", Body.Vitality(b), [VitalityWords(b)]),
         ];
     }
@@ -243,7 +244,7 @@ sealed class ViewBuilder(World world, int gen, AgentId? who = null)
     PlaceDto Place()
     {
         var t = _player.Tile;
-        return new PlaceDto(Map.Describe(M, t), Names.Title(M.TerrainAt(t)), t.X, t.Y, t == Memories.CampOf(world, _player), Map.IsDark(M, t), Map.DiscoveryText(world, t));
+        return new PlaceDto(Map.Describe(M, t, world.Minute), Names.Cap(Names.TerrainOf(M, t, world.Minute)), t.X, t.Y, t == Memories.CampOf(world, _player), Map.IsDark(M, t), Map.DiscoveryText(world, t));
     }
 
     FireDto? FireHere()
@@ -288,18 +289,40 @@ sealed class ViewBuilder(World world, int gen, AgentId? who = null)
         var shown = BodyReadOut.Of(b);
         var skills = _player.Mind.Skills;
         return new BodyDto(Math.Round(b.CoreTempF, 1), b.BloodPct, Math.Round(b.CaloriesKcal), Math.Round(b.HydrationMl), Rested(b),
-            [.. Deprivations.Of(b).Where(d => d.Severity > 0.01).Select(d => new EffectDto(Names.Title(d.Kind), Math.Round(d.Severity, 2))), .. EffectsOf(b)],
+            [.. Deprivations.Of(b).Where(d => d.Severity > 0.01).Select(d => new EffectDto(Names.Title(d.Kind), Math.Round(d.Severity, 2), [])), .. EffectsOf(b)],
             [.. shown.Where(c => c.Pct < 0.995).Select(c => new BodyFunctionDto(Names.Title(c.Function), Math.Round(c.Pct, 3)))],
             [.. b.Regions.SelectMany(r => r.Injuries.Select(i => new InjuryDto(Names.Injury(b, r, i), Words.Code(i.Kind), i.By?.What, i.Dealt, Math.Round(r.SeverityOf(i), 2))))],
             [.. skills.Where(s => s.Value.Level > 0).Select(s => new SkillDto(Names.Title(s.Key), s.Value.Level))],
-            Math.Round(b.ClothingClo, 2));
+            Clothing(b));
     }
+
+    public static ClothingDto Clothing(BodyState b) =>
+        new(Math.Round(b.ClothingHeatBufferPct, 3), Math.Round(Body.ClothingHeatCapacityF(b.ClothingWeightKg), 2), Math.Round(b.ClothingClo, 2));
 
     static IEnumerable<EffectDto> EffectsOf(BodyState b) =>
     [
-        .. b.Effects.Where(e => e.Severity > 0.01).Select(e => new EffectDto(Names.Title(e.Kind), Math.Round(e.Severity, 2))),
-        .. Bleeding.Level(b) is var bleeding and > 0.01 ? [new EffectDto("Bleeding", Math.Round(bleeding, 2))] : Array.Empty<EffectDto>(),
+        .. b.Effects.Where(e => e.Severity > 0.01 && (e.Kind != EffectKind.Wet || e.Severity >= Body.WetOver)).Select(e => new EffectDto(Names.Title(e.Kind), Math.Round(e.Severity, 2), EffectLines(b, e))),
+        .. Bleeding.Level(b) is var bleeding and > 0.01 ? [new EffectDto("Bleeding", Math.Round(bleeding, 2), [$"Blood {Names.Pct(b.BloodPct)}"])] : Array.Empty<EffectDto>(),
     ];
+
+    /// What an effect does now, for its tooltip as the old effects panel's: each body function it takes, the body heat and
+    /// healing it adds, the core and water it moves an hour, then how long a draught's holds and whether it needs treating.
+    static IReadOnlyList<string> EffectLines(BodyState b, BodyEffect e)
+    {
+        var x = Effects.ImpactsOf(b, e);
+        static string Signed(double v, string format) => (v > 0 ? "+" : "−") + Math.Abs(v).ToString(format, CultureInfo.InvariantCulture);
+        static bool Shown(double share) => Math.Abs(share) >= 0.005;
+        return
+        [
+            .. BodyReadOut.TakenBy(b, e).Where(f => Shown(f.Delta)).Select(f => $"{Names.Title(f.Function)} {Signed(f.Delta * 100, "0")}%"),
+            .. Shown(x.MetabolicHeatDelta) ? [$"Body heat {Signed(x.MetabolicHeatDelta * 100, "0")}%"] : Array.Empty<string>(),
+            .. Shown(x.HealingDelta) ? [$"Healing {Signed(x.HealingDelta * 100, "0")}%"] : Array.Empty<string>(),
+            .. Math.Abs(x.CoreTempFPerHour) >= 0.05 ? [$"Core {Signed(x.CoreTempFPerHour, "0.0")}°F an hour"] : Array.Empty<string>(),
+            .. Math.Abs(x.WaterMlPerHour) >= 0.5 ? [$"Water {Signed(x.WaterMlPerHour, "0")} ml an hour"] : Array.Empty<string>(),
+            .. e.MinutesLeft is double left ? [$"{Names.Hours(left / 60)} left"] : Array.Empty<string>(),
+            .. e.RequiresTreatment ? ["Needs treatment"] : Array.Empty<string>(),
+        ];
+    }
 
     /// A fight's wounds answer for the blood they let (BodySurvival's bleed), so a cause with an attacker is either the
     /// blood they cost (Body.BledOut: too little left to stay conscious, whatever struck last) or the wounds themselves. Deprivations stay out of the effects: the needs say them, with values.
@@ -319,7 +342,7 @@ sealed class ViewBuilder(World world, int gen, AgentId? who = null)
         if (b.BloodPct < Priorities.HealthNeedBloodPct) needs.Add(new("Blood", Names.Pct(b.BloodPct)));
         long at = b.DiedMinute ?? world.Minute;
         return new DeathDto(what, cause.Who != null ? cause.What : null, [.. Names.Injuries(b, dressingHours: false)], [.. EffectsOf(b)], needs,
-            Map.Describe(M, _player.Tile), Weather.DayNumber(at), Weather.MinuteOfDay(at));
+            Map.Describe(M, _player.Tile, at), Weather.DayNumber(at), Weather.MinuteOfDay(at));
     }
 
     const string BloodLoss = "Blood loss", Wounds = "Wounds";
@@ -430,13 +453,12 @@ sealed class ViewBuilder(World world, int gen, AgentId? who = null)
         }
         if (underway.Activity is Gather g && !underway.Finished && Work.StockMinutesLeft(world, _player, g) is int stockLeft) total = Math.Min(total ?? int.MaxValue, underway.Done + stockLeft);
         var session = underway.Session;
-        var finds = session?.LuckFactor > 0
+        var finds = session != null && Work.IsForage(world, session)
             ? session.Finds.GroupBy(x => x.Resource).OrderBy(g => g.Min(x => x.Minute))
                 .Select(g => new FindDto(g.Key.ToString(), Names.Of(g.Key), StackKind(g.Key), g.Count(), Math.Round(g.Sum(x => x.Kg), 2), Items.IsDiscrete(g.Key) ? $"×{g.Count()}" : Names.Measure(g.Key, g.Sum(x => x.Kg)))).ToList()
             : null;
         return new UnderwayDto(underway.Label, underway.Kind, underway.Done, total, underway.Finished, underway.Outcome, underway.Reason, underway.From.X, underway.From.Y, underway.Dir is { } dir ? Words.Code(dir) : null,
-            finds, session == null ? null : Work.Mood(session),
-            finds == null ? null : Words.Code(Pools.TierOf(session!.LuckFactor)));
+            finds);
     }
 
     static string Ago(long minutes) => minutes < 60 ? $"{minutes} min ago" : $"{minutes / 60} h ago";

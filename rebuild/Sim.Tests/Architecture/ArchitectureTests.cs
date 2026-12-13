@@ -37,7 +37,7 @@ public class ArchitectureTests
     /// between folders without the checks that read it by name.
     internal static string SimFile(string name) => SimFiles().Single(f => Path.GetFileName(f) == name);
 
-    /// The one decide's files (Deciding's partials, one a goal or a stage).
+    /// The one decide's files.
     internal static IEnumerable<string> DecidingFiles() =>
         SimFiles().Where(f => f.Contains($"{Path.DirectorySeparatorChar}Minds{Path.DirectorySeparatorChar}Deciding{Path.DirectorySeparatorChar}"));
 
@@ -65,7 +65,7 @@ public class ArchitectureTests
         var refs = typeof(World).Assembly.GetReferencedAssemblies().Select(a => a.Name ?? "").ToList();
         Assert.DoesNotContain(refs, n => n.Contains("Raylib") || n.Contains("ImGui"));
     }
-    /// Work reads the fire (light, a fire to cook on); the fire must not read work back, or the two
+    /// Work reads the fire; the fire must not read work back, or the two
     /// systems become one. The ability context both use lives with the light it depends on.
     [Fact]
     public void Fire_DoesNotDependOnWork()
@@ -88,11 +88,9 @@ public class ArchitectureTests
         Assert.True(writes.Count == 0, string.Join("\n", writes));
     }
 
-    /// One exposure calculation (decision 2026-11-21, emergent-world-design §3.4): only Exposure.cs
-    /// combines the sky with a tile's wind, cover or cold, or a pit's walls or a shelter's (there is no wind chill: a body's
-    /// wind is in its heat loss). Each rule names the members (file and member, not the whole file) that may still say it and
-    /// why; anything else that does is a second exposure model, such as tile wind reaching
-    /// only the chill. An allowance covers one member, so anything new elsewhere in its file fails.
+    /// One exposure calculation: only Exposure.cs combines the sky with a tile's wind, cover or cold, or a pit's walls
+    /// or a shelter's. Each rule names the members that may still say it and why; anything else that does is a second
+    /// exposure model, such as tile wind reaching only the chill. An allowance covers one member, so anything new elsewhere in its file fails.
     static readonly (string Pattern, string What, (string File, string Member, string Why)[] Allowed)[] ExposureRules =
     [
         (@"\bMap\.WindFactor\(", "reads a tile's wind factor",
@@ -118,13 +116,13 @@ public class ArchitectureTests
              ("Trip.cs", "Time", "the same crossing previewed before it starts, against the same sky"),
              ("Trip.cs", "Risk", "the same crossing's injury risk previewed, against the sky Begin fixes it by"),
              ("Trip.cs", "StepMinutes", "the same crossing's minutes for a planner, kept for the minute"),
-             ("Trip.cs", "MinutesNow", "each minute of a crossing priced against that minute's sky (Traversal.Advance)"),
+             ("Trip.cs", "PricerNow", "each minute of a crossing priced, and split between its tiles, against that minute's sky (Traversal.Advance, Traversal.TileLivedIn)"),
              ("Trip.cs", "Routes", "the same crossings' minutes for a route search, under the one sky of its minute"),
              ("Sight.cs", "BudgetTiles", "how far a person can see: the weather's visibility, nothing about warmth"),
              ("Noticing.cs", "WindNow", "which way scent carries: the wind's heading, nothing about warmth")]),
     ];
 
-    /// A member declaration: modifiers, a type (a tuple included), a name, its parameters. Not a statement or a call.
+    /// A member declaration: modifiers, a type, a name, its parameters. Not a statement or a call.
     internal static readonly Regex MemberDeclaration = new(
         @"^\s*(?!(?:if|else|while|for|foreach|switch|return|using|catch|lock|new|throw|yield|case|await)\b)" +
         @"(?:(?:public|internal|private|protected|static|readonly|override|sealed|partial|virtual|abstract)\s+)*" +
@@ -133,7 +131,7 @@ public class ArchitectureTests
     /// The exposure rules' breaches in one file's lines.
     internal static List<string> ExposureViolations(string file, IEnumerable<string> lines) => Violations(ExposureRules, file, lines);
 
-    /// The rule breaches in one file's lines, each with the member it is in (the nearest declaration at or above it).
+    /// The rule breaches in one file's lines, each with the nearest member declaration at or above it.
     static List<string> Violations((string Pattern, string What, (string File, string Member, string Why)[] Allowed)[] rules, string file, IEnumerable<string> lines)
     {
         var violations = new List<string>();
@@ -180,10 +178,9 @@ public class ArchitectureTests
         Assert.Equal(["Noticing.cs:7 (Other) reads the sky directly: var sky = Weather.At(world, 0);"], ExposureViolations("Noticing.cs", scent));
     }
 
-    /// One noticing model (decision 2026-11-29 "One noticing model for every agent", 2026-12-04 "Noticing starts at map
-    /// scale"): only Noticing.cs decides whether a watcher notices an agent or a food source. Each rule names the members
-    /// that may still say it and why; anything else that does is a second noticing model. Not a ratchet: combat's
-    /// allowance goes when combat is rebuilt (#59), not on a daily burn-down.
+    /// One noticing model: only Noticing.cs decides whether a watcher notices an agent or a food source. Each rule names
+    /// the members that may still say it and why; anything else that does is a second noticing model. Not a ratchet:
+    /// combat's allowance goes when combat is rebuilt, not on a daily burn-down.
     /// Declared before the rules that read it: static fields start in order.
     static readonly (string File, string Member, string Why)[] SpeciesLoading =
     [
@@ -242,9 +239,8 @@ public class ArchitectureTests
     static IReadOnlyList<Type> EventTypes() =>
         typeof(WorldEvent).Assembly.GetTypes().Where(t => t.IsSubclassOf(typeof(WorldEvent)) && !t.IsAbstract).OrderBy(t => t.Name).ToList();
 
-    /// Every WorldEvent has a Tile, so it can be filed in a tile journal (short-loop plan, Asks of
-    /// the Rebuild). The base record demands one; this checks each event is given it, from a
-    /// TileId or a PoolId of its own, never left to default.
+    /// Every WorldEvent has a Tile, so it can be filed in a tile journal. The base record demands one; this
+    /// checks each event is given it, from a TileId or a PoolId of its own, never left to default.
     [Fact]
     public void EveryWorldEvent_IsGivenItsTile()
     {
@@ -264,7 +260,7 @@ public class ArchitectureTests
         Assert.True(missing.Count == 0, "not registered: " + string.Join(", ", missing));
     }
 
-    /// An activity is saved while an NPC or animal is part-way through one (Agent.Doing): a subtype with
+    /// An activity is saved while an NPC or animal is part-way through one: a subtype with
     /// no JsonDerivedType line throws the first time someone is saved doing it.
     [Fact]
     public void EveryActivity_IsRegisteredForTheSave()
@@ -288,11 +284,10 @@ public class ArchitectureTests
         Assert.True(bad.Count == 0, string.Join("\n", bad));
     }
 
-    // ---- the save graph (plan: entities are referenced by id, never by object) ----
+    // ---- the save graph ----
 
-    /// Nothing in a saved world is reachable twice. An object shared by two owners (one Mind for
-    /// two agents, one Gear in a pack and a fight) is one object in memory and two after a load,
-    /// so the loaded world behaves differently from the saved one.
+    /// Nothing in a saved world is reachable twice. An object shared by two owners is one object in memory
+    /// and two after a load, so the loaded world behaves differently from the saved one.
     [Fact]
     [Trait("Category", TestCategories.LongRun)]
     public void ABusyWorld_HasNoObjectReachableTwice()
@@ -301,7 +296,7 @@ public class ArchitectureTests
         var (world, _) = Phase3GateTests.Run(160);
         // The NPC is in it, caught with work in hand: its mind and its work session are walked too.
         var npc = world.Agents.Values.Single(a => TestKit.IsNpc(a));
-        // Revived (as Play revives the player) and watered, so the save is walked with a living NPC whatever
+        // Revived and watered, so the save is walked with a living NPC whatever
         // the busy day made of it: on seed 17 a wolf pack lies up on its kill beside the NPC's camp.
         if (!Sim.IsAlive(npc)) npc.Members[0] = BodyState.BaselineHuman();
         npc.Body.HydrationMl = Body.MaxHydrationMl;
@@ -309,7 +304,7 @@ public class ArchitectureTests
         for (int i = 0; i < 3 * 24 * 60 && npc.Doing?.Work == null; i++)
         {
             Sim.Advance(world, 1);
-            if (!Sim.IsAlive(npc)) npc.Members[0] = BodyState.BaselineHuman(); // the pack may come for it again (#84: bolder on its kill)
+            if (!Sim.IsAlive(npc)) npc.Members[0] = BodyState.BaselineHuman(); // the pack may come for it again
         }
         Assert.True(npc.Doing?.Work != null, $"no work in hand at minute {world.Minute}: {npc.Doing?.Activity} at {npc.Tile}, alive {Sim.IsAlive(npc)}");
         string json = JsonSerializer.Serialize(world, new JsonSerializerOptions(Save.Options) { ReferenceHandler = ReferenceHandler.Preserve });
@@ -317,8 +312,8 @@ public class ArchitectureTests
         Assert.True(at < 0, at < 0 ? "" : $"an object reachable twice: ...{json.Substring(Math.Max(0, at - 300), 400)}...");
     }
 
-    /// Saved state names other entities by id: no saved property is typed World or Agent (or a
-    /// collection of them), except World.Agents itself, where agents live.
+    /// Saved state names other entities by id: no saved property holds a World or an Agent, alone or in a
+    /// collection, except World.Agents itself, where agents live.
     [Fact]
     public void SavedState_ReferencesNoEntityByObject()
     {

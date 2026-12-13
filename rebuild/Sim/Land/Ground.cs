@@ -54,6 +54,7 @@ public sealed record SubstrateProfile(
     public double PoreVolumeM => ThicknessM * PoreCapacityPct;
 
     public static SubstrateProfile Rock => Named("rock");
+    public static SubstrateProfile Shore => Named("loam");
 
     static SubstrateProfile Named(string id) =>
         Content.Tables.Substrates.TryGetValue(id, out var s) ? s : throw new KeyNotFoundException($"No substrate '{id}'");
@@ -170,24 +171,42 @@ public static class Ground
 
     // ---- the one read: looking and crossing write nothing, so they read the same ground ----
 
-    /// An open lake is waded at the deepest the ground holds, so the ground's own rules apply; snow on the lake's
-    /// ice waits, unread, for the freeze.
+    /// An open lake's tile reads as the deepest water the ground holds, so a crossing pays its time going round the
+    /// water and the ground's own rules apply; a body on it stands Ashore. Snow on the lake's ice waits, unread, for the freeze.
     public static Surface Underfoot(World world, TileId tile)
     {
         var m = Map.Of(world);
         var sub = Substrate(m, tile);
-        if (Map.IsOpenWater(m, tile, world.Minute))
-        {
-            var water = Baseline(sub);
-            water.Layers.Add(new SurfaceLayer { Material = SurfaceMaterial.Water, ThicknessM = MaxStandingWaterDepthM, WaterSaturationPct = 1 });
-            return new Column(water, sub).Surface;
-        }
+        return Map.IsOpenWater(m, tile, world.Minute) ? OpenWaterSurfaces.GetOrAdd(sub, OpenWaterOver) : OfLand(world, m, tile, sub);
+    }
+
+    static Surface OfLand(World world, GeneratedMap m, TileId tile, SubstrateProfile sub)
+    {
         long target = world.Minute / StepMinutes * StepMinutes;
         var key = ClassOf(m, tile, sub);
-        if (world.SurfaceCache is not { } cache || cache.Minute != target) world.SurfaceCache = cache = (target, []);
-        if (cache.ByClass.TryGetValue(key, out var kept)) return kept;
+        var surfaces = SurfacesNow(world);
+        if (surfaces.TryGetValue(key, out var kept)) return kept;
         var state = world.GroundCache?.GetValueOrDefault(key) is { } known && known.LastUpdatedMinute == target ? known : OfClass(world, tile, sub, target);
-        return cache.ByClass[key] = new Column(state, sub).Surface;
+        return surfaces[key] = new Column(state, sub).Surface;
+    }
+
+    /// This step's surfaces by class: one object until the step ends or a test seam sets a class's state.
+    internal static Dictionary<GroundClass, Surface> SurfacesNow(World world)
+    {
+        long target = world.Minute / StepMinutes * StepMinutes;
+        if (world.SurfaceCache is not { } cache || cache.Minute != target) world.SurfaceCache = cache = (target, []);
+        return cache.ByClass;
+    }
+
+    /// The open water over each substrate, which nothing else changes: a route search over a lake asks it of every tile.
+    static readonly System.Collections.Concurrent.ConcurrentDictionary<SubstrateProfile, Surface> OpenWaterSurfaces =
+        new(ReferenceEqualityComparer.Instance);
+
+    static Surface OpenWaterOver(SubstrateProfile sub)
+    {
+        var water = Baseline(sub);
+        water.Layers.Add(new SurfaceLayer { Material = SurfaceMaterial.Water, ThicknessM = MaxStandingWaterDepthM, WaterSaturationPct = 1 });
+        return new Column(water, sub).Surface;
     }
 
     /// Read in place when the class is caught up to the minute.
@@ -209,9 +228,17 @@ public static class Ground
 
     /// Where people work and rest and animals graze and bed, packed by time spent on it, less the snow melted from it.
     /// A crossing never reads this.
-    public static Surface Within(World world, TileId tile)
+    public static Surface Within(World world, TileId tile) => WithinOver(world, tile, Underfoot(world, tile));
+
+    /// Where a body stands, sits or lies: Within, but on an open lake's tile its shore, for nobody wades the lake.
+    public static Surface Ashore(World world, TileId tile)
     {
-        var surface = Underfoot(world, tile);
+        var m = Map.Of(world);
+        return Map.IsOpenWater(m, tile, world.Minute) ? WithinOver(world, tile, OfLand(world, m, tile, SubstrateProfile.Shore)) : Within(world, tile);
+    }
+
+    static Surface WithinOver(World world, TileId tile, Surface surface)
+    {
         if (world.Tiles.GetValueOrDefault(tile) is not { } state) return surface;
         if (state.SnowTaken != null)
             surface = surface with { SnowDepthM = Math.Max(0, surface.SnowDepthM - SnowDepthOfWaterM(HollowWaterM(world, tile), surface.SnowPackingLevel)) };

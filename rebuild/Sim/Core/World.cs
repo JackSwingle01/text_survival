@@ -26,7 +26,7 @@ public sealed class World
     public long Minute { get; set; }
     internal WeatherTimeline? WeatherCache;
     /// Owned by Tracks.
-    internal SkyTimeline? ErosionCache, SnowfallCache;
+    internal SkyTimeline? SnowfallCache;
     /// By what a tile lets in of the sky.
     internal Dictionary<Exposure.SkyReachOf, SkyTimeline> WeatheringCaches = [];
     internal GeneratedMap? GeneratedMap;
@@ -64,6 +64,8 @@ public sealed class World
     /// Owned by Snares.
     public SortedDictionary<SnareId, SnareState> Snares { get; init; } = [];
     public int NextSnareId { get; set; }
+    /// By who lies in it. Owned by Remains.
+    public SortedDictionary<AgentId, Grave> Graves { get; init; } = [];
     /// Shelter finds waiting for a taken tile: the index of the pool (Pools.At). Owned by Shelters.
     public SortedDictionary<TileId, int> WaitingShelters { get; init; } = [];
     /// Owned by Journal.
@@ -83,6 +85,7 @@ public sealed class World
     internal List<TileId>? OpenLandCache;
     internal double? MeanForageDensityCache;
     internal SortedSet<TileId>? CarcassTiles;
+    internal Dictionary<AgentId, (TileId Tile, int Carcass)>? PeoplesBones;
     internal SortedSet<TileId>? PileTiles;
     internal NearbyIndex? Nearby;
     internal (long Minute, double Level)? StrongestScentCache;
@@ -95,23 +98,37 @@ public sealed class World
 
     public static World New(int seed) => New(seed, null);
 
-    /// A run as the player starts it, with one other at the camp; both look around again, each knowing the other is
-    /// there. World.New is the bare world tests, benches and the observer build on.
-    public static World Start(int seed) => Arrive(New(seed));
+    public static World Start(int seed) => Start(new GameStart(seed));
 
-    internal static World Arrive(World world)
+    /// A run as the player starts it: the world made on its season's morning, the people
+    /// chosen at the camp; all look around again, each knowing the others are there. World.New is the bare world tests,
+    /// benches and the observer build on.
+    public static World Start(GameStart start) => Arrive(New(start.Seed, Weather.StartMinute(start.Season), null), start.AtCamp);
+
+    /// They crossed together, so each thinks of the others as of the player.
+    internal static World Arrive(World world, int atCamp)
     {
-        var companion = Npc.Companion(world);
+        var companions = new List<AgentId>();
+        while (companions.Count < atCamp)
+        {
+            var id = Npc.Companion(world);
+            if (companions.Any(o => Names.Person(world, o) == Names.Person(world, id))) Survival.Agents.Remove(world, id);
+            else companions.Add(id);
+        }
+        Opinion.Acquaint(world, companions, Npc.CompanionOpinion);
         Memories.Glance(world, world.Agents[AgentId.Player]);
-        Memories.Glance(world, world.Agent(companion));
+        foreach (var id in companions) Memories.Glance(world, world.Agent(id));
         return world;
     }
 
-    /// beforeAnimals: run on the laid land before any animal is placed on it (the haul report's herds on old forage).
-    internal static World New(int seed, Action<World>? beforeAnimals)
+    internal static World New(int seed, Action<World>? beforeAnimals) => New(seed, 0, beforeAnimals);
+
+    /// minute: the world's first, and the player's. beforeAnimals: run on the laid land before any animal is placed on it,
+    /// as the haul report lays old forage under its herds.
+    internal static World New(int seed, long minute, Action<World>? beforeAnimals)
     {
         var map = Map.Generate(seed);
-        var world = new World { Seed = seed, GeneratedMap = map };
+        var world = new World { Seed = seed, GeneratedMap = map, Minute = minute, PlayerBeganMinute = minute };
         world.Agents[AgentId.Player] = NewPlayer(world);
         Survival.Shelters.Place(world, map.Camp, Survival.Shelters.CampOverhang);
         Survival.Shelters.PlaceBedding(world, map.Camp, BeddingKind.Camp, new Cause(null, Items.StartingCampCause));

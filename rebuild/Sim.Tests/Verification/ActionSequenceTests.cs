@@ -3,11 +3,11 @@ using CsCheck;
 namespace Survival.Tests.Verification;
 
 /// The core is deterministic, and what it does never depends on how a caller cuts time into steps or
-/// on a save and load between them (documentation/decisions). A random script of real player
+/// on a save and load between them. A random script of real player
 /// activities, in a world with herds and sometimes an NPC, a carcass, a caribou at camp, a pitched tent or a fight, is run four ways
-/// from the same start: (a) each activity in one step, (b) each splittable activity's minutes cut
-/// into random chunks, (c) as (a) with saves and loads between steps, and (d) as (b) with saves and
-/// loads between chunks, mid-activity. All four must end in the same save, byte for byte, and live
+/// from the same start: straight, each activity in one step; chunked, each splittable activity's minutes cut
+/// into random chunks; and each of those again with saves and loads between its steps, which for the
+/// chunked run falls mid-activity. All four must end in the same save, byte for byte, and live
 /// the same events. A failure shrinks to the shortest script and prints it with the activities it
 /// resolved to; ActionGen.Run replays it.
 public class ActionSequenceTests
@@ -31,7 +31,7 @@ public class ActionSequenceTests
             return $"save and load changed the events\n{ce}{Context()}";
         if (a.Save != b.Save)
             return $"chunking changed the world\n{ActionGen.FirstDifference(a.Save, b.Save)}{Context()}\nchunked run:\n  {string.Join("\n  ", b.Trace)}";
-        // Step tallies (what one step of work brought in) are per step by design; everything else is the world's.
+        // What one step of work brought in is tallied per step by design; everything else is the world's.
         if (ActionGen.FirstEventDifference(a.Events.Where(e => !ActionGen.IsTally(e)).ToList(), b.Events.Where(e => !ActionGen.IsTally(e)).ToList()) is string be)
             return $"chunking changed the events\n{be}{Context()}\nchunked run:\n  {string.Join("\n  ", b.Trace)}";
         if (b.Save != d.Save)
@@ -63,12 +63,11 @@ public class ActionSequenceTests
     public void LongScripts_SameWorld_HoweverSteppedOrSaved() =>
         ActionGen.ScriptGen(5, 40, scale: 1.0).Check(Holds, iter: Iterations("ACTION_SEQ_ITER", 60));
 
-    /// Found by the long property (CsCheck seed e5dkWcb4mia1), minimised, when the walk was refused at a
-    /// tenth of Moving (now at speed zero, Traversal.CannotWalk). It was checked when a walk starts
-    /// (Traversal.Refusal) and never during it (Traversal.Advance): a
+    /// Found by the long property, minimised, when a walk was refused at a tenth of Moving. That was
+    /// checked when a walk started and never during it: a
     /// player whose Moving capacity falls to 0.1 part-way across the tile finishes the crossing in
     /// one long step, but the same minutes cut into 17-minute steps stop at the next step, refused,
-    /// five minutes short of the far side. The worlds differ from $.Minute on (1132 vs 1127).
+    /// five minutes short of the far side.
     [Fact]
     [Trait("Category", TestCategories.LongRun)]
     public void Regression_ExhaustedMidCrossing_StopsWhereverTheStepsAreCut() =>
@@ -78,16 +77,16 @@ public class ActionSequenceTests
              new(Act.LightTorch, 7, 4), new(Act.Gather, 20, 44), new(Act.Rest, 59, 145), new(Act.AddFuel, 26, 13), new(Act.Travel, 40, 26)],
             Chunks: [17], Saves: [])));
 
-    /// Found by the nightly search (CsCheck seed cW-T9aR6hST3), minimised: a stick left part-worked, then tinder
+    /// Found by the nightly search, minimised: a stick left part-worked, then tinder
     /// worked into the same stat. The minute's stop asked whether any piece was part-worked, the step's refusal
     /// whether one of this material was, so the tinder ran out at minute 37 and the work went on for nothing: one
-    /// long step lived all 57 minutes, the same minutes cut at 54 were refused there ("you have no tinder").
+    /// long step lived all 57 minutes, the same minutes cut at 54 were refused there for want of tinder.
     [Fact]
     public void Regression_OutOfMaterial_WithAnotherPiecePartWorked_StopsWhereverTheStepsAreCut() =>
         Assert.Null(Failure(new Script(new(17, Kit: false, Npc: false, Carcass: true, Fight: false, Mild: true),
             [new(Act.Improve, 46, 1), new(Act.Improve, 25, 57)], Chunks: [54], Saves: [])));
 
-    /// Found by the nightly search (CsCheck seed dNoLn24OxqA1), minimised: chopping until the next piece won't fit.
+    /// Found by the nightly search, minimised: chopping until the next piece won't fit.
     /// The minute checked the room before chopping and the refusal before the step, so one long step lived a 45th
     /// minute only to stop, where the same minutes cut at 44 were refused at once. The room is checked after the chop.
     [Fact]

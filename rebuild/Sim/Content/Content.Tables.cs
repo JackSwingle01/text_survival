@@ -49,8 +49,7 @@ internal sealed record ContentTables(
     ForagingTables Foraging,
     InjuryHealing InjuryHealing,
     InfectionRates Infection,
-    IReadOnlyDictionary<WeatherCondition, WeatherRow> Weather,
-    IReadOnlyDictionary<string, Technology> Technologies);
+    IReadOnlyDictionary<WeatherCondition, WeatherRow> Weather);
 
 // ---- rows that have no home in a system's own file ----
 
@@ -98,12 +97,11 @@ public static partial class Content
     sealed record DiscoveriesFile(Dictionary<string, FindDef> Finds, Dictionary<string, FindDef> Details,
         Dictionary<string, IReadOnlyList<DiscoveryDraw>> Terrains, IReadOnlyList<DiscoveryDraw> Cave, IReadOnlyList<DealtFind> CavePerMap,
         Dictionary<string, IReadOnlyList<string>> DetailDraws, IReadOnlyList<string> ExamineOnly);
-    sealed record ForagingFile(IReadOnlyList<QualityRow> Quality, string Failure, Dictionary<string, string> Luck,
+    sealed record ForagingFile(IReadOnlyList<QualityRow> Quality, string Failure,
         Dictionary<string, string> Hints, Dictionary<string, string> Tutorials, IReadOnlyList<SearchBand> SearchBands);
-    sealed record TechnologyRow(string Name, int StudyMinutes);
     sealed record RecipeFileRow(string Name, MakeCategory Category, IReadOnlyList<InputRow> Inputs, IReadOnlyList<Capability> Tools,
         IReadOnlyList<Requirement> Requires, int Minutes, ResultRow Result, IReadOnlyList<string> Outcomes, IReadOnlyList<Capability>? Faster = null,
-        double? FasterFactor = null, StationKind? Station = null, StationDriver? Driver = null, double? FrozenGroundFactor = null, string? Technology = null);
+        double? FasterFactor = null, StationKind? Station = null, StationDriver? Driver = null, double? FrozenGroundFactor = null);
     /// Kg is read only to refuse it: a discrete input is a count, a continuous one grams.
     sealed record InputRow(string? Item = null, string? Of = null, int Count = 0, double G = 0, double Kg = 0);
     sealed record ResultRow(string? Gear = null, Resource? Resource = null, int Count = 0, double SharePct = 0, double G = 0, double Kg = 0,
@@ -138,13 +136,12 @@ public static partial class Content
         var foraging = Deserialize<ForagingFile>(Text("foraging.json"), "foraging.json");
         var injuries = Deserialize<InjuriesFile>(Text("injuries.json"), "injuries.json");
         var weather = Deserialize<WeatherFile>(Text("weather.json"), "weather.json");
-        var technologyRows = Deserialize<Dictionary<string, TechnologyRow>>(Text("technologies.json"), "technologies.json");
 
         // Nulls first: every later check would trip over one.
         var problems = LocationNullProblems(locations, loot).ToList();
         foreach (var (file, root) in new (string, object)[] { ("items.json", items), ("fire.json", fire), ("species.json", species),
             ("effects.json", effects), ("shelters.json", shelters), ("butchering.json", butchering), ("terrain.json", terrain),
-            ("forage.json", forage), ("discoveries.json", discoveries), ("accidents.json", accidents), ("recipes.json", recipeRows), ("names.json", nameRows), ("foraging.json", foraging), ("injuries.json", injuries), ("weather.json", weather), ("technologies.json", technologyRows) })
+            ("forage.json", forage), ("discoveries.json", discoveries), ("accidents.json", accidents), ("recipes.json", recipeRows), ("names.json", nameRows), ("foraging.json", foraging), ("injuries.json", injuries), ("weather.json", weather) })
             problems.AddRange(NullsIn(root, file));
         Fail(problems);
 
@@ -191,7 +188,6 @@ public static partial class Content
         var names = NameTable(nameRows, problems);
         var personNames = PersonNames(nameRows, problems);
         var activityNames = ActivityNameTable(nameRows, problems);
-        var luck = Keyed<LuckTier, string>(foraging.Luck, "foraging.json luck", problems);
         var hints = Keyed<Resource, string>(foraging.Hints, "foraging.json hints", problems, complete: true);
         var tutorials = Keyed<Tutorial, string>(foraging.Tutorials, "foraging.json tutorials", problems, complete: true);
         var healDays = Keyed<InjuryKind, double>(injuries.HealDays, "injuries.json healDays", problems, complete: true);
@@ -214,13 +210,11 @@ public static partial class Content
         problems.AddRange(ForageProblems(forage));
         problems.AddRange(DiscoveryProblems(discoveries, draws, detailDraws, terrains, items.Gear, loot, locations));
         problems.AddRange(AccidentProblems(accidents));
-        problems.AddRange(ForagingProblems(foraging, luck));
+        problems.AddRange(ForagingProblems(foraging));
         problems.AddRange(InjuryProblems(healDays, skinDays));
         problems.AddRange(InfectionProblems(injuries.Infection));
         problems.AddRange(WeatherProblems(conditions));
         var makeRecipes = MakeRecipes(recipeRows, items.Gear, resources, problems);
-        var technologies = technologyRows.ToDictionary(t => t.Key, t => new Technology(t.Key, t.Value.Name, t.Value.StudyMinutes));
-        problems.AddRange(TechnologyProblems(technologies, makeRecipes));
         problems.AddRange(PieceProblems(resources, forage, locations, discoveries, loot, terrain.Felling, firewoodKg, packKg, campKg));
         problems.AddRange(FirewoodProblems(firewoodKg.Keys.ToHashSet(), forage, locations, discoveries, loot, packKg, makeRecipes, materials));
         problems.AddRange(MeatProblems(locations, discoveries, loot));
@@ -265,10 +259,10 @@ public static partial class Content
                 ReadOnly(draws), discoveries.Cave, discoveries.CavePerMap, ReadOnly(detailDraws), discoveries.ExamineOnly),
             new ReadOnlyDictionary<string, IReadOnlyList<Accident>>(accidents),
             makeRecipes, ReadOnly(names), ReadOnly(pieceWords), ReadOnly(groupWords), personNames, ReadOnly(activityNames),
-            new ForagingTables(foraging.Quality, foraging.Failure, ReadOnly(luck), ReadOnly(hints), ReadOnly(tutorials), foraging.SearchBands),
+            new ForagingTables(foraging.Quality, foraging.Failure, ReadOnly(hints), ReadOnly(tutorials), foraging.SearchBands),
             new InjuryHealing(ReadOnly(healDays), ReadOnly(skinDays)),
             injuries.Infection,
-            ReadOnly(conditions), ReadOnly(technologies));
+            ReadOnly(conditions));
     }
 
     sealed record WeatherFile(Dictionary<string, WeatherRow> Conditions);
@@ -276,15 +270,6 @@ public static partial class Content
 
     /// weather.json conditions: no footingDelta below 0, so weather never makes footing safer; levels and shares
     /// within 0-1; nothing falls upward; and every condition the unsettled period draws has its ranges.
-    /// technologies.json: study takes time, and every recipe's technology is one of them, and every technology some recipe's.
-    static IEnumerable<string> TechnologyProblems(Dictionary<string, Technology> technologies, IReadOnlyList<Recipe> recipes)
-    {
-        foreach (var t in technologies.Values.Where(t => t.StudyMinutes <= 0)) yield return $"technologies.json {t.Id}: studyMinutes {t.StudyMinutes} is not above 0";
-        foreach (var r in recipes.Where(r => r.Technology != null && !technologies.ContainsKey(r.Technology)))
-            yield return $"recipes.json {r.Id}: no technology '{r.Technology}'";
-        foreach (var t in technologies.Keys.Where(t => !recipes.Any(r => r.Technology == t))) yield return $"technologies.json {t}: no recipe names it";
-    }
-
     static IEnumerable<string> WeatherProblems(Dictionary<WeatherCondition, WeatherRow> conditions)
     {
         foreach (var (c, row) in conditions)
@@ -336,16 +321,13 @@ public static partial class Content
         }
     }
 
-    /// foraging.json: words for every band, highest first; a failure line; a mood for every
-    /// luck but Normal; search bands rising.
-    static IEnumerable<string> ForagingProblems(ForagingFile f, Dictionary<LuckTier, string> luck)
+    /// foraging.json: words for every band, highest first; a failure line; search bands rising.
+    static IEnumerable<string> ForagingProblems(ForagingFile f)
     {
         for (int i = 1; i < f.Quality.Count; i++)
             if (f.Quality[i].AtLeast >= f.Quality[i - 1].AtLeast) yield return $"foraging.json quality: {f.Quality[i].Word} is not below {f.Quality[i - 1].Word}";
         if (f.Quality.Count == 0 || f.Quality[^1].AtLeast != 0) yield return "foraging.json quality: the last word starts at 0";
         if (string.IsNullOrWhiteSpace(f.Failure)) yield return "foraging.json failure: no line";
-        foreach (var t in Enum.GetValues<LuckTier>())
-            if ((t == LuckTier.Normal) == luck.ContainsKey(t)) yield return $"foraging.json luck: {t} {(t == LuckTier.Normal ? "says nothing" : "needs its line")}";
         for (int i = 1; i < f.SearchBands.Count; i++)
             if (f.SearchBands[i].BelowPct <= f.SearchBands[i - 1].BelowPct) yield return "foraging.json searchBands: not rising";
     }
@@ -598,7 +580,7 @@ public static partial class Content
             recipes.Add(new Recipe(id, row.Name, row.Category, materials.AsReadOnly(), items.AsReadOnly(), row.Tools, faster, row.Requires, row.Minutes,
                 new RecipeResult(r.Gear, r.Resource, r.G / 1000, r.Shelter, r.ShelterName, r.Bedding, r.Count, r.SharePct, r.CapG / 1000,
                     r.Repairs is { } kinds ? new RepairResult(kinds, r.RestoresPct) : null, r.Station, r.Replaces, r.Pit, r.Cache, r.Camp), outcomes.AsReadOnly(),
-                row.FasterFactor ?? Making.FasterToolFactor, row.Station, row.Driver, row.FrozenGroundFactor ?? 1, row.Technology));
+                row.FasterFactor ?? Making.FasterToolFactor, row.Station, row.Driver, row.FrozenGroundFactor ?? 1));
         }
         if (problems.Count == 0 && recipes.Count(r => r.Result.Camp) != 1) problems.Add($"recipes.json: {recipes.Count(r => r.Result.Camp)} recipes make camp, not one");
         return recipes.AsReadOnly();
@@ -1337,6 +1319,14 @@ public static partial class Content
             || look.Found is not { Count: > 0 } || look.Found.Any(string.IsNullOrWhiteSpace)))
             yield return "a frozen look has a name, a verb and found lines";
         if (d.Loot != null && !loot.ContainsKey(d.Loot)) yield return $"no loot table '{d.Loot}'";
+        if ((d.Stings != null || d.DormantInIceSeason) && (d.Work != StockKind.Harvest || d.Loot != null || d.Outcomes != null))
+            yield return "only a harvest of items stings or lies dormant";
+        if (d.Stings is { } stings)
+        {
+            if (string.IsNullOrWhiteSpace(stings.By) || stings.Hits is not { Count: > 0 }) yield return "stings name what deals them, and their hits";
+            foreach (var p in (stings.Hits ?? []).SelectMany(AccidentRowProblems)) yield return $"stings: {p}";
+        }
+        if (d.PlacementHeightM is <= 0) yield return $"placementHeightM {d.PlacementHeightM}";
         if (d.Outcomes != null)
         {
             if (detail) yield return "a detail has no outcomes";
@@ -1441,13 +1431,16 @@ public static partial class Content
         foreach (var (name, pool) in accidents)
         {
             if (pool.Count == 0) yield return $"accidents.json {name}: no accidents";
-            foreach (var a in pool)
-            {
-                if (a.Amount <= 0) yield return $"accidents.json {name}: amount {a.Amount}";
-                if ((a.Effect != null) != (a.Severity > 0) || a.Severity > 1) yield return $"accidents.json {name}: an effect, and only an effect, has a severity in 0-1";
-            }
+            foreach (var p in pool.SelectMany(AccidentRowProblems)) yield return $"accidents.json {name}: {p}";
         }
         foreach (var name in CodeAccidents) if (!accidents.ContainsKey(name)) yield return $"accidents.json: no pool '{name}', which the code names";
+    }
+
+    static IEnumerable<string> AccidentRowProblems(Accident a)
+    {
+        if (a.Amount <= 0) yield return $"amount {a.Amount}";
+        if ((a.Effect != null) != (a.Severity > 0) || a.Severity > 1) yield return "an effect, and only an effect, has a severity in 0-1";
+        if (a.Weight <= 0) yield return $"weight {a.Weight}";
     }
 
     /// Every row is used: a table, find, detail, pool or loot table nothing names is a typo'd name

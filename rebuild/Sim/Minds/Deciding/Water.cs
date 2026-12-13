@@ -19,9 +19,19 @@ internal sealed partial class Deciding
         if (water is TileId w && trip < Math.Min(meltMinutes, pileMinutes)) return WalkTo(w) is { } go ? go with { ForecastMinutes = trip, At = w, Steps = [DrinkStep(w)] } : null;
         if (pileMinutes < meltMinutes) return WalkTo(Camp) is { } back ? back with { ForecastMinutes = pileMinutes, At = Camp } : null;
         if (fire != null && meltMinutes < double.PositiveInfinity) return (Light(MeltFireHours) ?? NextLeaf(fire)) is { } step ? step with { ForecastMinutes = meltMinutes } : NoStep();
-        if (Allowed<Drink>() is { } snow) return new Next(snow, Work.DrinkMinutes, Work.DrinkMinutes, Here, Steps: [DrinkStep(Here)]);
+        if (DrinkHere() is { } snow) return new Next(snow, Work.DrinkMinutes, Work.DrinkMinutes, Here, Steps: [DrinkStep(Here)]);
         return LookFor("water", priority);
     }
+
+    /// Still water waits for its thirst to reach Nausea.StagnantDrunkFrom, as raw meat waits for eatenRawFrom; an animal drinks it as it comes.
+    bool DrinksStillNow => !Hands || PrioritiesNow[Goal.Water] >= Nausea.StagnantDrunkFrom;
+
+    Drink? DrinkHere() => Allowed<Drink>() is { } drink && (DrinksStillNow || Work.DrinkStagnant(world, agent, pack) <= 0) ? drink : null;
+
+    static bool Stagnant(Inventory held) => Effects.Severity(Items.AmountEffectsOf(held, Resource.Water), EffectKind.Stagnant) > 0;
+
+    IReadOnlyDictionary<Resource, double> StockableKg() =>
+        Items.KgByResource(pack).Where(x => x.Key != Resource.Water || !Stagnant(pack)).ToDictionary(x => x.Key, x => x.Value);
 
     static PlanStep DrinkStep(TileId at) => new(StepVerb.Drink, at, WorkMinutes: Work.DrinkMinutes);
 
@@ -32,13 +42,13 @@ internal sealed partial class Deciding
     Pursuit StockCamp(Req stock, Goal goal)
     {
         if (AtCamp && Unload(stock) is { } put) return put;
-        Next? home = Units(stock, Items.KgByResource(pack)) > 1e-6 ? Home() : null;
+        Next? home = Units(stock, StockableKg()) > 1e-6 ? Home() : null;
         double shortUnits = StockShort(stock);
         if (shortUnits <= 1e-6 || Weather.IsDarkOut(world, world.Minute)) return home;
         var fire = goal == Goal.Water ? FirePlan(Camp, MeltFireHours) : null;
         double meltMinutes = fire != null ? MeltTripMinutes(fire) : double.PositiveInfinity;
-        // Water comes away only in the water containers: with none to fill, it is melted at camp.
-        double roomKg = stock.AnyOf.Max(RoomFor);
+        // Water comes away only in the water containers: with none to fill, or Stagnant water in them that would make the fill Stagnant, it is melted at camp.
+        double roomKg = stock.AnyOf.Max(r => r == Resource.Water && Stagnant(pack) ? 0 : RoomFor(r));
         bool inContainers = stock.AnyOf.All(Items.InContainers);
         if ((!inContainers || roomKg > DustKg) && GatherSite(stock with { Amount = shortUnits }, goal, Priority.Want, site: Camp) is var (tile, leaf)
             && RoundTripMinutes(tile) + leaf.WorkMinutes is var tripMinutes && tripMinutes < meltMinutes)
@@ -58,7 +68,7 @@ internal sealed partial class Deciding
 
     double RoundTripMinutes(TileId t) => FromHere().Minutes[t] + ToSite(Camp).MinutesTo(t, FromHere().Minutes[t]);
 
-    Next? Unload(Req stock) => Items.KgByResource(pack).Where(x => x.Value > DustKg && stock.AnyOf.Contains(x.Key))
+    Next? Unload(Req stock) => StockableKg().Where(x => x.Value > DustKg && stock.AnyOf.Contains(x.Key))
         .Select(x => Allowed<PutDown>(p => p.Resource == x.Key && p.Into == null)).FirstOrDefault(p => p != null) is { } down ? new(down, 1, 1) : null;
 
     Next? Home() => GoTo(Camp);
@@ -91,11 +101,16 @@ internal sealed partial class Deciding
             foreach (var r in req.AnyOf.Where(r => Items.Have(pile, r) > DustKg).OrderByDescending(req.PerKg).ThenBy(r => r))
             {
                 double kg = Math.Min(Items.Have(pile, r), shortUnits / req.PerKg(r));
+                if (Items.InContainers(r) && MixesStagnant(pile))
+                {
+                    if (PourStagnantFor(pile) is { } pour) return pour;
+                    continue;
+                }
                 if (Pick<PickUp>(p => p.Resource == r && p.From == null, p => p with { Kg = kg }) is not var (take, refused)) continue;
                 if (refused == null && RoomFor(r) > DustKg) return new(take, 1, 1);
                 if ((refused != null && refused.Missing is not MissingState { Lack: Lack.PackRoomKg }) || Items.InContainers(r)) continue;
                 int rung = Array.IndexOf(Survival.Priorities.Ladder, goal);
-                var lower = Items.KgByResource(pack).Where(x => SpareKg(x.Key) > DustKg && !Fire.IsStrikeMaking(x.Key) && RungOf(x.Key) > rung)
+                var lower = StockableKg().Where(x => SpareKg(x.Key) > DustKg && !Fire.IsStrikeMaking(x.Key) && RungOf(x.Key) > rung)
                     .OrderByDescending(x => RungOf(x.Key)).ThenByDescending(x => x.Value).ThenBy(x => x.Key).Select(x => x.Key).Cast<Resource?>().FirstOrDefault();
                 if (lower is not Resource down) continue;
                 double spareKg = SpareKg(down), freeKg = Math.Min(spareKg, kg - RoomKg);
@@ -109,7 +124,7 @@ internal sealed partial class Deciding
     (TileId? At, double Minutes) WaterSource(Priority priority)
     {
         Source? At(TileId t) => !Runner.Failed(StepVerb.Drink, t, 0) && Work.WaterAt(View, t, Body) is { } s
-            && (WhereItLies || s.KcalPerUnit == 0) ? s : null;
+            && (WhereItLies || s.KcalPerUnit == 0) && (DrinksStillNow || s.KcalPerUnit > 0 || !Work.StillWaterAt(map, t)) ? s : null;
         bool Passes(TileId t) => Survives(t, Work.DrinkMinutes, Activities.HoldOf<Drink>(), Camp);
         if (Sim.LivesTheFullBody(Kind)) ToSite(Camp);
         var ask = Ask(Goal.Water, priority, (WaterAgainPct - Body.HydrationPct) * Survival.Body.MaxHydrationMlOf(Body));
@@ -121,7 +136,7 @@ internal sealed partial class Deciding
     Next? WaterForTrip()
     {
         if (mind.Plan is not { } plan || plan.Goal == Goal.Water || mind.Steps.Skip(1).FirstOrDefault() is { } to && memory.Place(world, to.At)?.Water == true) return null;
-        double shortL = TripWaterL(plan) - Items.Have(pack, Resource.Water);
+        double shortL = TripWaterL(plan) - (Stagnant(pack) ? 0 : Items.Have(pack, Resource.Water));
         if (shortL <= DustKg) return null;
         if (PileHere is { } s && Items.Have(s, Resource.Water) > DustKg) return Take(Resource.Water, Math.Min(shortL, Items.Have(s, Resource.Water)), []);
         if (StationHere is { } st && TakeWater(st) is { } take) return take;

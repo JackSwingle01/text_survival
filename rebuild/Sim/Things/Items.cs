@@ -1,13 +1,13 @@
 namespace Survival;
 
-/// Firewood comes only from axe work (felling, and the axe items of a wood find), never from foraging or loot.
+/// Firewood comes only from axe work, never from foraging or loot.
 public enum Resource
 {
     Tinder, BirchBark, Amadou, Usnea, Chaga, Stick, PineBranch, BirchBranch, OakBranch, PineFirewood, BirchFirewood, OakFirewood, Bone, Peat,
     RawMeat, CookedMeat, DriedMeat, RawFish, CookedFish, DriedFish, Berries, DriedBerries, Nuts, Roots, Honey,
     Water,
     Stone, Hide, PlantFiber, Sinew, Obsidian, Flint, Pyrite, ScrapedHide, CuredHide, RawFat, Tallow, Charcoal, Rope,
-    Ivory, MammothHide, Feather,
+    Ivory, MammothHide, Feather, Beeswax,
     BirchPolypore, RoseHip, JuniperBerry, WillowBark, PineNeedles, PineResin, SphagnumMoss,
     ResinTinder,
     HideStrip, ScrapedMammothHide, CuredMammothHide,
@@ -26,7 +26,7 @@ public enum EquipSlot { Head, Chest, Legs, Feet, Hands }
 
 public enum WeaponClass { Blade, Blunt, Pierce, Claw, Unarmed }
 
-/// Damage is in units of tissue condition (DamageInfo). Thrown is null for what is not made to be thrown.
+/// Damage is in units of tissue condition. Thrown is null for what is not made to be thrown.
 public sealed record Weapon(double Damage, WeaponClass Class, double BlockChance, double ReachM, ThrownWeapon? Thrown = null);
 
 public sealed record ThrownWeapon(double RangeM, double Accuracy, double Damage);
@@ -52,7 +52,7 @@ public readonly record struct PieceRange(double Min, double Max);
 public sealed record DressingDef(double StanchLevel, double DressedHours, bool StaysOnWhenWet = false, double? DoseKg = null,
     double CleanseLevel = 0, double InfectionFactor = 0);
 
-/// A remedy drunk or chewed, acting on the whole body (GLOSSARY, Remedy). SeverityDeltas: taken off effects the body has.
+/// A remedy drunk or chewed, acting on the whole body. SeverityDeltas: taken off effects the body has.
 /// Gives: effects it leaves, each at a severity for hours. DrinkMl: the water it counts as. DoseKg: one use of a continuous one; a discrete one is a piece.
 public sealed record DraughtDef(double? DoseKg = null, IReadOnlyDictionary<EffectKind, double>? SeverityDeltas = null,
     IReadOnlyDictionary<EffectKind, GivenEffect>? Gives = null, double DrinkMl = 0)
@@ -89,18 +89,18 @@ public sealed class Gear
     public required string Kind { get; init; }
     public int Durability { get; set; } = -1;
     public int MaxDurability { get; init; } = -1;
-    /// Minutes of use not yet charged to Durability (Items.UseFor).
+    /// Minutes of use not yet charged to Durability.
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public double UseMinutes { get; set; }
     /// A packed tent keeps the levels it stood at, so it pitches again as it was.
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public ShelterCover? TentLevels { get; set; }
-    /// The parts record: the actual pieces and amounts that went in (Making). Null for things found or brought.
+    /// The parts record: the actual pieces and amounts that went in. Null for things found or brought.
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public Inventory? MadeOf { get; set; }
 }
 
-/// A recipe worked on and not finished (GLOSSARY: Project); its materials went in when the work began.
+/// A recipe worked on and not finished; its materials went in when the work began.
 public sealed class MakeProject
 {
     public required string Recipe { get; init; }
@@ -110,7 +110,7 @@ public sealed class MakeProject
     /// The repaired piece goes back on when the work ends.
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public bool Worn { get; init; }
-    /// As a whole, warm, dry person would count them (Recipe.Minutes is the total).
+    /// As a whole, warm, dry person would count them.
     public double MinutesDone { get; set; }
     public Inventory Materials { get; init; } = new();
 }
@@ -172,7 +172,7 @@ public enum Capability
 
 public static class Capabilities
 {
-    // Light (a burning torch) and Bait (meat) are not gear rows; they join when verbs need them.
+    // Light and Bait are not gear rows; they join when verbs need them.
     public static Capability Of(Inventory pack)
     {
         var caps = Capability.None;
@@ -269,7 +269,7 @@ public static class Items
 
     public static double CloValue(Gear g) => Def(g).Insulation * CloPerInsulationPoint * ConditionPct(g);
 
-    /// The clo of what is worn in one slot, over that slot's own skin (not weighted by SlotCoverage).
+    /// The clo of what is worn in one slot, over that slot's own skin rather than the whole body.
     public static double SlotClo(IEnumerable<Gear> worn, EquipSlot slot) => worn.Where(g => Def(g).Slot == slot).Sum(CloValue);
 
     public static double ClothingClo(IEnumerable<Gear> worn) => worn.Sum(g => SlotCoverage[Def(g).Slot!.Value] * CloValue(g));
@@ -295,7 +295,7 @@ public static class Items
     /// No resources and no gear, projects aside.
     public static bool IsEmpty(Inventory inv) => !HasResources(inv) && inv.Gear.Count == 0;
 
-    /// A continuous amount, with its effects mixed into what is held by weight. A discrete resource comes in pieces (AddPiece).
+    /// A continuous amount, with its effects mixed into what is held by weight. A discrete resource comes in pieces.
     public static void Add(Inventory inv, Resource r, double kg, HeldEffect[]? effects = null)
     {
         if (IsDiscrete(r)) throw new InvalidOperationException($"{r} is discrete: add it piece by piece");
@@ -444,7 +444,7 @@ public static class Items
     /// A continuous amount: returns what was taken; a sliver left behind is taken too, so it may exceed kg by up to SliverKg.
     public static double Take(Inventory inv, Resource r, double kg) => Take(inv, r, kg, out _);
 
-    /// Take, handing back the taken amount's effects (the stack's, split off with it) for whatever it joins next.
+    /// Take, also handing back the effects that leave the stack with the amount, for whatever it joins next.
     public static double Take(Inventory inv, Resource r, double kg, out HeldEffect[] effects)
     {
         if (IsDiscrete(r)) throw new InvalidOperationException($"{r} is discrete: take it by the piece");
@@ -501,8 +501,8 @@ public static class Items
         return (moved.Count, moved.Sum(p => p.Kg));
     }
 
-    /// The one rule for taking by weight. Discrete: whole pieces, lightest first or in order; the first moves if it fits
-    /// limitKg (so asking for less than a piece gives one piece), then more within both kg and limitKg. Chosen pieces
+    /// The one rule for taking by weight. Discrete: whole pieces, lightest first or in order; the first piece moves if
+    /// it fits limitKg, even when kg asks for less than it, then more within both kg and limitKg. Chosen pieces
     /// move instead, kg aside, while they fit limitKg.
     public static double Move(Inventory from, Inventory to, Resource r, double kg, double limitKg = double.PositiveInfinity,
         Func<IEnumerable<Piece>, IEnumerable<Piece>>? order = null, ChosenPieces? chosen = null)
@@ -630,7 +630,7 @@ public static class Items
     public static double WeightKg(Inventory inv) =>
         Totals(inv).Sum(x => x.Kg) + inv.Gear.Sum(WeightKg) + (inv.Projects?.Sum(p => WeightKg(p.Materials)) ?? 0);
 
-    /// Null for an agent that carries nothing (an animal).
+    /// Null for an agent without hands.
     public static Inventory? PackOf(Agent agent) => Fauna.HasHands(agent) ? agent.Mind.Pack : null;
 
     public static Inventory Pack(World world, AgentId who) =>
@@ -709,10 +709,10 @@ public static class Items
         TellReceived(world, agent, gained, Receive(world, agent, gained, events: null), events);
 
     public static void TellReceived(World world, Agent agent, Inventory got, Inventory left, List<WorldEvent> events,
-        LuckTier? luck = null, double? density = null)
+        double? density = null)
     {
         var kept = Without(got, left);
-        if (!IsEmpty(kept)) events.Add(new Gathered(world.Minute, agent.Id, agent.Tile, Describe(kept), luck, density));
+        if (!IsEmpty(kept)) events.Add(new Gathered(world.Minute, agent.Id, agent.Tile, Describe(kept), density));
         if (!IsEmpty(left)) events.Add(new Dropped(world.Minute, agent.Id, agent.Tile, Describe(left)));
     }
 
@@ -728,7 +728,7 @@ public static class Items
         return pile;
     }
 
-    /// For setting a scene (tests): the game puts things down through PileAt with a cause.
+    /// Tests set a scene with this; the game puts things down through PileAt with a cause.
     public static Inventory PileAt(World world, TileId tile)
     {
         var pile = PileOrNew(world, tile, out var state);
@@ -749,8 +749,8 @@ public static class Items
     static SortedSet<TileId> PileTiles(World world) =>
         world.PileTiles ??= [.. world.Tiles.Where(t => t.Value.Pile != null).Select(t => t.Key)];
 
-    /// The one way anything leaves a pile or a cache, for people and animals alike. Into a pack: Move's rule. Into a
-    /// mouth (into null): bitten (Bite), then off the tile's stations. Taken: not at the taker's own camp.
+    /// The one way anything leaves a pile or a cache, for people and animals alike. Into a pack: Move's rule. With
+    /// no pack to go into, it is eaten: bitten, then off the tile's stations. Taken: not at the taker's own camp.
     public static double TakeFrom(World world, AgentId who, CacheId? from, Resource r, double kg, List<WorldEvent> events,
         Inventory? into = null, double limitKg = double.PositiveInfinity, ChosenPieces? chosen = null)
     {

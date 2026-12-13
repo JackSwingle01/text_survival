@@ -45,16 +45,18 @@ static class MapView
             var station = underfoot ? stationHere : mem.Station;
             var bedding = underfoot ? beddingHere : mem.Bedding;
             bool discovery = discoveries.Contains(t);
+            bool grave = mem.Signs?.Any(s => s.Kind == SignKind.Grave) == true;
             bool notable = fire != null || station != null || mem.Shelter != null || bedding != null || mem.Carcasses is { Count: > 0 } || mem.Pile is { Count: > 0 } || mem.Danger != Danger.None
-                || mem.Foraged || mem.SmallGame != null || mem.Bodies != null || mem.Rack || mem.Cache || mem.Snare != null || discovery;
+                || mem.Foraged || mem.SmallGame != null || mem.Bodies != null || mem.Rack || mem.Cache || mem.Snare != null || discovery || grave;
             if (!notable) continue;
             double? hoursLeft = underfoot ? (pitHere != null && Fire.IsActive(pitHere) ? Math.Round(Fire.HoursItWillBurn(pitHere), 1) : null)
                 : mem.LitHoursLeftAt(world.Minute) is double h ? Math.Max(0, Math.Round(h, 1)) : null;
             places.Add(new PlaceMarkDto(t.X, t.Y, underfoot ? world.Minute : mem.SeenMinute, fire is { } f ? Names.Title(f) : null, hoursLeft, mem.Shelter,
-                mem.Carcasses?.Any(c => !c.Bones) == true, mem.Pile is { Count: > 0 }, mem.Danger.HasFlag(Danger.Den), mem.Danger.HasFlag(Danger.Hurt), station is { } sm ? Words.Code(sm) : null,
+                mem.Carcasses?.Any(c => !c.Bones) == true, mem.Pile is { Count: > 0 }, mem.Danger.HasFlag(Danger.Den), mem.Danger.HasFlag(Danger.Hurt), station is { } sm ? Words.Code(sm.Stage) : null,
                 mem.Foraged && mem.ForageDensity is double density ? Pools.QualityWord(density) : null,
                 Bones: mem.Carcasses?.Any(c => c.Bones) == true, Body: mem.Bodies != null, Rack: mem.Rack, Cache: mem.Cache, Discovery: discovery, Bedding: bedding,
-                SmallGame: mem.SmallGame is { } game ? Pools.QualityWord(game.Density) : null, SmallGameMinute: mem.SmallGame?.Minute, Snare: mem.Snare != null));
+                SmallGame: mem.SmallGame is { } game ? Pools.QualityWord(game.Density) : null, SmallGameMinute: mem.SmallGame?.Minute, Snare: mem.Snare != null,
+                StationWhat: station is { } sw ? Names.Title(sw.What) : null, StationIcon: station is { } si ? Words.ResourceIcon(si.What) : null, Grave: grave));
         }
         var camp = Memories.CampOf(world, person);
         var sightings = Memories.Seen(world, person)
@@ -132,7 +134,7 @@ static class MapView
         var named = new List<NamedDto>();
         foreach (var (t, site) in m.Sites) if (explored(t)) named.Add(new NamedDto(t.X, t.Y, site.Name));
         foreach (var (t, i) in m.PassStageIndex) if (explored(t)) named.Add(new NamedDto(t.X, t.Y, Map.PassStages[i].Name));
-        named.Add(new NamedDto(m.Camp.X, m.Camp.Y, Map.Describe(m, m.Camp)));
+        named.Add(new NamedDto(m.Camp.X, m.Camp.Y, Map.Describe(m, m.Camp, minuteOf(m.Camp))));
 
         var edges = new List<EdgeDto>();
         foreach (var ((a, b), e) in m.Edges)

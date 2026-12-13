@@ -10,7 +10,7 @@ public class NpcPlanTests(ITestOutputHelper output)
     static readonly WeatherSample Cold = new(0, WeatherCondition.Clear, -25, 0.1, 0, 0.2, WindDirection.North);
 
     /// A strip at nine in the morning with no small game: nothing to hunt.
-    static World Strip(WeatherSample? sky = null, int rows = 3, params TileId[] water)
+    internal static World Strip(WeatherSample? sky = null, int rows = 3, params TileId[] water)
     {
         var w = PlannerTests.Strip(sky, rows, water);
         w.Minute = 9 * 60;
@@ -20,7 +20,7 @@ public class NpcPlanTests(ITestOutputHelper output)
     }
 
     /// With tonight's fire's wood and tinder at camp, so no fire is wanted yet.
-    static Agent Person(World w, TileId at, TileId camp)
+    internal static Agent Person(World w, TileId at, TileId camp)
     {
         var npc = w.Agent(Npc.Spawn(w, at, camp));
         var pack = MindOf(npc).Pack;
@@ -33,7 +33,7 @@ public class NpcPlanTests(ITestOutputHelper output)
     }
 
     /// A pile it remembers as it is.
-    static void Pile(World w, Agent npc, TileId at, Resource r, double kg)
+    internal static void Pile(World w, Agent npc, TileId at, Resource r, double kg)
     {
         Give(Items.PileAt(w, at), r, kg);
         Memory.Of(npc).Places[at] = new TileMemory { SeenMinute = w.Minute, VisitedMinute = w.Minute, Pile = new() { [r] = kg } };
@@ -96,18 +96,21 @@ public class NpcPlanTests(ITestOutputHelper output)
     }
 
     /// The way to a step is found once, when it sets out, and walked while each next tile is open. A wolf come beside the
-    /// way ahead closes it: the walk goes round, never into the wolf's reach.
+    /// way ahead closes it: the walk goes round, never into the wolf's reach. The way is the one to the berries, taken up
+    /// on their row once any guess at small game on the way has given out; the wolf comes two rows off it, with room to
+    /// walk round on either side.
     [Fact]
     public void AWayAheadAPredatorComesBeside_IsWalkedRound()
     {
-        var w = Strip(rows: 5);
+        var w = Strip(rows: 7);
         var (camp, berries) = (new TileId(3, 2), new TileId(15, 2));
         var npc = Person(w, camp, camp);
         npc.Body.CaloriesKcal = 0;
         Pile(w, npc, berries, Resource.Berries, 2);
-        Live(w, npc, 60, until: () => npc.Tile.X >= 5);
+        Live(w, npc, 3 * 60, until: () => PlanTarget(npc) == berries && npc.Tile.Y == berries.Y && berries.X - npc.Tile.X > 4);
         var route = MindOf(npc).Route;
         var target = route[^1];
+        Assert.Equal(berries, target);
         var ahead = route[route.IndexOf(npc.Tile) + 3];
         var wolf = PlannerTests.Animal(w, Species.Wolf, new TileId(ahead.X, ahead.Y + 2));
         output.WriteLine($"at {npc.Tile} to {target}; the wolf at {wolf.Tile}, beside {ahead}");
@@ -313,8 +316,9 @@ public class NpcPlanTests(ITestOutputHelper output)
         Assert.IsType<Drink>(act);
     }
 
-    /// Seed 202's loop: Critical with thirst, walking to water a wolf has come beside. It flees, and no plan made while the
-    /// wolf is there goes back to that water: no plan chooses a tile in a predator's reach, at any priority.
+    /// Seed 202's loop: Critical with thirst, walking to water a wolf has come beside. It flees with its plan kept under the
+    /// flee, the plan then ends on a threat where it was going, and no plan made while the wolf is there goes back to that
+    /// water: no plan chooses a tile in a predator's reach, at any priority.
     [Fact]
     public void WaterItFled_IsNotChosenWhileThePredatorIsThere()
     {
@@ -333,12 +337,14 @@ public class NpcPlanTests(ITestOutputHelper output)
         Minds.Decide(w, npc, []);
         output.WriteLine($"{mind.Plan}; {string.Join(", ", mind.Steps)}; failed {string.Join(", ", mind.FailedSources)}");
         Assert.Equal(StepVerb.Flee, mind.Steps[0].Verb);
-        Assert.DoesNotContain(mind.Steps, s => s.At == bank);
+        var kept = mind.Plan;
+        Assert.NotNull(kept);
         for (int i = 0; i < 30; i++)
         {
             Sim.Advance(w, 1);
-            Assert.NotEqual(bank, TargetOf(npc));
+            if (!ReferenceEquals(mind.Plan, kept)) Assert.NotEqual(bank, TargetOf(npc));
         }
+        Assert.NotSame(kept, mind.Plan);
     }
 
     /// A wolf beside it: it flees to the nearest tile out of the wolf's reach, several tiles off, walking away and on until

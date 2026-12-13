@@ -67,7 +67,7 @@ internal sealed partial class Deciding
         return plan;
     }
 
-    /// The one of: fewest minutes a unit that fits, walks and work counted, among sources the survival forecast passes.
+    /// The one of: fewest minutes a unit that fits, walks and work counted, among sources the view and the survival forecast pass.
     (Leaf Leaf, double Travel)? Quickest(Req req, double want, TileId site, Tree plan, double roomKg, out bool skippedForRoom)
     {
         skippedForRoom = false;
@@ -79,6 +79,7 @@ internal sealed partial class Deciding
         foreach (var (t, outMinutes) in here.Minutes.OrderBy(x => x.Value).ThenBy(x => x.Key))
         {
             if ((outMinutes - legHome) / want >= best) break;
+            if (View.RefusesSource(t, Here)) continue;
             double travel = t == site || plan.Leaves.Any(l => l.Tile == t) ? 0 : outMinutes + back.MinutesTo(t, outMinutes) - legHome;
             foreach (var leaf in Offers(t, req, want, (int)outMinutes, site))
             {
@@ -147,6 +148,8 @@ internal sealed partial class Deciding
             if (!Pools.Knows(world, Id, id)) continue;
             // Buried under the snow: no plan here digs it out yet.
             if (Barred(new LocationFeature(LocationFeatureKind.Pool, t, i))) continue;
+            if (req.AnyOf.Contains(Resource.Water) && !DrinksStillNow && Pools.DrawsStagnant(world, id)) continue;
+            if (Pools.IsShut(world, id)) continue;
             int minutes = pools[i] switch
             {
                 ForagePool => MaxStintMinutes,
@@ -246,6 +249,8 @@ internal sealed partial class Deciding
     Next? Take(Resource r, double kg, IEnumerable<Resource> wanted)
     {
         if (Pick<PickUp>(p => p.Resource == r && p.From == null, p => p with { Kg = kg }) is not var (take, refused)) return null;
+        if (Items.InContainers(r) && PileHere is { } pile && MixesStagnant(pile))
+            return refused == null || refused.Missing is MissingState { Lack: Lack.WaterRoomKg } ? PourStagnantFor(pile) : null;
         return WantsRoom(r, refused) switch
         {
             true => MakeRoom(wanted.Append(r).ToHashSet()),

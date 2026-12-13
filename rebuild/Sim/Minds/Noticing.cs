@@ -5,14 +5,11 @@ namespace Survival;
 /// notices. A sign is seen at a share of the watcher's sight, by how plain it is. Within reach is certain: nothing rolls yet.
 public sealed class Noticing
 {
-    public const double MetresPerTile = 100;
-
-    /// Fauna.PreyNotices keeps its own copy of these until the combat rebuild.
     public const double FleeingAttentionFactor = 1.3, LyingUpAttentionFactor = 0.6, JustRanAttentionFactor = 1.4, OffHoursAttentionFactor = 0.7;
 
     public const double SearchingAttentionFactor = 2;
-    /// A sign on the watcher's own tile is somewhere on its hundred metres.
-    const double UnderfootM = MetresPerTile / 2;
+    /// A sign on the watcher's own tile is somewhere on it.
+    const double UnderfootM = Map.MetresPerTile / 2;
     /// A body this heavy or heavier is seen as far as the watcher sees.
     const double PlainestRemainsKg = 500;
     const double BonesFactor = 0.5;
@@ -44,7 +41,7 @@ public sealed class Noticing
         var row = SpeciesTable.Of(watcher.Species);
         double vision = Body.Vision(watcher.Body);
         sees = vision > 0 && attention > 0;
-        sightM = Sight.BudgetTiles(world, watcher.Tile, vision) * row.PerceptionFactor * attention * MetresPerTile;
+        sightM = Sight.BudgetTiles(world, watcher.Tile, vision) * row.PerceptionFactor * attention * Map.MetresPerTile;
         nose = row.SmellFactor * attention;
         wind = WindNow(world);
     }
@@ -78,7 +75,7 @@ public sealed class Noticing
         if (underfoot && Signs.IsMade(sign.Kind)) return true;
         if (!sees) return false;
         double reachM = sightM * ReachFactor(sign) * (underfoot && Work.Searches(world, watcher) ? SearchingAttentionFactor : 1);
-        return underfoot ? reachM >= UnderfootM : Sight.Sees(world, watcher.Tile, tile, reachM / MetresPerTile);
+        return underfoot ? reachM >= UnderfootM : Sight.Sees(world, watcher.Tile, tile, reachM / Map.MetresPerTile);
     }
 
     double ReachFactor(Sign sign)
@@ -96,6 +93,7 @@ public sealed class Noticing
             SignKind.WorkedGround or SignKind.Grazed or SignKind.Picked =>
                 UsedGroundFactor * UsedGroundHalfMinutes / (UsedGroundHalfMinutes + AgeMinutes(sign)) * Unburied(sign, GroundSignHiddenM),
             SignKind.Felled => UsedGroundFactor,
+            SignKind.Grave => MadeFeatureFactor * Unburied(sign, GroundSignHiddenM),
         };
     }
 
@@ -125,7 +123,7 @@ public sealed class Noticing
 
     public IEnumerable<(TileId Tile, Carcass Carcass)> Carcasses()
     {
-        double reach = Math.Max(sightM / MetresPerTile, FoodScanTiles());
+        double reach = Math.Max(sightM / Map.MetresPerTile, FoodScanTiles());
         foreach (var t in Survival.Carcasses.TilesWith(world))
         {
             if (MapGen.StraightLine(t, watcher.Tile) > reach) continue;
@@ -161,21 +159,21 @@ public sealed class Noticing
     static Target Unseen(TileId tile, double scent) => new(tile, scent, 1, Visible: false);
 
     bool SightReaches(Target t) =>
-        t.Visible && sees && Sight.Sees(world, watcher.Tile, t.Tile, sightM / t.Stealth / MetresPerTile);
+        t.Visible && sees && Sight.Sees(world, watcher.Tile, t.Tile, sightM / t.Stealth / Map.MetresPerTile);
 
     bool Smells(Target t) =>
         t.ScentLevel > 0 && nose > 0
-        && MapGen.StraightLine(t.Tile, watcher.Tile) * MetresPerTile <= SmellReachM(t.ScentLevel, Scent.WindFactor(wind, t.Tile, watcher.Tile));
+        && MapGen.StraightLine(t.Tile, watcher.Tile) * Map.MetresPerTile <= SmellReachM(t.ScentLevel, Scent.WindFactor(wind, t.Tile, watcher.Tile));
 
-    double SmellReachM(double scentLevel, double windFactor) => Scent.ReachTiles(scentLevel, nose, windFactor) * MetresPerTile;
+    double SmellReachM(double scentLevel, double windFactor) => Scent.ReachTiles(scentLevel, nose, windFactor) * Map.MetresPerTile;
 
     const double MostWindFactor = 2;
 
     /// As far as it could see the least stealthy kind, or smell the strongest herd in the world downwind.
     double AgentScanTiles() =>
-        Math.Max(sightM / LeastStealthFactor / MetresPerTile, SmellReachM(StrongestHerd(world), MostWindFactor) / MetresPerTile);
+        Math.Max(sightM / LeastStealthFactor / Map.MetresPerTile, SmellReachM(StrongestHerd(world), MostWindFactor) / Map.MetresPerTile);
 
-    double FoodScanTiles() => SmellReachM(Scent.SpoilingFactor(1), MostWindFactor) / MetresPerTile;
+    double FoodScanTiles() => SmellReachM(Scent.SpoilingFactor(1), MostWindFactor) / Map.MetresPerTile;
 
     static double Stealth(Species s) => SpeciesTable.Of(s).StealthFactor;
 

@@ -36,9 +36,13 @@ public readonly record struct Surface(
 
     public double TraversalFactor => GroundTraversalFactor(SnowDepthM, SnowPackingLevel, StandingLiquidM, MudLevel);
 
+    /// On a trodden edge, which takes its tier's share of the mud's and water's slowdown off; its snow it packs instead.
+    public double EasedTraversalFactor(double easeLevel) => GroundTraversalFactor(SnowDepthM, SnowPackingLevel, StandingLiquidM, MudLevel, easeLevel);
+
     public double HazardDelta => GroundHazardDelta(SnowDepthM, Crusted, TroddenLevel, IceM, MudLevel);
 
-    public static double GroundTraversalFactor(double snowDepthM, double snowPackingLevel, double standingLiquidM, double mudLevel)
+    public static double GroundTraversalFactor(double snowDepthM, double snowPackingLevel, double standingLiquidM, double mudLevel,
+        double easeLevel = 0)
     {
         double factor = 1;
         if (snowDepthM > 0.02)
@@ -46,8 +50,8 @@ public readonly record struct Surface(
             double looseness = 1 - 0.55 * snowPackingLevel;
             factor *= 1 + Math.Pow(snowDepthM / 0.10, 1.3) * 0.25 * looseness;
         }
-        if (standingLiquidM > 0.01) factor *= 1 + standingLiquidM / Ground.MaxStandingWaterDepthM * 0.8;
-        factor *= 1 + mudLevel * 0.25;
+        if (standingLiquidM > 0.01) factor *= 1 + standingLiquidM / Ground.MaxStandingWaterDepthM * 0.8 * (1 - easeLevel);
+        factor *= 1 + mudLevel * 0.25 * (1 - easeLevel);
         return Math.Clamp(factor, 1, 6);
     }
 

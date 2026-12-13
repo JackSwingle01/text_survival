@@ -3,16 +3,16 @@ using static Survival.Tests.CombatTests;
 namespace Survival.Tests;
 
 /// Outputs of the old combat code, captured by a harness that ran text_survival.csproj on the same
-/// inputs (animals with SizeModifier normalised to 1, humans with no armor, tile visibility 1).
+/// inputs. The harness normalised animals' SizeModifier to 1, gave humans no armour and gave tiles visibility 1.
 /// Exact where the old code is deterministic; statistical, with tolerances, where it rolls.
 /// Old numbers that went through the "unit is its own ally" bug were taken with that bug patched
-/// out in the harness (each unit removed from its own allies list), since the port fixes it.
+/// out in the harness, since the port fixes it.
 public class CombatGoldenTests
 {
     const int Digits = 9;
     const double PersonKg = Body.BaselineWeightKg;
 
-    // ---- formulas (old CombatFormulas, exact) ----
+    // ---- formulas ----
 
     [Theory]
     [InlineData(10, Awareness.Unaware, 0.928901697685371)]
@@ -44,12 +44,11 @@ public class CombatGoldenTests
         Assert.Equal(Zone.Far, Combat.ZoneOf(15.01));
     }
 
-    // ---- species bodies (exact) ----
+    // ---- species bodies ----
 
-    // weight kg, strength, speed, fitness, combat allowance m, average blow (before luck). The blow is in the damage unit
-    // (decision 2026-11-21-damage-is-measured-in-tissue-condition); the bodies are the realistic builds of
-    // documentation/rebuild/2026-11-21-species-stats-research.md. Combat reads speed only as a share of a fresh body of
-    // its kind (SpeciesTable.Running), so the allowances do not follow speed.
+    // weight kg, strength, speed, fitness, combat allowance m, average blow without the roll. The blow is in the damage unit; the bodies
+    // are the realistic builds of documentation/rebuild/2026-11-21-species-stats-research.md. Combat reads speed only as
+    // a share of a fresh body of its kind, so the allowances do not follow speed.
     public static readonly TheoryData<Species, double, double, double, double, int, double> SpeciesBodies = new()
     {
         { Species.Wolf, 45, 0.8903199999999999, 1.2096121549930419, 1, 6, 1.86 },
@@ -91,17 +90,16 @@ public class CombatGoldenTests
         var wolf = Group(w, Species.Wolf, 1, t);
         var e = Combat.Create(w, [new(AgentId.Player) { Weapon = CombatTests.Spear(w) }], [new(wolf)], t, 5, Awareness.Engaged, Awareness.Engaged);
         var (amount, type) = Combat.AverageBlow(w, e.Units[0]);
-        Assert.Equal(4.84, amount, Digits); // the wooden spear's row, in the reference man's hands (8.271 before the damage unit)
+        Assert.Equal(4.84, amount, Digits); // the wooden spear's row, in the reference man's hands
         Assert.Equal(DamageType.Pierce, type);
     }
 
-    // The old Unit's steering goldens (morale vectors, WantsToAttack, PursuitTarget, MovePosition) went with the
-    // steering itself: the fighter state machine replaced it (combat round 1). Its bands are pinned in
+    // Steering has no goldens: the fighter state machine replaced the old Unit's, and its bands are pinned in
     // CombatStateTests.
 
     // ---- shove, blows, intimidate ----
 
-    /// Shoving reads weight and how well each body moves now (Running.SpeedPct), not Body.Strength (B11).
+    /// Shoving reads weight and how well each body moves now, not Body.Strength.
     [Fact]
     public void ShoveOdds_AreWeightAndFitness()
     {
@@ -130,9 +128,9 @@ public class CombatGoldenTests
         var (w, t) = Field();
         var wolf = Group(w, Species.Wolf, 1, t);
         var e = Combat.Create(w, [new(AgentId.Player) { Weapon = CombatTests.Spear(w) }], [new(wolf)], t, 10, Awareness.Engaged, Awareness.Engaged);
-        // No weapon term: animals do not fear weapons (round 2).
+        // No weapon term: animals do not fear weapons.
         Assert.Equal(0.5, Combat.IntimidationChance(w, e.Units[1], e.Units[0]), Digits);
-        // A mean drop of 0.5 x 0.3 + 0.5 x 0.05 = 0.175 (old harness, at 0.7: 0.2251).
+        // A mean drop of 0.5 x 0.3 + 0.5 x 0.05 = 0.175.
         double drop = 0;
         for (int i = 0; i < 20000; i++)
         {
@@ -140,15 +138,15 @@ public class CombatGoldenTests
             Combat.Apply(w, e, e.Units[0], CombatAction.Intimidate, []);
             drop += before - e.Units[1].BoldnessDelta;
         }
-        // Within 0.003 (about 3.5 standard errors), not rounded to two places: the mean is 0.225, on
-        // the rounding boundary, so a two-place check passed or failed on which way the stream fell.
+        // Checked to about 3.5 standard errors, not to two places: the mean is 0.175, on the rounding
+        // boundary, so a two-place check passed or failed on which way the stream fell.
         Assert.Equal(0.175, drop / 20000, 0.003);
     }
 
     [Fact]
     public void Blows_MatchOldOdds()
     {
-        // A melee attack lands 90% of the time against a target that does not defend itself (an unaware one).
+        // A melee attack lands 90% of the time against an unaware target, which does not defend itself.
         var (w, t) = Field();
         int hits = 0, tries = 2000;
         for (int i = 0; i < tries; i++)
@@ -162,7 +160,7 @@ public class CombatGoldenTests
         Assert.InRange(hits / (double)tries, 0.88, 0.92);
     }
 
-    // ---- herd boldness (old Herd.BoldnessToward by day, exact: outside each species' active hours, which add their own) ----
+    // ---- herd boldness outside each species' active hours ----
 
     // members, toward a healthy person, defending, toward a bleeding person
     public static readonly TheoryData<Species, int, double, double, double> HerdBoldness = new()
@@ -203,7 +201,7 @@ public class CombatGoldenTests
         Assert.Equal(0.35, Combat.Boldness(w, wolf, person, Species.Human), Digits);
     }
 
-    /// No flat night bonus: each species is bolder in its own active hours (spec "Bodies").
+    /// No flat night bonus: each species is bolder in its own active hours.
     [Theory]
     [InlineData(Species.Bear, 3 * 60, 15 * 60)]     // diurnal: 12:00 against 00:00
     [InlineData(Species.Hyena, 15 * 60, 3 * 60)]    // nocturnal: 00:00 against 12:00

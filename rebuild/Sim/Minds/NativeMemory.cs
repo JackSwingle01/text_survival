@@ -3,11 +3,10 @@ using System.Text.Json.Serialization;
 namespace Survival;
 
 /// The memory of an agent that knows the land (IMemory): it reads the slow world as it is (terrain, water, ground, grazing),
-/// and keeps only what moves: the agents that matter to it for KeepMinutes, where it last saw its kind, the food it noticed
-/// until it sees it gone, and where it stood within the hour. So the save stays small (decision 2026-11-22-animals-read-the-slow-world-true).
+/// and keeps only what moves: the agents that matter to it and the food it noticed, each until it sees it gone or elsewhere,
+/// where it last saw its kind, and where it stood within the hour. So the save stays small (decision 2026-11-22-animals-read-the-slow-world-true).
 public sealed class NativeMemory : IMemory
 {
-    public const long KeepMinutes = 180;
     const long VisitKeepMinutes = 60;
 
     /// Its threats and quarry, under each herd's first member's id, without the rest of the herd's ids.
@@ -49,7 +48,7 @@ public sealed class NativeMemory : IMemory
 
     IEnumerable<KeyValuePair<AgentId, Sighting>> IMemory.Sightings => Sightings ?? [];
 
-    public IEnumerable<Sighting> Threats(long minute)
+    public IEnumerable<Sighting> Threats()
     {
         if (Sightings == null) yield break;
         foreach (var s in Sightings.Values)
@@ -118,12 +117,11 @@ public sealed class NativeMemory : IMemory
         return was ?? (IReadOnlyList<Sighting>)[];
     }
 
-    /// A herd it would notice there and does not, food it would see is gone or bare of what it eats, a cache gone or shut to it.
+    /// A herd it would notice there and does not, food it would see is gone or bare of what it eats, a cache gone or shut to it;
+    /// and where it stood over VisitKeepMinutes ago.
     public void SawGone(World world, Agent self, Noticing noticing, IReadOnlyCollection<(TileId Tile, Species Species)> herds)
     {
-        if (Sightings != null)
-            foreach (var (id, s) in Sightings.ToList())
-                if (!herds.Contains((s.Tile, s.Species)) && noticing.WouldNotice(s.Tile, s.Species)) Sightings.Remove(id);
+        if (Sightings != null) Memories.SawHerdsGone(Sightings, noticing, herds);
         Food?.RemoveAll(f => f switch
         {
             { Carcass: int c } => noticing.Sees(f.Tile) && !HasMeat(world, f.Tile, c),
@@ -132,17 +130,9 @@ public sealed class NativeMemory : IMemory
                 || noticing.Sees(cache.Tile) && !Fauna.EatsFrom(cache.Contents, self),
             _ => noticing.Sees(f.Tile) && !Fauna.EatsFrom(Fauna.StoreContents(world, f.Tile, null), self),
         });
-        Tidy();
-    }
-
-    public void Forget(long minute)
-    {
-        if (Sightings != null)
-            foreach (var (id, s) in Sightings.ToList())
-                if (minute - s.Minute > KeepMinutes) Sightings.Remove(id);
         if (Visits != null)
             foreach (var (tile, v) in Visits.ToList())
-                if (minute - v > VisitKeepMinutes) Visits.Remove(tile);
+                if (world.Minute - v > VisitKeepMinutes) Visits.Remove(tile);
         Tidy();
     }
 

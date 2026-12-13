@@ -14,7 +14,15 @@ internal sealed partial class Deciding
     Next? TakeFinished() => Allowed<TakeFinished>(t => t.Rack == null) is { } take ? AtTheFire(take) : null;
     Next? StopWork(Recipe r) => Allowed<StopWork>(s => s.Recipe == r.Id) is { } stop ? AtTheFire(stop) : null;
     (PutOn Act, Refusal? Refused)? PutOnFire(Recipe r) => Pick<PutOn>(p => p.Recipe == r.Id && p.Rack == null);
-    Next? TakeWater(StationState st) => Items.Have(st.Ready, Resource.Water) > DustKg ? TakeFinished() : null;
+    Next? TakeWater(StationState st) => Items.Have(st.Ready, Resource.Water) > DustKg
+        ? MixesStagnant(st.Ready) ? PourStagnantFor(st.Ready) : TakeFinished() : null;
+
+    /// Carried water is one amount, so fresh water taken into Stagnant water turns Stagnant.
+    bool MixesStagnant(Inventory from) => Stagnant(pack) && !Stagnant(from);
+
+    /// The Stagnant water, a Critical thirst's reserve, is poured out where as much fresh water is there to take; with less, that is left.
+    Next? PourStagnantFor(Inventory from) => Items.Have(from, Resource.Water) >= Items.Have(pack, Resource.Water) - DustKg
+        && Allowed<PourOut>(amount: p => p with { Liters = Items.Have(pack, Resource.Water) }) is { } pour ? new(pour, 1, 1) : null;
 
     Next? WaitFor(long? finish)
     {
@@ -37,6 +45,28 @@ internal sealed partial class Deciding
         if (PutOnFire(melt) is not var (put, refused)) return null;
         if (refused == null) return AtTheFire(put);
         return IsFull(refused) ? TakeFinished() ?? WaitFor(EarliestFinish(id, st.Working)) : null;
+    }
+
+    /// The fire's forecast finishes the piece as it would be put on: a frozen one cooks slower, so one that thawed may finish where it does not.
+    bool CooksHere(Inventory from, Recipe r) =>
+        BurningHere && FireIdHere is FireId id && Stations.FinishMinute(world, id, r, 0, Stations.WorkFactorIfPut(from, r)) != null;
+
+    /// Raw food carried goes on the fire here when it would finish; what it means to cook is fed for until it would, and at camp a cold pit is struck for it.
+    Next? CookHere()
+    {
+        if (StationHere is not { } st) return null;
+        var carried = CookRecipes.Where(r => Items.Count(pack, Stations.InputOf(r)) > 0).ToList();
+        var forTheFire = carried.Where(r => ForTheFire().Contains(Stations.InputOf(r))).ToList();
+        if (!LitHere) return AtCamp && forTheFire.Count > 0 ? Strike(forTheFire.Max(r => r.Minutes) / 60.0) : null;
+        bool full = false;
+        foreach (var r in carried.Where(r => CooksHere(pack, r)))
+        {
+            if (PutOnFire(r) is not var (put, refused)) continue;
+            if (refused == null) return AtTheFire(put);
+            if (IsFull(refused) && PrioritiesNow[Goal.Water] < Priority.Need && MeltSet(st) && StopWork(MeltRecipe) is { } stop) return stop;
+            full |= IsFull(refused);
+        }
+        return !full && forTheFire.Any(r => !CooksHere(pack, r)) ? Tend(double.PositiveInfinity) : null;
     }
 
     bool SnowAt(TileId t) => t == Here ? Stations.SnowToMelt(world, t) : View.Ground(t).SnowDepthM >= Work.MinSnowM;

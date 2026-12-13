@@ -118,6 +118,7 @@
   "CuredMammothHide": "cured mammoth hide",
   "HideStrip": "hide strip",
   "Feather": "feather",
+  "Beeswax": "beeswax",
   "BirchPolypore": "birch polypore",
   "RoseHip": "rose hip",
   "JuniperBerry": "juniper berry",
@@ -279,6 +280,10 @@
   "ThrowStone": "throw stone", "Shove": "shove", "Intimidate": "intimidate", "Flee": "flee", "CallHelp": "call help",
   "CallRetreat": "call retreat", "PickUp": "pick up", "Turn": "turn", "Chase": "chase"
  },
+ "StationStage": {
+  "Working": "working",
+  "Ready": "ready"
+ },
  "FirePhase": {
   "Cold": "cold",
   "Igniting": "igniting",
@@ -303,7 +308,7 @@
   "Clearing": "clearing",
   "Plain": "plain",
   "Hills": "hills",
-  "Water": "water",
+  "Water": "lake",
   "Marsh": "marsh",
   "Rock": "rock",
   "Mountain": "mountain",
@@ -364,7 +369,8 @@
   "Follow": "following",
   "MakeRoom": "making room",
   "Stanch": "stanching a bleed",
-  "InHand": "taking what is to hand"
+  "InHand": "taking what is to hand",
+  "Work": "at work where it stands"
  },
  "Activity": {
   "wait": "resting",
@@ -380,8 +386,8 @@
   "useremedy": "seeing to a hurt",
   "drink": "drinking",
   "wash": "washing",
+  "pourout": "pouring out water",
   "walkabout": "searching the ground",
-  "study": "studying",
   "putdown": "stowing things",
   "pickup": "packing",
   "bury": "burying things",
@@ -504,6 +510,23 @@
   "Food": "food",
   "Medicine": "medicine",
   "Materials": "materials"
+ },
+ "SignKind": {
+  "Body": "body",
+  "Carcass": "carcass",
+  "Pile": "pile",
+  "FirePit": "fire pit",
+  "Shelter": "shelter",
+  "Prints": "prints",
+  "Trail": "trail",
+  "WorkedGround": "worked ground",
+  "Grazed": "grazed ground",
+  "Felled": "felled trees",
+  "Picked": "picked-over ground",
+  "Bones": "bones",
+  "Trodden": "trodden ground",
+  "Bedding": "bedding",
+  "Grave": "grave"
  },
  "CacheKind": {
   "BuriedInSnow": "food buried in snow",

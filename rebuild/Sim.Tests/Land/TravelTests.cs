@@ -1,7 +1,7 @@
 namespace Survival.Tests;
 
 /// Walking between tiles. Minutes and risks pinned from old TravelProcessor.PreviewCrossing on
-/// the old seed-17 map (golden harness), which the rebuild's map reproduces tile for tile.
+/// the old seed-17 map, which the rebuild's map reproduces tile for tile.
 public class TravelTests
 {
     static readonly AgentId P = AgentId.Player;
@@ -21,7 +21,7 @@ public class TravelTests
     }
 
     /// January, when the river is ice: the old game's never thawed. These tiles keep their ground as
-    /// generated, as at minute 0 under a pinned sky (which has no history), so only the ice differs.
+    /// generated, as at minute 0 under a pinned sky, so only the ice differs.
     static World InJanuary(World world, params TileId[] tiles)
     {
         world.Minute = TestKit.JanuaryMinute;
@@ -37,17 +37,17 @@ public class TravelTests
     // from, to, sky, old minutes, old risk: the footing curve on the tile walked onto.
     public static readonly TheoryData<int, int, int, int, string, int, double> OldCrossings = new()
     {
-        { 2, 33, 2, 34, "calm", 7, 0.018951265351475146 },     // Forest -> Rock (0.3)
+        { 2, 33, 2, 34, "calm", 7, 0.018951265351475146 },     // Forest -> Rock
         { 2, 51, 2, 52, "calm", 5, 0 },                         // Plain -> Plain: the 5-minute floor, no risk
-        { 26, 2, 26, 3, "calm", 8, 0.05705633641617645 },      // Marsh beside a river -> Forest beside a river (0.45)
-        { 7, 42, 8, 42, "calm", 5, 0.0009565070511121593 },     // camp -> Forest (0.1)
-        { 211, 43, 212, 43, "calm", 22, 0.5 },                 // Rock -> The Pass Proper (1.0)
-        { 222, 43, 223, 43, "calm", 10, 0.018951265351475146 }, // Rock -> Far Side (0.3)
-        { 2, 33, 2, 34, "blizzard", 8, 0.03475897330008071 },  // 0.3 x 1.25
-        { 26, 2, 26, 3, "blizzard", 9, 0.10464840406743224 },  // 0.45 x 1.25
+        { 26, 2, 26, 3, "calm", 8, 0.05705633641617645 },      // Marsh beside a river -> Forest beside a river
+        { 7, 42, 8, 42, "calm", 5, 0.0009565070511121593 },     // camp -> Forest
+        { 211, 43, 212, 43, "calm", 22, 0.5 },                 // Rock -> The Pass Proper
+        { 222, 43, 223, 43, "calm", 10, 0.018951265351475146 }, // Rock -> Far Side
+        { 2, 33, 2, 34, "blizzard", 8, 0.03475897330008071 },  // Forest -> Rock
+        { 26, 2, 26, 3, "blizzard", 9, 0.10464840406743224 },  // Marsh beside a river -> Forest beside a river
         { 211, 43, 212, 43, "blizzard", 29, 0.5 },
         { 222, 43, 223, 43, "blizzard", 11, 0.03475897330008071 },
-        { 2, 33, 2, 34, "lightsnow", 7, 0.027709714362850982 }, // 0.3 x 1.15
+        { 2, 33, 2, 34, "lightsnow", 7, 0.027709714362850982 }, // Forest -> Rock
         { 222, 43, 223, 43, "lightsnow", 10, 0.027709714362850982 },
     };
 
@@ -66,7 +66,7 @@ public class TravelTests
         else Assert.Equal(AccidentsAgainstOld, now / risk, 12);
     }
 
-    /// Travel accidents happen at a quarter of the old game's rate on every terrain (#772).
+    /// Travel accidents happen at a quarter of the old game's rate on every terrain.
     const double AccidentsAgainstOld = 0.25;
 
     /// A December afternoon of falling snow on seed 5: deep snow over puddles that froze in autumn.
@@ -136,7 +136,7 @@ public class TravelTests
         var moved = Assert.Single(r.Events.OfType<Moved>());
         Assert.Equal((new TileId(2, 51), new TileId(2, 52), 5L), (moved.From, moved.To, moved.Minute));
 
-        // Walking (activity 1.5) burns more than waiting the same minutes.
+        // Walking burns more than waiting the same minutes.
         var waited = At(2, 51);
         Sim.Step(waited, new Wait(P), 5);
         Assert.True(kcal - world.Agent(P).Body.CaloriesKcal > kcal - waited.Agent(P).Body.CaloriesKcal);
@@ -152,7 +152,7 @@ public class TravelTests
         Assert.Equal(4, world.Agent(P).Crossing!.ElapsedMinutes);
 
         r = Sim.Step(world, new Travel(P, Direction.South), 600);
-        // 6 in all for the 68 kg man (species round); 7 for the old game's 75 kg traveller.
+        // 6 in all for the species' average man; 7 for the old game's heavier traveller.
         Assert.Equal((Traversal.Arrived, 2), (r.Stop, r.MinutesElapsed));
         Assert.Equal(new TileId(2, 34), world.Agent(P).Tile);
     }
@@ -176,7 +176,7 @@ public class TravelTests
         var world = At(2, 33);
         Sim.Step(world, new Travel(P, Direction.South), 4);
         var agent = world.Agent(P);
-        // Something else moved the agent (a fall, a drag, a load): the half-walk belonged to another tile.
+        // Something else moved the agent: the half-walk belonged to another tile.
         TileId elsewhere = new(2, 51), beyond = new(2, 52);
         agent.Tile = elsewhere;
         var r = Sim.Step(world, new Travel(P, Direction.South), 600);
@@ -186,8 +186,8 @@ public class TravelTests
         Assert.Equal((elsewhere, beyond), (Assert.Single(r.Events.OfType<Moved>()).From, agent.Tile));
     }
 
-    /// old game: InjuryVariant.HasIce read the destination's river even for the origin's injury
-    /// (bug, fixed). The one roll is the tile walked onto's, and draws from that tile's pools.
+    /// The old game's InjuryVariant.HasIce read the destination's river even for the origin's injury.
+    /// The one roll is the tile walked onto's, and draws from that tile's pools.
     [Fact]
     public void ACrossingsInjury_ComesFromThePoolsOfTheTileWalkedOnto()
     {
@@ -259,7 +259,7 @@ public class TravelTests
         Assert.Equal(["a fall on rock", "a fall on sharp rock", "a wrench"], causes.Order());
     }
 
-    /// Hills (0.25) are not treacherous: their fall chance sits just under the line. Rock (0.3) is.
+    /// Hills are not treacherous: their fall chance sits just under the line. Rock's is over it.
     [Fact]
     public void Hills_AreNotTreacherous_RockIs()
     {
@@ -316,7 +316,7 @@ public class TravelTests
 
     /// Found by ActionSequenceTests: being too lame to go on was checked only when a step started, so a walker
     /// worn down mid-crossing finished it in one long step but was stopped short when the minutes were
-    /// cut up. Now every minute asks (Traversal.Advance). Lost blood takes speed to zero only as it takes the
+    /// cut up. Now every minute asks. Lost blood takes speed to zero only as it takes the
     /// head, so this walker bleeds out: the walk stops at the same minute, on the origin.
     [Fact]
     public void WornDownMidCrossing_StopsAtTheSameMinute_HoweverStepped()
@@ -335,8 +335,8 @@ public class TravelTests
         Assert.Equal(Save.ToJson(whole), Save.ToJson(chunked));
     }
 
-    /// Rock -> The Pass Proper (hazard 1): the crossing rolls once, for the tile walked onto, so an eighth of
-    /// crossings hurt (two rolls, leaving and entering, would hurt about one in four).
+    /// Rock -> The Pass Proper: the crossing rolls once, for the tile walked onto, so about an eighth of
+    /// crossings hurt, not the quarter that a roll on leaving and another on entering would give.
     [Fact]
     public void ACrossingRollsOnce_ForTheTileWalkedOnto()
     {
@@ -375,7 +375,7 @@ public class TravelTests
         var tile = world.Agent(P).Tile;
         var plan = new List<Activity>();
         Direction[] pattern = [Direction.East, Direction.East, Direction.North, Direction.East, Direction.South, Direction.East];
-        for (int leg = 0; leg < 120; leg++)
+        for (int leg = 0; leg < 130; leg++)
         {
             var dir = Enumerable.Range(0, 4).Select(k => (Direction)(((int)pattern[leg % pattern.Length] + k) % 4))
                 .First(d => Map.Blocked(m, tile, Map.Step(tile, d)) == null);
@@ -444,10 +444,10 @@ public class TravelTests
         throw new InvalidOperationException("seed 17 has no lake tile between land");
     }
 
-    /// In July a lake is a foot of water to wade: slower than its ice, and it soaks you on the way through.
-    /// In January it is ice, with no water on it to wade or to soak you.
+    /// In July a lake's tile is crossed round a foot of water, slower than over its ice, and nobody wades it, so it soaks
+    /// nobody. In January it is ice, with no water on it.
     [Fact]
-    public void ALake_IsWadedInJuly_AndWalkedOnAsIceInJanuary()
+    public void ALake_IsWalkedRoundInJuly_AndWalkedOnAsIceInJanuary()
     {
         var w = TestWorlds.Bare(17);
         var m = Map.Of(w);
@@ -459,13 +459,13 @@ public class TravelTests
         Assert.False(Map.IsFrozen(m, lake, w.Minute));
         Assert.Null(Verbs.At(w, P).Walk.Single(v => v.Activity == new Travel(P, Direction.East)).Refused);
         Assert.Equal(new SeenSurface(0, false, 0, Ground.MaxStandingWaterDepthM, false), SeenSurface.Of(Ground.Underfoot(w, lake)));
-        Assert.True(Trip.Time(w, P, Direction.East).GroundMinutes > 0, "wading is slower than the walk");
+        Assert.True(Trip.Time(w, P, Direction.East).GroundMinutes > 0, "going round the water is slower than the walk");
         Assert.Equal(Traversal.Arrived, Sim.Step(w, onto, 600).Stop);
         Assert.Equal(lake, me.Tile);
         double dry = Effects.Severity(me.Body, EffectKind.Wet);
         Assert.Equal(Traversal.Arrived, Sim.Step(w, onto, 600).Stop);
         Assert.Equal(east, me.Tile);
-        Assert.True(Effects.Severity(me.Body, EffectKind.Wet) > dry + 0.1, $"waded out at {Effects.Severity(me.Body, EffectKind.Wet):F2} wet, from {dry:F2}");
+        Assert.True(Effects.Severity(me.Body, EffectKind.Wet) < dry + 0.01, $"came out at {Effects.Severity(me.Body, EffectKind.Wet):F2} wet, from {dry:F2}");
 
         w.Minute = TestKit.JanuaryMinute;
         Assert.True(Map.IsFrozen(m, lake, w.Minute));

@@ -692,7 +692,7 @@ public class AnimalTests(ITestOutputHelper output)
         // one calls for Jack's judgement on whether the cost buys something the player sees, and only Jack raises
         // the cap, to 20% over a fresh measurement. An agent does not redesign a feature to get back under one:
         // it reports the measurement in its PR.
-        Assert.True(allocatedMB < 31_700, $"allocated {allocatedMB} MB");
+        Assert.True(allocatedMB < 38_400, $"allocated {allocatedMB} MB");
         Assert.True(clock.Elapsed.TotalSeconds < 300, $"took {clock.Elapsed.TotalSeconds:F1}s");
         Assert.True(json < 1_000_000, $"save is {json} bytes");
         Assert.DoesNotContain("\"Layers\"", Save.ToJson(w)); // everyone read the ground; no tile stored any

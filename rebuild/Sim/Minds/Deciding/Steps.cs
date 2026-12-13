@@ -8,23 +8,56 @@ internal sealed partial class Deciding
 
     static Next? ToNext(Move? move) => move is { } m ? new Next(m.Activity, m.Minutes, m.ForecastMinutes) : null;
 
-    /// Setting out, or given its steps: with hands, Pack first when leaving camp, a TopUp at each pile on the way home with nothing
-    /// at Need. Returns the head step's act; the planner's route to the first step is walked as found.
-    Next Commit(Next step)
+    Next Adopt(Plan plan, Next answer)
     {
-        if (step.Steps == null && step.Activity is not Travel) return step;
-        var steps = (step.Steps
-            ?? (step.Trip is [var leaf] && step.At == leaf.Tile ? [StepOf(leaf, leaf.For.AnyOf)]
-            : step.At is TileId at ? [new PlanStep(StepVerb.Go, at)] : [])).ToList();
-        if (steps.Count == 0) return step;
+        answered = (plan.Goal, plan.Priority, answer);
+        return ToNext(Runner.Adopt(plan, StepsOf(answer), answer.Route, answer.RouteMinutes)) ?? answer;
+    }
+
+    Next Commit(Next answer)
+    {
+        if (mind.Plan is { } plan) answered = (plan.Goal, plan.Priority, answer);
+        return ToNext(Runner.Commit(StepsOf(answer), answer.Route, answer.RouteMinutes)) ?? answer;
+    }
+
+    /// Every answer has a step, work in place one Work step here; hands Pack leaving camp, and TopUp homeward with nothing at Need.
+    List<PlanStep> StepsOf(Next answer)
+    {
+        if (answer.Activity is Travel && WorkedHere(answer)) throw new InvalidOperationException($"{Id} was given a walk with nowhere to go");
+        var steps = (answer.Steps
+            ?? (WorkedHere(answer) ? [new PlanStep(StepVerb.Work, Here, WorkMinutes: WorkHereMinutes(answer))]
+            : answer.Trip is [var leaf] && answer.At == leaf.Tile ? [StepOf(leaf, leaf.For.AnyOf)]
+            : [new PlanStep(StepVerb.Go, answer.At!.Value)])).ToList();
         // A marcher's camp is wherever it stands (Settle): it never packs to leave it.
         if (Hands && AtCamp && march == null && steps[0].At != Camp) steps.Insert(0, new PlanStep(StepVerb.Pack, Camp));
         if (Hands && steps is [{ Verb: StepVerb.Go } home] && home.At == Camp && ActedOn(PrioritiesNow) < Priority.Need)
             steps.InsertRange(0, FromHere().RouteTo(Camp).Prepend(Here)
                 .Where(t => t != Camp && (t == Here ? PileHere != null : memory.Place(world, t)?.Pile is { Count: > 0 }))
                 .Select(t => new PlanStep(StepVerb.TopUp, t)));
-        return ToNext(Runner.Commit(steps, step.Route, step.RouteMinutes)) ?? step;
+        return steps;
     }
+
+    /// The plan's planner, asked once a decision: what is committed is its answer, and a Work step does it.
+    (Goal Goal, Priority Priority, Pursuit Pursuit)? answered;
+
+    Pursuit Answer(Plan plan)
+    {
+        if (answered is { } a && a.Goal == plan.Goal && a.Priority == plan.Priority) return a.Pursuit;
+        var pursuit = PlanFor(plan.Goal, plan.Priority);
+        answered = (plan.Goal, plan.Priority, pursuit);
+        return pursuit;
+    }
+
+    /// Work where it stands runs as long as a plan on its forecast may: its plan's time limit ends it first.
+    static int WorkHereMinutes(Next answer) => (int)(PlanRunner.TimeLimit(answer.ForecastMinutes) / PlanRunner.TimeLimitFactor);
+
+    bool WorkedHere(Next answer) => answer.Steps == null && !(answer.Trip is [var leaf] && answer.At == leaf.Tile)
+        && (answer.At is not TileId at || at == Here);
+
+    /// The Work step: its planner's act here, handed back to be planned anew once it answers with a walk or a source.
+    StepWork WorkHere() => mind.Plan is { } plan && Answer(plan).Step is { } answer
+        ? WorkedHere(answer) ? StepWork.Do(AsMove(answer)) : StepWork.HandBack
+        : StepWork.Done;
 
     static Leaf LeafOf(PlanStep step)
     {
@@ -35,7 +68,7 @@ internal sealed partial class Deciding
             StepVerb.Butcher => Via.Butcher,
             StepVerb.Hunt => Via.Hunt,
             StepVerb.Go or StepVerb.Pack or StepVerb.TopUp or StepVerb.Fire or StepVerb.Explore or StepVerb.Flee or StepVerb.Eat or StepVerb.Drink
-                or StepVerb.Rest or StepVerb.Wait or StepVerb.Follow or StepVerb.MakeRoom or StepVerb.Stanch or StepVerb.InHand
+                or StepVerb.Rest or StepVerb.Wait or StepVerb.Follow or StepVerb.MakeRoom or StepVerb.Stanch or StepVerb.InHand or StepVerb.Work
                 => throw new ArgumentOutOfRangeException(nameof(step), step.Verb, "Only a source's step is a leaf")
         };
         return new Leaf(via, step.At, step.Index, new Req("step", step.Fetches ?? [], _ => 1, step.Kg, step.Focus), step.Kg, step.Kg, step.WorkMinutes, 0);
@@ -74,8 +107,8 @@ internal sealed partial class Deciding
 
     bool IStepper.IsSource(PlanStep step) => IsSource(step);
 
-    /// An explore hop is handed back once its tile is an edge no longer: it need not stand on one to see past it.
-    bool IStepper.HandsBack(PlanStep step) => step.Verb == StepVerb.Explore && !IsEdge(step.At);
+    /// An explore hop is handed back once its tile is a frontier no longer: it need not stand on one to see past it.
+    bool IStepper.HandsBack(PlanStep step) => step.Verb == StepVerb.Explore && !Frontier.Is(world, memory, step.At);
 
     /// The step's verb on arrival: a source's done test is carrying CarryKg of what it fetches; eating where food lies goes on
     /// until the goal is met or the source is gone (marked, unless it is quarry) or thinned past its forecast.
@@ -89,6 +122,7 @@ internal sealed partial class Deciding
             case StepVerb.Wait: return StepWork.HandBack;
             case StepVerb.Drink: return Allowed<Drink>() is { } drink ? StepWork.Do(new Move(drink, Work.DrinkMinutes, Work.DrinkMinutes)) : StepWork.Failed(mark: true);
             case StepVerb.Rest: return SleepHere() is { } rest ? StepWork.Do(AsMove(rest)) : StepWork.HandBack;
+            case StepVerb.Work: return WorkHere();
             case StepVerb.Pack when (PackKit(TripLeaves()) ?? WaterForTrip()) is { } packing: return StepWork.Do(AsMove(packing));
             case StepVerb.TopUp when TopUp() is { } topUp: return StepWork.Do(AsMove(topUp));
             case StepVerb.PickUp or StepVerb.Gather or StepVerb.Butcher or StepVerb.Hunt:
@@ -161,13 +195,14 @@ internal sealed partial class Deciding
     }
 
     /// Its own news, after the runner's rules: off camp on any but a warmth plan, its core Critical by the time it got there; and,
-    /// on what it took in at its last look, better food sensed, a packmate setting out, a threat on its way.
+    /// on what it took in at its last look, better food sensed, a packmate setting out, a threat on its way or where it was going.
     static readonly Interruption[] Own =
     [
         new("the way to camp", s => ((Deciding)s).ColdByCamp()),
         new("better food sensed", s => ((Deciding)s).BetterFoodSensed(), OnTheWay: true),
         new("a packmate set out", s => ((Deciding)s).PackmateSetOut(), OnTheWay: true),
         new("a threat on the way", s => ((Deciding)s).ThreatOnItsWay(), OnTheWay: true),
+        new("a threat where it was going", s => ((Deciding)s).ThreatWhereItWasGoing(), OnTheWay: true),
     ];
 
     IReadOnlyList<Interruption> IStepper.Interrupts => Own;
@@ -200,7 +235,8 @@ internal sealed partial class Deciding
     bool Looked => mind.Choice is Travel && mind.Steps is [var head, ..] && head.At == Here
         || mind.DecidedMinute is not long decided || Memories.LastGlanceMinute(world.Minute - 1) >= decided;
 
-    PlanStep? Head(Goal? goal = null) => Looked && mind.Steps is [var head, ..] && !Runner.IsDetour(head)
+    /// The head step its news is about: where it goes. A Work step goes nowhere, and asks its planner afresh each decision.
+    PlanStep? Head(Goal? goal = null) => Looked && mind.Steps is [var head, ..] && !Runner.IsDetour(head) && head.Verb != StepVerb.Work
         && (goal == null || mind.Plan?.Goal == goal) ? head : null;
 
     bool BetterFoodSensed() => Head(Goal.Food) is { } head && (QuarrySensed(head) || WhereItLies
@@ -210,13 +246,15 @@ internal sealed partial class Deciding
     bool PackmateSetOut() => Head(Goal.Food) is { PerMinute: <= 0 } head && Fauna.ShunsStrangers(agent.Species)
         && PackmatesTrip() is TileId trip && trip != head.At;
 
-    bool ThreatOnItsWay() => Head() is { } head && mind.Plan!.Priority < Priority.Critical && ThreatOnTheWay(mind.Route, head.At);
-
-    bool ThreatOnTheWay(List<TileId> route, TileId at)
+    bool ThreatOnItsWay()
     {
-        foreach (var t in route) if (View.Avoids(t, Here)) return true;
-        return View.Threat(at);
+        if (Head() == null || mind.Plan!.Priority >= Priority.Critical) return false;
+        foreach (var t in mind.Route) if (View.Avoids(t, Here)) return true;
+        return false;
     }
+
+    /// Whatever its priority: no plan is made into a threat's reach, so this one cannot be made again.
+    bool ThreatWhereItWasGoing() => Head() is { } head && View.Threat(head.At);
 
     /// A worse goal with no step (nowhere to look, nothing to do) makes no plan, so it ends none: ending it each minute flips between Wants.
     bool HasAStepFor(Goal goal) => PlanFor(goal, PrioritiesNow[goal]).Step != null;
@@ -252,8 +290,8 @@ internal sealed partial class Deciding
     {
         Goal.Warmth => Hands && AtFireSite && Cold ? LightOrTend(HoursToDaylight()) : null,
         Goal.Water => !Hands ? null
-            : Allowed<Drink>() is { } drink ? new(drink, Work.DrinkMinutes, Work.DrinkMinutes)
-            : PileHere is { } s && Items.Have(s, Resource.Water) > DustKg ? Take(Resource.Water, Math.Min(KitWaterL, Items.Have(s, Resource.Water)), [])
+            : DrinkHere() is { } drink ? new(drink, Work.DrinkMinutes, Work.DrinkMinutes)
+            : PileHere is { } s && Items.Have(s, Resource.Water) > DustKg && (DrinksStillNow || !Stagnant(s)) ? Take(Resource.Water, Math.Min(KitWaterL, Items.Have(s, Resource.Water)), [])
             : MeltHere(),
         Goal.Health => ActedOn(PrioritiesNow) <= PrioritiesNow[Goal.Health] ? TreatFromPack() : null,
         Goal.Job => JobInHand(),

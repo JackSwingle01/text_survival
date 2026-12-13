@@ -237,11 +237,12 @@ public static class Map
         return m.SiteAt(t)?.Water is not { Frozen: false } && IsIceSeason(minute);
     }
 
-    public static bool IsIceSeason(long minute)
+    public static bool IsIceSeason(long minute) => IsIceDay(Weather.DayOfYear(minute));
+
+    public static bool IsIceDay(int dayOfYear)
     {
         var ice = Content.Tables.WaterIce;
-        int day = Weather.DayOfYear(minute);
-        return day >= ice.FreezeDay || day < ice.ThawDay;
+        return dayOfYear >= ice.FreezeDay || dayOfYear < ice.ThawDay;
     }
 
     /// An unfrozen lake tile, to be waded; a spring on one is open all year. Deep water is a wall in every season.
@@ -336,11 +337,11 @@ public static class Map
 
     public static string? PlaceName(GeneratedMap m, TileId t) => m.SiteAt(t)?.Name ?? (t == m.Camp ? "Forest Camp" : null);
 
-    public static string Describe(GeneratedMap m, TileId t) =>
+    public static string Describe(GeneratedMap m, TileId t, long minute) =>
         PlaceName(m, t) ?? (m.CaveAt(t) switch
         {
             Cave.Entrance => "Cave Entrance",
             Cave.Floor => "Cave Passage",
-            _ => m.TerrainAt(t).ToString(),
+            _ => Names.Cap(Names.TerrainOf(m, t, minute)),
         }) + (m.BesideRiver(t) ? " (river)" : "");
 }

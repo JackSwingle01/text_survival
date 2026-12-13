@@ -31,20 +31,74 @@ public class MemoryContractTests
 
     [Theory]
     [MemberData(nameof(Kinds))]
-    public void ASightingWritten_IsReadBackAsAThreat_UntilItIsForgotten(string kind)
+    public void ASightingWritten_IsReadBackAsAThreat_UntilItsTileIsSeenWithoutIt(string kind)
     {
         var (w, watcher) = Watching(kind);
         var memory = watcher.Mind.Memory;
         memory.Sighted([new AgentId(40)], new Sighting(There, Species.Bear, 1, w.Minute) { Threat = true }, matters: true);
-        Assert.Equal([There], memory.Threats(w.Minute).Select(s => s.Tile));
+        Assert.Equal([There], memory.Threats().Select(s => s.Tile));
         Assert.True(new WorldView(w, memory).Threat(There));
-        memory.Forget(w.Minute + 30);
-        Assert.Equal([There], memory.Threats(w.Minute + 30).Select(s => s.Tile));
-        long later = w.Minute + Memories.SightingMemoryMinutes + 1;
-        memory.Forget(later);
+        var noticing = Noticing.Of(w, watcher);
+        Assert.True(noticing.WouldNotice(There, Species.Bear));
+        memory.SawGone(w, watcher, noticing, [(There, Species.Bear)]);
+        Assert.Equal([There], memory.Threats().Select(s => s.Tile)); // seen there still
+        memory.SawGone(w, watcher, noticing, []);
         Assert.Empty(memory.Sightings);
-        Assert.Empty(memory.Threats(later));
+        Assert.Empty(memory.Threats());
     }
+
+    [Theory]
+    [MemberData(nameof(Kinds))]
+    public void AHerdSeenElsewhere_IsRememberedThereAlone(string kind)
+    {
+        var (w, watcher) = Watching(kind);
+        var memory = watcher.Mind.Memory;
+        var elsewhere = new TileId(There.X + 2, There.Y);
+        memory.Sighted([new AgentId(40)], new Sighting(There, Species.Bear, 1, w.Minute) { Threat = true }, matters: true);
+        memory.Sighted([new AgentId(40)], new Sighting(elsewhere, Species.Bear, 1, w.Minute + 600) { Threat = true }, matters: true);
+        Assert.Equal([elsewhere], memory.Threats().Select(s => s.Tile));
+    }
+
+    /// One of its kind it holds no opinion of, last seen four days ago on a tile it cannot make out from here: remembered still.
+    [Theory]
+    [MemberData(nameof(Kinds))]
+    public void AStrangerSeenDaysAgo_OutOfSight_IsStillRemembered(string kind)
+    {
+        var (w, watcher) = Watching(kind);
+        var far = new TileId(PlannerTests.Width - 2, Here.Y);
+        Assert.False(Noticing.Of(w, watcher).WouldNotice(far, Species.Wolf), "the stranger's tile is in sight");
+        w.Minute += 4 * 1440;
+        Memories.Of(watcher).LastSeen = new() { [Stranger] = new SeenLast(far, Species.Wolf, w.Minute - 4 * 1440) };
+        Memories.Glance(w, watcher);
+        Assert.Equal(far, Memories.Of(watcher).LastSeen?.GetValueOrDefault(Stranger).Tile);
+    }
+
+    /// The same stranger last seen on a tile it makes out from here, and not there now: forgotten, without standing there.
+    [Theory]
+    [MemberData(nameof(Kinds))]
+    public void AStrangersTileSeenWithoutThem_ForgetsThem(string kind)
+    {
+        var (w, watcher) = Watching(kind);
+        Assert.True(Noticing.Of(w, watcher).WouldNotice(There, Species.Wolf), "the stranger's tile is out of sight");
+        Memories.Of(watcher).LastSeen = new() { [Stranger] = new SeenLast(There, Species.Wolf, w.Minute - 60) };
+        Memories.Glance(w, watcher);
+        Assert.False(Memories.Of(watcher).LastSeen?.ContainsKey(Stranger) == true);
+    }
+
+    /// The same stranger, seen now on another tile: remembered there.
+    [Theory]
+    [MemberData(nameof(Kinds))]
+    public void AStrangerSeenElsewhere_IsRememberedThere(string kind)
+    {
+        var (w, watcher) = Watching(kind);
+        var elsewhere = new TileId(There.X - 1, There.Y);
+        var stranger = PlannerTests.Animal(w, Species.Wolf, elsewhere);
+        Memories.Of(watcher).LastSeen = new() { [stranger.Id] = new SeenLast(There, Species.Wolf, w.Minute - 60) };
+        Memories.Glance(w, watcher);
+        Assert.Equal(elsewhere, Memories.Of(watcher).LastSeen?.GetValueOrDefault(stranger.Id).Tile);
+    }
+
+    static readonly AgentId Stranger = new(40);
 
     [Theory]
     [MemberData(nameof(Kinds))]
@@ -97,7 +151,7 @@ public class MemoryContractTests
 
     static string Reads(World w, IMemory m) => string.Join("; ",
         string.Join(",", m.Sightings.Select(s => $"{s.Key}:{s.Value.Species}@{s.Value.Tile}x{s.Value.Count}/{s.Value.Minute}{(s.Value.Threat ? "!" : "")}")),
-        string.Join(",", m.Threats(w.Minute).Select(s => s.Tile)),
+        string.Join(",", m.Threats().Select(s => s.Tile)),
         string.Join(",", m.Carcasses),
         string.Join(",", m.FoodTiles),
         m.Place(w, Here)?.VisitedMinute,

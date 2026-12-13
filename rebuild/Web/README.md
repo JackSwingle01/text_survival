@@ -16,7 +16,7 @@ shots/       Screenshots from shots.mjs (not committed).
 
 ## The boundary
 
-The page reaches the game only through `wwwroot/client.js`: `newGame(seed)`, `act(action)`, `view()`,
+The page reaches the game only through `wwwroot/client.js`: `newGame(options)`, `act(action)`, `view()`,
 `save()`, `load(bytes)`, each a promise. Today they post to the worker; a server would replace that one
 file with `fetch` calls to the same five operations.
 
@@ -35,7 +35,7 @@ file with `fetch` calls to the same five operations.
 - **Time is paced by the client.** A verb starts an activity, `view.underway`; `{"advance":N}` runs it up to N more game
   minutes and returns the view, so the clock is seen to move and a walk animates tile to tile.
   `{"stop":true}` ends it at that minute. Wait, rest, sleep, walking, making and work run in those chunks: Sim continues each across steps, and holds work between them
-  with `Sim.Step`'s `more`, so a chunked search is one search with one luck. The page plays the minutes
+  with `Sim.Step`'s `more`, so a chunked search is one search with one tally. The page plays the minutes
   out at the old game's pace, `paceMs`. A verb with `durations` takes `{"verb":id,"minutes":N}`.
 - **The clock runs while the player is idle**: with nothing under way, the page sends `{"wait":1}`
   every `IDLE_MS` of util.js, a Wait of one minute that leaves nothing under way, so a press, save or load never
@@ -218,9 +218,14 @@ tools/publish.sh /tmp/text-survival-web -p:Aot=false       # interpreter (about 
 node tools/serve.mjs /tmp/text-survival-web/wwwroot 8183   # then open http://127.0.0.1:8183/
 ```
 
-`?seed=N` picks the world; `?scenario=fight` starts in a prepared state, and `Host/Scenarios.cs` lists the names. The settling pass is a choice on the start screen, which a URL without `?seed` opens: open Advanced, tick "Settle the valley first" and set its days and band size. It is off by default because it takes minutes; the generation screen counts its days, and Stop enters the game where it has got to.
+`?seed=N` picks the world, and with it `?camp=N`, the people at your camp, and `?season=winter` start it with the new-game screen's choices; `?scenario=fight` starts in a prepared state, and `Host/Scenarios.cs` lists the names. The settling pass is a choice on the start screen, which a URL without `?seed` opens: open Advanced, tick "Settle the valley first" and set its days and band size. Advanced also holds the people at your camp and the starting season. It is off by default because it takes minutes; the generation screen counts its days, and Stop enters the game where it has got to.
 
 The host and its tests need no workload: `dotnet test rebuild/Web/Host.Tests`.
+
+**The icon font.** The page's icons come from `App/wwwroot/fonts/material-symbols.woff2`, Google's Material Symbols
+Outlined cut to the glyphs the page names, not Google's full font. After the page names a new
+glyph, `node tools/icon-font.mjs` cuts a new subset and points `style.css` and both pages at it; `page.test.mjs` fails
+until it is run, and `shots.mjs` fails on any icon that shows its name.
 
 **Building against a clean Sim.** While someone else has the working tree's Sim mid-change, build
 against an extract of HEAD instead, which keeps their `bin/obj` untouched:
@@ -262,6 +267,8 @@ node tools/shots.mjs /tmp/text-survival-web/wwwroot --shot fire    # one state; 
 node tools/shots.mjs /tmp/text-survival-web/wwwroot --all --phone  # every state on every screen; fails if a layout scrolls
 node tools/shots.mjs /tmp/text-survival-web/wwwroot --run --replay # the run, logged (?log), then replayed: the same world or fail
 node tools/shots.mjs /tmp/text-survival-web/wwwroot --band-follow --phone # the Tribe page: someone followed across tiles; fails if the column below the menu moves
+node tools/shots.mjs /tmp/text-survival-web/wwwroot --band-menu --phone   # the Tribe page's menu: three minds; at dusk a pile shut, pressed open, still open after the night runs
+node tools/shots.mjs /tmp/text-survival-web/wwwroot --drawer-held --phone --seed 3 # a tile's drawer open as the clock runs; fails if it moves or resizes
 ```
 
 `--phone` shoots each state on every other screen as well, as `SCREENS` in shots.mjs lists, and fails when the page scrolls there, a verb or sheet button is out of reach, or an open drawer leaves less than a third of the

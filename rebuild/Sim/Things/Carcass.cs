@@ -14,6 +14,9 @@ public sealed class Carcass
     public required long DiedMinute { get; init; }
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public Cause? Cause { get; init; }
+    /// Whose bones these are: a person's body scattered to them. An animal's dead keep no id.
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public AgentId? Person { get; init; }
     /// What a finder reads (Remains.ReadingOf), where Cause is what the world knows.
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public WoundMaker[]? Wounds { get; init; }
@@ -127,10 +130,12 @@ public static class Carcasses
     }
 
     /// Bones only, already effectiveHours rotted: what a scattered skeleton leaves. Old bones keep the cause of death.
-    public static Carcass Bones(World world, TileId tile, string animal, double bodyWeightKg, double boneKg, long diedMinute, Cause cause, double effectiveHours) =>
+    public static Carcass Bones(World world, TileId tile, string animal, double bodyWeightKg, double boneKg, long diedMinute, Cause cause, double effectiveHours,
+        AgentId? person = null) =>
         Put(world, tile, new Carcass
         {
             Id = world.NextCarcassId++,
+            Person = person,
             Animal = animal,
             BodyWeightKg = bodyWeightKg,
             DiedMinute = diedMinute,
@@ -144,6 +149,7 @@ public static class Carcasses
         if (!world.Tiles.TryGetValue(tile, out var state)) world.Tiles[tile] = state = new TileState();
         (state.Carcasses ??= []).Add(c);
         world.CarcassTiles?.Add(tile);
+        if (c.Person != null) world.PeoplesBones = null;
         return c;
     }
 
@@ -173,10 +179,19 @@ public static class Carcasses
     {
         var state = world.Tiles.GetValueOrDefault(tile);
         if (state?.Carcasses?.Remove(c) != true) throw new InvalidOperationException($"Carcass {c.Id} is not on {tile}");
+        if (c.Person != null) world.PeoplesBones = null;
         if (state.Carcasses.Count > 0) return;
         state.Carcasses = null;
         world.CarcassTiles?.Remove(tile);
         Map.Tidy(world, tile);
+    }
+
+    /// Indexed on first use, and the index dropped whenever a person's bones come or go.
+    public static (TileId Tile, Carcass Carcass)? BonesOf(World world, AgentId person)
+    {
+        world.PeoplesBones ??= TilesWith(world).SelectMany(t => world.Tiles[t].Carcasses!.Where(c => c.Person != null).Select(c => (c.Person!.Value, (t, c.Id))))
+            .ToDictionary(x => x.Item1, x => x.Item2);
+        return world.PeoplesBones.TryGetValue(person, out var at) ? (at.Tile, Find(world, at.Tile, at.Carcass)!) : null;
     }
 
     public static Carcass? Find(World world, TileId tile, int id) =>
@@ -280,7 +295,7 @@ public static class Carcasses
     {
         Resource.RawMeat => 0.5,
         Resource.Bone => 0.67,
-        Resource.Tinder or Resource.BirchBark or Resource.Amadou or Resource.Usnea or Resource.Chaga or Resource.Stick or Resource.PineBranch or Resource.BirchBranch or Resource.OakBranch or Resource.PineFirewood or Resource.BirchFirewood or Resource.OakFirewood or Resource.Peat or Resource.CookedMeat or Resource.DriedMeat or Resource.RawFish or Resource.CookedFish or Resource.DriedFish or Resource.Berries or Resource.DriedBerries or Resource.Nuts or Resource.Roots or Resource.Honey or Resource.Water or Resource.Stone or Resource.Hide or Resource.PlantFiber or Resource.Sinew or Resource.Obsidian or Resource.Flint or Resource.Pyrite or Resource.ScrapedHide or Resource.CuredHide or Resource.RawFat or Resource.Tallow or Resource.Charcoal or Resource.Rope or Resource.Ivory or Resource.MammothHide or Resource.Feather or Resource.BirchPolypore or Resource.RoseHip or Resource.JuniperBerry or Resource.WillowBark or Resource.PineNeedles or Resource.PineResin or Resource.SphagnumMoss or Resource.ResinTinder or Resource.HideStrip or Resource.ScrapedMammothHide or Resource.CuredMammothHide or Resource.FibreWrap or Resource.PolyporePoultice or Resource.MossBandage or Resource.SealedBandage or Resource.UsneaPoultice or Resource.ResinSeal or Resource.WillowBarkTea or Resource.ChagaTea or Resource.PineNeedleTea => 0
+        Resource.Tinder or Resource.BirchBark or Resource.Amadou or Resource.Usnea or Resource.Chaga or Resource.Stick or Resource.PineBranch or Resource.BirchBranch or Resource.OakBranch or Resource.PineFirewood or Resource.BirchFirewood or Resource.OakFirewood or Resource.Peat or Resource.CookedMeat or Resource.DriedMeat or Resource.RawFish or Resource.CookedFish or Resource.DriedFish or Resource.Berries or Resource.DriedBerries or Resource.Nuts or Resource.Roots or Resource.Honey or Resource.Water or Resource.Stone or Resource.Hide or Resource.PlantFiber or Resource.Sinew or Resource.Obsidian or Resource.Flint or Resource.Pyrite or Resource.ScrapedHide or Resource.CuredHide or Resource.RawFat or Resource.Tallow or Resource.Charcoal or Resource.Rope or Resource.Ivory or Resource.MammothHide or Resource.Feather or Resource.Beeswax or Resource.BirchPolypore or Resource.RoseHip or Resource.JuniperBerry or Resource.WillowBark or Resource.PineNeedles or Resource.PineResin or Resource.SphagnumMoss or Resource.ResinTinder or Resource.HideStrip or Resource.ScrapedMammothHide or Resource.CuredMammothHide or Resource.FibreWrap or Resource.PolyporePoultice or Resource.MossBandage or Resource.SealedBandage or Resource.UsneaPoultice or Resource.ResinSeal or Resource.WillowBarkTea or Resource.ChagaTea or Resource.PineNeedleTea => 0
     };
 
     /// Judged on everything the carcass gave, never one session's share, so how the work was split cannot change the yield.
@@ -353,7 +368,7 @@ public static class Carcasses
             Resource.DriedFish or Resource.Berries or Resource.DriedBerries or Resource.Nuts or Resource.Roots or Resource.Honey or Resource.Water or
             Resource.Stone or Resource.Hide or Resource.PlantFiber or Resource.Sinew or Resource.Obsidian or Resource.Flint or Resource.Pyrite or
             Resource.ScrapedHide or Resource.CuredHide or Resource.RawFat or Resource.Tallow or Resource.Charcoal or Resource.Rope or
-            Resource.Ivory or Resource.MammothHide or Resource.BirchPolypore or Resource.RoseHip or Resource.JuniperBerry or Resource.WillowBark or
+            Resource.Ivory or Resource.MammothHide or Resource.Beeswax or Resource.BirchPolypore or Resource.RoseHip or Resource.JuniperBerry or Resource.WillowBark or
             Resource.PineNeedles or Resource.PineResin or Resource.SphagnumMoss or Resource.ResinTinder or Resource.HideStrip or
             Resource.ScrapedMammothHide or Resource.CuredMammothHide or Resource.FibreWrap or Resource.PolyporePoultice or Resource.MossBandage or
             Resource.SealedBandage or Resource.UsneaPoultice or Resource.ResinSeal or Resource.WillowBarkTea or Resource.ChagaTea or

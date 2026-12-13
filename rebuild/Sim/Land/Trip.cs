@@ -4,8 +4,8 @@ namespace Survival;
 /// Each slowing is the extra minutes over the stage before it, per segment, rounded as the crossing rounds them.
 /// Terrain is the ground's shape, Weather strong wind and heavy precipitation, Pace the body's own speed, negative
 /// for a quick one. Edge is an authored edge. Ground is today's snow, water and mud, with the sum's rounding up;
-/// Shortest is what the floor on a crossing adds. Those are the crossing over the bare tiles; Trail is what the edge's
-/// trodden snow takes off it.
+/// Shortest is what the floor on a crossing adds. Those are the crossing over the bare tiles; Trail is what a trodden
+/// edge takes off it: its packed snow, its tier's share of the ground's slowdown and its lower floor, as Tracks.Eases gives them.
 public sealed record TripTime(int WalkingMinutes, int TerrainMinutes, int WeatherMinutes, int PaceMinutes, int LoadMinutes,
     int EdgeMinutes, int TrailMinutes, int GroundMinutes, int ShortestMinutes)
 {
@@ -71,7 +71,8 @@ public static class Trip
     }
 
     /// One tile's half of a crossing: its segment minutes at this speed under this sky, and how much its ground slows that.
-    internal readonly record struct Half(int Minutes, double GroundFactor);
+    /// A bare tile's minutes are rounded up, as Traversal.SegmentMinutes rounds them.
+    internal readonly record struct Half(double Minutes, double GroundFactor);
 
     /// other: the tile across the edge, for the edge's half of tile; null for the bare tile.
     static Half HalfOf(World world, TileId tile, TileId? other, double speed, WeatherSample sky) =>
@@ -86,17 +87,32 @@ public static class Trip
 
     static int Total(int rounded) => Math.Max(rounded, Traversal.MinimumCrossingMinutes);
 
-    static int TroddenTotal(World world, TileId from, TileId to, double speed, WeatherSample sky, int edge) =>
-        Total(Join(HalfOf(world, from, to, speed, sky), HalfOf(world, to, from, speed, sky), edge));
+    /// An edge eased by its tier is rounded once, at the join: rounded per tile, a quick tile's share would round away.
+    static int TroddenTotal(World world, TileId from, TileId to, double speed, WeatherSample sky, int edge)
+    {
+        var (exit, entry) = TroddenHalves(world, from, to, speed, sky);
+        return Math.Max(Tracks.Eases(Tracks.TierOf(world, from, to)).ShortestMinutes, Join(exit, entry, edge));
+    }
+
+    static (Half Exit, Half Entry) TroddenHalves(World world, TileId from, TileId to, double speed, WeatherSample sky)
+    {
+        double easeLevel = Tracks.Eases(Tracks.TierOf(world, from, to)).EaseLevel;
+        if (easeLevel <= 0) return (HalfOf(world, from, to, speed, sky), HalfOf(world, to, from, speed, sky));
+        return (Eased(from, to), Eased(to, from));
+
+        Half Eased(TileId tile, TileId other) =>
+            new(Traversal.ExactSegmentMinutes(Map.Of(world), tile, speed, sky, easeLevel), Ground.Underfoot(world, tile, other).EasedTraversalFactor(easeLevel));
+    }
 
     /// Prices one agent's crossings under one sky: the same total Terms gives, without its breakdown. Given a
-    /// search's scratch, each bare tile's half is priced once however many crossings share it; a trodden edge's
-    /// halves are priced each time.
+    /// search's scratch, each bare tile's half is priced once however many crossings share it, and searches after it
+    /// at the same minute, speed and sky price none again; a trodden edge's halves are priced each time.
     sealed class Pricer(World world, Agent agent, WeatherSample sky, RouteScratch? scratch = null)
     {
         double? speed;
         double Speed => speed ??= SpeciesTable.WalkingSpeed(agent.Species, Traversal.PaceBody(agent), Items.EncumbrancePct(agent));
         readonly int? flight = Traversal.FlightMinutesPerTile(agent);
+        bool keyed;
 
         public int Minutes(TileId from, TileId to)
         {
@@ -106,22 +122,45 @@ public static class Trip
             return Total(Join(HalfAt(from), HalfAt(to), edge));
         }
 
+        /// The share of the crossing walked on the tile left: its half's minutes with the ground, over the whole, from
+        /// the halves Minutes joins; an edge's minutes go with the entry. A body that cannot walk now covers nothing,
+        /// so its share only holds the switch where it was: it is priced at a pace of 1, whose ratio is near enough.
+        public double ExitShare(TileId from, TileId to)
+        {
+            double pace = Speed > 0 ? Speed : 1;
+            var (exit, entry) = Tracks.IsTrodden(world, from, to) ? TroddenHalves(world, from, to, pace, sky)
+                : (HalfOf(world, from, null, pace, sky), HalfOf(world, to, null, pace, sky));
+            double exitMinutes = exit.Minutes * exit.GroundFactor;
+            return exitMinutes / (exitMinutes + entry.Minutes * entry.GroundFactor + Traversal.EdgeMinutes(world, from, to));
+        }
+
         Half HalfAt(TileId tile)
         {
             if (scratch == null) return HalfOf(world, tile, null, Speed, sky);
+            if (!keyed)
+            {
+                scratch.PriceHalves(new HalvesKey(world.Minute, Speed, sky, Ground.SurfacesNow(world)));
+                keyed = true;
+            }
             int i = scratch.Index(tile);
-            if (scratch.HalfStamp[i] != scratch.Generation)
-                (scratch.Halves[i], scratch.HalfStamp[i]) = (HalfOf(world, tile, null, Speed, sky), scratch.Generation);
+            if (scratch.HalfStamp[i] != scratch.HalfGeneration)
+                (scratch.Halves[i], scratch.HalfStamp[i]) = (HalfOf(world, tile, null, Speed, sky), scratch.HalfGeneration);
             return scratch.Halves[i];
         }
     }
 
+    /// What a bare tile's half is priced from, beside the tile: the minute, which sets the ground's step and open water; the
+    /// walker's speed; the sky; and the ground's surfaces as Ground keeps them, which only a test seam replaces mid-step.
+    internal readonly record struct HalvesKey(long Minute, double Speed, WeatherSample Sky, Dictionary<GroundClass, Surface> Ground);
+
     /// One search's working state, flat by tile and kept on World between searches, never saved.
     /// A cell counts for this search only where its stamp is this search's Generation, so starting a search clears nothing.
+    /// Halves are stamped apart, by HalfGeneration: they hold for every search priced from the same HalvesKey.
     internal sealed class RouteScratch(int width, int height)
     {
         public readonly int Width = width;
-        public int Generation;
+        public int Generation, HalfGeneration;
+        HalvesKey? halvesOf;
         public readonly int[] Minutes = new int[width * height], Previous = new int[width * height];
         public readonly int[] ReachedStamp = new int[width * height], SettledStamp = new int[width * height], HalfStamp = new int[width * height];
         public readonly Half[] Halves = new Half[width * height];
@@ -137,12 +176,25 @@ public static class Trip
         {
             if (Generation == int.MaxValue)
             {
-                Array.Clear(ReachedStamp); Array.Clear(SettledStamp); Array.Clear(HalfStamp);
+                Array.Clear(ReachedStamp); Array.Clear(SettledStamp);
                 Generation = 0;
             }
             Generation++;
             Settled.Clear();
             Queue.Clear();
+        }
+
+        /// Keeps the halves priced so far when they were priced from this key, and starts afresh when not.
+        public void PriceHalves(HalvesKey key)
+        {
+            if (halvesOf == key) return;
+            if (HalfGeneration == int.MaxValue)
+            {
+                Array.Clear(HalfStamp);
+                HalfGeneration = 0;
+            }
+            halvesOf = key;
+            HalfGeneration++;
         }
     }
 
@@ -166,8 +218,12 @@ public static class Trip
     /// The minutes the whole crossing would take at this minute's body, load and sky: what each minute of a crossing
     /// covers one over, and what StepMinutes forecasts. Asks nothing of the way being open: a
     /// crossing under way finishes.
-    internal static int MinutesNow(World world, Agent agent, TileId from, TileId to) =>
-        new Pricer(world, agent, Weather.At(world, world.Minute)).Minutes(from, to);
+    internal static int MinutesNow(World world, Agent agent, TileId from, TileId to) => PricerNow(world, agent).Minutes(from, to);
+
+    /// The share of a crossing walked on the tile left, at this minute's body, load and sky.
+    internal static double ExitShare(World world, Agent agent, TileId from, TileId to) => PricerNow(world, agent).ExitShare(from, to);
+
+    static Pricer PricerNow(World world, Agent agent) => new(world, agent, Weather.At(world, world.Minute));
 
     /// A crossing of this edge priced this minute was priced before it was trodden: only its prices go.
     internal static void Forget(World world, TileId a, TileId b)

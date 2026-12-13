@@ -181,6 +181,9 @@ public static class Report
                 case SignKind.Trodden:
                     Add(t, "trodden", FindCategory.Sign, age, Invariant($"trodden ground, {Names.Pct(Ground.Within(w, t).TroddenLevel)}"), sign.Cause);
                     break;
+                case SignKind.Grave:
+                    Add(t, "grave", FindCategory.DeadMatter, age, $"grave of {Names.Person(w, new AgentId(sign.LocationFeature.Index))} ({sign.LocationFeature.Index})", sign.Cause);
+                    break;
                 case SignKind.Body: break; // the player
                 case SignKind.WorkedGround or SignKind.Grazed or SignKind.Felled or SignKind.Picked: break; // the pool rows, above
                 default: throw new InvalidOperationException($"Report has no row for sign {sign.Kind}");
@@ -222,7 +225,7 @@ public static class Report
     {
         var p = w.Agent(who);
         var m = Map.Of(w);
-        var lines = new List<string> { Map.Describe(m, p.Tile) + (Map.DiscoveryText(w, p.Tile) is { } text ? $": {text}" : "") };
+        var lines = new List<string> { Map.Describe(m, p.Tile, w.Minute) + (Map.DiscoveryText(w, p.Tile) is { } text ? $": {text}" : "") };
         foreach (var f in Map.SiteFeatures(w.Seed, m, p.Tile))
             if (f.RevealAtHours == 0 && f is SiteWater { Frozen: true } or SiteSmallGame or SiteCache) // open water is a pool, below
                 lines.Add(f switch
@@ -428,7 +431,7 @@ public static class Report
         return rows;
     }
 
-    /// The mean of HaulSampleHours fresh first hours through Pools.Forage, one luck each, as a search rolls it.
+    /// The mean of HaulSampleHours fresh first hours through Pools.Forage.
     static Dictionary<Resource, double> SampledHour(ForagePool pool, int seed, string ground, ForageFocus focus = ForageFocus.General)
     {
         var (w, id) = HaulWorld(pool, seed);
@@ -437,9 +440,8 @@ public static class Report
         for (int h = 0; h < HaulSampleHours; h++)
         {
             w.Tiles.Clear();
-            double luck = Pools.RollLuck(rng);
             for (int m = 0; m < 60; m++, w.Minute++)
-                foreach (var (r, found) in Pools.Forage(w, id, 1 / 60.0, rng, luck, focus)) kg[r] = kg.GetValueOrDefault(r) + found / HaulSampleHours;
+                foreach (var (r, found) in Pools.Forage(w, id, 1 / 60.0, rng, focus)) kg[r] = kg.GetValueOrDefault(r) + found / HaulSampleHours;
         }
         return kg;
     }

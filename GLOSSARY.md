@@ -32,8 +32,10 @@ _Avoid_: loneliness, morale, social need
 **Food**:
 The stat for what the body has eaten: its stomach and its fat, read against the fat it is used to, `Mind.FatUsedToKg`.
 Critical when starving, a Need when hungry or short of its fat, a Want until sated, and None once sated: the fat at its
-target, the stomach fed and, for hands by day, the camp's pile holding its food stock, as water is None once it lasts the
-day and the camp's water is stocked. Food carried is not yet stocked, so a stocking trip's Want lasts until the haul is home.
+target, the stomach fed and, for hands by day, the camp's pile over its lower line, as water is None once it lasts the
+day and the camp's water is over its own. A camp's store has two lines, as a Need has: it is wanted once below the lower,
+`Priorities.StockWantedPct` of its stock, and a plan seeing to it holds the Want until the store is full. Food carried
+is not yet stocked, so a stocking trip's Want lasts until the haul is home.
 _Avoid_: hunger, calories, nutrition
 
 **Kit**:
@@ -43,12 +45,13 @@ every other Want and after every Need.
 _Avoid_: maintenance, upkeep
 
 **Priority**:
-How urgent a goal is right now: Critical, Need or Want. Priority decides first; within a priority, goals
-rank in the ladder's order, `Priorities.Ladder`. An agent acts on its top-ranked goal.
+How urgent a goal is right now: Critical, Need or Want. Priority decides first; within Critical and Need, goals
+rank in the ladder's order, `Priorities.Ladder`, and an agent acts on its top-ranked goal with a step; among Wants,
+the **Want pick** chooses.
 _Avoid_: tier, level, urgency score
 
 **Ladder**:
-The order the mind's goals rank in within a priority, `Priorities.Ladder`.
+The order the mind's goals rank in within Critical and Need, `Priorities.Ladder`; Wants go to the **Want pick**.
 _Avoid_: hierarchy
 
 **Critical**:
@@ -61,8 +64,16 @@ _Avoid_: wanted, required
 
 **Want**:
 The priority for anything beyond the day's survival: stockpiling, a surplus, comfort. A stat with nothing to top up,
-its body sated and its camp's stock full, is at no priority at all, so the Wants below it on the ladder get their turn.
+its body sated and its camp's store over its lower line, is at no priority at all, so the other Wants get their turn.
 _Avoid_: optional, luxury
+
+**Want pick**:
+How a mind with nothing at Need or worse chooses among its Wants: one is drawn at random, as likely as its goal's fixed
+weight is of theirs together, and planned; a Want its planner has no step for drops out and the draw is made again
+from the rest, so each planner runs at most once. Provisioning weighs more than long work, so it comes oftener. The draw is
+on the agent's own stream, so a run replays; a plan drawn holds until it ends, as every plan does. In code
+`Deciding.WantPick` and `Priorities.WantWeight`.
+_Avoid_: roulette, random Want
 
 **Source**:
 A place where a stat can be met right now, with what it offers there: grazing, open water, snow, a
@@ -82,20 +93,22 @@ _Avoid_: path, trip
 
 **Goal**:
 What the ladder ranks and a plan is for: a stat at a priority, or the job, or the kit. In code `Goal`; a stat's
-goal has the stat's number. A plan's goal is the top-ranked one with a step, met when it falls below that priority,
-which is the plan's done test.
+goal has the stat's number. A plan's goal is the top-ranked one with a step, or at Want the one the Want pick drew,
+met when it falls below that priority, which is the plan's done test.
 _Avoid_: aim, purpose, need
 
 **Plan**:
-What an agent has decided to do about its goal: a checklist of steps, a done test and a
+What an agent has decided to do about its goal: a checklist of at least one step, a done test and a
 time limit. Made when the agent sets out, and made again only
 on news: a step failing, an interrupt, the time limit. Out of steps but not done, it makes the next
-trip's steps under the same plan. The plan in force is the one not yet ended; walking it is not deciding.
+trip's steps under the same plan. Work done where the agent stands, a sleep, a warm-up at the fire, a hunt from camp,
+is a plan of one step at its own tile, whose verb does whatever the goal's planner does there; so every plan reads
+its detours and interrupts at a step. The plan in force is the one not yet ended; walking it is not deciding.
 _Avoid_: goal, errand, task
 
 **Job**:
 The work another sets a person: a band's leader for the day, or one who asked "would you...?" or "come with
-me": forage, trap, hunt, build, process, research or fetch water at a tile, **explore**, or **come along**. It is a goal
+me": forage, trap, hunt, build, process or fetch water at a tile, **explore**, or **come along**. It is a goal
 on the ladder fixed at Need and last at every tie, so any Need of the person's own outranks it and every Want
 yields to it: a person on the job turns aside to drink or warm up and comes back to it. A job set by another
 works from the setter's camp and brings its takings there; the person's own camp stays where it was. Its steps are
@@ -333,7 +346,10 @@ _Avoid_: spoilage, going off, decay
 The effect water holds when it was drawn from still water while that was not ice, 0 to 1 by the share of it that was,
 mixed by weight with the rest of a container's water. Which sources are still is content. Drinking Stagnant water,
 carried or straight from the source, can bring nausea, more the more of it; heat clears it. Running water, melted snow
-and melted ice are never Stagnant, and neither is the water standing on the ground.
+and melted ice are never Stagnant, and neither is the water standing on the ground. A drink takes fresh water where it
+stands over Stagnant water carried. Someone with hands neither drinks nor draws Stagnant water until thirst is bad
+enough, the level the nausea row names; before that it goes for fresh water. It pours Stagnant water it carries out
+where at least as much fresh water is there to take, and takes none into it otherwise. An animal drinks it as it comes.
 Read as "50% stagnant".
 _Avoid_: dirty water, foul, contaminated
 
@@ -407,12 +423,6 @@ A location feature that works transformations, with room for a set number at onc
 rack.
 _Avoid_: workbench, slot, crafting station
 
-**Technology**:
-What a person knows how to do that others may not: the recipes that name it are refused to anyone who
-does not know it. Learned by study, minutes at a curing rack by a burning fire, kept between sittings.
-Each is a row of `technologies.json`; smoking is the first.
-_Avoid_: tech
-
 ## How the game is built
 
 **Feature**:
@@ -454,7 +464,8 @@ _Avoid_: surface summary, and ground state but inside Ground
 How packed by feet a place's snow is, from 0 to 1. An edge's trodden amount comes from completed
 crossings, each walker by its weight, saturating so the first count most; it settles away in about a
 month, and snow fallen on it since its last stamp hides it until the next. Read at an edge's half of a
-tile, it raises the top snow's packing. Trail tiers are derived from it. A tile's
+tile, it raises the top snow's packing. Trail tiers are derived from it, and in any season a tier eases a
+crossing of the edge: it takes a share of the terrain's, mud's and water's slowdown off, and lowers the shortest crossing. A tile's
 trodden amount comes only from time spent on it, stamped on a fixed clock, an average over the tile; it settles away in a fortnight,
 and is read within the tile. From 0.2 the tile reads as trodden ground, such as a bedding ground.
 _Avoid_: path wear, trail wear

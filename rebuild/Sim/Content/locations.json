@@ -9,7 +9,7 @@
 // features: forage, trees and stock become the tile's pools (a stock's verb follows the rule in discoveries.json's header) (forage always first: pool 0 is a tile's
 // forage); a Named site with no trees of its own keeps its terrain's (terrain.json), so a grove on Forest can be
 // felled. smallGame replaces its tile's small-game density and mix (terrain.json); only small game (species.json), never an
-// animal that lives as an agent. water, shelter, cache and event are carried for systems that do not exist yet.
+// animal that lives as an agent.
 // chance: the odds generation puts the feature there. revealAtHours: 0 is in plain sight.
 // stagnant, on a water or a stock: its water is still and can make a drinker sick while it is open; effects.json's Stagnant.
 // atLeast: no map has fewer of this named place; MapGen adds what the weighted deal left short.
@@ -36,9 +36,9 @@
       { "resource": "OakBranch", "abundance": 0.375, "minKg": 1.5, "maxKg": 3.5 },
       { "resource": "Stick", "abundance": 4.5, "minKg": 0.2, "maxKg": 0.6 },
       { "resource": "Tinder", "abundance": 3, "minKg": 0.032, "maxKg": 0.128 },
-      { "resource": "Berries", "abundance": 0.6, "minKg": 0.432, "maxKg": 1.296 },
-      { "resource": "Nuts", "abundance": 0.08, "minKg": 0.0648, "maxKg": 0.1728 },
-      { "resource": "Roots", "abundance": 0.15, "minKg": 0.324, "maxKg": 0.648 },
+      { "resource": "Berries", "abundance": 2.4, "minKg": 0.108, "maxKg": 0.324 },
+      { "resource": "Nuts", "abundance": 0.32, "minKg": 0.0162, "maxKg": 0.0432 },
+      { "resource": "Roots", "abundance": 0.6, "minKg": 0.081, "maxKg": 0.162 },
       { "resource": "PlantFiber", "abundance": 2.25, "minKg": 0.075, "maxKg": 0.225 },
       { "resource": "Stone", "abundance": 0.3, "minKg": 0.2, "maxKg": 0.4 },
       { "resource": "BirchPolypore", "abundance": 0.375, "minKg": 0.05, "maxKg": 0.15 },
@@ -144,7 +144,6 @@
    "elite": true,
    "traits": "[Forest] [Fuel] [Quiet]",
    "discoveryText": "Old growth. Massive trunks, cathedral spacing, deep silence. The canopy blocks snow and light alike.",
-   "firstVisitEvent": "FirstVisitAncientGrove",
    "hazard": 0.1,
    "wind": 0.3,
    "cover": 0.9,
@@ -179,8 +178,7 @@
      ]
     },
     { "kind": "stock", "work": "Salvage", "name": "Sacred Center", "verb": "Search the center", "description": "The grove's heart. Old offerings remain.", "minutes": 40, "loot": "MedicinalForage" },
-    { "kind": "stock", "work": "Salvage", "name": "Offering Stones", "verb": "Search the stones", "description": "Stacked stones mark ritual sites.", "minutes": 20, "loot": "CraftingMaterials" },
-    { "kind": "event", "event": "need_an_axe", "revealAtHours": 2 }
+    { "kind": "stock", "work": "Salvage", "name": "Offering Stones", "verb": "Search the stones", "description": "Stacked stones mark ritual sites.", "minutes": 20, "loot": "CraftingMaterials" }
    ]
   },
   {
@@ -204,7 +202,7 @@
      "items": [
       { "resource": "PlantFiber", "abundance": 6.75, "minKg": 0.15, "maxKg": 0.375 },
       { "resource": "Stick", "abundance": 1.5, "minKg": 0.15, "maxKg": 0.4 },
-      { "resource": "Berries", "abundance": 0.8, "minKg": 0.432, "maxKg": 1.296 }
+      { "resource": "Berries", "abundance": 3.2, "minKg": 0.108, "maxKg": 0.324 }
      ]
     },
     {
@@ -296,9 +294,9 @@
       { "resource": "OakBranch", "abundance": 0.375, "minKg": 1.5, "maxKg": 3.5 },
       { "resource": "Stick", "abundance": 4.5, "minKg": 0.2, "maxKg": 0.6 },
       { "resource": "Tinder", "abundance": 3, "minKg": 0.032, "maxKg": 0.128 },
-      { "resource": "Berries", "abundance": 0.6, "minKg": 0.432, "maxKg": 1.296 },
-      { "resource": "Nuts", "abundance": 0.08, "minKg": 0.0648, "maxKg": 0.1728 },
-      { "resource": "Roots", "abundance": 0.15, "minKg": 0.324, "maxKg": 0.648 },
+      { "resource": "Berries", "abundance": 2.4, "minKg": 0.108, "maxKg": 0.324 },
+      { "resource": "Nuts", "abundance": 0.32, "minKg": 0.0162, "maxKg": 0.0432 },
+      { "resource": "Roots", "abundance": 0.6, "minKg": 0.081, "maxKg": 0.162 },
       { "resource": "PlantFiber", "abundance": 2.25, "minKg": 0.075, "maxKg": 0.225 },
       { "resource": "Stone", "abundance": 0.3, "minKg": 0.2, "maxKg": 0.4 },
       { "resource": "BirchPolypore", "abundance": 0.375, "minKg": 0.05, "maxKg": 0.15 },
@@ -356,9 +354,9 @@
       { "resource": "OakBranch", "abundance": 0.375, "minKg": 1.5, "maxKg": 3.5 },
       { "resource": "Stick", "abundance": 4.5, "minKg": 0.2, "maxKg": 0.6 },
       { "resource": "Tinder", "abundance": 3, "minKg": 0.032, "maxKg": 0.128 },
-      { "resource": "Berries", "abundance": 0.6, "minKg": 0.432, "maxKg": 1.296 },
-      { "resource": "Nuts", "abundance": 0.08, "minKg": 0.0648, "maxKg": 0.1728 },
-      { "resource": "Roots", "abundance": 0.15, "minKg": 0.324, "maxKg": 0.648 },
+      { "resource": "Berries", "abundance": 2.4, "minKg": 0.108, "maxKg": 0.324 },
+      { "resource": "Nuts", "abundance": 0.32, "minKg": 0.0162, "maxKg": 0.0432 },
+      { "resource": "Roots", "abundance": 0.6, "minKg": 0.081, "maxKg": 0.162 },
       { "resource": "PlantFiber", "abundance": 2.25, "minKg": 0.075, "maxKg": 0.225 },
       { "resource": "Stone", "abundance": 0.3, "minKg": 0.2, "maxKg": 0.4 },
       { "resource": "BirchPolypore", "abundance": 0.375, "minKg": 0.05, "maxKg": 0.15 },
@@ -548,9 +546,9 @@
       { "resource": "OakBranch", "abundance": 0.375, "minKg": 1.5, "maxKg": 3.5 },
       { "resource": "Stick", "abundance": 4.5, "minKg": 0.2, "maxKg": 0.6 },
       { "resource": "Tinder", "abundance": 3, "minKg": 0.032, "maxKg": 0.128 },
-      { "resource": "Berries", "abundance": 0.6, "minKg": 0.432, "maxKg": 1.296 },
-      { "resource": "Nuts", "abundance": 0.08, "minKg": 0.0648, "maxKg": 0.1728 },
-      { "resource": "Roots", "abundance": 0.15, "minKg": 0.324, "maxKg": 0.648 },
+      { "resource": "Berries", "abundance": 2.4, "minKg": 0.108, "maxKg": 0.324 },
+      { "resource": "Nuts", "abundance": 0.32, "minKg": 0.0162, "maxKg": 0.0432 },
+      { "resource": "Roots", "abundance": 0.6, "minKg": 0.081, "maxKg": 0.162 },
       { "resource": "PlantFiber", "abundance": 2.25, "minKg": 0.075, "maxKg": 0.225 },
       { "resource": "Stone", "abundance": 0.3, "minKg": 0.2, "maxKg": 0.4 },
       { "resource": "BirchPolypore", "abundance": 0.375, "minKg": 0.05, "maxKg": 0.15 },
@@ -589,8 +587,8 @@
      "items": [
       { "resource": "Tinder", "abundance": 1.05, "minKg": 0.048, "maxKg": 0.16 },
       { "resource": "Stick", "abundance": 0.3, "minKg": 0.1, "maxKg": 0.3 },
-      { "resource": "Berries", "abundance": 0.15, "minKg": 0.2592, "maxKg": 0.864 },
-      { "resource": "Roots", "abundance": 0.3, "minKg": 0.216, "maxKg": 0.54 },
+      { "resource": "Berries", "abundance": 1.05, "minKg": 0.037029, "maxKg": 0.123429 },
+      { "resource": "Roots", "abundance": 2.1, "minKg": 0.030857, "maxKg": 0.077143 },
       { "resource": "PlantFiber", "abundance": 2.7, "minKg": 0.075, "maxKg": 0.18 }
      ]
     },
@@ -624,8 +622,8 @@
      "items": [
       { "resource": "Tinder", "abundance": 1.05, "minKg": 0.048, "maxKg": 0.16 },
       { "resource": "Stick", "abundance": 0.3, "minKg": 0.1, "maxKg": 0.3 },
-      { "resource": "Berries", "abundance": 0.15, "minKg": 0.2592, "maxKg": 0.864 },
-      { "resource": "Roots", "abundance": 0.3, "minKg": 0.216, "maxKg": 0.54 },
+      { "resource": "Berries", "abundance": 1.05, "minKg": 0.037029, "maxKg": 0.123429 },
+      { "resource": "Roots", "abundance": 2.1, "minKg": 0.030857, "maxKg": 0.077143 },
       { "resource": "PlantFiber", "abundance": 2.7, "minKg": 0.075, "maxKg": 0.18 }
      ]
     },
@@ -635,8 +633,7 @@
      "animals": [
       { "animal": "Hare", "weight": 1 }
      ]
-    },
-    { "kind": "event", "event": "fresh_tracks", "revealAtHours": 1 }
+    }
    ]
   },
   {
@@ -661,9 +658,9 @@
       { "resource": "OakBranch", "abundance": 0.375, "minKg": 1.5, "maxKg": 3.5 },
       { "resource": "Stick", "abundance": 4.5, "minKg": 0.2, "maxKg": 0.6 },
       { "resource": "Tinder", "abundance": 3, "minKg": 0.032, "maxKg": 0.128 },
-      { "resource": "Berries", "abundance": 0.6, "minKg": 0.432, "maxKg": 1.296 },
-      { "resource": "Nuts", "abundance": 0.08, "minKg": 0.0648, "maxKg": 0.1728 },
-      { "resource": "Roots", "abundance": 0.15, "minKg": 0.324, "maxKg": 0.648 },
+      { "resource": "Berries", "abundance": 2.4, "minKg": 0.108, "maxKg": 0.324 },
+      { "resource": "Nuts", "abundance": 0.32, "minKg": 0.0162, "maxKg": 0.0432 },
+      { "resource": "Roots", "abundance": 0.6, "minKg": 0.081, "maxKg": 0.162 },
       { "resource": "PlantFiber", "abundance": 2.25, "minKg": 0.075, "maxKg": 0.225 },
       { "resource": "Stone", "abundance": 0.3, "minKg": 0.2, "maxKg": 0.4 },
       { "resource": "BirchPolypore", "abundance": 0.375, "minKg": 0.05, "maxKg": 0.15 },
@@ -693,7 +690,6 @@
    "terrain": [ "Plain", "Clearing" ],
    "traits": "[Trapping] [Open] [Snow]",
    "discoveryText": "A shallow bowl in the plain, ringed by low rises. When snow comes, it drifts against the windward side and leaves the channels between bare. Low ways run between the rises, the easy path from one sheltered spot to the next.",
-   "firstVisitEvent": "FirstVisitSnowfieldHollow",
    "hazard": 0.15,
    "wind": 0.9,
    "cover": 0,
@@ -753,7 +749,6 @@
    "elite": true,
    "traits": "[Salvage] [Shelter]",
    "discoveryText": "A clearing, the ground trampled flat. Charcoal scattered. A collapsed lean-to. Someone was here.",
-   "firstVisitEvent": "FirstVisitOldCampsite",
    "hazard": 0.15,
    "wind": 0.5,
    "cover": 0.3,
@@ -791,8 +786,8 @@
      "items": [
       { "resource": "Tinder", "abundance": 1.05, "minKg": 0.048, "maxKg": 0.16 },
       { "resource": "Stick", "abundance": 0.3, "minKg": 0.1, "maxKg": 0.3 },
-      { "resource": "Berries", "abundance": 0.15, "minKg": 0.2592, "maxKg": 0.864 },
-      { "resource": "Roots", "abundance": 0.3, "minKg": 0.216, "maxKg": 0.54 },
+      { "resource": "Berries", "abundance": 1.05, "minKg": 0.037029, "maxKg": 0.123429 },
+      { "resource": "Roots", "abundance": 2.1, "minKg": 0.030857, "maxKg": 0.077143 },
       { "resource": "PlantFiber", "abundance": 2.7, "minKg": 0.075, "maxKg": 0.18 }
      ]
     },
@@ -880,8 +875,8 @@
      "items": [
       { "resource": "Tinder", "abundance": 1.05, "minKg": 0.048, "maxKg": 0.16 },
       { "resource": "Stick", "abundance": 0.3, "minKg": 0.1, "maxKg": 0.3 },
-      { "resource": "Berries", "abundance": 0.15, "minKg": 0.2592, "maxKg": 0.864 },
-      { "resource": "Roots", "abundance": 0.3, "minKg": 0.216, "maxKg": 0.54 },
+      { "resource": "Berries", "abundance": 1.05, "minKg": 0.037029, "maxKg": 0.123429 },
+      { "resource": "Roots", "abundance": 2.1, "minKg": 0.030857, "maxKg": 0.077143 },
       { "resource": "PlantFiber", "abundance": 2.7, "minKg": 0.075, "maxKg": 0.18 }
      ]
     },
@@ -1004,8 +999,7 @@
       { "resource": "Tinder", "abundance": 0.3, "minKg": 0.016, "maxKg": 0.064 }
      ]
     },
-    { "kind": "shelter", "name": "Rock Overhang", "type": "RockOverhang", "insulation": 0.1, "overhead": 0.7, "wind": 0.3, "insulationCap": 0.4, "overheadCap": 0.8, "windCap": 0.4 },
-    { "kind": "event", "event": "previous_use", "revealAtHours": 0.5 }
+    { "kind": "shelter", "name": "Rock Overhang", "type": "RockOverhang", "insulation": 0.1, "overhead": 0.7, "wind": 0.3, "insulationCap": 0.4, "overheadCap": 0.8, "windCap": 0.4 }
    ]
   },
   {
@@ -1029,8 +1023,7 @@
       { "resource": "Tinder", "abundance": 0.3, "minKg": 0.016, "maxKg": 0.064 },
       { "resource": "Flint", "abundance": 0.55, "minKg": 0.1, "maxKg": 0.25 }
      ]
-    },
-    { "kind": "event", "event": "spot_movement", "revealAtHours": 1.5 }
+    }
    ]
   },
   {
@@ -1053,8 +1046,7 @@
       { "resource": "Flint", "abundance": 1.5, "minKg": 0.15, "maxKg": 0.4 },
       { "resource": "Stone", "abundance": 0.5, "minKg": 0.2, "maxKg": 0.4 }
      ]
-    },
-    { "kind": "event", "event": "sharp_edges", "revealAtHours": 0.5 }
+    }
    ]
   },
   {
@@ -1092,7 +1084,6 @@
    "terrain": [ "Hills", "Rock" ],
    "traits": "[Stone] [Exposed] [Vantage]",
    "discoveryText": "Spine of broken stone above the treeline. The wind seldom lets up. You can see for miles, both valley sides visible.",
-   "firstVisitEvent": "FirstVisitRockyRidge",
    "hazard": 0.35,
    "wind": 1.2,
    "cover": 0,
@@ -1108,8 +1099,7 @@
       { "resource": "Tinder", "abundance": 0.3, "minKg": 0.016, "maxKg": 0.064 },
       { "resource": "Flint", "abundance": 0.55, "minKg": 0.1, "maxKg": 0.25 }
      ]
-    },
-    { "kind": "event", "event": "see_for_miles", "revealAtHours": 1.5 }
+    }
    ]
   },
   {
@@ -1121,7 +1111,6 @@
    "elite": true,
    "traits": "[Sheltered] [Dark] [Dangerous] [Bones]",
    "discoveryText": "A deep cave mouth. Dry floor, wind-sheltered depths. Gnawed bones lie in the dark. Something has denned here.",
-   "firstVisitEvent": "FirstVisitBearCave",
    "hazard": 0.15,
    "wind": 0.1,
    "cover": 1,
@@ -1150,7 +1139,6 @@
    "elite": true,
    "traits": "[Vantage] [Climb] [Landmark]",
    "discoveryText": "A massive lone pine stands on a rise. Its branches form a natural ladder. From up there, you could see everything, including the mountain pass.",
-   "firstVisitEvent": "FirstVisitLookout",
    "hazard": 0.3,
    "wind": 0.8,
    "cover": 0.4,
@@ -1211,7 +1199,6 @@
    "terrain": [ "Rock", "Hills" ],
    "traits": "[Bones] [Sheltered] [Ancient]",
    "discoveryText": "The ravine narrows, then opens into a hollow. Bones everywhere: tusks, ribs, skulls larger than your torso. Mammoths. A dozen of them, maybe more. They came here to die.",
-   "firstVisitEvent": "FirstVisitBoneHollow",
    "hazard": 0.25,
    "wind": 0.3,
    "cover": 0.2,
@@ -1248,7 +1235,6 @@
    "terrain": [ "Hills" ],
    "traits": "[Mountain] [Exposed] [Shortcut]",
    "discoveryText": "A notch in the ridge the wind funnels through, hard enough to knock you down. Snow never lies long on the bare rock. But beyond: a whole section of the valley you couldn't reach otherwise.",
-   "firstVisitEvent": "FirstVisitWindGap",
    "hazard": 0.7,
    "wind": 2.5,
    "cover": 0,
@@ -1274,7 +1260,6 @@
    "terrain": [ "Rock", "Hills" ],
    "traits": "[Stone] [Warm] [Exposed]",
    "discoveryText": "South-facing stone, dark and bare. The rock drinks sunlight and holds it. On a clear day, by midday, you can feel its warmth from ten paces.",
-   "firstVisitEvent": "FirstVisitSunWarmedCliff",
    "hazard": 0.3,
    "wind": 0.5,
    "cover": 0,
@@ -1470,7 +1455,7 @@
       { "resource": "Stick", "abundance": 3, "minKg": 0.2, "maxKg": 0.5 },
       { "resource": "BirchBranch", "abundance": 1, "minKg": 1, "maxKg": 2 },
       { "resource": "Stone", "abundance": 0.6, "minKg": 0.2, "maxKg": 0.5 },
-      { "resource": "Roots", "abundance": 0.4, "minKg": 0.324, "maxKg": 0.648 },
+      { "resource": "Roots", "abundance": 3.2, "minKg": 0.0405, "maxKg": 0.081 },
       { "resource": "WillowBark", "abundance": 1.25, "minKg": 0.05, "maxKg": 0.25 },
       { "resource": "SphagnumMoss", "abundance": 0.9, "minKg": 0.3, "maxKg": 0.9 }
      ]
@@ -1579,7 +1564,7 @@
       { "resource": "Stick", "abundance": 3, "minKg": 0.2, "maxKg": 0.5 },
       { "resource": "BirchBranch", "abundance": 1, "minKg": 1, "maxKg": 2 },
       { "resource": "Stone", "abundance": 0.6, "minKg": 0.2, "maxKg": 0.5 },
-      { "resource": "Roots", "abundance": 0.4, "minKg": 0.324, "maxKg": 0.648 },
+      { "resource": "Roots", "abundance": 3.2, "minKg": 0.0405, "maxKg": 0.081 },
       { "resource": "WillowBark", "abundance": 1.25, "minKg": 0.05, "maxKg": 0.25 },
       { "resource": "SphagnumMoss", "abundance": 0.9, "minKg": 0.3, "maxKg": 0.9 }
      ]
@@ -1617,8 +1602,7 @@
       { "animal": "Hare", "weight": 0.5 }
      ]
     },
-    { "kind": "water", "name": "Beaver Pond", "description": "Deep water. Ice forms at the edges first and stays thin in places.", "frozen": true, "ice": 0.4, "fish": 0.7, "stagnant": true },
-    { "kind": "event", "event": "beaver_activity", "revealAtHours": 1 }
+    { "kind": "water", "name": "Beaver Pond", "description": "Deep water. Ice forms at the edges first and stays thin in places.", "frozen": true, "ice": 0.4, "fish": 0.7, "stagnant": true }
    ]
   },
   {
@@ -1629,7 +1613,6 @@
    "terrain": [ "Water" ],
    "traits": "[Ice] [Vantage] [Exposed]",
    "discoveryText": "A massive tongue of ice projects from the hillside, a waterfall the cold builds up, layer on layer. The top is flat, wind-scoured. Nothing can approach unseen from below.",
-   "firstVisitEvent": "FirstVisitIceShelf",
    "hazard": 0.4,
    "wind": 1.4,
    "cover": 0,
@@ -1657,7 +1640,6 @@
    "terrain": [ "Water", "Rock" ],
    "traits": "[Warm] [Water]",
    "discoveryText": "A pool of warm water that steams in cold air. The air near it is warmer.",
-   "firstVisitEvent": "FirstVisitHotSpring",
    "hazard": 0.3,
    "wind": 0.4,
    "cover": 0.1,
@@ -1711,7 +1693,7 @@
       { "resource": "Stick", "abundance": 3, "minKg": 0.2, "maxKg": 0.5 },
       { "resource": "BirchBranch", "abundance": 1, "minKg": 1, "maxKg": 2 },
       { "resource": "Stone", "abundance": 0.6, "minKg": 0.2, "maxKg": 0.5 },
-      { "resource": "Roots", "abundance": 0.4, "minKg": 0.324, "maxKg": 0.648 },
+      { "resource": "Roots", "abundance": 3.2, "minKg": 0.0405, "maxKg": 0.081 },
       { "resource": "WillowBark", "abundance": 1.25, "minKg": 0.05, "maxKg": 0.25 },
       { "resource": "SphagnumMoss", "abundance": 0.9, "minKg": 0.3, "maxKg": 0.9 }
      ]
@@ -1746,7 +1728,7 @@
       { "resource": "Stick", "abundance": 3, "minKg": 0.2, "maxKg": 0.5 },
       { "resource": "BirchBranch", "abundance": 1, "minKg": 1, "maxKg": 2 },
       { "resource": "Stone", "abundance": 0.6, "minKg": 0.2, "maxKg": 0.5 },
-      { "resource": "Roots", "abundance": 0.4, "minKg": 0.324, "maxKg": 0.648 },
+      { "resource": "Roots", "abundance": 3.2, "minKg": 0.0405, "maxKg": 0.081 },
       { "resource": "WillowBark", "abundance": 1.25, "minKg": 0.05, "maxKg": 0.25 },
       { "resource": "SphagnumMoss", "abundance": 0.9, "minKg": 0.3, "maxKg": 0.9 }
      ]
@@ -1785,7 +1767,7 @@
       { "resource": "Stick", "abundance": 3, "minKg": 0.2, "maxKg": 0.5 },
       { "resource": "BirchBranch", "abundance": 1, "minKg": 1, "maxKg": 2 },
       { "resource": "Stone", "abundance": 0.6, "minKg": 0.2, "maxKg": 0.5 },
-      { "resource": "Roots", "abundance": 0.4, "minKg": 0.324, "maxKg": 0.648 },
+      { "resource": "Roots", "abundance": 3.2, "minKg": 0.0405, "maxKg": 0.081 },
       { "resource": "WillowBark", "abundance": 1.25, "minKg": 0.05, "maxKg": 0.25 },
       { "resource": "SphagnumMoss", "abundance": 0.9, "minKg": 0.3, "maxKg": 0.9 }
      ]
@@ -1833,7 +1815,6 @@
    "terrain": [ "Marsh" ],
    "traits": "[Marsh] [Fuel] [Treacherous]",
    "discoveryText": "Dark water glints between mounds of spongy earth. The smell is old: ancient rot preserved in cold. Beneath the surface, centuries of compressed plant matter.",
-   "firstVisitEvent": "FirstVisitPeatBog",
    "hazard": 0.55,
    "wind": 0.5,
    "cover": 0.1,
@@ -1847,7 +1828,7 @@
       { "resource": "Stick", "abundance": 3, "minKg": 0.2, "maxKg": 0.5 },
       { "resource": "BirchBranch", "abundance": 1, "minKg": 1, "maxKg": 2 },
       { "resource": "Stone", "abundance": 0.6, "minKg": 0.2, "maxKg": 0.5 },
-      { "resource": "Roots", "abundance": 0.4, "minKg": 0.324, "maxKg": 0.648 },
+      { "resource": "Roots", "abundance": 3.2, "minKg": 0.0405, "maxKg": 0.081 },
       { "resource": "WillowBark", "abundance": 1.25, "minKg": 0.05, "maxKg": 0.25 },
       { "resource": "SphagnumMoss", "abundance": 0.9, "minKg": 0.3, "maxKg": 0.9 }
      ]
@@ -1939,7 +1920,7 @@
       { "resource": "Stick", "abundance": 3, "minKg": 0.2, "maxKg": 0.5 },
       { "resource": "BirchBranch", "abundance": 1, "minKg": 1, "maxKg": 2 },
       { "resource": "Stone", "abundance": 0.6, "minKg": 0.2, "maxKg": 0.5 },
-      { "resource": "Roots", "abundance": 0.4, "minKg": 0.324, "maxKg": 0.648 },
+      { "resource": "Roots", "abundance": 3.2, "minKg": 0.0405, "maxKg": 0.081 },
       { "resource": "WillowBark", "abundance": 1.25, "minKg": 0.05, "maxKg": 0.25 },
       { "resource": "SphagnumMoss", "abundance": 0.9, "minKg": 0.3, "maxKg": 0.9 }
      ]
@@ -1988,9 +1969,9 @@
       { "resource": "OakBranch", "abundance": 0.375, "minKg": 1.5, "maxKg": 3.5 },
       { "resource": "Stick", "abundance": 4.5, "minKg": 0.2, "maxKg": 0.6 },
       { "resource": "Tinder", "abundance": 3, "minKg": 0.032, "maxKg": 0.128 },
-      { "resource": "Berries", "abundance": 0.6, "minKg": 0.432, "maxKg": 1.296 },
-      { "resource": "Nuts", "abundance": 0.08, "minKg": 0.0648, "maxKg": 0.1728 },
-      { "resource": "Roots", "abundance": 0.15, "minKg": 0.324, "maxKg": 0.648 },
+      { "resource": "Berries", "abundance": 2.4, "minKg": 0.108, "maxKg": 0.324 },
+      { "resource": "Nuts", "abundance": 0.32, "minKg": 0.0162, "maxKg": 0.0432 },
+      { "resource": "Roots", "abundance": 0.6, "minKg": 0.081, "maxKg": 0.162 },
       { "resource": "PlantFiber", "abundance": 2.25, "minKg": 0.075, "maxKg": 0.225 },
       { "resource": "Stone", "abundance": 0.3, "minKg": 0.2, "maxKg": 0.4 },
       { "resource": "BirchPolypore", "abundance": 0.375, "minKg": 0.05, "maxKg": 0.15 },
@@ -2033,9 +2014,9 @@
       { "resource": "OakBranch", "abundance": 0.375, "minKg": 1.5, "maxKg": 3.5 },
       { "resource": "Stick", "abundance": 4.5, "minKg": 0.2, "maxKg": 0.6 },
       { "resource": "Tinder", "abundance": 3, "minKg": 0.032, "maxKg": 0.128 },
-      { "resource": "Berries", "abundance": 0.6, "minKg": 0.432, "maxKg": 1.296 },
-      { "resource": "Nuts", "abundance": 0.08, "minKg": 0.0648, "maxKg": 0.1728 },
-      { "resource": "Roots", "abundance": 0.15, "minKg": 0.324, "maxKg": 0.648 },
+      { "resource": "Berries", "abundance": 2.4, "minKg": 0.108, "maxKg": 0.324 },
+      { "resource": "Nuts", "abundance": 0.32, "minKg": 0.0162, "maxKg": 0.0432 },
+      { "resource": "Roots", "abundance": 0.6, "minKg": 0.081, "maxKg": 0.162 },
       { "resource": "PlantFiber", "abundance": 2.25, "minKg": 0.075, "maxKg": 0.225 },
       { "resource": "Stone", "abundance": 0.3, "minKg": 0.2, "maxKg": 0.4 },
       { "resource": "BirchPolypore", "abundance": 0.375, "minKg": 0.05, "maxKg": 0.15 },
@@ -2084,9 +2065,9 @@
       { "resource": "OakBranch", "abundance": 0.375, "minKg": 1.5, "maxKg": 3.5 },
       { "resource": "Stick", "abundance": 4.5, "minKg": 0.2, "maxKg": 0.6 },
       { "resource": "Tinder", "abundance": 3, "minKg": 0.032, "maxKg": 0.128 },
-      { "resource": "Berries", "abundance": 0.6, "minKg": 0.432, "maxKg": 1.296 },
-      { "resource": "Nuts", "abundance": 0.08, "minKg": 0.0648, "maxKg": 0.1728 },
-      { "resource": "Roots", "abundance": 0.15, "minKg": 0.324, "maxKg": 0.648 },
+      { "resource": "Berries", "abundance": 2.4, "minKg": 0.108, "maxKg": 0.324 },
+      { "resource": "Nuts", "abundance": 0.32, "minKg": 0.0162, "maxKg": 0.0432 },
+      { "resource": "Roots", "abundance": 0.6, "minKg": 0.081, "maxKg": 0.162 },
       { "resource": "PlantFiber", "abundance": 2.25, "minKg": 0.075, "maxKg": 0.225 },
       { "resource": "Stone", "abundance": 0.3, "minKg": 0.2, "maxKg": 0.4 },
       { "resource": "BirchPolypore", "abundance": 0.375, "minKg": 0.05, "maxKg": 0.15 },
@@ -2160,7 +2141,7 @@
       { "resource": "Stick", "abundance": 3, "minKg": 0.2, "maxKg": 0.5 },
       { "resource": "BirchBranch", "abundance": 1, "minKg": 1, "maxKg": 2 },
       { "resource": "Stone", "abundance": 0.6, "minKg": 0.2, "maxKg": 0.5 },
-      { "resource": "Roots", "abundance": 0.4, "minKg": 0.324, "maxKg": 0.648 },
+      { "resource": "Roots", "abundance": 3.2, "minKg": 0.0405, "maxKg": 0.081 },
       { "resource": "WillowBark", "abundance": 1.25, "minKg": 0.05, "maxKg": 0.25 },
       { "resource": "SphagnumMoss", "abundance": 0.9, "minKg": 0.3, "maxKg": 0.9 }
      ]
@@ -2294,9 +2275,9 @@
       { "resource": "OakBranch", "abundance": 0.375, "minKg": 1.5, "maxKg": 3.5 },
       { "resource": "Stick", "abundance": 4.5, "minKg": 0.2, "maxKg": 0.6 },
       { "resource": "Tinder", "abundance": 3, "minKg": 0.032, "maxKg": 0.128 },
-      { "resource": "Berries", "abundance": 0.6, "minKg": 0.432, "maxKg": 1.296 },
-      { "resource": "Nuts", "abundance": 0.08, "minKg": 0.0648, "maxKg": 0.1728 },
-      { "resource": "Roots", "abundance": 0.15, "minKg": 0.324, "maxKg": 0.648 },
+      { "resource": "Berries", "abundance": 2.4, "minKg": 0.108, "maxKg": 0.324 },
+      { "resource": "Nuts", "abundance": 0.32, "minKg": 0.0162, "maxKg": 0.0432 },
+      { "resource": "Roots", "abundance": 0.6, "minKg": 0.081, "maxKg": 0.162 },
       { "resource": "PlantFiber", "abundance": 2.25, "minKg": 0.075, "maxKg": 0.225 },
       { "resource": "Stone", "abundance": 0.3, "minKg": 0.2, "maxKg": 0.4 },
       { "resource": "BirchPolypore", "abundance": 0.375, "minKg": 0.05, "maxKg": 0.15 },
@@ -2370,9 +2351,9 @@
       { "resource": "OakBranch", "abundance": 0.375, "minKg": 1.5, "maxKg": 3.5 },
       { "resource": "Stick", "abundance": 4.5, "minKg": 0.2, "maxKg": 0.6 },
       { "resource": "Tinder", "abundance": 3, "minKg": 0.032, "maxKg": 0.128 },
-      { "resource": "Berries", "abundance": 0.6, "minKg": 0.432, "maxKg": 1.296 },
-      { "resource": "Nuts", "abundance": 0.08, "minKg": 0.0648, "maxKg": 0.1728 },
-      { "resource": "Roots", "abundance": 0.15, "minKg": 0.324, "maxKg": 0.648 },
+      { "resource": "Berries", "abundance": 2.4, "minKg": 0.108, "maxKg": 0.324 },
+      { "resource": "Nuts", "abundance": 0.32, "minKg": 0.0162, "maxKg": 0.0432 },
+      { "resource": "Roots", "abundance": 0.6, "minKg": 0.081, "maxKg": 0.162 },
       { "resource": "PlantFiber", "abundance": 2.25, "minKg": 0.075, "maxKg": 0.225 },
       { "resource": "Stone", "abundance": 0.3, "minKg": 0.2, "maxKg": 0.4 },
       { "resource": "BirchPolypore", "abundance": 0.375, "minKg": 0.05, "maxKg": 0.15 },
@@ -2457,7 +2438,7 @@
       { "resource": "Stick", "abundance": 3, "minKg": 0.2, "maxKg": 0.5 },
       { "resource": "BirchBranch", "abundance": 1, "minKg": 1, "maxKg": 2 },
       { "resource": "Stone", "abundance": 0.6, "minKg": 0.2, "maxKg": 0.5 },
-      { "resource": "Roots", "abundance": 0.4, "minKg": 0.324, "maxKg": 0.648 },
+      { "resource": "Roots", "abundance": 3.2, "minKg": 0.0405, "maxKg": 0.081 },
       { "resource": "WillowBark", "abundance": 1.25, "minKg": 0.05, "maxKg": 0.25 },
       { "resource": "SphagnumMoss", "abundance": 0.9, "minKg": 0.3, "maxKg": 0.9 }
      ]
@@ -2848,9 +2829,9 @@
       { "resource": "OakBranch", "abundance": 0.375, "minKg": 1.5, "maxKg": 3.5 },
       { "resource": "Stick", "abundance": 4.5, "minKg": 0.2, "maxKg": 0.6 },
       { "resource": "Tinder", "abundance": 3, "minKg": 0.032, "maxKg": 0.128 },
-      { "resource": "Berries", "abundance": 0.6, "minKg": 0.432, "maxKg": 1.296 },
-      { "resource": "Nuts", "abundance": 0.08, "minKg": 0.0648, "maxKg": 0.1728 },
-      { "resource": "Roots", "abundance": 0.15, "minKg": 0.324, "maxKg": 0.648 },
+      { "resource": "Berries", "abundance": 2.4, "minKg": 0.108, "maxKg": 0.324 },
+      { "resource": "Nuts", "abundance": 0.32, "minKg": 0.0162, "maxKg": 0.0432 },
+      { "resource": "Roots", "abundance": 0.6, "minKg": 0.081, "maxKg": 0.162 },
       { "resource": "PlantFiber", "abundance": 2.25, "minKg": 0.075, "maxKg": 0.225 },
       { "resource": "Stone", "abundance": 0.3, "minKg": 0.2, "maxKg": 0.4 },
       { "resource": "BirchPolypore", "abundance": 0.375, "minKg": 0.05, "maxKg": 0.15 },

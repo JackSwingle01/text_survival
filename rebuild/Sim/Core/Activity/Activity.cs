@@ -23,6 +23,8 @@ public sealed record Eat(AgentId Who, Resource Food, double Kg, ChosenPieces? Pi
 public sealed record UseRemedy(AgentId Who, Resource Remedy, string? Region = null, int Injury = -1) : Activity(Who);
 public sealed record Drink(AgentId Who, double Liters = Work.MaxDrinkLiters) : Activity(Who);
 public sealed record Wash(AgentId Who) : Activity(Who);
+/// Carried water poured on the ground, gone: what a skin holding Stagnant water is emptied by.
+public sealed record PourOut(AgentId Who, double Liters) : Activity(Who);
 public sealed record WalkAbout(AgentId Who) : Activity(Who);
 public sealed record PutDown(AgentId Who, Resource Resource, double Kg, CacheId? Into = null, ChosenPieces? Pieces = null) : Activity(Who);
 public sealed record PickUp(AgentId Who, Resource Resource, double Kg, CacheId? From = null, ChosenPieces? Pieces = null) : Activity(Who);
@@ -59,7 +61,6 @@ public sealed record Abandon(AgentId Who, string Recipe, string? Target = null) 
 
 public sealed record PutOn(AgentId Who, string Recipe, RackId? Rack = null, ChosenPieces? Pieces = null) : Activity(Who);
 public sealed record TakeFinished(AgentId Who, RackId? Rack = null) : Activity(Who);
-public sealed record Study(AgentId Who, string Technology) : Activity(Who);
 public sealed record TakeBack(AgentId Who, Resource Input, double Kg, RackId? Rack = null) : Activity(Who);
 public sealed record StopWork(AgentId Who, string Recipe) : Activity(Who);
 

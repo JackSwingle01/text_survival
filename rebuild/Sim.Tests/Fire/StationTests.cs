@@ -592,7 +592,7 @@ public class StationTests
         var menu = FireMenu(w);
         Assert.Contains(menu, v => v.Activity is PutOn { Recipe: "cook_meat" });
         Assert.Contains(menu, v => v.Activity is PutOn { Recipe: "melt_snow" });
-        Assert.DoesNotContain(menu, v => v.Label.StartsWith("Cook") || v.Label.Contains("by hand"));
+        Assert.DoesNotContain(menu, v => v.Activity is not PutOn && (v.Label.StartsWith("Cook") || v.Label.Contains("by hand")));
     }
 
     /// A hand recipe that needs a fire (the rebuild has no tea yet; fire-hardening is the one) is still offered and
@@ -693,5 +693,32 @@ public class StationTests
         long relit = w.Minute;
         Assert.Equal(relit + 10, FinishOf(w, 30).Minute);
         Assert.Equal(0.3, TallowKgAt(w, id), 9);
+    }
+
+    /// The mark names what waits: ready before worked, anything before the water melting leaves most nights, then
+    /// the heaviest, each resource summed over the tile's stations.
+    [Theory]
+    [InlineData("Water:4,CookedMeat:0.4", "", "Ready", "CookedMeat")]
+    [InlineData("Water:4", "RawMeat:0.7", "Ready", "Water")]
+    [InlineData("", "RawMeat:0.7,Berries:0.2", "Working", "RawMeat")]
+    [InlineData("CookedMeat:0.3,CookedFish:0.5", "", "Ready", "CookedFish")]
+    public void The_mark_names_the_resource_that_waits(string ready, string working, string stage, string what)
+    {
+        static IEnumerable<(Resource R, double Kg)> Parse(string s) => s.Split(',', StringSplitOptions.RemoveEmptyEntries)
+            .Select(x => x.Split(':')).Select(x => (Enum.Parse<Resource>(x[0]), double.Parse(x[1], System.Globalization.CultureInfo.InvariantCulture)));
+        var station = new StationState();
+        foreach (var (r, kg) in Parse(ready))
+            if (Items.IsDiscrete(r)) Items.AddPiece(station.Ready, r, kg); else Items.Add(station.Ready, r, kg);
+        foreach (var (r, kg) in Parse(working)) station.Working.Add(new Transformation { Recipe = "cook_meat", Input = r, InputKg = kg, SetBy = P });
+        Assert.Equal(new StationMark(Enum.Parse<StationStage>(stage), Enum.Parse<Resource>(what)), Stations.Mark(Stations.Contents(station)));
+    }
+
+    [Fact]
+    public void An_empty_station_and_one_only_melting_snow_have_no_mark()
+    {
+        var melting = new StationState();
+        melting.Ongoing.Add(new Ongoing { Recipe = "melt_snow", SetBy = P });
+        Assert.Null(Stations.Mark(Stations.Contents(new StationState())));
+        Assert.Null(Stations.Mark(Stations.Contents(melting)));
     }
 }

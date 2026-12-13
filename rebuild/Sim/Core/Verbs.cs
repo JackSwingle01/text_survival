@@ -17,9 +17,6 @@ public sealed record MissingResource(IReadOnlyList<Resource> AnyOf, double Kg, i
 
 public sealed record MissingTool(ToolType Tool) : Missing;
 
-/// A technology the agent has not learned: studied, not found.
-public sealed record MissingTechnology(string Technology) : Missing;
-
 public sealed record MissingCapability(Capability AnyOf) : Missing;
 
 public sealed record MissingGear(IReadOnlyList<string> AnyOf) : Missing
@@ -177,6 +174,7 @@ public static class Verbs
                     if (kg > 0)
                     {
                         carried.Add(($"Put down {Names.Of(r)}", new PutDown(who, r, kg), 1));
+                        if (r == Resource.Water) carried.Add(($"Pour out {Names.Of(r)}", new PourOut(who, kg), 1));
                         foreach (var c in Caches.At(world, agent.Tile))
                             if (!Caches.IsBuried(world.Caches[c].Kind)) carried.Add(($"Put {Names.Of(r)} in the {Names.Of(world.Caches[c].Kind)}", new PutDown(who, r, kg, c), 1));
                         if (Items.Resources[r].Category == ResourceCategory.Food) carried.Add(($"Bury {Names.Of(r)} in the snow", new Bury(who, r, kg), 1));
@@ -314,7 +312,7 @@ public static class Verbs
         LocationFeatureKind.Carcass => Snares.Holding(world, t.Tile, t.Index) == null,
         LocationFeatureKind.Snare => true,
         LocationFeatureKind.Pile or LocationFeatureKind.Fire or LocationFeatureKind.Shelter or LocationFeatureKind.Rack or LocationFeatureKind.Cache or LocationFeatureKind.Bedding => true,
-        LocationFeatureKind.Track or LocationFeatureKind.Trodden => world.Agent(who).Mind.Memory is Memory p
+        LocationFeatureKind.Track or LocationFeatureKind.Trodden or LocationFeatureKind.Grave => world.Agent(who).Mind.Memory is Memory p
             && p.Places.GetValueOrDefault(t.Tile)?.Signs?.Any(s => s.LocationFeature == t) == true,
     };
 
@@ -331,6 +329,7 @@ public static class Verbs
         LocationFeatureKind.Track => t.TrailDirection is Direction dir ? $"{Names.Of(Tracks.TierOf(world, t.Tile, Map.Step(t.Tile, dir)))} {Names.Of(dir)}"
             : $"{Names.Of((Species)t.Index)} prints",
         LocationFeatureKind.Trodden => "trodden ground",
+        LocationFeatureKind.Grave => "grave",
         LocationFeatureKind.Rack => "curing rack",
         LocationFeatureKind.Cache => Names.Of(world.Caches[new CacheId(t.Index)].Kind),
         LocationFeatureKind.Snare => Snares.NameOf(world.Snares[new SnareId(t.Index)]),
@@ -347,14 +346,14 @@ public static class Verbs
         {
             LocationFeatureKind.Agent => AgentVerbs(world, agent, new AgentId(t.Index), pack),
             LocationFeatureKind.Body => BodyVerbs(world, agent, t),
-            LocationFeatureKind.Track or LocationFeatureKind.Trodden or LocationFeatureKind.Bedding => [],
+            LocationFeatureKind.Track or LocationFeatureKind.Trodden or LocationFeatureKind.Bedding or LocationFeatureKind.Grave => [],
             LocationFeatureKind.Pool => PoolVerbs(world, agent, t),
             LocationFeatureKind.Carcass => Remains.IsPerson(agent) && Remains.IsAPersons(Carcasses.Find(world, t.Tile, t.Index)!) ? []
                 : [.. CarcassVerbs(world, who, t), ("Eat", EatAt(agent, t, Resource.RawMeat), 1)],
             LocationFeatureKind.Pile => PileVerbs(who, world.Tiles[t.Tile].Pile!),
             LocationFeatureKind.Fire => FireVerbs(world, who, t, pack, have),
             LocationFeatureKind.Shelter => ShelterVerbs(world, who, t, have),
-            LocationFeatureKind.Rack => [.. StationVerbs(world, who, StationKind.Rack, world.Racks[new(t.Index)].Work, new(t.Index), pack), .. Technologies.Verbs(agent)],
+            LocationFeatureKind.Rack => StationVerbs(world, who, StationKind.Rack, world.Racks[new(t.Index)].Work, new(t.Index), pack),
             LocationFeatureKind.Cache => CacheVerbs(world, who, new CacheId(t.Index)),
             LocationFeatureKind.Snare => SnareVerbs(world, agent, t),
         };
@@ -406,7 +405,7 @@ public static class Verbs
                 && Stations.FeatureWith(world, t.Tile, eats) == t => Stations.ExposedFood(world, t.Tile),
             LocationFeatureKind.Fire or LocationFeatureKind.Rack or LocationFeatureKind.Agent or LocationFeatureKind.Body or LocationFeatureKind.Pool
                 or LocationFeatureKind.Carcass or LocationFeatureKind.Shelter or LocationFeatureKind.Track or LocationFeatureKind.Trodden
-                or LocationFeatureKind.Bedding or LocationFeatureKind.Snare => null,
+                or LocationFeatureKind.Bedding or LocationFeatureKind.Snare or LocationFeatureKind.Grave => null,
         };
         if (store == null) return null;
         foreach (var r in eats) if (Items.Have(store, r) > 0) return r;
@@ -446,7 +445,7 @@ public static class Verbs
         {
             TreePool => ("Chop", new Gather(who, t.Index), WorkMinutes),
             // Emptied for good, it has nothing more to offer: no verb, rather than one refused forever.
-            StockPool when Pools.Spent(world, new PoolId(t.Tile, t.Index)) => null,
+            StockPool when Pools.Spent(world, new PoolId(t.Tile, t.Index)) || Pools.IsShut(world, new PoolId(t.Tile, t.Index)) => null,
             StockPool => (Pools.Look(world, new PoolId(t.Tile, t.Index)).Verb, new Gather(who, t.Index), StockPressMinutes(world, who, t.Index)),
             ShelterFind => null, // once found it stands as a shelter, its own location feature
             CarcassFind or PileFind => null,
@@ -499,7 +498,7 @@ public static class Verbs
     static List<(string, Activity, int)> StationVerbs(World world, AgentId who, StationKind kind, StationState station, RackId? rack, Inventory? pack)
     {
         var menu = new List<(string, Activity, int)>();
-        var ways = Stations.RecipesOf(kind).Where(r => r.Technology == null || Technologies.Knows(world.Agent(who).Mind, r.Technology)).ToList();
+        var ways = Stations.RecipesOf(kind).ToList();
         foreach (var r in ways)
             if (Stations.FromSnow(r))
             {

@@ -139,8 +139,6 @@ public static partial class Fauna
         return null;
     }
 
-    static bool Mobile(BodyState body) => Body.Speed(body) > 0;
-
     static bool Hurt(BodyState body) => !Body.IsMended(body);
 
     static void Mend(BodyState body, Species species)
@@ -207,7 +205,7 @@ public static partial class Fauna
             LocationFeatureKind.Cache => () => BiteAt(world, animal, new CacheId(from.Index), events),
             LocationFeatureKind.Pile or LocationFeatureKind.Fire or LocationFeatureKind.Rack => () => BiteAt(world, animal, null, events),
             LocationFeatureKind.Agent or LocationFeatureKind.Shelter or LocationFeatureKind.Track or LocationFeatureKind.Trodden
-                or LocationFeatureKind.Bedding or LocationFeatureKind.Snare => throw new ArgumentException($"Nothing to eat at a {from.Kind}", nameof(from)),
+                or LocationFeatureKind.Bedding or LocationFeatureKind.Snare or LocationFeatureKind.Grave => throw new ArgumentException($"Nothing to eat at a {from.Kind}", nameof(from)),
         };
         feed();
     }
@@ -224,7 +222,7 @@ public static partial class Fauna
         LocationFeatureKind.Cache => StoreRefusal(world, animal, from, new CacheId(from.Index)),
         LocationFeatureKind.Pile or LocationFeatureKind.Fire or LocationFeatureKind.Rack => StoreRefusal(world, animal, from, null),
         LocationFeatureKind.Agent or LocationFeatureKind.Shelter or LocationFeatureKind.Track or LocationFeatureKind.Trodden
-            or LocationFeatureKind.Bedding or LocationFeatureKind.Snare => new("nothing to eat there", Never: true),
+            or LocationFeatureKind.Bedding or LocationFeatureKind.Snare or LocationFeatureKind.Grave => new("nothing to eat there", Never: true),
     };
 
     static Refusal? StoreRefusal(World world, Agent animal, LocationFeature from, CacheId? cache)
@@ -410,6 +408,7 @@ public static partial class Fauna
         LocationFeatureKind.Cache => Caches.Find(world, new CacheId(t.Index))?.Cause?.Who,
         LocationFeatureKind.Snare => world.Snares.GetValueOrDefault(new SnareId(t.Index))?.SetBy,
         LocationFeatureKind.Bedding => world.Beddings.GetValueOrDefault(t.Tile)?.Cause.Who,
+        LocationFeatureKind.Grave => world.Graves.GetValueOrDefault(new AgentId(t.Index))?.Cause.Who,
         LocationFeatureKind.Carcass => null, // a kill, which a pack takes from its killer
         LocationFeatureKind.Agent or LocationFeatureKind.Body or LocationFeatureKind.Pool or LocationFeatureKind.Track or LocationFeatureKind.Trodden
             or LocationFeatureKind.Rack => null,
@@ -564,7 +563,6 @@ public static partial class Fauna
     public static bool FoodDue(Agent a) => Priorities.FoodPriority(a, seeingTo: a.Mind.Plan?.Goal == Goal.Food) >= Priority.Need;
 
     public const int MaxHunters = 6;
-    const double OffHoursVigilanceFactor = 0.7;
 
     /// While at least half its kind is about by the sky and the sun, in a den too: it wakes to the day outside.
     public static bool ActiveNow(World world, Species s) => ActivityPct(world, s, world.Minute) >= ActivePct;
@@ -612,9 +610,9 @@ public static partial class Fauna
     {
         var preyMind = prey.Mind;
         double vigilance = 0.5 + Math.Log(Combat.Side(world, prey).Count + 1) * 0.25;
-        vigilance *= Fleeing(preyMind) ? 1.3 : LyingUp(preyMind) ? 0.6 : 1.0;
-        if (!Fleeing(preyMind) && LyingUp(preyMind) && world.Minute - preyMind.FledMinute < JustRanMinutes) vigilance *= 1.4;
-        if (!ActiveNow(world, prey.Species)) vigilance *= OffHoursVigilanceFactor;
+        vigilance *= Fleeing(preyMind) ? Noticing.FleeingAttentionFactor : LyingUp(preyMind) ? Noticing.LyingUpAttentionFactor : 1.0;
+        if (!Fleeing(preyMind) && LyingUp(preyMind) && world.Minute - preyMind.FledMinute < JustRanMinutes) vigilance *= Noticing.JustRanAttentionFactor;
+        if (!ActiveNow(world, prey.Species)) vigilance *= Noticing.OffHoursAttentionFactor;
         double stealth = 0.5 - Combat.Side(world, predator).Count * 0.02, hunger = Hunger(predator);
         if (hunger > 0.7) stealth += 0.15;
         if (hunger > 0.9) stealth += 0.15;

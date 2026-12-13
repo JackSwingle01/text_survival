@@ -2,7 +2,8 @@
 //   node --test tools/page.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { followBar, pickOf, tileMenuBody } from '../App/wwwroot/tile-menu.js';
+import { followBar, pickOf, tileMenuBody, tileMenuChips } from '../App/wwwroot/tile-menu.js';
+import { createClient } from '../App/wwwroot/client.js';
 import {
   veilKey,
   paceMs,
@@ -24,7 +25,10 @@ import {
   sameVerb,
   WORLD_GEN,
   WORLD_GEN_MAX,
+  CAMP_MAX,
+  SEASONS,
   worldGenNumber,
+  worldGenFrom,
   settleTimeLeft,
   settlingProgress,
   stackIcon,
@@ -38,6 +42,9 @@ import {
   isFreshHurt,
   frontSymbol,
   FRONT_SYMBOL,
+  clothingTip,
+  titleTip,
+  SKY_SYMBOL,
   SYMBOL,
   img,
   KIND_ICON,
@@ -45,8 +52,27 @@ import {
   DOUBLE_MS,
   DOUBLE_PX,
   vitalLevel,
+  vitalPctLine,
+  fireUrgency,
+  fireMinutes,
+  fireFuelText,
+  injuryClass,
+  effectTrend,
+  trendValues,
 } from '../App/wwwroot/util.js';
-import { readFileSync, readdirSync, existsSync } from 'node:fs';
+import { readFileSync, readdirSync, existsSync, statSync } from 'node:fs';
+import {
+  ALL_NAMES,
+  certainGlyphs,
+  FONT,
+  FONT_URL,
+  FONT_URL_FILES,
+  fontHash,
+  namedGlyphs,
+  pageGlyphs,
+  readNames,
+  SUBSET,
+} from './icon-font.mjs';
 
 test('a seed or a scenario in the URL starts that game at once; otherwise the start screen', () => {
   assert.equal(startsAtOnce(new URLSearchParams('seed=7')), true);
@@ -100,11 +126,71 @@ test('a verb pressed in one view is found again in the next, by what it is and i
 });
 
 test('the settling pass is off unless the Advanced options turn it on, and a typed number falls back when it is no count', () => {
-  assert.deepEqual(WORLD_GEN, { settle: false, days: 10, people: 20 });
+  assert.deepEqual(WORLD_GEN, { settle: false, days: 10, people: 20, camp: 1, season: 'Summer' });
   assert.equal(worldGenNumber('3', 10), 3);
   assert.equal(worldGenNumber('2.7', 10), 2);
   assert.equal(worldGenNumber('5000', 10), WORLD_GEN_MAX);
   for (const bad of ['', '0', '-2', 'ten']) assert.equal(worldGenNumber(bad, 10), 10, bad);
+});
+
+test('the people at camp take none to ten, and the season one of the four', () => {
+  assert.equal(worldGenNumber('0', 1, 0, CAMP_MAX), 0);
+  assert.equal(worldGenNumber('25', 1, 0, CAMP_MAX), 10);
+  assert.equal(worldGenNumber('-1', 1, 0, CAMP_MAX), 1);
+  assert.deepEqual(SEASONS, ['Winter', 'Spring', 'Summer', 'Fall']);
+});
+
+test('a URL that starts a game at once names the people at camp and the season, over the defaults', () => {
+  assert.deepEqual(worldGenFrom(new URLSearchParams('seed=7')), WORLD_GEN);
+  assert.deepEqual(worldGenFrom(new URLSearchParams('seed=7&camp=10&season=winter')), {
+    ...WORLD_GEN,
+    camp: 10,
+    season: 'Winter',
+  });
+  assert.deepEqual(worldGenFrom(new URLSearchParams('seed=7&camp=0&season=Fall')), {
+    ...WORLD_GEN,
+    camp: 0,
+    season: 'Fall',
+  });
+  assert.deepEqual(worldGenFrom(new URLSearchParams('camp=99&season=monsoon')), { ...WORLD_GEN, camp: 10 });
+  assert.deepEqual(worldGenFrom(new URLSearchParams('camp=ten')), WORLD_GEN);
+});
+
+/** client.js against a stand-in worker: what reaches the game is what was posted. */
+function fakeWorker(answer) {
+  const posted = [];
+  globalThis.Worker = class {
+    postMessage({ id, op, arg }) {
+      posted.push({ op, arg });
+      queueMicrotask(() => this.onmessage({ data: { id, ok: true, value: answer(op, arg) } }));
+    }
+  };
+  return posted;
+}
+
+test('client.newGame posts the one record to the game, and with settle runs the pass to its first view', async () => {
+  let lived = 0;
+  const posted = fakeWorker((op, arg) => {
+    if (op === 'newGame' && !arg.settle) return { minute: 0 };
+    if (op === 'settle') lived += 0.5;
+    if (op === 'newGame' || op === 'settle')
+      return { donePct: lived, days: 1, done: lived >= 1, minutes: lived * 1440 };
+    return { minute: 1440 };
+  });
+  const client = createClient('worker.js');
+  const options = { seed: 7, ...WORLD_GEN, camp: 10, season: 'Winter' };
+  assert.deepEqual(await client.newGame(options), { minute: 0 });
+  assert.deepEqual(posted, [{ op: 'newGame', arg: options }]);
+  posted.length = 0;
+  const heard = [];
+  const settled = { ...options, settle: true, days: 1, people: 4 };
+  assert.deepEqual(await client.newGame(settled, (p) => heard.push(p.donePct)), { minute: 1440 });
+  assert.deepEqual(
+    posted.map((p) => p.op),
+    ['newGame', 'settle', 'settle', 'view'],
+  );
+  assert.deepEqual(posted[0].arg, settled);
+  assert.deepEqual(heard, [0, 0.5, 1]);
 });
 
 test('the generation screen shows the day, who still marches, has crossed and has died, and a bar', () => {
@@ -596,6 +682,57 @@ test('an entry with no opinion (a herd, a person elsewhere) has no bar', () => {
   assert.doesNotMatch(sheetHtml(withPerson(undefined), 600), /opbar|Opinion of you/);
 });
 
+// A pile, #1043: its weight and four totals, shut until the player opens it to its goods.
+const PILE = {
+  fact: fact('Pile', '9.2 kg', null, 'cache'),
+  lines: [],
+  parts: [
+    { fact: fact('Food', '0 kcal', null, 'ui/food'), lines: [] },
+    {
+      fact: fact('Fuel', '9.2 kg', null, 'ui/fuel'),
+      lines: [fact('Pine firewood', '5 kg', null, 'ui/fuel'), fact('Birch firewood', '4.2 kg', null, 'ui/fuel')],
+    },
+    { fact: fact('Water', '0 L', null, 'ui/water'), lines: [] },
+    { fact: fact('Other', '0 kg', null, 'ui/materials'), lines: [] },
+  ],
+};
+const withPile = {
+  ...SHEET,
+  groups: SHEET.groups.map((g) => (g.title === 'Here' ? { ...g, entries: [...g.entries, PILE] } : g)),
+};
+const totals = (html) =>
+  [...html.matchAll(/<div class="sf sub">[\s\S]*?<span class="k">([^<]*)<\/span><span class="v">([^<]*)/g)].map(
+    (m) => `${m[1]} ${m[2]}`,
+  );
+
+test('a pile shows shut: its row a disclosure with its weight, then its food, fuel, water and other, and none of its goods', () => {
+  const html = sheetHtml(withPile, 600);
+  assert.match(
+    html,
+    /<div class="se pile"><button class="pile-h" data-pile aria-expanded="false"><div class="sf">[\s\S]*?Pile<\/span><span class="v">9\.2 kg/,
+  );
+  assert.match(html, /aria-expanded="false">[\s\S]*?chevron_right/);
+  const pile = html.slice(html.indexOf('class="se pile"'));
+  assert.deepEqual(totals(pile).slice(0, 4), ['Food 0 kcal', 'Fuel 9.2 kg', 'Water 0 L', 'Other 0 kg']);
+  assert.doesNotMatch(html, /Pine firewood|Birch firewood/);
+});
+
+test('a pile opened shows each part with its goods beneath it, and the menu keeps it open as the page asks', () => {
+  const html = sheetHtml(withPile, 600, { pileOpen: true });
+  assert.match(html, /data-pile aria-expanded="true"/);
+  const order = ['Food', 'Fuel', 'Pine firewood', 'Birch firewood', 'Water', 'Other'].map((s) =>
+    html.indexOf(`<span class="k">${s}<`, html.indexOf('class="se pile"')),
+  );
+  assert.ok(
+    order.every((at, i) => at >= 0 && (i === 0 || at > order[i - 1])),
+    order.join(),
+  );
+  assert.match(html, /<div class="sf sub part">[\s\S]*?Pine firewood<\/span><span class="v">5 kg/);
+  const menu = { ...MENU, sheet: withPile };
+  assert.match(tileMenuBody(menu, { now: 600, unseen: '' }), /data-pile aria-expanded="false"/);
+  assert.match(tileMenuBody(menu, { now: 600, unseen: '', pileOpen: true }), /data-pile aria-expanded="true"/);
+});
+
 test('a death reads as facts, one to a row, under headings, and nothing more (#603)', () => {
   const death = {
     cause: 'Blood loss',
@@ -664,6 +801,7 @@ test('a place on the map gets one icon for each thing remembered there, each its
   assert.deepEqual(names({ bones: true }), ['bones']);
   assert.deepEqual(names({ carcass: true }), ['carcass']);
   assert.deepEqual(names({ body: true }), ['body']);
+  assert.deepEqual(names({ grave: true }), ['ui/burial']);
   assert.deepEqual(names({ rack: true }), ['curing']);
   assert.deepEqual(names({ cache: true }), ['cache']);
   assert.deepEqual(names({ pile: true }), ['loot']);
@@ -677,6 +815,7 @@ test('a place out of sight is drawn dimmed, as last seen; a station is bright on
   const all = {
     fire: 'Cold',
     bones: true,
+    grave: true,
     carcass: true,
     body: true,
     rack: true,
@@ -688,8 +827,19 @@ test('a place out of sight is drawn dimmed, as last seen; a station is bright on
   };
   for (const i of placeIcons(all, { vis: true })) assert.equal(i.alpha, 1, i.name);
   for (const i of placeIcons(all, { vis: false })) assert.ok(i.alpha < 1, i.name);
-  assert.equal(placeIcons({ station: 'ready' }, { vis: false })[0].alpha, 1);
-  assert.ok(placeIcons({ station: 'working' }, { vis: true })[0].alpha < 1);
+  assert.equal(placeIcons({ station: 'ready', stationIcon: 'ui/water' }, { vis: false })[0].alpha, 1);
+  assert.ok(placeIcons({ station: 'working', stationIcon: 'ui/meat' }, { vis: true })[0].alpha < 1);
+});
+
+test('a station is drawn with the icon of what waits there', () => {
+  assert.deepEqual(
+    placeIcons({ station: 'ready', stationIcon: 'ui/water' }).map((i) => i.name),
+    ['ui/water'],
+  );
+  assert.deepEqual(
+    placeIcons({ station: 'working', stationIcon: 'ui/meat' }).map((i) => i.name),
+    ['ui/meat'],
+  );
 });
 
 test('each icon keeps to its corner and inside the cell, however many share a corner', () => {
@@ -697,6 +847,7 @@ test('each icon keeps to its corner and inside the cell, however many share a co
     all = {
       fire: 'Steady',
       bones: true,
+      grave: true,
       carcass: true,
       body: true,
       rack: true,
@@ -706,6 +857,7 @@ test('each icon keeps to its corner and inside the cell, however many share a co
       shelter: 'Lean-to',
       den: true,
       station: 'ready',
+      stationIcon: 'ui/meat',
     };
   const icons = placeIcons(all, { cell, sp: 32 });
   for (const i of icons) {
@@ -720,7 +872,7 @@ test('each icon keeps to its corner and inside the cell, however many share a co
   for (const n of ['shelter', 'curing']) assert.ok(top(at(n)) && left(at(n)), n);
   for (const n of ['danger', 'ui/inspect']) assert.ok(top(at(n)) && !left(at(n)), n);
   for (const n of ['loot', 'cache']) assert.ok(!top(at(n)) && left(at(n)), n);
-  for (const n of ['fire', 'body', 'bones', 'carcass']) assert.ok(!top(at(n)), n);
+  for (const n of ['fire', 'body', 'bones', 'ui/burial', 'carcass']) assert.ok(!top(at(n)), n);
   assert.ok(!left(at('fire')), 'the fire keeps the bottom right');
   // however full, no two icons on a row lie one on the other
   for (const p of [
@@ -744,7 +896,7 @@ test('each icon keeps to its corner and inside the cell, however many share a co
 test('the place lines name each mark with the icon the map draws it with', () => {
   for (const [mark, name] of Object.entries(MARK_ICON))
     assert.deepEqual(
-      placeIcons({ [mark]: mark === 'station' ? 'ready' : true }).map((i) => i.name),
+      placeIcons({ [mark]: true }).map((i) => i.name),
       [name],
       mark,
     );
@@ -838,6 +990,33 @@ test('every ui/ and tracks/ icon name written in the page or the host has a Mate
   assert.deepEqual([...missing], []);
 });
 
+// The page's icon font is a subset of Material Symbols: a glyph the code names that the subset lacks would show as its
+// name. tools/icon-font.mjs cuts a new subset.
+test('every glyph the page names is in its icon font, which stays small and is fetched by its own hash (#1055)', () => {
+  const subset = new Set(readNames(SUBSET));
+  const missing = [...namedGlyphs()].filter((n) => !subset.has(n)).sort();
+  assert.deepEqual(missing, [], 'run node rebuild/Web/tools/icon-font.mjs to cut a subset with them');
+  const all = new Set(readNames(ALL_NAMES));
+  assert.deepEqual(
+    [...subset].filter((n) => !all.has(n)),
+    [],
+    'a subset name Material Symbols does not know',
+  );
+  assert.ok(statSync(FONT).size < 50_000, `the icon font is ${statSync(FONT).size} bytes`);
+  for (const f of FONT_URL_FILES) {
+    const vs = [...readFileSync(f, 'utf8').matchAll(FONT_URL)].map((m) => m[1]);
+    assert.deepEqual(vs, [fontHash()], `${f.pathname} names the font once, at its hash`);
+  }
+});
+
+test('the glyph names the code means are found through a helper, a ternary and an icon span', () => {
+  const certain = certainGlyphs(),
+    page = pageGlyphs();
+  for (const n of ['volume_off', 'volume_up', 'chevron_right', 'arrow_forward', 'question_mark', SKY_SYMBOL.clear])
+    assert.ok(certain.has(n), n);
+  for (const n of ['monitor_heart', 'layers', 'device_thermostat', 'apparel']) assert.ok(page.has(n), n);
+});
+
 // A verb's kind is its ActivityDef's Page in the Sim: each one declared plainly has its own icon,
 // so a new verb does not fall back to the inspect glass. A fight move's icon comes from the host's Words.FightIcon.
 test('each page kind the Sim declares has its own verb icon, with a glyph', () => {
@@ -879,7 +1058,9 @@ test('every icon the map draws as pixel art is shipped, and no ui/ file is shipp
   const shipped = (name) =>
     existsSync(new URL(`../../../assets/icons/${name}.png`, import.meta.url)) &&
     (!/^(ui|tracks)\//.test(name) || csproj.includes(`assets/icons/${name}.png`));
-  const marks = Object.values(MARK_ICON).concat(['player', 'shelter', 'fire', 'embers', 'fire_pit_cold']);
+  // A station's icon is Words.ResourceIcon's: each name it returns.
+  const stations = ['ui/water', 'ui/meat', 'ui/medicine', 'ui/sticks', 'ui/hide', 'ui/materials'];
+  const marks = Object.values(MARK_ICON).concat(stations, ['player', 'shelter', 'fire', 'embers', 'fire_pit_cold']);
   assert.deepEqual(
     marks.filter((n) => !shipped(n)),
     [],
@@ -990,7 +1171,7 @@ const body = {
   coreTempF: 98,
   caloriesKcal: 900,
   hydrationMl: 2000,
-  clothingClo: 1.2,
+  clothing: { pct: 0.25, capacityF: 6.4, clo: 1.2 },
   effects: [],
   injuries: [],
   impaired: [],
@@ -1000,7 +1181,20 @@ const actor = (id, name, extra = {}) => ({
   icon: 'animals/caribou',
   name,
   doing: 'Grazing',
-  panel: { id, name, vitals: [{ stat: 'food', pct: 0.5, details: [] }], alerts: [], body, mind: ['Doing: graze'] },
+  panel: {
+    id,
+    name,
+    vitals: [{ stat: 'food', pct: 0.5, details: [] }],
+    alerts: [],
+    body,
+    mind: [
+      { fact: fact('Fear', '20%', null, 'ui/warning'), lines: [] },
+      {
+        fact: fact('Plan', 'For food', null, 'ui/food'),
+        lines: [fact('Began', null, 590, 'ui/clock'), fact('Walking', 'Here', null, 'ui/follow')],
+      },
+    ],
+  },
   ...extra,
 });
 const MENU = {
@@ -1043,6 +1237,43 @@ test('ground never seen says so, and a person standing with you opens on their o
   assert.match(html, /Opinion of you[\s\S]*\+0\.42[\s\S]*class="opbar plus"[\s\S]*You fed the fire/);
 });
 
+test("a mind is the sheet's lines, one fact to a line, with the plan's steps beneath it and the opinion of you inside it", () => {
+  const her = actor(5, 'Sura', { opinion: { value: 0.42, causes: [] } });
+  const html = tileMenuBody({ ...MENU, actors: [her] }, { now: 600, picked: 5, unseen: '' });
+  const mind = html.slice(html.indexOf('>Mind<'), html.indexOf('>Survival<'));
+  assert.match(mind, /<div class="ses"><div class="se"><div class="sf">[\s\S]*?Fear<\/span><span class="v">20%/);
+  assert.match(
+    mind,
+    /Plan<\/span><span class="v">For food[\s\S]*?<div class="sf sub">[\s\S]*?Began[\s\S]*?10m ago[\s\S]*?Walking<\/span><span class="v">Here/,
+  );
+  assert.match(mind, /Opinion of you/);
+  assert.doesNotMatch(mind.replace(/<[^>]*>/g, ' '), /·|;/, 'no facts joined on a line');
+});
+
+// The clothing is one bar: filled by the heat it holds, its tip naming that and its insulation as two stats, each said what it is.
+test("the clothing bar's tip names warmth held and insulation, each with its value and what it is", () => {
+  const [title, lines] = clothingTip({ pct: 0.25, capacityF: 6.4, clo: 1.2 });
+  assert.equal(title, 'Clothing');
+  assert.deepEqual(lines, [
+    'Warmth held: 1.6°F of 6.4°F',
+    'm:Heat the clothes have stored, from a fire or work, spent before the body cools.',
+    'Insulation: 1.2 clo',
+    "m:How much the clothes slow the body's heat loss.",
+  ]);
+  assert.equal(titleTip('T', ['a', 'm:b', 'g:c']), 'title="T\na\nb\nc"', 'a native title drops the marks');
+});
+
+test("a person's panel in the menu has one orange clothing bar, its tip both stats, and no second Clothing row", () => {
+  const html = tileMenuBody(MENU, { now: 600, picked: 2, unseen: '' });
+  assert.match(
+    html,
+    /title="Clothing\nWarmth held: 1\.6°F of 6\.4°F\n[^"]*\nInsulation: 1\.2 clo\n[^"]*"[\s\S]*>apparel<[\s\S]*class="bar bar--warmth"><div class="bar__fill" style="width:25%"/,
+  );
+  assert.equal(html.match(/bar--warmth/g).length, 1);
+  assert.doesNotMatch(html, /stat-row__label">Clothing/, 'no Clothing row beside the bar');
+  assert.doesNotMatch(html, /\d clo<\/span>/, 'the clo shows in the tip, not a row');
+});
+
 test('one alone on the tile opens by itself; a closed list stays closed; one who leaves is let go', () => {
   const one = [actor(1, 'Caribou')];
   assert.equal(pickOf(one, undefined), 1);
@@ -1081,4 +1312,84 @@ test("a person's panel in the menu has a Company bar beside the others, coloured
   const html = tileMenuBody({ ...MENU, actors: [lonely] }, { now: 600, picked: 7, unseen: '' });
   assert.match(html, /tile-vital">Company<\/span><div class="bar bar--company"><div class="bar__fill danger"/);
   assert.match(html, /tile-vital">Food<\/span><div class="bar bar--food"><div class="bar__fill "/);
+});
+
+test("a vital's tooltip opens on its plain percentage, coloured by how low it stands (#1054)", () => {
+  assert.equal(vitalPctLine({ stat: 'food', pct: 0.8 }), 'g:80%');
+  assert.equal(vitalPctLine({ stat: 'food', pct: 0.3 }), 'w:30%');
+  assert.equal(vitalPctLine({ stat: 'food', pct: 0.1 }), 'b:10%');
+  assert.equal(vitalPctLine({ stat: 'company', pct: 0.4, wantPct: 0.5, needPct: 0.25 }), 'w:40%');
+});
+
+test("the fire's colour follows its minutes left, as the old fire panel's did, and embers count their own (#1054)", () => {
+  const lit = (hours) => ({ phase: 'Steady', burning: true, fuelHours: hours, emberHours: 0, fuel: [] });
+  assert.deepEqual([lit(2), lit(0.75), lit(0.25), lit(0.1)].map(fireUrgency), [
+    'fire-safe',
+    'fire-caution',
+    'fire-warning',
+    'fire-critical',
+  ]);
+  assert.equal(fireMinutes(lit(0.5)), 30);
+  assert.equal(fireUrgency({ phase: 'Cold', burning: false, fuelHours: 0, emberHours: 0, fuel: [] }), 'cold');
+  const embers = { phase: 'Embers', burning: false, fuelHours: 0, emberHours: 1.5, fuel: [] };
+  assert.equal(fireMinutes(embers), 90);
+  assert.equal(fireUrgency(embers), 'fire-safe');
+  assert.equal(fireUrgency({ ...embers, emberHours: 0.1 }), 'fire-critical');
+});
+
+test("the fire's fuel in kg: burning with the unlit beside it, or what is ready when it is out (#1054)", () => {
+  const kg = (kg, burning) => ({ name: 'Oak Branch', kg, burning, hours: 1 });
+  assert.equal(fireFuelText({ phase: 'Steady', fuel: [kg(0.5, true), kg(1.25, false)] }), '0.5 kg (+1.3 kg)');
+  assert.equal(fireFuelText({ phase: 'Steady', fuel: [kg(0.5, true), kg(0.05, false)] }), '0.6 kg');
+  assert.equal(fireFuelText({ phase: 'Cold', fuel: [kg(2, false)] }), '2.0 kg ready');
+  assert.equal(fireFuelText({ phase: 'Cold', fuel: [] }), 'None');
+});
+
+test("an injury's class is the old panel's, minor to critical, read off its severity (#1054)", () => {
+  assert.deepEqual([0.1, 0.3, 0.5, 0.79, 0.8, 1].map(injuryClass), [
+    'minor',
+    'moderate',
+    'severe',
+    'severe',
+    'critical',
+    'critical',
+  ]);
+});
+
+test('an effect worsens or improves by its sampled change an hour, and rounding is no trend (#1054)', () => {
+  assert.equal(effectTrend(undefined), '');
+  assert.equal(effectTrend(0.2), 'worsening');
+  assert.equal(effectTrend(-0.2), 'improving');
+  assert.equal(effectTrend(0.04), 'stable');
+});
+
+test("the trend sample holds the vitals and each effect's severity by name (#1054)", () => {
+  const v = {
+    vitals: [
+      { stat: 'warmth', pct: 0.9 },
+      { stat: 'vitality', pct: 0.8 },
+    ],
+    body: {
+      coreTempF: 97,
+      caloriesKcal: 900,
+      hydrationMl: 1500,
+      restedPct: 0.5,
+      effects: [{ name: 'Shivering', severity: 0.3 }],
+    },
+  };
+  assert.deepEqual(trendValues(v), {
+    vitality: 80,
+    warmth: 97,
+    food: 900,
+    water: 1.5,
+    rest: 50,
+    'fx:Shivering': 0.3,
+  });
+});
+
+test('the place header names its terrain and never its coordinates', () => {
+  const html = tileMenuChips({ place: 'Old Camp', terrain: 'Forest', x: 6, y: 40 });
+  assert.match(html, /Forest/);
+  assert.doesNotMatch(html, /6,40/);
+  assert.equal(tileMenuChips({ place: 'Forest', terrain: 'Forest', x: 6, y: 40 }), '');
 });

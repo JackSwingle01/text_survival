@@ -27,6 +27,7 @@ export const SYMBOL = {
   'ui/blocked': 'block',
   'ui/blood': 'bloodtype',
   'ui/bone': 'skeleton',
+  'ui/burial': 'deceased',
   'ui/call-help': 'campaign',
   'ui/call-retreat': 'logout',
   'ui/cancel': 'close',
@@ -71,7 +72,6 @@ export const SYMBOL = {
   'ui/spear': 'swords',
   'ui/sticks': 'park',
   'ui/storage': 'inventory_2',
-  'ui/study': 'psychology',
   'ui/sun': 'wb_sunny',
   'ui/target': 'my_location',
   'ui/temperature': 'thermostat',
@@ -130,7 +130,6 @@ export const KIND_ICON = {
   improve: 'ui/shelter',
   pack: 'ui/backpack',
   make: 'ui/project',
-  study: 'ui/study',
   abandon: 'ui/cancel',
   hunt: 'ui/target',
   huntsmallgame: 'ui/target',
@@ -215,6 +214,54 @@ export const vitalLevel = (x) => {
   const [crit, low] = x.needPct != null ? [x.needPct, x.wantPct] : [0.15, 0.35];
   return x.pct < crit ? 'crit' : x.pct < low ? 'low' : '';
 };
+/** A vital's tooltip line: its plain percentage, green, amber or red by vitalLevel, as the old survival panel's numbers. */
+export const vitalPctLine = (x) => `${{ crit: 'b', low: 'w' }[vitalLevel(x)] ?? 'g'}:${pct(x.pct)}`;
+
+/** Minutes the fire has left: its flame's, or in Embers the embers' own, as the old fire panel timed it. */
+export const fireMinutes = (f) => (f.phase === 'Embers' ? f.emberHours : f.burning ? f.fuelHours : 0) * 60;
+/** The old fire status's class by minutes left: an hour green, half an hour amber, ten minutes orange, less pulsing red. */
+export const fireUrgency = (f) => {
+  if (f.phase === 'Cold') return 'cold';
+  const m = fireMinutes(f);
+  return m >= 60 ? 'fire-safe' : m >= 30 ? 'fire-caution' : m >= 10 ? 'fire-warning' : 'fire-critical';
+};
+/** The fire's fuel in kg as the old fire panel said it: burning, with the unlit beside it; out, what is ready to light. */
+export const fireFuelText = (f) => {
+  const sum = (burning) => f.fuel.filter((x) => x.burning === burning).reduce((a, x) => a + x.kg, 0);
+  const burning = sum(true),
+    unlit = sum(false);
+  if (f.phase === 'Cold') return unlit + burning > 0 ? `${(unlit + burning).toFixed(1)} kg ready` : 'None';
+  return unlit > 0.1 ? `${burning.toFixed(1)} kg (+${unlit.toFixed(1)} kg)` : `${(burning + unlit).toFixed(1)} kg`;
+};
+
+/** An injury's class by its severity: the old panel's lines on what was left of the part, turned to damage. */
+export const injuryClass = (severity) =>
+  severity >= 0.8 ? 'critical' : severity >= 0.5 ? 'severe' : severity >= 0.3 ? 'moderate' : 'minor';
+
+/** Under this change an hour an effect reads stable: above what the view's rounding of severity makes of main.js's shortest sample. */
+const EFFECT_STEADY_PER_HOUR = 0.05;
+/** An effect's way by its sampled change an hour, as the old panel's rows; '' before there is a sample. */
+export const effectTrend = (perHour) =>
+  perHour == null
+    ? ''
+    : Math.abs(perHour) < EFFECT_STEADY_PER_HOUR
+      ? 'stable'
+      : perHour > 0
+        ? 'worsening'
+        : 'improving';
+/** What the trend sample holds: each vital, the four with amounts in them, the rest as percentages, and each effect's
+ *  severity under `fx:` and its name. */
+export const trendValues = (v) => {
+  const b = v.body;
+  return {
+    ...Object.fromEntries(v.vitals.map((x) => [x.stat, x.pct * 100])),
+    warmth: b.coreTempF,
+    food: b.caloriesKcal,
+    water: b.hydrationMl / 1000,
+    rest: b.restedPct * 100,
+    ...Object.fromEntries(b.effects.map((e) => [`fx:${e.name}`, e.severity])),
+  };
+};
 export const deg = (f) => `${Math.round(f)}°F`;
 export const signed = (n, unit = '') => `${n > 0 ? '+' : n < 0 ? '−' : ''}${Math.abs(n)}${unit}`;
 export const cap = (s) => (s ? s[0].toUpperCase() + s.slice(1) : s);
@@ -271,8 +318,23 @@ export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ESC[c]);
 /** Text for the pixel face: it draws "fi" and "fl" as one glyph, so a zero-width non-joiner keeps them apart. */
 export const px = (s) => esc(s).replace(/f(?=[il])/g, 'f‌');
 
+/** The clothing bar's tip, wherever the bar shows: its stats, from ClothingDto, each named with a muted line saying what
+ *  it is. [title, lines], for tip on the game page or titleTip where there is no hover tip. */
+export const clothingTip = (c) => [
+  'Clothing',
+  [
+    `Warmth held: ${(c.pct * c.capacityF).toFixed(1)}°F of ${c.capacityF.toFixed(1)}°F`,
+    'm:Heat the clothes have stored, from a fire or work, spent before the body cools.',
+    `Insulation: ${c.clo} clo`,
+    "m:How much the clothes slow the body's heat loss.",
+  ],
+];
+
 /** A hover tip: title, then lines; a line may start g: for good, b: for bad or m: for muted. */
 export const tip = (title, lines = []) => `data-tip="${esc([title, ...lines].join('|'))}"`;
+/** The same tip as a native title, for a page without the hover tip: a line each, the marks dropped. */
+export const titleTip = (title, lines = []) =>
+  `title="${esc([title, ...lines.map((l) => l.replace(/^[gbm]:/, ''))].join('\n'))}"`;
 
 /** A URL that names a seed or a scenario starts that game at once; any other opens
  *  the start screen. */
@@ -307,15 +369,30 @@ export function sameVerb(before, verb, after) {
 
 /** The new-game screen's Advanced options, the world-generation choices: whether a settling pass runs first, for how
  *  many days and with how big a band. Off by default, since the pass takes minutes. */
-export const WORLD_GEN = { settle: false, days: 10, people: 20 };
+export const WORLD_GEN = { settle: false, days: 10, people: 20, camp: 1, season: 'Summer' };
 
 /** The most an Advanced number takes: days or people past it would only stall the page. */
 export const WORLD_GEN_MAX = 999;
 
-/** A number typed into an Advanced option: a whole number from 1 to WORLD_GEN_MAX, or the fallback. */
-export function worldGenNumber(raw, fallback) {
+/** The most people who start at the player's camp: the Sim's GameStart.MostAtCamp. */
+export const CAMP_MAX = 10;
+
+/** The seasons a game opens in, Weather's Season by name, in the year's order. */
+export const SEASONS = ['Winter', 'Spring', 'Summer', 'Fall'];
+
+/** A number typed into an Advanced option: a whole number from min to max, or the fallback. */
+export function worldGenNumber(raw, fallback, min = 1, max = WORLD_GEN_MAX) {
   const n = Math.floor(Number(raw));
-  return Number.isFinite(n) && n >= 1 ? Math.min(n, WORLD_GEN_MAX) : fallback;
+  return Number.isFinite(n) && n >= min ? Math.min(n, max) : fallback;
+}
+
+/** The world-generation choices a URL names, ?camp=N and ?season=NAME, over the defaults: what ?seed= starts at once. */
+export function worldGenFrom(params) {
+  const gen = { ...WORLD_GEN };
+  if (params.has('camp')) gen.camp = worldGenNumber(params.get('camp'), gen.camp, 0, CAMP_MAX);
+  const season = SEASONS.find((s) => s.toLowerCase() === params.get('season')?.toLowerCase());
+  if (season) gen.season = season;
+  return gen;
 }
 
 /** The generation screen's lines for a settling pass's progress, and its bar's width. */
@@ -627,13 +704,13 @@ export const stackIcon = (category, resource) =>
 
 /** A TileSheetDto as the drawer shows it, following documentation/ui-rules.md: each group under its heading, a
  *  closed group as an expander; each entry a row on a band striped in turn, its own facts beneath it on the same band;
- *  one fact to a line with its icon. now: the view's minute, for how long ago a fact was so. */
-export function sheetHtml(sheet, now) {
-  const line = (f, cls) => factLine(f, cls, now);
-  const entry = (e) =>
-    `<div class="se">${line(e.fact, 'sf')}${e.lines.map((l) => line(l, 'sf sub')).join('')}${e.opinion ? opinionHtml(e.opinion, now) : ''}</div>`;
+ *  one fact to a line with its icon. now: the view's minute, for how long ago a fact was so; pileOpen: whether the player has
+ *  opened a pile to its goods, as sheetEntryHtml shows it. */
+export function sheetHtml(sheet, now, { pileOpen = false } = {}) {
   const body = (g) =>
-    g.entries.length ? `<div class="ses">${g.entries.map(entry).join('')}</div>` : '<p class="note">Nothing noted.</p>';
+    g.entries.length
+      ? `<div class="ses">${g.entries.map((e) => sheetEntryHtml(e, now, pileOpen)).join('')}</div>`
+      : '<p class="note">Nothing noted.</p>';
   const head = (g) => `<span class="label">${esc(g.title)}</span>`;
   const group = (g) =>
     g.open
@@ -644,6 +721,17 @@ export function sheetHtml(sheet, now) {
       ? `<p class="stale">As you last saw it</p><p class="note">Seen ${ago(now - sheet.seenMinute)}</p>`
       : '';
   return `${stale}<div class="sheet">${sheet.groups.map(group).join('')}</div>`;
+}
+
+/** A SheetEntryDto on its band: its fact, its lines beneath, a person's opinion of the player. A pile, an entry with parts, is a
+ *  disclosure: its row opens it; shut, it shows each part's total; open, each part with its goods beneath it. */
+export function sheetEntryHtml(e, now, open = false) {
+  const line = (f, cls) => factLine(f, cls, now);
+  if (e.parts)
+    return `<div class="se pile"><button class="pile-h" data-pile aria-expanded="${open}">${line(e.fact, 'sf')}${sym('chevron_right', 'tile-chev')}</button>${e.parts
+      .map((p) => line(p.fact, 'sf sub') + (open ? p.lines.map((l) => line(l, 'sf sub part')).join('') : ''))
+      .join('')}</div>`;
+  return `<div class="se">${line(e.fact, 'sf')}${e.lines.map((l) => line(l, 'sf sub')).join('')}${e.opinion ? opinionHtml(e.opinion, now) : ''}</div>`;
 }
 
 /** A sheet's fact as a line: its icon, label, and value, then how long ago it was so. */
@@ -664,11 +752,11 @@ export const opinionBar = (v) => {
 
 /** A remembered fire as the map draws it: lit, embers, or a cold pit. */
 export const fireIcon = (phase) => (phase === 'Cold' ? 'fire_pit_cold' : phase === 'Embers' ? 'embers' : 'fire');
-/** Each view.map.places flag and its icon, on the map and in the place's lines. */
+/** Each view.map.places flag and its icon, on the map and in the place's lines. A station is drawn with its own
+ *  stationIcon, what waits or is worked there. */
 export const MARK_ICON = {
   shelter: 'shelter',
   rack: 'curing',
-  station: 'ui/meat',
   den: 'danger',
   discovery: 'ui/inspect',
   pile: 'loot',
@@ -677,18 +765,19 @@ export const MARK_ICON = {
   snare: 'trap',
   body: 'body',
   bones: 'bones',
+  grave: 'ui/burial',
   carcass: 'carcass',
 };
 
 /** The icons a view.map.places entry is drawn with, in the map's corner scheme: shelter, rack and
- *  station top left; den and discovery top right; pile, cache, bedding and snare bottom left; fire, body, bones and carcass bottom right.
+ *  station top left; den and discovery top right; pile, cache, bedding and snare bottom left; fire, body, bones, grave and carcass bottom right.
  *  Those sharing a corner step in toward the middle; a corner with more than its room shrinks, never reaching the
  *  other corner of its row. Out of sight, when `vis` is false, they are dimmed, as last seen. Each: { name, x, y, size, alpha },
  *  x and y within the cell. */
 export function placeIcons(p, { cell = 48, sp = 32, vis = true } = {}) {
   const dim = (a) => (vis ? 1 : a),
     pad = 4;
-  const mark = (key, k, alpha) => p[key] && [MARK_ICON[key], k, alpha];
+  const mark = (key, k, alpha) => p[key] && [key === 'station' ? p.stationIcon : MARK_ICON[key], k, alpha];
   const rows = [
     [
       [
@@ -709,6 +798,7 @@ export function placeIcons(p, { cell = 48, sp = 32, vis = true } = {}) {
         p.fire && [fireIcon(p.fire), 0.75, dim(0.55)],
         mark('body', 0.5, dim(0.6)),
         mark('bones', 0.5, dim(0.6)),
+        mark('grave', 0.5, dim(0.6)),
         mark('carcass', 0.6, dim(0.6)),
       ],
     ],

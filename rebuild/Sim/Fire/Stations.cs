@@ -65,8 +65,13 @@ public enum Sped { FireBeside, WarmAir, Wind }
 /// FinishMinute null: not while things stay as they are. Why null: at the recipe's own time or faster, Faster saying why.
 public sealed record StationProgress(long? FinishMinute, Slowed? Why, Sped? Faster = null);
 
-[System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter<StationMark>))]
-public enum StationMark { Working, Ready }
+[System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter<StationStage>))]
+public enum StationStage { Working, Ready }
+
+public readonly record struct StationContent(StationStage Stage, Resource What, double Kg);
+
+/// What a tile's stations show at a glance: whether something waits or is worked, and what.
+public readonly record struct StationMark(StationStage Stage, Resource What);
 
 /// Fires and curing racks. A fire is asked only for its temperature. Every station with work lives each world minute,
 /// so a finish's minute does not depend on who watches or how the world steps.
@@ -283,18 +288,25 @@ public static class Stations
 
     static double WarmDelta(double airF) => Math.Max(0, airF - DryingReferenceAirF) / DryingSpanF;
 
-    public static StationMark? MarkAt(World world, FireId pit) => Mark(world.Stations.GetValueOrDefault(pit));
+    public static StationMark? MarkAt(World world, TileId tile) =>
+        Mark(Fire.PitAt(world, tile) is FireId pit && world.Stations.GetValueOrDefault(pit) is { } fire
+            ? RackContentsAt(world, tile).Concat(Contents(fire)) : RackContentsAt(world, tile));
 
-    /// Every station on the tile, a fire and its racks: Ready wins, then Working.
-    public static StationMark? MarkAt(World world, TileId tile)
-    {
-        var marks = RacksAt(world, tile).Select(id => Mark(world.Racks[id].Work)).ToList();
-        if (Fire.PitAt(world, tile) is FireId pit) marks.Add(MarkAt(world, pit));
-        return marks.Contains(StationMark.Ready) ? StationMark.Ready : marks.Contains(StationMark.Working) ? StationMark.Working : null;
-    }
+    public static IEnumerable<StationContent> RackContentsAt(World world, TileId tile) =>
+        RacksAt(world, tile).SelectMany(id => Contents(world.Racks[id].Work));
 
-    public static StationMark? Mark(StationState? s) =>
-        s == null ? null : Items.HasResources(s.Ready) ? StationMark.Ready : s.Working.Count > 0 ? StationMark.Working : null;
+    /// Ready before working; then anything before water, which melting snow leaves most nights; then the heaviest.
+    public static StationMark? Mark(IEnumerable<StationContent> contents) =>
+        contents.GroupBy(c => (c.Stage, c.What)).Select(g => new StationContent(g.Key.Stage, g.Key.What, g.Sum(c => c.Kg)))
+            .OrderByDescending(c => c.Stage).ThenBy(c => c.What == Resource.Water).ThenByDescending(c => c.Kg).ThenBy(c => c.What)
+            .Select(c => (StationMark?)new StationMark(c.Stage, c.What)).FirstOrDefault();
+
+    /// Snow melting, an Ongoing, holds nothing until it is water.
+    public static IEnumerable<StationContent> Contents(StationState s) =>
+        s.Ready.Amounts.Keys.Concat(s.Ready.Pieces.Keys).Order()
+            .Select(r => new StationContent(StationStage.Ready, r, Items.Have(s.Ready, r)))
+            .Where(c => c.Kg > 0)
+            .Concat(s.Working.GroupBy(t => t.Input).OrderBy(g => g.Key).Select(g => new StationContent(StationStage.Working, g.Key, g.Sum(t => t.InputKg))));
 
     public static double HeatRatePct(FireState fire)
     {
@@ -320,7 +332,6 @@ public static class Stations
                 {
                     var r = Recipes.Get(a.Recipe);
                     if (r.Station != site.Kind) throw new ArgumentException($"{a.Recipe} is not worked at a {word}", nameof(activity));
-                    if (Technologies.Refusal(agent.Mind, r) is { } unknown) return unknown;
                     if (FromSnow(r) && !SnowToMelt(world, agent.Tile))
                         return new(NoSnow, new MissingState(Lack.SnowM, Survival.Work.MinSnowM, SnowDepthM(world, agent.Tile)));
                     if (!FromSnow(r) && InputOf(r) is var input

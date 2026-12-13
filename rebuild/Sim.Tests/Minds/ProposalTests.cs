@@ -230,9 +230,9 @@ public class ProposalTests
         Assert.Equal("released", Assert.Single(released.Events.OfType<JobClosed>()).Reason);
     }
 
-    /// Each no has its reason and its own line: thought too little of, its own Critical first, or a build it does not know.
+    /// Each no has its reason and its own line: thought too little of, or its own Critical first.
     [Fact]
-    public void WouldYou_IsRefused_AtLowOpinion_AtCritical_AndNotKnowingHow_EachWithItsOwnLine()
+    public void WouldYou_IsRefused_AtLowOpinion_AndAtCritical_EachWithItsOwnLine()
     {
         var (w, cold) = Met(opinion: 0.1);
         var tooLittle = AnswerIn(Propose(w, new WouldYou(P, cold.Id, FetchWater)));
@@ -241,16 +241,9 @@ public class ProposalTests
         parched.Body.HydrationMl = 0.1 * Body.MaxHydrationMl;
         var critical = AnswerIn(Propose(w2, new WouldYou(P, parched.Id, FetchWater)));
 
-        var (w3, unskilled) = Met();
-        var smoking = new Job(JobKind.Build, null, Recipe: "smoke_meat");
-        var unknown = AnswerIn(Propose(w3, new WouldYou(P, unskilled.Id, smoking)));
-
-        Assert.Equal([Answer.ThinksTooLittle, Answer.SeeingToItself, Answer.DoesNotKnowHow], [tooLittle.Answer, critical.Answer, unknown.Answer]);
-        Assert.All([cold, parched, unskilled], p => Assert.Null(MindOf(p).Job));
-        Assert.Equal(3, new[] { LineOf(w, tooLittle), LineOf(w2, critical), LineOf(w3, unknown) }.Distinct().Count());
-
-        Technologies.Teach(MindOf(unskilled), "smoking");
-        Assert.Equal(Answer.Agreed, AnswerIn(Propose(w3, new WouldYou(P, unskilled.Id, smoking))).Answer);
+        Assert.Equal([Answer.ThinksTooLittle, Answer.SeeingToItself], [tooLittle.Answer, critical.Answer]);
+        Assert.All([cold, parched], p => Assert.Null(MindOf(p).Job));
+        Assert.NotEqual(LineOf(w, tooLittle), LineOf(w2, critical));
     }
 
     /// Explore is asked as every job is: offered among Would you...?'s jobs, and agreed or refused by the same rules.
@@ -270,5 +263,62 @@ public class ProposalTests
         Assert.Equal(explore with { AskedBy = P, DropOff = w.Agent(P).Mind.Camp }, MindOf(person).Job);
         Assert.Contains("explore new ground", LineOf(w, agreed));
         Assert.Null(MindOf(cold).Job);
+    }
+
+    /// Every job the registry holds is offered under "Would you...?", by the registry's label, a build once for each thing it may make.
+    [Fact]
+    public void WouldYou_OffersEveryAskableJob_ByItsLabel()
+    {
+        var (w, person) = Met();
+        var asked = Verbs.At(w, P).LocationFeatures.Single(t => t.LocationFeature == LocationFeatures.OfAgent(w, person.Id)).Menu.Single(v => v.Activity is WouldYou);
+
+        Assert.Equal(AskableJobs.Ways().Select(x => (x.Label, x.Job)), asked.Variants!.Select(v => (v.Label, ((WouldYou)v.Activity).Job)));
+        Assert.Contains(asked.Variants!, v => v.Label == "Build a lean-to" && v.Activity is WouldYou { Job: { Kind: JobKind.Build, Recipe: "lean_to" } });
+    }
+
+    /// Each no names its cause and, where there is one, what would change it: the opinion against the line it falls short of, the
+    /// Critical need, none to spare.
+    [Fact]
+    public void ARefusedWouldYou_NamesTheOpinionItFallsShortOf_AndWhatRaisesIt()
+    {
+        var (w, cold) = Met(opinion: 0.1);
+        var line = LineOf(w, AnswerIn(Propose(w, new WouldYou(P, cold.Id, FetchWater))));
+        Assert.Equal($"{Names.Cap(Cause.Describe(w, cold.Id))} refuses to fetch water for the camp: their opinion of you is +0.10, and work takes +0.25; "
+            + "time together, gifts and help at their camp raise it.", line);
+    }
+
+    [Fact]
+    public void ARefusedWouldYou_AtCritical_NamesTheNeed()
+    {
+        var (w, parched) = Met();
+        parched.Body.HydrationMl = 0.1 * Body.MaxHydrationMl;
+        var line = LineOf(w, AnswerIn(Propose(w, new WouldYou(P, parched.Id, FetchWater))));
+        Assert.Equal($"{Names.Cap(Cause.Describe(w, parched.Id))} refuses to fetch water for the camp: they are parched, and see to that first.", line);
+    }
+
+    [Fact]
+    public void ARefusedComeWithMe_NamesItsCause()
+    {
+        var (w, cold) = Met(opinion: 0.1);
+        var (w2, starving) = Met();
+        string name = Names.Cap(Cause.Describe(w, cold.Id)), name2 = Names.Cap(Cause.Describe(w2, starving.Id));
+        Assert.Equal($"{name} refuses to come with you: their opinion of you is +0.10, and coming along takes +0.25; time together, gifts and help at their camp raise it.",
+            LineOf(w, AnswerIn(Propose(w, new ComeWithMe(P, cold.Id)))));
+
+        starving.Body.HydrationMl = 0.1 * Body.MaxHydrationMl;
+        Assert.Equal($"{name2} refuses to come with you: they are parched, and see to that first.", LineOf(w2, AnswerIn(Propose(w2, new ComeWithMe(P, starving.Id)))));
+    }
+
+    [Fact]
+    public void ARefusedAsk_NamesItsCause()
+    {
+        var (w, cold) = Met(opinion: -0.2);
+        Give(MindOf(cold).Pack, Resource.Water, Npc.WaterStockL + 2);
+        Assert.Equal($"{Names.Cap(Cause.Describe(w, cold.Id))} refuses you water: their opinion of you is −0.20, and sharing takes +0.25; time together, gifts and help at their camp raise it.",
+            LineOf(w, AnswerIn(Propose(w, new AskFor(P, cold.Id, Stat.Water, 1)))));
+
+        var (w2, short_) = Met();
+        Assert.Equal($"{Names.Cap(Cause.Describe(w2, short_.Id))} refuses you food: they have none to spare.",
+            LineOf(w2, AnswerIn(Propose(w2, new AskFor(P, short_.Id, Stat.Food, 500)))));
     }
 }

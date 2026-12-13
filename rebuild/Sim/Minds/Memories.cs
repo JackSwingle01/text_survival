@@ -5,7 +5,6 @@ namespace Survival;
 public static class Memories
 {
     public const int GlanceMinutes = 15;
-    public const long SightingMemoryMinutes = 3 * 1440;
     public const double PilePrecisionKg = 0.1;
 
     public static IMemory Of(Agent agent) => agent.Mind.Memory;
@@ -39,6 +38,7 @@ public static class Memories
         Ate x => Other(x.Who),
         Drank x => Other(x.Who),
         Washed x => Other(x.Who),
+        PouredOut x => Other(x.Who),
         UsedRemedy x => Other(x.Who),
         Butchered x => Other(x.Who) && x.Finished,
         Built x => Other(x.Who),
@@ -83,13 +83,13 @@ public static class Memories
     public static long LastGlanceMinute(long minute) => minute - (minute % GlanceMinutes + GlanceMinutes) % GlanceMinutes;
 
     /// Before a mind decides: the tile underfoot as it is now, unless taken in this minute or the last; a look about if it has not looked from here (its first decision).
-    public static void BeforeDeciding(World world, Agent agent)
+    public static void BeforeDeciding(World world, Agent agent, List<WorldEvent> events)
     {
         var memory = Of(agent);
         if (memory.LookedFrom != agent.Tile)
         {
             memory.LookedFrom = agent.Tile;
-            Glance(world, agent);
+            Glance(world, agent, events);
         }
         if (memory.Place(world, agent.Tile)?.VisitedMinute is not long v || v < world.Minute - 1) Receipt(world, agent, agent.Tile);
     }
@@ -123,7 +123,7 @@ public static class Memories
     }
 
     /// By its first, or fighting while any of it is held: a held mind keeps its last choice. Never the step's target, only
-    /// what it visibly does; a walk to a step reads as the walk, unless the step is itself a way of moving.
+    /// what it visibly does; a walk to a step reads as the walk, unless the step is itself a way of moving; work in place, as its act.
     static (Goal? Goal, StepVerb? Step, string? Activity, bool Walking) DoingOf(World world, List<Agent> group)
     {
         if (group.Any(a => Sim.Held(world, a.Id))) return (null, null, Activities.Save<Fight>(), false);
@@ -135,7 +135,7 @@ public static class Memories
         if (agent.Mind.Steps is [var step, ..])
         {
             if (walking && step.At != agent.Tile) return (goal, step.Verb is StepVerb.Flee or StepVerb.Follow or StepVerb.Hunt ? step.Verb : StepVerb.Go, null, true);
-            if (step.Verb == StepVerb.Wait ? activity is null or Wait or Rest : step.At == agent.Tile && !walking) return (goal, step.Verb, null, false);
+            if (step.Verb == StepVerb.Wait ? activity is null or Wait or Rest : step.Verb != StepVerb.Work && step.At == agent.Tile && !walking) return (goal, step.Verb, null, false);
         }
         return activity != null ? (null, null, Activities.Of(activity).Save, walking) : (null, null, null, false);
     }
@@ -195,32 +195,31 @@ public static class Memories
                 nearer = true;
         }
         memory.SawGone(world, agent, noticing, herds);
-        memory.Forget(world.Minute);
         SawKin(world, agent, memory, noticing, events);
         return nearer;
     }
 
-    /// One of its kind not seen this look: a body it notices ends what it thought of them; standing
-    /// where it last saw them and not seeing them, it marks them gone from there; one it holds under its company line, or has learned nothing of,
-    /// is forgotten SightingMemoryMinutes after it was seen. A death tells no one: only its body, found, does.
+    /// One of its kind not seen this look: their remains noticed end what it thought of them; seen gone from where last seen,
+    /// company is marked gone and any other forgotten. A death tells no one: only its remains, found, do.
     static void SawKin(World world, Agent agent, IMemory memory, Noticing noticing, List<WorldEvent>? events)
     {
-        List<(AgentId Id, TileId At)>? bodies = null;
+        List<(AgentId Id, Sign Remains)>? found = null;
         List<AgentId>? forgotten = null, gone = null;
         if (agent.Mind.LearnedOpinions is { } learned)
             foreach (var id in learned.Keys)
-                if (memory.LastSeen?.ContainsKey(id) != true && BodySeen(world, noticing, id) is TileId at) (bodies ??= []).Add((id, at));
+                if (memory.LastSeen?.ContainsKey(id) != true && RemainsNoticed(world, noticing, id) is { } remains) (found ??= []).Add((id, remains));
         if (memory.LastSeen is { } seen)
             foreach (var (id, s) in seen)
             {
                 if (s.Minute == world.Minute) continue;
-                if (BodySeen(world, noticing, id) is TileId at) (bodies ??= []).Add((id, at));
-                else if (!Kept(agent, id, s, world.Minute)) (forgotten ??= []).Add(id);
-                else if (!s.Gone && s.Tile == agent.Tile) (gone ??= []).Add(id);
+                if (RemainsNoticed(world, noticing, id) is { } remains) (found ??= []).Add((id, remains));
+                else if (!s.Gone && !SeenGoneFrom(noticing, s.Tile, s.Species, seenThere: false)) continue;
+                else if (!HeldAsCompany(agent, id, s)) (forgotten ??= []).Add(id);
+                else if (!s.Gone) (gone ??= []).Add(id);
             }
-        foreach (var (id, at) in bodies ?? [])
+        foreach (var (id, remains) in found ?? [])
         {
-            if (Opinion.Holds(agent, id)) events?.Add(new FoundBody(world.Minute, agent.Id, id, at));
+            if (Opinion.Holds(agent, id)) events?.Add(new FoundRemains(world.Minute, agent.Id, id, remains.LocationFeature.Tile, remains.Kind));
             Opinion.FoundDead(agent, id);
             memory.LastSeen?.Remove(id);
         }
@@ -229,13 +228,21 @@ public static class Memories
         if (memory.LastSeen?.Count == 0) memory.LastSeen = null;
     }
 
-    static TileId? BodySeen(World world, Noticing noticing, AgentId id) =>
-        world.Agents.TryGetValue(id, out var dead) && !Sim.IsAlive(dead) && noticing.Notices(Signs.BodyOf(dead)) ? dead.Tile : null;
+    internal static void SawHerdsGone(SortedDictionary<AgentId, Sighting> sightings, Noticing noticing, IReadOnlyCollection<(TileId Tile, Species Species)> herds)
+    {
+        foreach (var (id, s) in sightings.ToList())
+            if (SeenGoneFrom(noticing, s.Tile, s.Species, herds.Contains((s.Tile, s.Species)))) sightings.Remove(id);
+    }
 
-    /// Learned and at its company line or above, kept until the fade apart takes it under; else SightingMemoryMinutes.
-    static bool Kept(Agent agent, AgentId id, SeenLast s, long minute) =>
-        Opinion.Holds(agent, id) && Opinion.Of(agent, id, s.Species) >= SpeciesTable.Of(agent.Species).CompanyLine
-        || minute - s.Minute <= SightingMemoryMinutes;
+    static bool SeenGoneFrom(Noticing noticing, TileId tile, Species species, bool seenThere) =>
+        !seenThere && noticing.WouldNotice(tile, species);
+
+    static Sign? RemainsNoticed(World world, Noticing noticing, AgentId id) =>
+        Remains.SignOf(world, id) is { } remains && noticing.Notices(remains) ? remains : null;
+
+    /// Learned and at its company line or above, until the fade apart takes it under.
+    static bool HeldAsCompany(Agent agent, AgentId id, SeenLast s) =>
+        Opinion.Holds(agent, id) && Opinion.Of(agent, id, s.Species) >= SpeciesTable.Of(agent.Species).CompanyLine;
 
     public static Receipt Receipt(World world, Agent agent, TileId tile)
     {
@@ -243,15 +250,25 @@ public static class Memories
         return Of(agent).Visit(world, agent, Noticing.Of(world, agent));
     }
 
-    static IEnumerable<List<Agent>> Noticed(World world, Agent person, Noticing noticing) =>
-        noticing.Agents(a => a.Id != person.Id && Sim.IsAlive(a)).Select(a => a.Tile).Distinct().Order()
-            .SelectMany(t => Company.GroupsAt(world, t)).Where(g => g[0].Id != person.Id && Sim.IsAlive(g[0]) && noticing.Notices(g[0]));
+    /// By tile, each tile's groups as Company.GroupsAt gives them. Loops, not a query: every person asks it every look.
+    static IEnumerable<List<Agent>> Noticed(World world, Agent person, Noticing noticing)
+    {
+        var tiles = new List<TileId>();
+        foreach (var a in noticing.Agents(a => a.Id != person.Id && Sim.IsAlive(a))) tiles.Add(a.Tile);
+        tiles.Sort();
+        for (int i = 0; i < tiles.Count; i++)
+        {
+            if (i > 0 && tiles[i] == tiles[i - 1]) continue;
+            foreach (var g in Company.GroupsAt(world, tiles[i]))
+                if (g[0].Id != person.Id && Sim.IsAlive(g[0]) && noticing.Notices(g[0])) yield return g;
+        }
+    }
 
     /// A look at a tile's signs: each noticed now is held as read now; a held one not made out from here stays unless its trace is gone.
     internal static List<SeenSign>? Look(World world, Noticing noticing, TileId tile, List<SeenSign>? held)
     {
         if (!noticing.Attends) return held;
-        var there = Signs.At(world, tile).ToList();
+        var there = Signs.At(world, tile);
         var signs = there.Where(noticing.Notices).Select(SeenSign.Of).ToList();
         foreach (var h in held ?? [])
             if (!signs.Any(s => s.IsOf(h.LocationFeature, h.Kind)) && there.Any(s => h.IsOf(s.LocationFeature, s.Kind))) signs.Add(h);

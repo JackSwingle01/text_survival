@@ -39,6 +39,7 @@ namespace Survival;
 [JsonDerivedType(typeof(UsedRemedy), "usedremedy")]
 [JsonDerivedType(typeof(Drank), "drank")]
 [JsonDerivedType(typeof(Washed), "washed")]
+[JsonDerivedType(typeof(PouredOut), "pouredout")]
 [JsonDerivedType(typeof(Butchered), "butchered")]
 [JsonDerivedType(typeof(Killed), "killed")]
 [JsonDerivedType(typeof(EncounterEnded), "encounterended")]
@@ -63,11 +64,12 @@ namespace Survival;
 [JsonDerivedType(typeof(SnareChecked), "snarechecked")]
 [JsonDerivedType(typeof(SnareBroken), "snarebroken")]
 [JsonDerivedType(typeof(Gave), "gave")]
+[JsonDerivedType(typeof(TalkEnded), "talkended")]
 [JsonDerivedType(typeof(Answered), "answered")]
 [JsonDerivedType(typeof(Asked), "asked")]
 [JsonDerivedType(typeof(GoesFor), "goesfor")]
 [JsonDerivedType(typeof(SleptBadly), "sleptbadly")]
-[JsonDerivedType(typeof(FoundBody), "foundbody")]
+[JsonDerivedType(typeof(FoundRemains), "foundremains")]
 public abstract record WorldEvent(long Minute, TileId Tile);
 
 public sealed record EffectStarted(long Minute, AgentId Who, TileId Tile, EffectKind Kind) : WorldEvent(Minute, Tile);
@@ -83,8 +85,8 @@ public sealed record Exhausted(long Minute, AgentId Who, TileId Tile) : WorldEve
 public sealed record FullyRested(long Minute, AgentId Who, TileId Tile) : WorldEvent(Minute, Tile);
 /// Woken by too little company.
 public sealed record SleptBadly(long Minute, AgentId Who, TileId Tile) : WorldEvent(Minute, Tile);
-/// Who saw the body of one it had learned what to think of, lying on Tile.
-public sealed record FoundBody(long Minute, AgentId Who, AgentId Dead, TileId Tile) : WorldEvent(Minute, Tile);
+/// Who found what is left of one it had learned what to think of, on Tile: their body, their bones or their grave.
+public sealed record FoundRemains(long Minute, AgentId Who, AgentId Dead, TileId Tile, SignKind Remains) : WorldEvent(Minute, Tile);
 
 public sealed record FireLit(long Minute, FireId Fire, TileId Tile, AgentId By) : WorldEvent(Minute, Tile);
 public sealed record FireStartFailed(long Minute, AgentId Who, TileId Tile, double ChancePct) : WorldEvent(Minute, Tile);
@@ -105,7 +107,6 @@ public sealed record Frostbitten(long Minute, AgentId Who, TileId Tile, string R
 public sealed record CrossedThePass(long Minute, AgentId Who, TileId Tile) : WorldEvent(Minute, Tile);
 
 public sealed record Gathered(long Minute, AgentId Who, TileId Tile, string What,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] LuckTier? Luck = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] double? Density = null) : WorldEvent(Minute, Tile);
 public sealed record TutorialShown(long Minute, AgentId Who, TileId Tile, Tutorial Tutorial,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] double? Kg = null) : WorldEvent(Minute, Tile);
@@ -126,6 +127,7 @@ public sealed record TreeFelled(long Minute, AgentId Who, PoolId Pool) : WorldEv
 public sealed record UsedRemedy(long Minute, AgentId Who, TileId Tile, Resource Remedy, string? Injury, RemedyEffect Effect) : WorldEvent(Minute, Tile);
 public sealed record Ate(long Minute, AgentId Who, TileId Tile, Resource Food, double Kg, double Kcal, int Pieces = 0) : WorldEvent(Minute, Tile);
 public sealed record Drank(long Minute, AgentId Who, TileId Tile, double Liters) : WorldEvent(Minute, Tile);
+public sealed record PouredOut(long Minute, AgentId Who, TileId Tile, double Liters) : WorldEvent(Minute, Tile);
 public sealed record Washed(long Minute, AgentId Who, TileId Tile, WashedIn In) : WorldEvent(Minute, Tile);
 public sealed record Butchered(long Minute, AgentId Who, TileId Tile, int Carcass, bool Finished) : WorldEvent(Minute, Tile);
 
@@ -151,7 +153,10 @@ public sealed record Noticed(long Minute, AgentId Who, TileId Tile, Receipt Rece
 /// What others did where the player stood, awake, this minute (Memories.Witness). Neither this nor Noticed is filed in a journal: each is a reading of one.
 public sealed record Witnessed(long Minute, AgentId Who, TileId Tile, IReadOnlyList<WorldEvent> Seen) : WorldEvent(Minute, Tile);
 public sealed record Gave(long Minute, AgentId Who, AgentId To, TileId Tile, Resource Resource, double Kg, int Pieces, bool Needed) : WorldEvent(Minute, Tile);
-public sealed record Answered(long Minute, AgentId Who, AgentId To, TileId Tile, Proposal Proposal, Answer Answer, Job? Job = null) : WorldEvent(Minute, Tile);
+public enum TalkEnd { Left, FellAsleep, Died }
+public sealed record TalkEnded(long Minute, AgentId Who, AgentId With, TileId Tile, int MinutesShared, TalkEnd Why) : WorldEvent(Minute, Tile);
+public sealed record Answered(long Minute, AgentId Who, AgentId To, TileId Tile, Proposal Proposal, Answer Answer, Job? Job = null,
+    double? Opinion = null, Stat? Need = null) : WorldEvent(Minute, Tile);
 /// A person at Need asked another for water or food before going for its own (Proposals.Made).
 public sealed record Asked(long Minute, AgentId Who, AgentId Of, TileId Tile, Stat For) : WorldEvent(Minute, Tile);
 /// A person travelling with others set out from Tile on a plan at Need or worse: it says what for.

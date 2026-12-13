@@ -393,6 +393,9 @@ button {
 .ftip .b {
   color: var(--minus);
 }
+.ftip .w {
+  color: var(--warning-amber);
+}
 .ftip .m {
   color: var(--bone-3);
 }
@@ -842,6 +845,32 @@ button {
 }
 .sf .ms {
   color: var(--text-faint);
+}
+/* A pile on the sheet: its row is a disclosure, the chevron in a column of its own, which its parts' values keep clear of so
+   they line up under the pile's weight; open, each part's goods beneath it, a step further in. */
+.pile-h {
+  display: grid;
+  grid-template-columns: 1fr 20px;
+  gap: 4px;
+  align-items: center;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.pile-h[aria-expanded="true"] .tile-chev {
+  transform: rotate(90deg);
+}
+.pile > .sf {
+  padding-right: 24px;
+}
+.sf.sub.part {
+  padding-left: 32px;
+  color: var(--bone-3);
 }
 /* A person's opinion of the player under their entry: a bar from its middle, the middle marked. */
 .opbar {
@@ -1487,7 +1516,8 @@ button {
   color: var(--bone-3);
   font-size: 11px;
 }
-.adv-opt input[type="number"] {
+.adv-opt input[type="number"],
+.adv-opt select {
   width: 72px;
   padding: 4px 6px;
   background: var(--ink);
@@ -1495,6 +1525,9 @@ button {
   border: 2px solid var(--seam);
   font: inherit;
   font-variant-numeric: tabular-nums;
+}
+.adv-opt select {
+  width: 96px;
 }
 .adv-opt input:disabled {
   color: var(--bone-3);
@@ -2066,10 +2099,6 @@ button {
   letter-spacing: 0.04em;
   clip-path: var(--notch-s);
 }
-.mood.good {
-  background: #33300f;
-  color: var(--ochre);
-}
 .mood.thin {
   background: #2a2f33;
   color: var(--frost);
@@ -2086,7 +2115,16 @@ button {
 }
 
 /* ---------- the old web game's look on the rebuild's pieces (both layouts) ---------- */
-/* Material Symbols, as the old game drew its icons. The page turns ligatures off for its text; the glyphs need them. */
+/* Material Symbols, as the old game drew its icons, cut to the glyphs the page names in the one style it draws by
+   tools/icon-font.mjs, which also sets ?v= to the cut's hash. */
+@font-face {
+  font-family: "Material Symbols Outlined";
+  font-style: normal;
+  font-weight: 400;
+  font-display: block;
+  src: url("fonts/material-symbols.woff2?v=60184cc3cd") format("woff2");
+}
+/* The page turns ligatures off for its text; the glyphs need them. */
 .ms {
   /* biome-ignore lint/a11y/useGenericFontNames: an icon font has no generic stand-in */
   font-family: "Material Symbols Outlined";
@@ -2105,11 +2143,6 @@ button {
   font-feature-settings: "liga" 1;
   font-variant-ligatures: common-ligatures;
   -webkit-font-smoothing: antialiased;
-  font-variation-settings:
-    "FILL" 0,
-    "wght" 400,
-    "GRAD" 0,
-    "opsz" 24;
 }
 .ms.ico {
   width: 20px;
@@ -2563,8 +2596,36 @@ button {
 .panels .stat-row__value--cold {
   color: var(--tech-cyan);
 }
-.panels .survival-stat .stat-icon {
-  color: var(--text-faint);
+/* Each bar's icon takes its stat's tint (old-web.css's, by data-stat), and these for the bars the old page drew elsewhere. */
+.panels .survival-stat[data-stat="temp"] .stat-icon {
+  color: var(--vital-red);
+}
+.panels .survival-stat[data-stat="company"] .stat-icon {
+  color: var(--company-violet);
+}
+.panels .survival-stat[data-stat="carry"] .stat-icon {
+  color: var(--text-dim);
+}
+/* An injury's words wrap beside a bar of a fixed width, so a long one never pushes the bar out of the panel. */
+.panels .injury-name {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.panels .injury-bar-container {
+  flex: 0 0 60px;
+}
+/* The fire's time left trails its phase, dimmer. */
+.panels .fire-status .fire-left {
+  color: var(--bone-3);
+  font-weight: 400;
+}
+/* The trend arrow's slot stays when the arrow goes, so the bar keeps its length. */
+.panels .survival-stat .trend-slot {
+  flex-shrink: 0;
+  width: 10px;
+  font-size: 10px;
+  line-height: 1;
+  text-align: center;
 }
 .panels .survival-stat .stat-icon .ms {
   font-size: 16px;
@@ -2775,9 +2836,11 @@ button {
   border-left-color: var(--fire-orange);
 }
 /* A menu sits along the map's right edge (the base .drawer rule), never over its middle, so the tile it is about can stay in
-   view beside it, as on every layout; it is as tall as what it holds. */
+   view beside it, as on every layout. It keeps one height whatever it holds and scrolls inside: the clock runs while it is
+   open, and a drawer as tall as what it shows would grow and shrink on its own. */
 .drawer {
   bottom: auto;
+  height: var(--menu-h);
   max-height: calc(100% - 24px);
   background: var(--bg-panel);
   border: 1px solid var(--border-dim);
@@ -3195,6 +3258,7 @@ button {
     right: 8px;
     bottom: 8px;
     width: min(360px, 56%);
+    height: auto;
   } /* over the dock and the map's right */
   .combatside {
     top: 8px;
@@ -3792,6 +3856,9 @@ button {
 }
 
 /* A clicked tile's menu, tile-menu.js: the main game's drawer and the band's page. */
+:root {
+  --menu-h: min(62vh, 640px);
+}
 .tile-menu {
   display: grid;
   gap: 12px;
@@ -3819,10 +3886,6 @@ button {
   gap: 8px;
   padding: 4px 0 10px 12px;
   border-left: 2px solid var(--health-green);
-}
-.tile-mind {
-  font-size: 13px;
-  line-height: 1.5;
 }
 .tile-vital {
   width: 64px;

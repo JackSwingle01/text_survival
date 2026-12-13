@@ -44,6 +44,23 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
     static VerbDto Find(ViewDto v, Func<VerbDto, bool> match, string what) =>
         AllVerbs(v).FirstOrDefault(match) ?? throw new Xunit.Sdk.XunitException($"No verb {what} in: {string.Join(", ", AllVerbs(v).Select(x => x.Label))}");
 
+    /// The Tribe page's job menu, as the band's view carries it, and the player's "Would you...?" offer the same jobs under the same
+    /// labels: a build once for each thing it may make, the page's second choice.
+    [Fact]
+    public void The_tribe_page_and_would_you_offer_the_same_jobs_by_the_same_labels()
+    {
+        var band = JsonSerializer.Deserialize(new BandHost().New(Seed), HostJson.Default.BandViewDto)!;
+        var h = new GameHost();
+        h.NewGame(Seed);
+        var v = Parse(h.View());
+        var wouldYou = v.LocationFeatures.SelectMany(t => t.Menu).Single(x => x.Kind == "work");
+
+        var page = band.Jobs.SelectMany(j => j.Choices.Count == 0 ? [j.Label] : j.Choices.Select(c => $"{j.Label} {Names.A(Names.Lower(c.Name))}"));
+
+        Assert.Equal(page, wouldYou.Variants!.Select(x => x.Label));
+        Assert.Contains(band.Jobs, j => j.Kind == "Build" && j.Choices.Any(c => c.Id == "lean_to"));
+    }
+
     /// The companion at camp offers the proposals: each, taken, ends at once with its answer as a line in the log.
     [Fact]
     public void The_companion_offers_give_ask_and_come_with_me_and_answers_each_in_the_log()
@@ -58,7 +75,7 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         Assert.StartsWith("You give ", Answer(v, "ui/give").Text);
 
         v = Run(h, Person(v).Menu.Single(x => x.Label == "Ask for water"));
-        Assert.Contains(v.Log.TakeLast(2), l => l.Icon == "ui/ask" && l.Text.Contains("water to spare") || l.Icon == "ui/give" && l.Text.Contains("gives you"));
+        Assert.Contains(v.Log.TakeLast(2), l => l.Icon == "ui/ask" && l.Text.Contains("refuses you water") || l.Icon == "ui/give" && l.Text.Contains("gives you"));
 
         v = Run(h, Person(v).Menu.Single(x => x.Kind == "together"));
         Assert.EndsWith("agrees to come with you.", Answer(v, "ui/together").Text);
@@ -81,13 +98,15 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         Assert.Equal($"Give {person.Name} water", person.Menu[0].Label);
     }
 
-    /// The fire's menu offers Put on for carried raw meat, then Take once it is cooked.
+    /// The fire's menu offers carried raw meat cooked or smoked, each by its recipe's name, then Take once it is cooked.
     [Fact]
     public void The_fire_menu_puts_meat_on_and_takes_it_cooked()
     {
         var h = new GameHost();
         h.NewGame(Seed);
         var w = h.World;
+        // A hungry companion would take the meat off the fire, anyone's to take, before the player could.
+        foreach (var other in w.Agents.Values.Where(a => (!a.Mind.FromInput && a.Species == Species.Human)).Select(a => a.Id).ToList()) Agents.Remove(w, other);
         var me = w.Agent(AgentId.Player);
         if (Fire.PitAt(w, me.Tile) == null)
             w.Fires[new FireId(w.NextFireId++)] = new FireState { Tile = me.Tile };
@@ -96,9 +115,9 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         Items.AddPiece(Items.Pack(w, AgentId.Player), Resource.RawMeat, 0.4);
         static IReadOnlyList<VerbDto> FireMenu(ViewDto v) => v.LocationFeatures.Single(t => t.Kind == "fire").Menu;
 
-        var putOn = FireMenu(Parse(h.View())).Single(x => x.Kind == "puton");
-        Assert.Equal("Put on raw meat", putOn.Label);
-        Run(h, putOn);
+        var putOns = FireMenu(Parse(h.View())).Where(x => x.Kind == "puton").ToList();
+        Assert.Equal(["Cook meat", "Smoke meat"], putOns.Select(x => x.Label));
+        Run(h, putOns.Single(x => x.Label == "Cook meat"));
         var back = FireMenu(Parse(h.View())).Single(x => x.Kind == "takeback");
         Assert.Null(back.Refused);
         WaitUntil(h, v => FireMenu(v).Any(x => x.Kind == "take"));
@@ -120,6 +139,23 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
     }
 
     static IReadOnlyList<VerbDto> FireMenuOf(ViewDto v) => v.LocationFeatures.Single(t => t.Kind == "fire").Menu;
+
+    /// The clothing reaches the body's view as the sim holds it: its heat store's share full, what it holds when full, and
+    /// its insulation, so the page can draw the one clothing bar and its tip.
+    [Fact]
+    public void The_body_view_carries_the_clothing_heat_store_its_capacity_and_insulation()
+    {
+        var h = new GameHost();
+        h.NewGame(Seed);
+        var body = h.World.Agent(AgentId.Player).Body;
+        body.ClothingHeatBufferPct = 0.42;
+        var clothing = Parse(h.View()).Body.Clothing;
+        Assert.Equal(0.42, clothing.Pct, 3);
+        Assert.True(body.ClothingWeightKg > 0);
+        Assert.Equal(Body.ClothingHeatCapacityF(body.ClothingWeightKg), clothing.CapacityF, 2);
+        Assert.True(body.ClothingClo > 0);
+        Assert.Equal(body.ClothingClo, clothing.Clo, 2);
+    }
 
     /// With no snow on the tile the fire's menu does not offer melting it.
     [Fact]
@@ -158,6 +194,8 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         var h = new GameHost();
         h.NewGame(Seed);
         var w = h.World;
+        // A hungry companion would take the meat off the fire, anyone's to take, before the player could.
+        foreach (var other in w.Agents.Values.Where(a => (!a.Mind.FromInput && a.Species == Species.Human)).Select(a => a.Id).ToList()) Agents.Remove(w, other);
         var me = w.Agent(AgentId.Player);
         if (Fire.PitAt(w, me.Tile) == null)
             w.Fires[new FireId(w.NextFireId++)] = new FireState { Tile = me.Tile };
@@ -166,13 +204,16 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         static IReadOnlyList<VerbDto> FireMenu(ViewDto v) => v.LocationFeatures.Single(t => t.Kind == "fire").Menu;
         string? Mark(ViewDto v) => v.Map.Places.SingleOrDefault(p => (p.X, p.Y) == (me.Tile.X, me.Tile.Y))?.Station;
 
-        var v = Run(h, FireMenu(Parse(h.View())).Single(x => x.Kind == "puton"));
+        var v = Run(h, FireMenu(Parse(h.View())).Single(x => x.Kind == "puton" && x.Label == "Cook meat"));
         long setAt = v.Minute - 1;
         Assert.Equal(setAt + 15, FireMenu(v).Single(x => x.Kind == "takeback").Progress!.FinishMinute);
         Assert.Equal("working", Mark(v));
+        PlaceMarkDto Place(ViewDto x) => x.Map.Places.Single(p => (p.X, p.Y) == (me.Tile.X, me.Tile.Y));
+        Assert.Equal(("Raw meat", "ui/meat"), (Place(v).StationWhat, Place(v).StationIcon));
 
         var waits = WaitUntil(h, x => Mark(x) == "ready");
         v = waits[^1];
+        Assert.Equal(("Cooked meat", "ui/meat"), (Place(v).StationWhat, Place(v).StationIcon));
         var done = Assert.Single(waits.SelectMany(x => x.Log).Distinct(), l => l.Text == "1 cut of cooked meat is done at the fire.");
         Assert.Equal(setAt + 15, done.Minute);
         Assert.Equal("ready", Mark(v));
@@ -528,6 +569,60 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         Assert.Contains(after.Body.Injuries, i => i.Text.Contains(", infected 2", StringComparison.Ordinal));
     }
 
+    /// Each effect carries what it does now, scaled by its severity, for the Effects panel's tooltip, as the old panel's rows did, #1054.
+    [Fact]
+    public void An_effect_carries_what_it_does_now_for_its_tooltip()
+    {
+        var h = new GameHost();
+        h.NewGame(Seed);
+        var body = h.World.Agent(AgentId.Player).Body;
+        Effects.Set(body, EffectKind.Shivering, 0.5);
+        Effects.Set(body, EffectKind.Fever, 0.5);
+        var v = Parse(h.View());
+        Assert.Equal(["Manipulation −10%", "Body heat +100%"], v.Body.Effects.Single(e => e.Name == "Shivering").Lines);
+        Assert.Equal(["Consciousness −10%", "Core +1.0°F an hour", "Water −20 ml an hour"], v.Body.Effects.Single(e => e.Name == "Feverish").Lines);
+    }
+
+    /// Wet below the level that tells the alert over is left out of the effects list, so the list never reads Wet after "You are no longer wet", #1092.
+    [Fact]
+    public void Wet_below_the_level_told_over_is_left_out_of_the_effects_list()
+    {
+        var h = new GameHost();
+        h.NewGame(Seed);
+        var body = h.World.Agent(AgentId.Player).Body;
+        Effects.Set(body, EffectKind.Wet, Body.WetOver - 0.001);
+        Assert.DoesNotContain(Parse(h.View()).Body.Effects, e => e.Name == "Wet");
+        Effects.Set(body, EffectKind.Wet, Body.WetOver);
+        Assert.Contains(Parse(h.View()).Body.Effects, e => e.Name == "Wet");
+    }
+
+    /// The scenarios the panels' shots load: a fire with minutes of flame left, and two cuts a severity class apart, #1054.
+    [Fact]
+    public void The_lowfire_and_wounds_scenarios_hold_what_their_shots_show()
+    {
+        var low = new GameHost();
+        low.NewGame(Seed);
+        var fire = Parse(Scenarios.Apply(low, "lowfire")).Fire!;
+        Assert.True(fire.Burning);
+        Assert.InRange(fire.FuelHours * 60, 1, 9.9);
+        var hurt = new GameHost();
+        hurt.NewGame(Seed);
+        var injuries = Parse(Scenarios.Apply(hurt, "wounds")).Body.Injuries.Select(i => i.Severity).Order().ToList();
+        Assert.Equal(2, injuries.Count);
+        Assert.InRange(injuries[0], 0, 0.29);
+        Assert.InRange(injuries[1], 0.5, 0.79);
+    }
+
+    /// The vitals' lines leave out the bare percentage: the page opens each tooltip on it, coloured by its level, #1054.
+    [Fact]
+    public void The_vitals_lines_leave_the_percentage_to_the_page()
+    {
+        var h = new GameHost();
+        h.NewGame(Seed);
+        var v = Parse(h.View());
+        Assert.All(v.Vitals, x => Assert.DoesNotContain(x.Details, d => d.EndsWith('%') && double.TryParse(d.TrimEnd('%'), out _)));
+    }
+
     /// Spoiled meat reads so in the pack; too sick, eating is refused; juniper is offered with what it would do.
     [Fact]
     public void A_nauseous_player_sees_meat_going_off_cannot_eat_and_is_offered_juniper()
@@ -699,6 +794,30 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         Assert.Contains(places, p => (p.X, p.Y) == (found.Tile.X, found.Tile.Y) && p.Discovery);
     }
 
+    /// A grave reaches the map as its own mark: one dug beside camp, seen, and one held only in memory, far out of sight.
+    [Fact]
+    public void The_map_marks_a_grave_seen_and_a_grave_remembered()
+    {
+        var h = new GameHost();
+        h.NewGame(Seed);
+        var w = h.World;
+        var player = w.Agent(AgentId.Player);
+        var m = Map.Of(w);
+        var near = Enumerable.Range(1, 3).Select(dx => new TileId(player.Tile.X + dx, player.Tile.Y))
+            .First(t => m.InBounds(t) && m.TerrainAt(t).IsPassable());
+        w.Graves[new AgentId(900)] = new Grave(near, w.Minute, new Cause(AgentId.Player, "dug by you"));
+        var far = new TileId(player.Tile.X < m.Width / 2 ? m.Width - 1 : 0, player.Tile.Y);
+        var memory = Memory.Of(player);
+        memory.Places[far] = new TileMemory { SeenMinute = w.Minute, Signs = [SeenSign.Of(Signs.GraveOf(new AgentId(901), new Grave(far, w.Minute, new Cause(AgentId.Player, "dug by you"))))] };
+
+        Sim.Step(w, new Wait(AgentId.Player), 1);
+
+        var places = MapView.Remembered(w, player).Places;
+        Assert.Contains(places, p => (p.X, p.Y) == (near.X, near.Y) && p.Grave);
+        var remembered = places.Single(p => (p.X, p.Y) == (far.X, far.Y));
+        Assert.True(remembered is { Grave: true, Body: false, Bones: false }, $"{remembered}");
+    }
+
     /// The remains scenario, played: each mark the player stood beside is on the map, and the far bones, out
     /// of sight, stay as seen when the world takes them away.
     [Fact]
@@ -711,6 +830,7 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         Assert.Contains(places, p => p is { Fire: "Cold", Rack: true });
         Assert.Contains(places, p => p is { Carcass: true, Bones: true });
         Assert.Contains(places, p => p.Body);
+        Assert.Contains(places, p => p.Grave);
         Assert.Contains(places, p => p is { Cache: true, Pile: true });
         Assert.Contains(places, p => p.Discovery);
         var visible = v.Map.Visible.ToHashSet();

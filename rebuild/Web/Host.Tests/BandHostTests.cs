@@ -16,7 +16,7 @@ public class BandHostTests
         var host = new BandHost();
         var dawn = View(host.New(3));
         Assert.Equal(4, dawn.People.Count);
-        Assert.Contains(dawn.Builds, b => b.Id == "lean_to" && b.Name.Length > 0);
+        Assert.Contains(dawn.Jobs.Single(j => j.Kind == "Build").Choices, b => b.Id == "lean_to" && b.Name.Length > 0);
         var ground = dawn.Grounds[0];
         var jobs = new DayDto([
             new BandJobDto(dawn.People[0].Id, "Forage", ground.X, ground.Y, Focus: "Food"),
@@ -27,6 +27,20 @@ public class BandHostTests
         foreach (var p in dawn.People) Assert.Contains(dusk.Report, line => line.StartsWith($"  {p.Name}: "));
         Assert.Contains(dusk.Report, line => line.StartsWith("  Camp pile: "));
         Assert.StartsWith("Day 2:", dusk.When);
+    }
+
+    /// Each living person's entry carries their clothing's heat store and insulation, as the player's body view does.
+    [Fact]
+    public void Each_person_carries_their_clothing_heat_store_and_insulation()
+    {
+        var host = new BandHost();
+        var dawn = View(host.New(3));
+        var first = host.World.Agent(new AgentId(dawn.People[0].Id)).Body;
+        first.ClothingHeatBufferPct = 0.6;
+        var clothing = View(host.View()).People[0].Clothing;
+        Assert.Equal(0.6, clothing.Pct, 3);
+        Assert.Equal(Body.ClothingHeatCapacityF(first.ClothingWeightKg), clothing.CapacityF, 2);
+        Assert.Equal(first.ClothingClo, clothing.Clo, 2);
     }
 
     [Fact]
@@ -90,8 +104,8 @@ public class BandHostTests
         Assert.Contains(row.Panel.Vitals, v => v.Stat == "food");
         Assert.Contains(row.Panel.Vitals, v => v.Stat == "company");
         Assert.True(row.Panel.Pack!.CapacityKg > 0);
-        Assert.StartsWith("Job: free for the day", row.Panel.Mind[0]);
-        Assert.Contains(row.Panel.Mind, l => l.StartsWith("Wants ") || l.StartsWith("Needs "));
+        Assert.Equal(new SheetFactDto("ui/project", "Job", "Free for the day"), row.Panel.Mind[0].Fact);
+        Assert.Contains(row.Panel.Mind, e => e.Fact.Label == "Wants");
     }
 
     /// Four ravens and a cave bear on one tile: each is a row of its own, named by its species and told apart, the ravens each one of
@@ -162,7 +176,8 @@ public class BandHostTests
         var panel = Assert.Single(tile.Actors, p => p.Id == beast.Id.Value).Panel;
         Assert.Contains(panel.Vitals, v => v.Stat == "food");
         Assert.Null(panel.Pack);
-        Assert.Contains(panel.Mind, l => l.StartsWith("Herd: "));
+        Assert.Contains(panel.Mind, e => e.Fact.Label == "Fear");
+        Assert.DoesNotContain(panel.Mind, e => e.Fact.Label == "Herd");
     }
     static FollowDto Follow(BandHost host, int id) => JsonSerializer.Deserialize(host.Follow(id), HostJson.Default.FollowDto)!;
 

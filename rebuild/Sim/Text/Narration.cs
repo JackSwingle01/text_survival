@@ -68,7 +68,7 @@ public static class Narration
             Exhausted x => x.Who == me,
             FullyRested x => x.Who == me,
             SleptBadly x => x.Who == me,
-            FoundBody x => x.Who == me,
+            FoundRemains x => x.Who == me,
             FireLit x => x.By == me,
             FireStartFailed x => x.Who == me,
             FuelAdded x => x.By == me,
@@ -87,6 +87,7 @@ public static class Narration
             UsedRemedy x => x.Who == me,
             Drank x => x.Who == me,
             Washed x => x.Who == me,
+            PouredOut x => x.Who == me,
             Butchered x => x.Who == me && x.Finished,
             Killed x => x.By == me || Watched(world, x, p),
             SmallGameTaken x => x.Who == me,
@@ -98,6 +99,7 @@ public static class Narration
             ProjectAbandoned x => x.Who == me,
             Gave x => x.Who == me || x.To == me,
             Answered x => x.Who == me || x.To == me,
+            TalkEnded x => x.Who == me,
             JobClosed x => world.Agents.GetValueOrDefault(x.Who)?.Mind.Job?.AskedBy == me,
             Asked x => x.Of == me,
             _ => false,
@@ -132,7 +134,7 @@ public static class Narration
             Exhausted x => ($"{Is(x.Who)} exhausted.", Tone.Bad),
             FullyRested x => ($"{Is(x.Who)} fully rested.", Tone.Good),
             SleptBadly x => ($"{Does(x.Who, "sleep")} badly, alone.", Tone.Bad),
-            FoundBody x => ($"{Does(x.Who, "find")} {Cause.Describe(world, x.Dead)}'s body.", Tone.Bad),
+            FoundRemains x => ($"{Does(x.Who, "find")} {Names.Person(world, x.Dead)}'s {Names.Of(x.Remains)}.", Tone.Bad),
             FireLit x => ($"{Does(x.By, "light")} a fire.", Tone.Good),
             FireStartFailed x => ($"The fire fails to catch ({Pct(x.ChancePct)} chance).", Tone.Bad),
             FuelAdded x => ($"{Does(x.By, "add")} {Names.Amount(x.Fuel, x.Kg, x.Pieces)} to the fire.", Tone.Plain),
@@ -165,6 +167,8 @@ public static class Narration
             UsedRemedy x => ($"{Does(x.Who, "put")} {Names.Dose(x.Remedy)} on {x.Injury}.", Tone.Good),
             Ate x => ($"{Does(x.Who, "eat")} {Names.Amount(x.Food, x.Kg, x.Pieces)}.", Tone.Plain),
             Gave x => ($"{Does(x.Who, "give")} {Whom(x.To)} {Names.Amount(x.Resource, x.Kg, x.Pieces)}.", Tone.Plain),
+            TalkEnded x => (x.MinutesShared > 0 ? $"{Who(x.Who)} talked with {Whom(x.With)} for {x.MinutesShared} minute{(x.MinutesShared == 1 ? "" : "s")}; {Who(x.With)} {Ended(x.Why)}."
+                : $"{Who(x.With)} {Ended(x.Why)} before {Whom(x.Who)} could talk.", Tone.Plain),
             Answered x => AnswerLine(world, x, Who(x.Who), Whom(x.To)),
             JobClosed x when world.Agents.GetValueOrDefault(x.Who)?.Mind.Job is { } job
                 => ($"{Who(x.Who)} is done with the work: {BandWords.Job(world, job)}, {x.Reason}.", Tone.Plain),
@@ -172,6 +176,7 @@ public static class Narration
             GoesFor x => ($"{Who(x.Who)} {GoesLine(x.For)}.", Tone.Plain),
             Washed x => ($"{Does(x.Who, "wash")} {x.In switch { WashedIn.Snow => "with snow", WashedIn.CarriedWater => "with carried water", WashedIn.Water => "in the water", _ => throw new NotSupportedException($"No words for washing in {x.In}") }}, and {(Me(x.Who) ? "are" : "is")} left damp.", Tone.Plain),
             Drank x => ($"{Does(x.Who, "drink")} {Names.Liters(x.Liters)}.", Tone.Plain),
+            PouredOut x => ($"{Does(x.Who, "pour")} out {Names.Liters(x.Liters)} of water.", Tone.Plain),
             Butchered x => ($"{Does(x.Who, "finish")} butchering.", Tone.Good),
             Killed x => (x.By is AgentId by ? $"{Does(by, world.Agents.TryGetValue(by, out var killer) && !Fauna.HasHands(killer) ? "bring down" : "kill")} a {Names.Of(x.Species)}." : $"A {Names.Of(x.Species)} dies.", Tone.Rare),
             SmallGameTaken x => ($"{Does(x.Who, "take")} a {Names.Of(x.Species)}.", Tone.Good),
@@ -192,6 +197,14 @@ public static class Narration
         };
         return line is { } l ? new Narrated(e.Minute, l.Text, l.Tone, e) : null;
     }
+
+    /// How a talk the other person cut short ended, after their name.
+    public static string Ended(TalkEnd why) => why switch
+    {
+        TalkEnd.Left => "left",
+        TalkEnd.FellAsleep => "fell asleep",
+        TalkEnd.Died => "died",
+    };
 
     /// Why a transformation is slow or stopped, as the station's menu says it.
     public static string Why(Slowed why) => why switch
@@ -238,8 +251,8 @@ public static class Narration
     public static string Place(World world, TileId t)
     {
         var m = Map.Of(world);
-        if (IsNamed(m, t)) return Map.Describe(m, t);
-        return $"the {Names.Of(m.TerrainAt(t))}{(m.BesideRiver(t) ? " by the river" : "")}";
+        if (IsNamed(m, t)) return Map.Describe(m, t, world.Minute);
+        return $"the {Names.TerrainOf(m, t, world.Minute)}{(m.BesideRiver(t) ? " by the river" : "")}";
     }
 
     static bool IsNamed(GeneratedMap m, TileId t) => m.SiteAt(t) != null || t == m.Camp || m.CaveAt(t) != Cave.None;
@@ -300,20 +313,56 @@ public static class Narration
         string.Join(", ", what.Split(", ", StringSplitOptions.RemoveEmptyEntries).Select(part =>
             Items.GearKinds.Values.Any(g => g.Name == part) ? part.ToLowerInvariant() : part));
 
-    /// The answer to a proposal, and when it is no, which reason it was.
+    /// The answer to a proposal; a no names its cause and, where there is one, what would change it.
     static (string, Tone) AnswerLine(World world, Answered x, string who, string to) => (x.Proposal, x.Answer) switch
     {
-        (Proposal.WouldYou, Answer.Agreed) => ($"{who} agrees to {BandWords.Job(world, x.Job!)}.", Tone.Good),
-        (Proposal.WouldYou, Answer.ThinksTooLittle) => ($"{who} will not work for {to}: they do not think enough of {to}.", Tone.Bad),
-        (Proposal.WouldYou, Answer.SeeingToItself) => ($"{who} will not take on work: they have themselves to see to first.", Tone.Bad),
-        (Proposal.WouldYou, Answer.DoesNotKnowHow) => ($"{who} does not know how to {BandWords.Job(world, x.Job!)}.", Tone.Bad),
-        (Proposal.ComeWithMe, Answer.Agreed) => ($"{who} agrees to come with {to}.", Tone.Good),
         (Proposal.GoYourOwnWay, _) => ($"{Names.Cap(to)} and {who} go separate ways.", Tone.Plain),
-        (Proposal.ComeWithMe, Answer.ThinksTooLittle) => ($"{who} will not come with {to}: they do not think enough of {to}.", Tone.Bad),
-        (Proposal.ComeWithMe, Answer.SeeingToItself) => ($"{who} will not come with {to}: they have themselves to see to first.", Tone.Bad),
-        (_, Answer.ThinksTooLittle) => ($"{who} will not give {to} {Asked(x.Proposal)}: they do not think enough of {to}.", Tone.Bad),
-        (_, Answer.NoneToSpare) => ($"{who} has no {Asked(x.Proposal)} to spare.", Tone.Bad),
-        _ => throw new NotSupportedException($"No line for {x.Answer} to {x.Proposal}"),
+        (Proposal.WouldYou, Answer.Agreed) => ($"{who} agrees to {BandWords.Job(world, x.Job!)}.", Tone.Good),
+        (Proposal.ComeWithMe, Answer.Agreed) => ($"{who} agrees to come with {to}.", Tone.Good),
+        (_, Answer.Agreed) => throw new NotSupportedException($"An agreed {x.Proposal} is told by its gift"),
+        _ => ($"{who} refuses {WhatWasAsked(world, x, to)}: {Because(x, to)}.", Tone.Bad),
+    };
+
+    static string WhatWasAsked(World world, Answered x, string to) => x.Proposal switch
+    {
+        Proposal.WouldYou => $"to {BandWords.Job(world, x.Job!)}",
+        Proposal.ComeWithMe => $"to come with {to}",
+        Proposal.AskForWater or Proposal.AskForFood => $"{to} {Asked(x.Proposal)}",
+        Proposal.GoYourOwnWay => throw new NotSupportedException("Parting is never refused"),
+    };
+
+    static string Because(Answered x, string to) => x.Answer switch
+    {
+        Answer.ThinksTooLittle => $"their opinion of {to} is {Signed(x.Opinion!.Value)}, and {Takes(x.Proposal)} takes {Signed(Proposals.AgreesAtOpinion(x.Proposal))}; "
+            + "time together, gifts and help at their camp raise it",
+        Answer.SeeingToItself => $"they are {CriticalWord(x.Need!.Value)}, and see to that first",
+        Answer.NoneToSpare => "they have none to spare",
+        Answer.Agreed => throw new NotSupportedException("An agreed proposal has no cause to give"),
+    };
+
+    static string Takes(Proposal p) => p switch
+    {
+        Proposal.WouldYou => "work",
+        Proposal.ComeWithMe => "coming along",
+        Proposal.AskForWater or Proposal.AskForFood => "sharing",
+        Proposal.GoYourOwnWay => throw new NotSupportedException("Parting needs no one's consent"),
+    };
+
+    /// As the page writes an opinion, a sign and two places; rounded down, so one that fell short never reads as the line itself.
+    static string Signed(double opinion)
+    {
+        double hundredths = Math.Floor(Math.Round(opinion * 100, 6));
+        return (hundredths > 0 ? "+" : hundredths < 0 ? "\u2212" : "") + Math.Abs(hundredths / 100).ToString("0.00", CultureInfo.InvariantCulture);
+    }
+
+    static string CriticalWord(Stat need) => need switch
+    {
+        Stat.Warmth => "freezing",
+        Stat.Water => "parched",
+        Stat.Food => "starving",
+        Stat.Rest => "close to dropping from lack of sleep",
+        Stat.Health => "badly hurt",
+        Stat.Dirty or Stat.Company => throw new ArgumentOutOfRangeException(nameof(need), need, "Never Critical"),
     };
 
     static string Asked(Proposal p) => p == Proposal.AskForWater ? "water" : "food";

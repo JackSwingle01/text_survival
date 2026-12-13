@@ -10,17 +10,17 @@ detours, the plan in force and the ladder, is the review 2026-12-12 decide-speci
 
 ## Status
 
-Each stage is its own child issue of #975, built on `<issue#>-short-name` off `975-decide-loop` and merged back into it.
+Each stage is its own child issue of #975, built on its own branch off `975-goals` and merged back into it.
 The stage that builds a section marks its row built with its merge commit, and in the same merge brings the ladder
 section of `documentation/clean-room-architecture.md` and the GLOSSARY entries it touches up to what it built. Until
 then those two describe the code as it is, and this spec is the only place the planned rule is written.
 
 | Section | Issue | Status |
 |---|---|---|
-| [Every plan has at least one step](#every-plan-has-at-least-one-step) | #1035 | planned |
-| [A job is a goal](#a-job-is-a-goal), with [the Want pick](#the-want-pick) and [two-line camp stores](#two-line-camp-stores) | #1036 | planned, blocked by #1035 |
+| [Every plan has at least one step](#every-plan-has-at-least-one-step) | #1035 | built in #1087 |
+| [A job is a goal](#a-job-is-a-goal), with [the Want pick](#the-want-pick) and [two-line camp stores](#two-line-camp-stores) | #1036 | the Want pick: built in 693f81f6; two-line camp stores for water and food: built in 8121f85c; the rest planned |
 | [The idle tier](#the-idle-tier) | #1037 | planned, blocked by #1036 |
-| [Camp moves](#camp-moves), with [the radius removed](#the-radius-is-removed) | #1038 | planned, blocked by #1037 |
+| [Camp moves](#camp-moves), with [the radius removed](#the-radius-is-removed) | #1038 | the radius removed: built in bb749034; camp moves planned, blocked by #1037 |
 
 The band's day count, #1039, is a fix of its own outside this spec and blocked by nothing.
 
@@ -78,11 +78,11 @@ flowchart LR
     Health["Health"] --> Warmth["Warmth"] --> Water["Water"] --> Rest["Rest"] --> Food["Food"] --> Company["Company"]
     Company --> Dirty["Dirty:<br/>never above Want"]
     Dirty --> Store["A store:<br/>water, food, fuel or materials,<br/>for a camp, up to a line"]
-    Store --> Make["Make:<br/>a recipe made"] --> Learn["Learn:<br/>a technology known"] --> Explore["Explore:<br/>N new tiles"]
+    Store --> Make["Make:<br/>a recipe made"] --> Explore["Explore:<br/>N new tiles"]
     Explore --> Upkeep["Upkeep:<br/>a dull blade sharpened"] --> Camp["Camp:<br/>a leader's move,<br/>never above Want"]
 
     classDef planned stroke-dasharray: 5 5
-    class Store,Make,Learn,Explore,Upkeep,Camp planned
+    class Store,Make,Explore,Upkeep,Camp planned
 ```
 
 ## Every plan has at least one step
@@ -118,7 +118,7 @@ reports in 4-day explore runs said "still at it when night fell".
 
 **Rule.** A goal is a small record, not an enum: **what** it is for, **for whom**, **how much** and, optionally,
 **how**.
-- **What:** a stat, a store, a recipe, a technology, ground to explore or a person.
+- **What:** a stat, a store, a recipe, ground to explore or a person.
 - **For whom:** whose camp or store the work goes to, the drop-off. The person's own, unless another asked it.
 - **How much:** its satisfied line, where the goal is met.
 - **How:** a method limit, such as hunting only.
@@ -137,14 +137,13 @@ asking again replaces it. Its takings go to the asker's camp, and the person's o
 | Hunt | the food store, how: hunting only | the kills asked are home | one kill |
 | Explore | explore | N new tiles seen, or no frontier within a day's reach | 30 tiles |
 | Build or process | make: the recipe | the recipe made | made once |
-| Research | learn: the technology | the technology known | known |
 | Come along | company with the asker | the asker has arrived, and it is beside them | until they arrive |
 
 **What goes.** `Goal.Job`, `JobKind` and the `Job` record; most of `Deciding/TheJob.cs`: `JobPriority`, the job's
 clause in `Outranked` and in `Priorities.Displaces`, `JobInHand` and the dusk close, `NoteTheJob`; and `Band.Dawn`
 handing out jobs afresh each dawn. What `TheJob.cs` holds that a goal still needs moves to that goal's planner: the
-explore leg to explore's, fetching water to the water store's, trapping, building, processing and study to make's and
-learn's, the drop-off as the goal's for whom.
+explore leg to explore's, fetching water to the water store's, trapping, building and processing to make's, the
+drop-off as the goal's for whom.
 
 **The dusk report** becomes a progress report on each asked goal: "2 of 5 kg of fibre", "18 of 30 new tiles", with what
 explore found as it reads today.
@@ -182,7 +181,7 @@ agent's id, so a seed replays the same.
 - `Deciding.Choose` in `Deciding/Deciding.cs`: Critical and Need in the ladder's order as today; at Want, draw, plan the
   drawn goal, and if its planner has no step draw again from the rest. Each planner runs at most once a decide.
 - The weights: one table beside `Priorities.Ladder`, read by goal kind and never by species.
-- The Kit goal's "first at every Want" goes: it is Upkeep at weight 1.
+- The Kit goal's "first at every Want" goes: it is Upkeep at weight 0.5.
 
 **Acceptance.**
 - Over many draws on a fixed state, each Want is picked in proportion to its weight: a test.

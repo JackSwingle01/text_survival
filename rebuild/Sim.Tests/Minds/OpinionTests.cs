@@ -194,6 +194,91 @@ public class OpinionTests(ITestOutputHelper output)
         Assert.False(Memories.Of(player).LastSeen?.ContainsKey(friend.Id) == true);
     }
 
+    /// A friend buried out of sight, as their body would be: the grave found ends what the finders held of them, the player
+    /// is told, and the companion beside them learns of it the same way.
+    [Fact]
+    public void AGraveFound_EndsTheOpinion_AsTheBodyWould()
+    {
+        var (w, player, companion, friend) = AFriendBuriedOutOfSight();
+        Sim.Advance(w, 20);
+        Assert.True(Opinion.Holds(player, friend));
+        Assert.True(Opinion.Holds(companion, friend));
+
+        foreach (var finder in new[] { player, companion }) (finder.Tile, finder.Crossing, finder.Doing) = (T(38), null, null);
+        var events = Sim.Step(w, new Wait(player.Id), 1).Events;
+        var lines = events.Select(e => Narration.ForPlayer(w, e)?.Text).OfType<string>().ToList();
+        output.WriteLine(string.Join("\n", lines));
+
+        Assert.Contains($"You find {Names.Person(w, friend)}'s grave.", lines);
+        foreach (var finder in new[] { player, companion })
+        {
+            var found = Assert.Single(events.OfType<FoundRemains>(), e => e.Who == finder.Id);
+            Assert.Equal((friend, T(38), SignKind.Grave), (found.Dead, found.Tile, found.Remains));
+            Assert.False(Opinion.Holds(finder, friend));
+            Assert.False(Memories.Of(finder).LastSeen?.ContainsKey(friend) == true);
+        }
+    }
+
+    /// Buried where no one comes, the dead are never found: what the others held of them fades apart.
+    [Fact]
+    public void AGraveNeverFound_LeavesTheOpinionToFade()
+    {
+        var (w, player, companion, friend) = AFriendBuriedOutOfSight();
+        Sim.Advance(w, 20);
+        Looks(w, LooksADay);
+        foreach (var holder in new[] { player, companion })
+        {
+            Assert.True(Opinion.Holds(holder, friend));
+            Assert.InRange(Opinion.Of(holder, friend, Species.Human), 0.45, 0.5 - 1e-9);
+        }
+    }
+
+    /// The player and a companion, both thinking well of a friend last seen beside them; the friend dies far off and a
+    /// stranger buries them there.
+    static (World W, Agent Player, Agent Companion, AgentId Friend) AFriendBuriedOutOfSight()
+    {
+        var w = PlannerTests.Strip();
+        w.Minute = 9 * 60;
+        var player = TestKit.PlayerAt(w, T(5));
+        var companion = w.Agent(Npc.Spawn(w, T(5), T(5)));
+        var friend = w.Agent(Npc.Spawn(w, T(6), T(6)));
+        foreach (var holder in new[] { player, companion })
+        {
+            Opinion.Set(holder, friend, 0.5);
+            TestKit.Observe(w, holder);
+            Assert.Equal(T(6), Memories.Of(holder).LastSeen![friend.Id].Tile);
+        }
+        friend.Tile = T(38);
+        Body.MarkDead(friend.Body, w.Minute, new Cause(null, "a test"));
+        var stranger = Npc.Spawn(w, T(38), T(38));
+        Remains.Bury(w, LocationFeatures.OfAgent(w, friend.Id), stranger);
+        Assert.False(w.Agents.ContainsKey(friend.Id));
+        return (w, player, companion, friend.Id);
+    }
+
+    /// Scattered to bones, a body is still the body: one who knew them finds them in the bones.
+    [Fact]
+    public void BonesFound_AreTheBodyFound()
+    {
+        var w = PlannerTests.Strip();
+        w.Minute = 9 * 60;
+        var player = TestKit.PlayerAt(w, T(5));
+        var friend = w.Agent(Npc.Spawn(w, T(38), T(38)));
+        Opinion.Set(player, friend, 0.5);
+        Body.MarkDead(friend.Body, w.Minute, new Cause(null, "a test"));
+        friend.Body.EffectiveHoursDead = Remains.SkeletalHours(friend.Body.WeightKg) + Remains.ScatterHours;
+        Sim.Advance(w, 60);
+        Assert.False(w.Agents.ContainsKey(friend.Id), "scattered to bones");
+        Assert.True(Opinion.Holds(player, friend.Id));
+
+        player.Tile = T(38);
+        var events = Sim.Step(w, new Wait(player.Id), 1).Events;
+
+        Assert.Equal(SignKind.Bones, Assert.Single(events.OfType<FoundRemains>()).Remains);
+        Assert.Contains($"You find {Names.Person(w, friend.Id)}'s bones.", events.Select(e => Narration.ForPlayer(w, e)?.Text));
+        Assert.False(Opinion.Holds(player, friend.Id));
+    }
+
     /// Its id never comes again, so what others held of one taken out of the world stays, and fades apart as any opinion does.
     [Fact]
     public void OneRemovedFromTheWorld_LeavesWhatOthersHeldOfIt_ToFade()

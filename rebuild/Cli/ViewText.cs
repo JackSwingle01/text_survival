@@ -28,7 +28,7 @@ static class ViewText
         string light = c.DaylightLeftMinutes > 0 ? $"dark at {OfDay(c.DarkAtMinute)}" : $"light at {OfDay(c.LightAtMinute)}";
         yield return $"time: {Clock(v, v.Minute)}, {c.Season}, {c.Light}, {light}";
         yield return $"weather: {c.Sky}, {c.AirF:0}°F, wind {c.WindMph:0} mph {c.WindDirection}, feels {v.Feels.TotalF:0}°F";
-        foreach (var x in v.Vitals) yield return $"{x.Stat}: {Pct(x.Pct)}, {string.Join(", ", x.Details)}";
+        foreach (var x in v.Vitals) yield return string.Join(", ", [$"{x.Stat}: {Pct(x.Pct)}", .. x.Details]);
         var p = v.Place;
         yield return $"place: {p.Name} ({p.Terrain}) at {p.X},{p.Y}{(p.Camp ? ", camp" : "")}{(p.Dark ? ", dark" : "")}";
         if (p.Story != null) yield return $"story: {p.Story}";
@@ -160,7 +160,6 @@ static class ViewText
         yield return j.Outcome == "refused" ? $"  {j.Label}: refused: {j.Reason}"
             : $"  {j.Label}: {j.Outcome} after {j.DoneMinutes} min{(j.Reason != null ? $": {j.Reason}" : "")}";
         if (j.Finds is { Count: > 0 } finds) yield return $"  found: {string.Join(", ", finds.Select(f => $"{f.Name} {f.Quantity}"))}";
-        if (j.Mood != null) yield return $"  {j.Mood}{(j.Luck != null ? $" ({j.Luck} luck)" : "")}";
     }
 
     public static IEnumerable<string> Pack(PackDto p)
@@ -185,7 +184,7 @@ static class ViewText
         yield return $"stomach: {b.CaloriesKcal:0} kcal";
         yield return $"water: {b.HydrationMl:0} ml";
         yield return $"rested: {Pct(b.RestedPct)}";
-        yield return $"clothing: {b.ClothingClo:0.00} clo";
+        yield return $"clothing: {b.Clothing.Clo:0.00} clo";
         yield return $"feels: {v.Feels.TotalF:0}°F{string.Concat(v.Feels.Terms.Select(t => $", {t.Name} {t.DeltaF:+0;-0}°F"))}";
         foreach (var x in b.Impaired) yield return $"impaired: {x.Name} {Pct(x.Pct)}";
         foreach (var e in b.Effects) yield return $"effect: {e.Name} {Pct(e.Severity)}";
@@ -193,9 +192,9 @@ static class ViewText
         foreach (var s in b.Skills) yield return $"skill: {s.Name} {s.Level}";
     }
 
-    /// The map's codes, with the names the page's hover gives them; frozen water in lower case, as the page draws ice.
+    /// The map's codes, with the names the page's hover gives them; a frozen lake in lower case, as the page draws ice.
     static readonly (char Code, string Name)[] Legend = [('@', "you"), ('.', "never seen"), ('F', "forest"), ('C', "clearing"), ('P', "plain"),
-        ('H', "hills"), ('W', "water"), ('w', "frozen water"), ('M', "marsh"), ('R', "rock"), ('X', "mountain"), ('D', "deep water"),
+        ('H', "hills"), ('W', "lake"), ('w', "frozen lake"), ('M', "marsh"), ('R', "rock"), ('X', "mountain"), ('D', "deep water"),
         ('d', "frozen deep water"), ('c', "cave"), ('e', "cave mouth")];
 
     /// The map as the player knows it: one character per tile, the legend of the codes on it, then what is remembered on
@@ -229,7 +228,7 @@ static class ViewText
         {
             var things = new[] { p.Fire is { } f ? $"fire {f}{(p.FireHoursLeft is double h ? $" ({h:0.0} h)" : "")}" : null, p.Shelter, p.Bedding, p.Carcass ? "carcass" : null,
                 p.Bones ? "bones" : null, p.Body ? "a body" : null, p.Pile ? "pile" : null, p.Cache ? "cache" : null, p.Rack ? "rack" : null, p.Den ? "den" : null,
-                p.Hurt ? "hurt here" : null, p.Station is { } s ? $"station {s}" : null, p.Discovery ? "a find" : null, p.Forage is { } fo ? $"forage {fo}" : null,
+                p.Hurt ? "hurt here" : null, p.Station is { } s ? $"station {s} {p.StationWhat?.ToLowerInvariant()}" : null, p.Discovery ? "a find" : null, p.Forage is { } fo ? $"forage {fo}" : null,
                 p.SmallGame is { } sg ? $"small game {sg} ({Clock(v, p.SmallGameMinute!.Value)})" : null };
             yield return $"place {p.X},{p.Y}: {string.Join(", ", things.Where(t => t != null))} (seen {Clock(v, p.SeenMinute)})";
         }

@@ -29,11 +29,13 @@ public sealed class PlanRunner(World world, Agent agent, WorldView view, ISteppe
         KeepOnlyDetours();
     }
 
-    public void Adopt(Plan plan)
+    /// The plan taken with its steps, never without one, and set out on.
+    public Move? Adopt(Plan plan, List<PlanStep> steps, IReadOnlyList<TileId>? route = null, double routeMinutes = 0)
     {
         if (Mind.Plan is { } inForce) throw new InvalidOperationException($"{agent.Id} took a {plan.Goal} plan over its {inForce.Goal} plan in force, with no news to end it");
+        if (steps.Count == 0) throw new InvalidOperationException($"{agent.Id} took a {plan.Goal} plan with no step");
         Mind.Plan = plan;
-        KeepOnlyDetours();
+        return Commit(steps, route, routeMinutes);
     }
 
     public void Worked(PlanStep head)
@@ -96,7 +98,7 @@ public sealed class PlanRunner(World world, Agent agent, WorldView view, ISteppe
     }
 
     public static readonly Interruption WorsePriority = new("a worse priority"), PastTimeLimit = new("the time limit"), Done = new("done"),
-        StepsDone = new("its steps are done"), StepFailed = new("a step failed"), ThreatAtItsGoal = new("a threat where it was going");
+        StepsDone = new("its steps are done"), StepFailed = new("a step failed");
 
     /// Why the plan ends here, off the way: a priority that displaces it with a step for it (hasAStepFor), its time limit, its goal
     /// met, or the mind's own news.
@@ -121,6 +123,7 @@ public sealed class PlanRunner(World world, Agent agent, WorldView view, ISteppe
     /// The planner's route to the first step, with its minutes, is taken as found: no search again.
     public Move? Commit(List<PlanStep> steps, IReadOnlyList<TileId>? route = null, double routeMinutes = 0)
     {
+        if (steps.Count == 0) throw new InvalidOperationException($"{agent.Id}'s {Mind.Plan?.Goal} plan was given no step");
         double minutes = 0;
         var from = Here;
         if (route != null) Mind.Route = [.. route];
@@ -223,9 +226,8 @@ public sealed class PlanRunner(World world, Agent agent, WorldView view, ISteppe
     /// Into a threatened site, no way at all.
     RouteMap Routes(TileId? into, Func<TileId, int, bool>? until = null)
     {
-        var avoiding = view.Avoiding(Here);
         return Trip.Routes(world, agent.Id, into: into, until: into is TileId site && view.Threat(site) ? (_, _) => true : until,
-            refused: n => !view.InRange(n) || avoiding(n));
+            refused: view.Avoiding(Here));
     }
 
     public Move? WalkTo(TileId target)
@@ -237,7 +239,7 @@ public sealed class PlanRunner(World world, Agent agent, WorldView view, ISteppe
     }
 
     /// The flee detour's step, threatened here: to the nearest tile out of every threat's reach (ties nearer home) by ways that
-    /// never come nearer one; none such, none. A plan whose next target is in reach ends.
+    /// never come nearer one; none such, none. The plan waits under it, kept: news, not the flee, ends a plan.
     public PlanStep? FleeStep(TileId home, WorldView threats)
     {
         if (threats.ThreatTo(Here) == null) return null;
@@ -251,20 +253,11 @@ public sealed class PlanRunner(World world, Agent agent, WorldView view, ISteppe
         var safe = routes.Minutes.Keys.Where(t => t != Here && !threats.Threat(t))
             .OrderBy(t => routes.Minutes[t]).ThenBy(t => MapGen.Manhattan(t, home)).ThenBy(t => t).Cast<TileId?>().FirstOrDefault();
         if (safe is not TileId to) return null;
-        if (PlanHead() is { } fled && threats.Threat(fled.At)) ClearPlan(ThreatAtItsGoal);
         return new PlanStep(StepVerb.Flee, to);
     }
 
     public Move? FleeOn(PlanStep fleeing, WorldView threats) =>
         threats.ThreatTo(Here) != null && Here != fleeing.At && !threats.Threat(fleeing.At) ? WalkTo(fleeing.At) : null;
-
-    /// Along a route found elsewhere (a march's way out), kept as its route; a tile it would not step onto, it crosses all the same.
-    public Move? WalkRoute(IReadOnlyList<TileId> route)
-    {
-        if (route.Count == 0) return null;
-        Mind.Route = [.. route];
-        return Along(route[^1]) ?? stepper.Cross(Map.DirectionTo(Here, route[0]));
-    }
 
     /// The flee detour starts from this tile, a threat to it as long as the mind's view says (FleeOn).
     public static void FleeFrom(Mind mind, TileId from)

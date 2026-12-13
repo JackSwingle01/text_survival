@@ -14,9 +14,10 @@ public static class Names
         typeof(EffectKind), typeof(Deprivation), typeof(BodyFunction), typeof(Species), typeof(ButcherMode), typeof(FirePhase),
         typeof(PitType), typeof(ShelterStat), typeof(Terrain), typeof(Skill),
         typeof(MakeCategory), typeof(Requirement), typeof(TrailTier), typeof(Season), typeof(WindDirection), typeof(FrontType),
-        typeof(Direction), typeof(EquipSlot), typeof(ForageFocus), typeof(CacheKind), typeof(InjuryKind), typeof(InjurySite), typeof(DeathLook),
+        typeof(Direction), typeof(EquipSlot), typeof(ForageFocus), typeof(CacheKind), typeof(SignKind), typeof(InjuryKind), typeof(InjurySite), typeof(DeathLook),
         typeof(ResourceCategory), typeof(GearCategory), typeof(CombatAction),
         typeof(Landform), typeof(FootingGrade), typeof(SurfaceKind), typeof(Impairment), typeof(Goal), typeof(StepVerb),
+        typeof(StationStage),
     ];
 
     /// Lower case: "birch bark".
@@ -25,6 +26,9 @@ public static class Names
         : throw new KeyNotFoundException($"No words for {value.GetType().Name}.{value}: add its table to Names.Tables and names.json");
 
     public static string Title(Enum value) => Cap(Of(value));
+
+    public static string TerrainOf(GeneratedMap m, TileId t, long minute) =>
+        m.TerrainAt(t) == Terrain.Water ? Of(Map.LandformOf(m, t, minute)) : Of(m.TerrainAt(t));
 
     public static string Activity(string save) =>
         Content.Tables.ActivityNames.TryGetValue(save, out var words) ? words : throw new KeyNotFoundException($"No words for activity '{save}' in names.json Activity");
@@ -122,6 +126,12 @@ public static class Names
     public static string Person(World world, AgentId who) =>
         Content.Tables.PersonNames[world.Birth("name", who).NextInt(Content.Tables.PersonNames.Count)];
 
+    public static string And(IEnumerable<string> words)
+    {
+        var list = words.ToList();
+        return list.Count < 2 ? string.Concat(list) : $"{string.Join(", ", list.SkipLast(1))} and {list[^1]}";
+    }
+
     public static string Cap(string s) => s.Length == 0 ? s : char.ToUpperInvariant(s[0]) + s[1..];
 
     public static string Lower(string s) => s.ToLowerInvariant();
@@ -131,7 +141,7 @@ public static class Names
 
     public static string Kg(double kg, Resource r) => $"{Weighed(r, kg)} {Of(r)}";
 
-    static string Weighed(Resource r, double kg) => InLiters(r) ? Liters(kg) : Kg(kg);
+    public static string Weighed(Resource r, double kg) => InLiters(r) ? Liters(kg) : Kg(kg);
 
     /// "3 stones"; "120 g plant fibre", "1.2 kg plant fibre".
     public static string Amount(Resource r, double kg, int pieces) =>

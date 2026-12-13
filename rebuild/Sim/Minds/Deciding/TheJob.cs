@@ -88,9 +88,6 @@ internal sealed partial class Deciding
             JobKind.Build => Build(job),
             JobKind.Process => Process(job),
             JobKind.Water => FetchWater(job),
-            JobKind.Research => Technologies.Knows(mind, job.Technology!)
-                ? Close(job, $"learned {Technologies.NameOf(job.Technology!)}")
-                : Do<Study>(job, st => st.Technology == job.Technology, Technologies.Get(job.Technology!).StudyMinutes, Technologies.NoRack),
             JobKind.Explore => ExploreLeg(job),
             JobKind.ComeAlong => throw new ArgumentOutOfRangeException(nameof(job), job.Kind, "Come along is followed, not worked"),
         };
@@ -100,16 +97,8 @@ internal sealed partial class Deciding
     Pursuit ExploreLeg(Job job)
     {
         double minutesLeft = Weather.MinutesUntilDark(world, world.Minute) - DuskSlackMinutes;
-        if (Frontier.Next(world, memory, Here, FromHere(), ToSite(Camp), minutesLeft, WayHomeStandingAt) is TileId leg) return GoFor(job, leg, "no way there");
+        if (Frontier.Next(world, memory, Here, FromHere(), ToSite(Camp), minutesLeft) is TileId leg) return GoFor(job, leg, "no way there");
         return AtCamp ? Pursuit.Cannot("waits: no new ground near enough to be back by dusk") : GoFor(job, Camp, "no way back to camp");
-    }
-
-    bool WayHomeStandingAt(TileId there)
-    {
-        var avoiding = View.Avoiding(Here);
-        bool home = false;
-        Trip.Routes(world, Id, into: Camp, refused: n => !View.InRange(n, there) || avoiding(n), until: (t, _) => home = t == there);
-        return home;
     }
 
     bool Dusk => Weather.IsDarkOut(world, world.Minute)
@@ -139,7 +128,7 @@ internal sealed partial class Deciding
         if (job.Kind is not (JobKind.Forage or JobKind.Trap or JobKind.Hunt)) return Camp;
         TileId? best = null;
         double bestRate = 0;
-        foreach (var (t, minutes) in FromHere().Minutes.Where(x => x.Value <= GroundWalkMinutes).OrderBy(x => x.Key))
+        foreach (var (t, minutes) in FromHere().Minutes.Where(x => x.Value <= GroundWalkMinutes && !View.RefusesSource(x.Key, Here)).OrderBy(x => x.Key))
         {
             double rate = Yield(job, t, (int)minutes) / (2 * minutes + GroundStintMinutes);
             if (rate > bestRate) (best, bestRate) = (t, rate);
@@ -170,7 +159,8 @@ internal sealed partial class Deciding
         int mouths = world.Agents.Values.Count(a => Sim.IsAlive(a) && Fauna.HasHands(a) && a.Mind.Camp == Camp);
         var stock = WaterStock with { Amount = Math.Max(1, mouths) * Npc.WaterStockL * WaterJobStocks };
         if (StockCamp(stock, Goal.Water).Step is { } step) return step;
-        return Close(job, StockShort(stock) <= 1e-6 ? "the camp's water stocked" : "knew no spring or pool to fill a skin at");
+        return Close(job, StockShort(stock) <= 1e-6 ? "the camp's water stocked"
+            : Stagnant(pack) ? "its skin holds still water" : "knew no spring or pool to fill a skin at");
     }
 
     const int WaterJobStocks = 2;
@@ -218,7 +208,7 @@ internal sealed partial class Deciding
     }
 
     /// At the fire and racks here: what is finished taken off, then raw goods off the pile put on, each the way its result keeps
-    /// longest and, of those, the quickest; a way refused, unknown or full, is passed over for the next.
+    /// longest and, of those, the quickest; a way refused or full is passed over for the next.
     Pursuit Process(Job job)
     {
         if (Allowed<TakeFinished>() is { } take) return new Next(take, Stations.HandlingMinutes, Stations.HandlingMinutes);

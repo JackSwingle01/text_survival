@@ -1,4 +1,4 @@
-Last modified: 2026-12-08
+Last modified: 2026-12-13
 
 # Animals read the slow world true and keep only what moves
 
@@ -7,8 +7,8 @@ Every agent knows the world through one memory interface (`IMemory`, decision
 `Noticing`) and writes what it takes in through that interface. Behind it are two implementations. A person's full
 `Memory` keeps the map, the ground as last seen, piles, fires and dangers. `NativeMemory`, for an agent that knows the
 land, reads the true state of anything that isn't an agent and changes over days or longer: terrain, water, ground, how
-grazed a tile is, dens, trail wear. Of what moves it keeps only the agents that matter to it (threats and quarry) for a few
-hours, the carcasses, piles and caches it noticed until it sees them gone, and where it stood within the hour. The line
+grazed a tile is, dens, trail wear. Of what moves it keeps only the agents that matter to it (threats and quarry) until
+it sees them gone or elsewhere, as a person does, the carcasses, piles and caches it noticed until it sees them gone, and where it stood within the hour. The line
 is pragmatic, not principled.
 
 Full Memory per animal would cost tens of MB of save. A learned range was rejected because real

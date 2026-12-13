@@ -15,7 +15,7 @@ import { cue, play, cueForVerb, drawerCue, pressCue, isWeighed, kgMoved, hearFin
 import { createAmbience, ambienceOf } from './ambience.js';
 import { createBodySound, createListener, SILENCE } from './body-sound.js';
 import { deathAt, deathEndsMs } from './death.js';
-import { pickOf, tileMenuBody, tileMenuChips } from './tile-menu.js';
+import { drawScrolled, pickOf, tileMenuBody, tileMenuChips } from './tile-menu.js';
 import {
   walkerAt,
   walkedSoFar,
@@ -24,9 +24,11 @@ import {
   idleOn,
   IDLE_MS,
   sameVerb,
-  WORLD_GEN,
   WORLD_GEN_MAX,
+  CAMP_MAX,
+  SEASONS,
   worldGenNumber,
+  worldGenFrom,
   settlingProgress,
   settleTimeLeft,
   img,
@@ -44,6 +46,7 @@ import {
   esc,
   px,
   tip,
+  clothingTip,
   veilKey,
   deathFacts,
   lastHurt,
@@ -62,6 +65,13 @@ import {
   KIND_ICON,
   pressGate,
   vitalLevel,
+  vitalPctLine,
+  fireUrgency,
+  fireMinutes,
+  fireFuelText,
+  injuryClass,
+  effectTrend,
+  trendValues,
 } from './util.js';
 
 const $ = (id) => document.getElementById(id);
@@ -102,6 +112,7 @@ const S = {
   walking: false,
   displayMinute: null, // the clock as shown while time is being played out
   selected: null,
+  pileOpen: false, // whether the player has opened a pile in a tile's menu to its goods: open on every tile until they shut it
   dockStop: 0, // which place the phone's verb grid is scrolled to
   makeSel: null, // the entry selected in the make drawer: a recipe, or a repair's recipe:target
   openItem: null, // the pack row opened: its facts and its verbs
@@ -535,23 +546,30 @@ function finishUnderway(verb, v, startMinute, logFrom) {
  *  idle clock's single minutes would turn rounding into arrows. A loaded save starts afresh. */
 const TREND_MINUTES = 15;
 function sampleTrend(v) {
-  const b = v.body,
-    now = { warmth: b.coreTempF, food: b.caloriesKcal, water: b.hydrationMl / 1000, rest: b.restedPct * 100 };
+  const now = trendValues(v);
   const last = S.sample;
   if (last && v.minute >= last.minute && v.minute - last.minute < TREND_MINUTES) return;
   S.trend =
     last && v.minute > last.minute
       ? Object.fromEntries(
-          Object.keys(now).map((k) => [k, ((now[k] - last.values[k]) * 60) / (v.minute - last.minute)]),
+          // An effect that was not there at the last sample rose from nothing.
+          Object.keys(now).map((k) => [k, ((now[k] - (last.values[k] ?? 0)) * 60) / (v.minute - last.minute)]),
         )
       : {};
   S.sample = { minute: v.minute, values: now };
 }
 // Under these an hour, a vital reads as steady.
-const TREND = { warmth: [0.2, '°F'], food: [10, ' kcal'], water: [0.02, ' L'], rest: [1, '%'] };
+const TREND = {
+  warmth: [0.2, '°F'],
+  food: [10, ' kcal'],
+  water: [0.02, ' L'],
+  rest: [1, '%'],
+  vitality: [1, '%'],
+  company: [1, '%'],
+};
 const trendDir = (stat) => {
   const r = S.trend[stat];
-  return r == null || Math.abs(r) < TREND[stat][0] ? '' : r > 0 ? 'up' : 'down';
+  return r == null || !TREND[stat] || Math.abs(r) < TREND[stat][0] ? '' : r > 0 ? 'up' : 'down';
 };
 const trendRate = (stat) => {
   const r = S.trend[stat],
@@ -562,6 +580,13 @@ const trendMark = (stat) => {
   const d = trendDir(stat);
   return d ? `<span class="trend ${d}">${d === 'up' ? '▲' : '▼'}</span>` : '';
 };
+/** A vital's tip: its percentage coloured by its level, its lines, then its change an hour, or Stable once a sample shows none. */
+const vitalTip = (x) =>
+  tip(VITAL[x.stat][0], [
+    vitalPctLine(x),
+    ...x.details,
+    ...(trendDir(x.stat) ? [trendRate(x.stat)] : TREND[x.stat] && S.trend[x.stat] != null ? ['m:Stable'] : []),
+  ]);
 
 /** Shows a view. `tick`: the idle clock's minute, which leaves a pinned tip where it is, or each second would close it. */
 function apply(v, { tick = false } = {}) {
@@ -653,9 +678,7 @@ function renderStatus() {
   };
   const bars = v.vitals
     .map(
-      (
-        x,
-      ) => `<div class="vbar ${vitalLevel(x)} ${FINE(x.stat, x.pct)}" ${tip(VITAL[x.stat][0], [...x.details, ...(trendDir(x.stat) ? [trendRate(x.stat)] : [])])}>
+      (x) => `<div class="vbar ${vitalLevel(x)} ${FINE(x.stat, x.pct)}" ${vitalTip(x)}>
       ${img(VITAL[x.stat][1])}<span class="vtrack" style="--c:${color[x.stat]}"><i style="width:${Math.round(x.pct * 100)}%"></i></span>${trendMark(x.stat)}</div>`,
     )
     .join('');
@@ -686,14 +709,14 @@ const VITAL_BAR = {
   rest: ['energy', 'bolt'],
   company: ['company', 'groups'],
 };
-/** The old fire status's colours, read off the fire's own phase. */
-const FIRE_STATUS = { Cold: 'cold', Embers: 'fire-warning', Low: 'fire-critical' };
 const panel = (glyph, title, body, cls = '') =>
   `<div class="panel ${cls}"><div class="panel__header">${sym(glyph)}${esc(title)}</div>${body}</div>`;
 const statRow = (glyph, label, value, cls = '') =>
   `<div class="stat-row"><span class="stat-row__label">${sym(glyph)}${esc(label)}</span><span class="stat-row__value ${cls}">${value}</span></div>`;
 /** A bar's class by how full it is: a load warns only as it nears full, as LOW does as a store nears empty. */
 const FULL = (pct) => LOW(1 - pct);
+/** A panel bar. `mark`: a trend arrow, given a slot of its own that stays when the arrow goes, so the bar never moves; null for
+ *  a bar with no trend. */
 const statBar = (
   kind,
   glyph,
@@ -701,8 +724,21 @@ const statBar = (
   tipText,
   level = LOW(pct),
   quiet = '',
-) => `<div class="survival-stat ${quiet}" ${tipText}><span class="stat-icon">${sym(glyph, '')}</span>
-  <div class="bar bar--${kind}"><div class="bar__fill ${({ crit: 'danger', low: 'warning' })[level] ?? ''}" style="width:${Math.round(Math.min(1, Math.max(0, pct)) * 100)}%"></div></div></div>`;
+  mark = null,
+) => `<div class="survival-stat ${quiet}" data-stat="${kind}" ${tipText}><span class="stat-icon">${sym(glyph, '')}</span>
+  <div class="bar bar--${kind}"><div class="bar__fill ${({ crit: 'danger', low: 'warning' })[level] ?? ''}" style="width:${Math.round(Math.min(1, Math.max(0, pct)) * 100)}%"></div></div>${mark == null ? '' : `<span class="trend-slot">${mark}</span>`}</div>`;
+/** An effect's row as the old panel's: its severity's bar, coloured and arrowed by which way it is going, and what it does. */
+const EFFECT_ARROW = { worsening: '→', improving: '←', stable: '-' };
+const EFFECT_WORD = { worsening: 'b:Worsening', improving: 'g:Improving', stable: 'm:Stable' };
+const effectRow = (e) => {
+  const way = effectTrend(S.trend[`fx:${e.name}`]);
+  return `<div class="effect-item ${way}" ${tip(e.name, [pct(e.severity), ...e.lines, ...(way ? [EFFECT_WORD[way]] : [])])}><span class="effect-name">${esc(e.name)}</span>
+    <div class="effect-bar-container"><div class="effect-bar" style="width:${Math.max(1, Math.ceil(e.severity * 100))}%"></div></div><span class="effect-trend">${EFFECT_ARROW[way] ?? ''}</span></div>`;
+};
+/** An injury's row as the old panel's: minor to critical by its severity, with a bar of it. */
+const injuryRow = (i) =>
+  `<div class="injury-item ${injuryClass(i.severity)}${freshCls(i, S.hurt?.seen ?? -1)}"><span class="injury-name">${injuryText(i)}</span>
+    <div class="injury-bar-container"><div class="injury-bar" style="width:${Math.round(i.severity * 100)}%"></div></div></div>`;
 
 function renderPanels() {
   const v = S.view,
@@ -711,13 +747,12 @@ function renderPanels() {
     p = v.pack,
     c = v.clock;
   const vit = Object.fromEntries(v.vitals.map((x) => [x.stat, x]));
-  const vitalTip = (x) => tip(VITAL[x.stat][0], [...x.details, ...(trendDir(x.stat) ? [trendRate(x.stat)] : [])]);
   const heat = v.feels.terms.find((t) => t.name === 'Fire');
   const fireOpen = fireFeature(v) || lightVerb(v);
   const fire = f
-    ? `<button class="fire-status ${FIRE_STATUS[f.phase] ?? 'fire-safe'}" ${fireOpen ? 'data-open="fire"' : 'disabled'} ${tip(f.phase, [f.burning ? `${dur(f.fuelHours * 60)} of fuel` : 'Not burning', 'm:Press F'])}>
-      ${sym(f.burning ? 'local_fire_department' : 'fireplace')}<span class="fire-phase-text">${esc(f.phase)}</span></button>
-      ${statRow('layers', 'Fuel', f.burning ? dur(f.fuelHours * 60) : '–')}
+    ? `<button class="fire-status ${fireUrgency(f)}" ${fireOpen ? 'data-open="fire"' : 'disabled'} ${tip(f.phase, [f.burning ? `${dur(f.fuelHours * 60)} of fuel` : 'Not burning', 'm:Press F'])}>
+      ${sym(f.burning ? 'local_fire_department' : 'fireplace')}<span class="fire-phase-text">${esc(f.phase)}</span>${f.phase === 'Cold' ? '' : `<span class="num fire-left">${dur(fireMinutes(f))}</span>`}</button>
+      ${statRow('layers', 'Fuel', fireFuelText(f))}
       ${statRow('heat', 'Heat', heat ? signed(Math.round(heat.deltaF), '°F') : '–', heat ? 'stat-row__value--good' : '')}`
     : `<button class="fire-status cold" ${fireOpen ? 'data-open="fire"' : 'disabled'} ${fireOpen ? tip('Start a fire', ['m:Press F']) : ''}>${sym('local_fire_department')}<span class="fire-phase-text">No fire</span></button>`;
   const warm = vit.warmth;
@@ -730,40 +765,27 @@ function renderPanels() {
     ${panel(
       'thermostat',
       'Temperature',
-      `${statBar('temp', 'thermostat', warm.pct, tip('Body', [`${b.coreTempF.toFixed(1)}°F`, ...warm.details, ...(trendDir('warmth') ? [trendRate('warmth')] : [])]), LOW(warm.pct), FINE('warmth', warm.pct))}
+      `${statBar('temp', 'thermostat', warm.pct, vitalTip(warm), LOW(warm.pct), FINE('warmth', warm.pct), trendMark('warmth'))}
+      ${statBar('warmth', 'apparel', b.clothing.pct, tip(...clothingTip(b.clothing)), '')}
       ${statRow('air', 'Air', deg(c.airF))}
-      ${statRow('device_thermostat', 'Feels like', `<button class="link" data-open="feels">${deg(v.feels.totalF)}</button>`, v.feels.totalF < 20 ? 'stat-row__value--cold' : '')}
-      ${statRow('checkroom', 'Clothing', `${b.clothingClo} clo`)}`,
+      ${statRow('device_thermostat', 'Feels like', `<button class="link" data-open="feels">${deg(v.feels.totalF)}</button>`, v.feels.totalF < 20 ? 'stat-row__value--cold' : '')}`,
     )}
     ${panel(
       'favorite',
       'Survival',
-      `${['vitality', 'food', 'water', 'rest', 'company'].map((k) => statBar(VITAL_BAR[k][0], VITAL_BAR[k][1], vit[k].pct, vitalTip(vit[k]), vitalLevel(vit[k]), FINE(k, vit[k].pct))).join('')}
+      `${['vitality', 'food', 'water', 'rest', 'company'].map((k) => statBar(VITAL_BAR[k][0], VITAL_BAR[k][1], vit[k].pct, vitalTip(vit[k]), vitalLevel(vit[k]), FINE(k, vit[k].pct), trendMark(k))).join('')}
       ${v.alerts.map((a) => `<button class="effect-item alert-line ${a.kind === 'danger' ? 'danger' : 'warning'}" data-open="body" ${tip(a.text, a.lines)}>${img(a.icon)}<span>${esc(a.text)}</span></button>`).join('')}`,
       'survival-section',
     )}
     ${panel(
       'error',
       'Effects',
-      `<div class="effects-list">${list(
-        b.effects.map(
-          (e) =>
-            `<div class="effect-item ${e.severity >= 0.5 ? 'danger' : 'warning'}"><span>${esc(e.name)}</span><span>${pct(e.severity)}</span></div>`,
-        ),
-        'None',
-        'effect-item',
-      )}</div>`,
+      `<div class="effects-list">${list(b.effects.map(effectRow), 'None', 'effect-item')}</div>`,
     )}
     ${panel(
       'healing',
       'Injuries',
-      `<div class="injuries-list">${list(
-        b.injuries.map(
-          (i) => `<div class="injury-item moderate${freshCls(i, S.hurt?.seen ?? -1)}">${injuryText(i)}</div>`,
-        ),
-        'None',
-        'injury-item',
-      )}</div>`,
+      `<div class="injuries-list">${list(b.injuries.map(injuryRow), 'None', 'injury-item')}</div>`,
     )}
     ${panel(
       'backpack',
@@ -1022,6 +1044,10 @@ document.addEventListener('click', (e) => {
     else if (!S.busy) closeDrawer();
     return;
   } // a click beside the popup
+  if (e.target.closest('[data-pile]') && S.drawer?.kind === 'place') {
+    S.pileOpen = !S.pileOpen;
+    return render();
+  }
   const actor = e.target.closest('[data-actor]');
   if (actor && S.drawer?.kind === 'place') {
     const id = Number(actor.dataset.actor);
@@ -1125,7 +1151,6 @@ const costChip = (c) => `<span class="cost">${img('ui/clock')}${esc(c)}</span>`;
 const progressLines = (p) =>
   [p.finishMinute != null ? `done about ${finishClock(p.finishMinute)}` : 'no finish', p.why].filter(Boolean);
 const finishClock = (m) => `${dayOf(m) !== S.view.clock.day ? `day ${dayOf(m)}, ` : ''}${clock(minuteOfDay(m))}`;
-const stationWords = (s) => (s === 'ready' ? 'Ready at the fire' : 'Working at the fire');
 
 /** Lines under a label, a <small> each. */
 const smalls = (lines) => lines.map((l) => `<small>${esc(l)}</small>`).join('');
@@ -1170,6 +1195,7 @@ function oddsSheet(o, { title = 'Chance' } = {}) {
       ${o.capped ? row('', 'Capped', `${Math.round(o.totalPct * 100)}%`) : ''}</div></div>`;
 }
 
+let drawnDrawer = null;
 function renderDrawer() {
   const d = S.drawer,
     v = S.view,
@@ -1179,6 +1205,15 @@ function renderDrawer() {
   $('drawer').hidden = !d || !!v.combat || pop;
   if (!d || v.combat) return;
   if (pop) return renderFirePop(d, v);
+  const fresh = d !== drawnDrawer;
+  drawnDrawer = d;
+  drawScrolled(
+    () => $('sideBody'),
+    () => drawerBody(d, v),
+    fresh,
+  );
+}
+function drawerBody(d, v) {
   ({
     here: renderHere,
     feature: renderFeature,
@@ -1516,7 +1551,12 @@ function renderPlace(d, v) {
   head('ui/location', menu.place, tileMenuChips(menu));
   setHtml(
     $('sideBody'),
-    tileMenuBody(menu, { now: v.minute, picked: d.picked, unseen: 'You have never seen this ground.' }),
+    tileMenuBody(menu, {
+      now: v.minute,
+      picked: d.picked,
+      unseen: 'You have never seen this ground.',
+      pileOpen: S.pileOpen,
+    }),
   );
 }
 /** Opens a tile's menu: the host builds it for the tile looked at, in this view and each after. */
@@ -1642,7 +1682,7 @@ function renderBody(d, v) {
     ${b.impaired.length ? section('Impaired', `<div class="caps">${b.impaired.map((c) => `<div class="cap"><span>${esc(c.name)}</span><span class="minibar" style="--c:${c.pct < 0.7 ? 'var(--minus)' : 'var(--bone-2)'}"><i style="width:${c.pct * 100}%"></i></span><span class="num">${pct(c.pct)}</span></div>`).join('')}</div>`) : ''}
     ${b.injuries.length ? section('Injuries', `<div class="factors">${b.injuries.map((i) => `<div class="kv minus${freshCls(i, d.seen)}">${img('ui/blood')}${injuryText(i)}<span class="v"></span></div>`).join('')}</div>`) : ''}
     ${section('Feels like', `<div class="feels"><span class="big">${deg(f.totalF)}</span></div><div class="factors">${feelsShares(f)}</div>`)}
-    ${section('Wearing', v.pack.worn.map((gr) => `<div class="slot"><span class="where">${esc(gr.slot ?? '')}</span><span class="nm">${esc(gr.name)}</span><span class="minibar" style="--c:${gr.conditionPct < 0.5 ? 'var(--minus)' : 'var(--lichen)'}"><i style="width:${gr.conditionPct * 100}%"></i></span></div>`).join(''), `${b.clothingClo} clo`)}
+    ${section('Wearing', v.pack.worn.map((gr) => `<div class="slot"><span class="where">${esc(gr.slot ?? '')}</span><span class="nm">${esc(gr.name)}</span><span class="minibar" style="--c:${gr.conditionPct < 0.5 ? 'var(--minus)' : 'var(--lichen)'}"><i style="width:${gr.conditionPct * 100}%"></i></span></div>`).join(''), `${b.clothing.clo} clo`)}
     ${b.skills.length ? section('Skills', b.skills.map((s) => `<div class="kv">${img('ui/confirm')}<span>${esc(s.name)}</span><span class="v">${s.level}</span></div>`).join('')) : ''}`,
   );
 }
@@ -1807,7 +1847,6 @@ function forageSearch(d, v, f) {
             (l) => (l.kind !== 'rare' && l.icon !== 'ui/foraging') || (l.icon === 'ui/foraging' && finds.length === 0),
           )
         : [];
-  const mood = underway?.mood;
   return `
     <div class="row">${
       running
@@ -1817,15 +1856,13 @@ function forageSearch(d, v, f) {
     <div class="run">
       <div class="runbar ${!running && d.done ? 'ok' : ''}"><span class="fill" style="width:${done * 100}%"></span><span class="ticks10"></span></div>
       <div class="runmeta">${
-        mood
-          ? `<span class="mood ${underway.luck === 'lean' ? 'thin' : 'good'}">${esc(mood)}</span>`
-          : running
-            ? '<span class="mood wait">Searching</span>'
-            : underway?.outcome === 'stopped'
-              ? '<span class="mood wait">Stopped</span>'
-              : underway && (underway.outcome === 'interrupted' || underway.outcome === 'refused') && underway.reason
-                ? `<span class="mood thin">${esc(cap(underway.reason))}</span>`
-                : '<span></span>'
+        running
+          ? '<span class="mood wait">Searching</span>'
+          : underway?.outcome === 'stopped'
+            ? '<span class="mood wait">Stopped</span>'
+            : underway && (underway.outcome === 'interrupted' || underway.outcome === 'refused') && underway.reason
+              ? `<span class="mood thin">${esc(cap(underway.reason))}</span>`
+              : '<span></span>'
       }<span class="num"><span class="${full ? 'minus' : ''}">pack ${pack.packKg.toFixed(1)} / ${pack.capacityKg} kg</span></span></div>
     </div>
     ${ended && finds.length && full ? '<p class="note">Your pack is full: what did not fit is on the ground.</p>' : ''}
@@ -2114,7 +2151,7 @@ function showTip(el) {
   const [title, ...lines] = el.dataset.tip.split('|');
   ftip.innerHTML = `<div class="t">${px(title)}</div>${lines
     .map((l) => {
-      const m = /^([gbm]):(.*)$/.exec(l);
+      const m = /^([gbmw]):(.*)$/.exec(l);
       return `<div class="${m ? m[1] : ''}">${esc(m ? m[2] : l)}</div>`;
     })
     .join('')}`;
@@ -2190,7 +2227,7 @@ function hoverTile(t, e) {
   if (code !== '.') {
     const p = m.places.find((q) => q.x === t.x && q.y === t.y);
     if (p?.fire) rows.push(`${img(p.fire === 'Embers' || p.fire === 'Cold' ? 'embers' : 'fire')}Fire: ${esc(p.fire)}`);
-    if (p?.station) rows.push(`${img('ui/meat')}${stationWords(p.station)}`);
+    if (p?.station) rows.push(`${img(p.stationIcon)}${esc(p.stationWhat)}, ${p.station}`);
     if (p?.shelter) rows.push(`${img('shelter')}${esc(p.shelter)}`);
     if (p?.bedding) rows.push(`${img('bed')}${esc(p.bedding)}`);
     for (const s of m.sightings.filter((s) => s.x === t.x && s.y === t.y)) {
@@ -2207,7 +2244,7 @@ function hoverTile(t, e) {
       rows.push(`${img('ui/warning')}Fall risk ${pct(w.trip.risk.totalPct)}`);
     if (!map.inSight(t.x, t.y)) rows.push('<span class="muted">as you last saw it</span>');
   }
-  tipEl.innerHTML = `<div class="t">${px(named?.name ?? (code === '.' ? 'Unexplored' : cap(map.terrainName(code))))}</div>${rows.map((r) => `<div class="r">${r}</div>`).join('')}`;
+  tipEl.innerHTML = `<div class="t">${px(named?.name ?? (code === '.' ? 'Unexplored' : cap(map.terrainName(code, t.x, t.y))))}</div>${rows.map((r) => `<div class="r">${r}</div>`).join('')}`;
   const r = $('mapArea').getBoundingClientRect();
   tipEl.style.left = `${e.clientX - r.left}px`;
   tipEl.style.top = `${e.clientY - r.top - 14}px`;
@@ -2519,7 +2556,7 @@ async function startNew(seed) {
 
 /** A new game's first view. With the Advanced option on, the settling pass runs first, on the generation screen. */
 async function firstView(seed) {
-  if (!worldGen.settle) return client.newGame(seed);
+  if (!worldGen.settle) return client.newGame({ seed, ...worldGen });
   $('loading').hidden = false;
   $('loadingTitle').textContent = 'Settling the valley';
   $('loadingNote').textContent = 'Making the world';
@@ -2537,9 +2574,8 @@ async function firstView(seed) {
   };
   let began = null;
   try {
-    return await client.newSettledGame(
-      seed,
-      worldGen,
+    return await client.newGame(
+      { seed, ...worldGen },
       (p) => {
         began ??= performance.now(); // the clock starts with the pass, not with building the world
         const lines = settlingProgress(p);
@@ -2605,16 +2641,18 @@ async function resume() {
   );
 }
 
-/** The new-game screen's world-generation choices, kept for every new game this page starts. */
-const worldGen = { ...WORLD_GEN };
+/** The new-game screen's world-generation choices, kept for every new game this page starts: the URL's to begin with. */
+const worldGen = worldGenFrom(params);
 
 /** The Advanced section: shut until opened, as a first-time player has no need of it. */
 const advanced = () =>
   `<div class="adv"><button class="mi adv-row" data-act="advanced" aria-expanded="false"><span></span><span>Advanced</span>${sym('chevron_right', 'adv-chev')}</button>
   <div class="adv-body" id="advBody" hidden>
+    <label class="adv-opt"><span>People at your camp<small>Who made it through the crossing with you.</small></span><input type="number" min="0" max="${CAMP_MAX}" inputmode="numeric" data-gen="camp" value="${worldGen.camp}"></label>
+    <label class="adv-opt"><span>Starting season</span><select data-gen="season">${SEASONS.map((s) => `<option value="${s}"${s === worldGen.season ? ' selected' : ''}>${s}</option>`).join('')}</select></label>
     <label class="adv-opt"><input type="checkbox" data-gen="settle" ${worldGen.settle ? 'checked' : ''}><span>Settle the valley first<small>A band marches for the crossing before you arrive. Takes minutes.</small></span></label>
-    <label class="adv-opt"><span>Days to settle</span><input type="number" min="1" max="${WORLD_GEN_MAX}" inputmode="numeric" data-gen="days" value="${worldGen.days}" ${worldGen.settle ? '' : 'disabled'}></label>
-    <label class="adv-opt"><span>Band size</span><input type="number" min="1" max="${WORLD_GEN_MAX}" inputmode="numeric" data-gen="people" value="${worldGen.people}" ${worldGen.settle ? '' : 'disabled'}></label>
+    <label class="adv-opt"><span>Days to settle</span><input type="number" min="1" max="${WORLD_GEN_MAX}" inputmode="numeric" data-gen="days" data-settle value="${worldGen.days}" ${worldGen.settle ? '' : 'disabled'}></label>
+    <label class="adv-opt"><span>Band size</span><input type="number" min="1" max="${WORLD_GEN_MAX}" inputmode="numeric" data-gen="people" data-settle value="${worldGen.people}" ${worldGen.settle ? '' : 'disabled'}></label>
   </div></div>`;
 
 function openAdvanced(row) {
@@ -2628,8 +2666,10 @@ $('veil').addEventListener('change', (e) => {
   if (!key) return;
   if (key === 'settle') {
     worldGen.settle = e.target.checked;
-    for (const n of $('veil').querySelectorAll('input[type="number"][data-gen]')) n.disabled = !worldGen.settle;
-  } else e.target.value = worldGen[key] = worldGenNumber(e.target.value, worldGen[key]);
+    for (const n of $('veil').querySelectorAll('[data-settle]')) n.disabled = !worldGen.settle;
+  } else if (key === 'season') worldGen.season = e.target.value;
+  else if (key === 'camp') e.target.value = worldGen.camp = worldGenNumber(e.target.value, worldGen.camp, 0, CAMP_MAX);
+  else e.target.value = worldGen[key] = worldGenNumber(e.target.value, worldGen[key]);
 });
 
 async function showStart(note = '') {
@@ -2680,6 +2720,7 @@ async function start() {
 window.ui.ready = start();
 idleT = setTimeout(idleTick, IDLE_MS);
 window.ui.run = run;
+window.ui.apply = apply;
 window.ui.openDrawer = openDrawer;
 window.ui.hoverTile = hoverTile;
 window.ui.render = render;

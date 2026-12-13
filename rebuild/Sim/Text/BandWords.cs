@@ -12,7 +12,6 @@ public static class BandWords
         JobKind.Hunt => $"hunt small game at {Where(world, d.At)}",
         JobKind.Build => $"build {Names.A(Names.Lower(Recipes.Get(d.Recipe!).Name))}",
         JobKind.Process => "work the meat and fish at the fire and racks",
-        JobKind.Research => $"study {Names.Lower(Technologies.Get(d.Technology!).Name)}",
         JobKind.Water => "fetch water for the camp",
         JobKind.Explore => "explore new ground",
         JobKind.ComeAlong => $"come along with {Cause.Describe(world, d.AskedBy!.Value)}",
@@ -22,7 +21,7 @@ public static class BandWords
     static string Where(World world, TileId? t) => t is { } at ? At(world, at) : "a ground of their choosing";
 
     public static string At(World world, TileId t) =>
-        t == Map.Of(world).Camp ? "camp" : $"{Names.Lower(Names.Of(Map.Of(world).TerrainAt(t)))} {t.X},{t.Y}";
+        t == Map.Of(world).Camp ? "camp" : $"{Names.Lower(Names.TerrainOf(Map.Of(world), t, world.Minute))} {t.X},{t.Y}";
 
     /// The heading of a day: its number since the band began, the season and its day.
     public static string When(World world, long minute)
@@ -75,23 +74,17 @@ public static class BandWords
         var what = new List<string>();
         if (p.Found is { } f)
         {
-            if (f.Grounds.Count > 0) what.Add($"new ground at {And(f.Grounds.Select(g => At(world, g.Tile)))}");
+            if (f.Grounds.Count > 0) what.Add($"new ground at {Names.And(f.Grounds.Select(g => At(world, g.Tile)))}");
             if (f.Water is TileId water) what.Add($"water at {water.X},{water.Y}");
-            if (f.Herds.Count > 0) what.Add($"herds of {And(f.Herds.Select(Animal))}");
+            if (f.Herds.Count > 0) what.Add($"herds of {Names.And(f.Herds.Select(Animal))}");
             var sign = f.Hunters.Select(Animal).Concat(f.Den ? ["a den"] : []).ToList();
-            if (sign.Count > 0) what.Add($"sign of {And(sign)}");
+            if (sign.Count > 0) what.Add($"sign of {Names.And(sign)}");
         }
         if (what.Count > 0) return $"; found {string.Join(", ", what)}";
         return p.Job?.Kind == JobKind.Explore ? "; found nothing new" : "";
     }
 
     static string Animal(Species s) => Names.Lower(Names.Of(s));
-
-    static string And(IEnumerable<string> words)
-    {
-        var list = words.ToList();
-        return list.Count < 2 ? string.Concat(list) : $"{string.Join(", ", list.SkipLast(1))} and {list[^1]}";
-    }
 
     public static string Need(Goal goal) => goal switch
     {

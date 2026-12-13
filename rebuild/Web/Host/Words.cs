@@ -39,7 +39,7 @@ static class Words
         s.Step is { } step ? StepIcon(step, s.Goal == Goal.Food && Fauna.IsPredator(s.Species))
         : s.Activity is { } save ? ActivityIcon(save) : null;
 
-    static string StepIcon(StepVerb step, bool stalking) => step switch
+    internal static string StepIcon(StepVerb step, bool stalking) => step switch
     {
         StepVerb.Wait => stalking ? "ui/target" : "ui/clock",
         StepVerb.Go or StepVerb.Follow => "ui/follow",
@@ -56,6 +56,7 @@ static class Words
         StepVerb.MakeRoom => "ui/drop",
         StepVerb.Stanch => "ui/medicine",
         StepVerb.InHand => "ui/backpack",
+        StepVerb.Work => "ui/clock",
         _ => throw new ArgumentOutOfRangeException(nameof(step), step, "No icon for this step"),
     };
 
@@ -67,9 +68,9 @@ static class Words
         "gathercharcoal" or "gather" => "ui/foraging",
         "butcher" => "ui/knife",
         "eat" => "ui/food",
-        "drink" or "wash" => "ui/water",
+        "drink" or "wash" or "pourout" => "ui/water",
         "useremedy" => "ui/medicine",
-        "walkabout" or "study" or "searchbody" => "ui/inspect",
+        "walkabout" or "searchbody" => "ui/inspect",
         "putdown" or "bury" or "putdowngear" => "ui/storage",
         "pickup" or "pickupgear" or "packtent" or "takeupsnare" => "ui/backpack",
         "repaircache" or "improveshelter" or "digout" or "breakfree" or "burybody" => "construction",
@@ -99,10 +100,26 @@ static class Words
     /// A narrated line as a journal entry: Sim's words and tone, the page's icon for the event.
     public static LogDto Log(Narrated n) => new(n.Minute, n.Text, n.Tone.ToString().ToLowerInvariant(), Icon(n.Event));
 
+    /// A resource's icon where a station shows it, on the sheet and the map. The map draws it as pixel art, so each name
+    /// here is shipped in App.csproj.
+    public static string ResourceIcon(Resource r) => r switch
+    {
+        Resource.Hide or Resource.ScrapedHide or Resource.CuredHide or Resource.MammothHide or Resource.ScrapedMammothHide or Resource.CuredMammothHide => "ui/hide",
+        _ => Items.Resources[r].Category switch
+        {
+            ResourceCategory.Water => "ui/water",
+            ResourceCategory.Food => "ui/meat",
+            ResourceCategory.Medicine => "ui/medicine",
+            ResourceCategory.Fuel => "ui/sticks",
+            _ => "ui/materials",
+        },
+    };
+
     static string Icon(WorldEvent e) => e switch
     {
         EffectStarted or EffectEnded or BleedingStarted or BleedingStopped or DeprivationStarted or DeprivationEnded => "ui/effects",
-        Died or FoundBody => "body",
+        FoundRemains { Remains: SignKind.Grave } => "ui/burial",
+        Died or FoundRemains => "body",
         Exhausted or FullyRested or SleptBadly => "ui/energy",
         FireLit => "fire",
         FireStartFailed => "ui/fire",
@@ -119,7 +136,7 @@ static class Words
         TreeFelled => "forest",
         Ate => "ui/food",
         UsedRemedy => "ui/medicine",
-        Drank or Washed => "ui/water",
+        Drank or Washed or PouredOut => "ui/water",
         Butchered => "ui/knife",
         Killed or SmallGameTaken => "carcass",
         SnareChecked c => c.Caught != null ? "carcass" : "ui/inspect",
@@ -128,11 +145,11 @@ static class Words
         ShelterCollapsed => "shelter",
         Made m => m.Succeeded ? "ui/project" : "ui/cancel",
         ProjectAbandoned => "ui/cancel",
-        TransformationFinished { Made: Resource.Water } => "ui/water",
-        TransformationFinished => "ui/meat",
+        TransformationFinished f => ResourceIcon(f.Made),
         TransformationStopped { Why: TransformationStop.FireOut } => "embers",
         TransformationStopped => "ui/water",
         Gave => "ui/give",
+        TalkEnded => "ui/together",
         Answered { Proposal: Proposal.AskForWater or Proposal.AskForFood } => "ui/ask",
         Answered { Proposal: Proposal.ComeWithMe } => "ui/together",
         Answered { Proposal: Proposal.WouldYou } => "ui/gear",
