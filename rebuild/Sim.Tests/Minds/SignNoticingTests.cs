@@ -177,6 +177,31 @@ public class SignNoticingTests
         Assert.True(Listed());
     }
 
+    /// A look asks each tile in view whether a sign may lie on it, where the map view gathers the whole world's sign tiles: one
+    /// rule, so the two agree on every tile, fire pits aside, which a look finds from the fires.
+    [Fact]
+    public void MayLieOn_AgreesWithTilesWith_OnEveryTile()
+    {
+        var w = NoticingTests.Plain();
+        Carcasses.Create(w, East(2), "Caribou", SpeciesTable.NewBody(Species.Caribou, w.Rng("test")), w.Minute);
+        Walk(w, East(1), Species.Wolf, 4);
+        w.Fires[new FireId(w.NextFireId++)] = new FireState { Tile = East(3) };
+        NoticingTests.Person(w, East(5)).Body.DeathCause = new Cause(null, "test");
+        NoticingTests.Person(w, East(7));
+        w.Beddings[East(6)] = new BeddingState(BeddingKind.Camp, new Cause(null, "test"));
+        var withSigns = Signs.TilesWith(w);
+        var m = Map.Of(w);
+        int agreed = 0;
+        for (int x = 0; x < m.Width; x++)
+            for (int y = 0; y < m.Height; y++)
+            {
+                var t = new TileId(x, y);
+                Assert.Equal(withSigns.Contains(t), Signs.MayLieOn(w, t) || Fire.PitAt(w, t) != null);
+                if (withSigns.Contains(t)) agreed++;
+            }
+        Assert.True(agreed >= 6, $"only {agreed} tiles with signs: the scene lost a kind");
+    }
+
     /// AC: noticing adds no field to any location feature's state: the world saves the same after every sign on the map has
     /// been asked about.
     [Fact]

@@ -60,13 +60,16 @@ public static class Scent
 
     public static double OfCache(CacheState c) => OfFoodIn(c.Contents) * Caches.Row(c.Kind).ScentPct;
 
+    /// The strongest stack, so the order they are read in is no matter: read in place, as every herd's scent asks it of every member's pack.
     public static double OfFoodIn(Inventory inv)
     {
         double food = 0;
-        foreach (var (r, kg) in Items.Totals(inv))
-            if (kg > 0) food = Math.Max(food, OfStack(inv, r) * Math.Min(1, kg));
+        foreach (var (r, kg) in inv.Amounts) food = Stronger(food, inv, r, kg);
+        foreach (var (r, pieces) in inv.Pieces) food = Stronger(food, inv, r, pieces.Sum());
         return food;
     }
+
+    static double Stronger(double food, Inventory inv, Resource r, double kg) => kg > 0 ? Math.Max(food, OfStack(inv, r) * Math.Min(1, kg)) : food;
 
     static (int X, int Y) Offset(WindDirection d) => d switch
     {

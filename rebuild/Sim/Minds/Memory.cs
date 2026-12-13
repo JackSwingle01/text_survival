@@ -50,8 +50,9 @@ public sealed class Memory : IMemory
         get
         {
             foreach (var (tile, place) in Places)
-                foreach (var c in place.Carcasses ?? [])
-                    if (!c.Bones) yield return (tile, c.Id);
+                if (place.Carcasses is { } carcasses)
+                    foreach (var c in carcasses)
+                        if (!c.Bones) yield return (tile, c.Id);
         }
     }
 
@@ -76,10 +77,18 @@ public sealed class Memory : IMemory
 
     public IReadOnlyList<Sighting> Sighted(IReadOnlyList<AgentId> group, Sighting sighting, bool matters)
     {
-        var was = Sightings.Where(s => group.Any(id => Memories.Holds(s, id))).ToList();
-        foreach (var (id, _) in was) Sightings.Remove(id);
+        List<KeyValuePair<AgentId, Sighting>>? was = null;
+        foreach (var s in Sightings)
+            foreach (var id in group)
+                if (Memories.Holds(s, id))
+                {
+                    (was ??= []).Add(s);
+                    break;
+                }
+        if (was != null)
+            foreach (var (id, _) in was) Sightings.Remove(id);
         Sightings[group[0]] = sighting;
-        return [.. was.Select(s => s.Value)];
+        return was == null ? [] : [.. was.Select(s => s.Value)];
     }
 
     /// A person keeps where they last saw a herd: only carcasses they would see from here and do not are gone.
@@ -111,15 +120,13 @@ public sealed class Memory : IMemory
             if (f.CarriedBy == null && f.Tile != self.Tile && view.Set.Contains(f.Tile))
                 pits.TryAdd(f.Tile, id);
         var dens = Memories.Dens(world);
-        var signTiles = Signs.TilesWith(world);
         // Every other tile in view would show nothing to remember, so it is not visited at all.
         view.TreesOrWater ??= [.. view.Tiles.Where(t => Pools.At(world, t).Any(p => p is TreePool) || m.TerrainAt(t).IsPassable() && Work.HasOpenWater(world, t))];
         var look = new SortedSet<TileId>(view.TreesOrWater);
-        look.UnionWith(view.Tiles.Where(signTiles.Contains));
         look.UnionWith(pits.Keys);
-        look.UnionWith(dens.Where(view.Set.Contains));
-        look.UnionWith(world.Shelters.Keys.Where(view.Set.Contains));
-        look.UnionWith(Places.Keys.Where(view.Set.Contains));
+        // Each tile in view asked, not the world's sign tiles or every place remembered: a view is the smaller.
+        foreach (var t in view.Tiles)
+            if (Places.ContainsKey(t) || dens.Contains(t) || Signs.MayLieOn(world, t)) look.Add(t);
         foreach (var t in look)
         {
             if (t == self.Tile) continue;

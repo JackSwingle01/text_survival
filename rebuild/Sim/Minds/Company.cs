@@ -80,22 +80,30 @@ public static class Company
     {
         var herd = new List<Agent> { animal };
         foreach (var other in Nearby.At(world, animal.Tile))
-            if (other.Tile == animal.Tile && IsKin(animal, other)) herd.Add(other);
+            if (IsKinHere(animal, other)) herd.Add(other);
         return herd;
     }
+
+    static bool IsKinHere(Agent animal, Agent other) => other.Tile == animal.Tile && IsKin(animal, other);
 
     public static List<Agent> HerdOfKind(World world, Agent animal) => HerdOf(world, animal).FindAll(k => k.Species == animal.Species);
 
     /// The one rule for "one per herd": a group per herd and per person, each in id order (HerdOfKind).
+    /// Every look asks it of every tile with someone on it, so it builds each group in place: HerdOfKind, less those placed.
     public static List<List<Agent>> GroupsAt(World world, TileId tile)
     {
-        var groups = new List<List<Agent>>();
-        var placed = new HashSet<AgentId>();
-        foreach (var a in Nearby.At(world, tile))
+        var here = Nearby.At(world, tile);
+        var groups = new List<List<Agent>>(here.Count);
+        HashSet<AgentId>? placed = here.Count > 1 ? [] : null;
+        foreach (var a in here)
         {
-            if (placed.Contains(a.Id)) continue;
-            var group = FormsHerds(a.Species) && Sim.IsAlive(a) ? HerdOfKind(world, a).Where(k => !placed.Contains(k.Id)).ToList() : [a];
-            placed.UnionWith(group.Select(k => k.Id));
+            if (placed?.Contains(a.Id) == true) continue;
+            var group = new List<Agent> { a };
+            if (FormsHerds(a.Species) && Sim.IsAlive(a))
+                foreach (var k in here)
+                    if (IsKinHere(a, k) && k.Species == a.Species && placed?.Contains(k.Id) != true) group.Add(k);
+            if (placed != null)
+                foreach (var k in group) placed.Add(k.Id);
             groups.Add(group);
         }
         return groups;
