@@ -74,10 +74,27 @@ body.band {
   font-size: 16px;
   color: var(--bone-2);
 }
+/* The tile menu keeps one size whatever it shows, and what it holds scrolls inside it: a tile's sections differ from tile to tile
+   and change as the day goes, and following someone changes the tile on its own: nothing below the menu may move with them. */
 .band-inspect {
+  display: flex;
+  flex-direction: column;
+  height: min(62vh, 640px);
   margin-bottom: 14px;
   background: var(--ink);
   border: 1px solid var(--ember);
+}
+.band-inspect[hidden] {
+  display: none;
+}
+.band-inspect > * {
+  flex: none;
+}
+.band-inspect > .tile-menu {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  align-content: start;
 }
 .band-inspect .side-head {
   padding: 10px 12px 8px;
@@ -169,6 +186,15 @@ body.band {
   border: 1px solid var(--seam);
   cursor: pointer;
 }
+/* Each person's entry keeps its height as the day goes, or every entry below it would move: their job's sentence has two lines
+   kept for it, as "at a ground of their choosing" wraps and "at forest 7,36" does not, and what they are doing one, kept when
+   it is empty. */
+.band-doing > div {
+  min-height: 1lh;
+}
+.band-doing > .band-state {
+  min-height: 2lh;
+}
 .band-doing.followed {
   border-color: var(--ember);
 }
@@ -192,7 +218,7 @@ body.band {
   list-style: none;
   margin: 0 0 14px;
   padding: 0;
-  max-height: 260px;
+  height: 260px; /* its full height from the first line: a list that grew as it was heard would push the report down */
   overflow-y: auto;
   font-size: 14px;
 }
