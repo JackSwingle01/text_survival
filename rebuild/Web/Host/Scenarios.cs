@@ -6,7 +6,7 @@ namespace Survival.Web;
 /// of the boundary a player's client uses; the page calls it only for ?scenario=.
 public static class Scenarios
 {
-    public static readonly IReadOnlyList<string> Names = ["supplied", "fight", "dead", "won", "winter", "trails", "bleeding", "frostbite", "fall", "nauseous", "teas", "sore", "cough", "cuts", "wet", "carcass", "frozen", "dusk", "nightfire", "buried", "frozenin", "occupied", "dead-body", "fed", "sheet", "remains", "found", "used", "used-winter", "opinion", "asked", "cold", "spent", "working", "prowler", "body", "den", "melted"];
+    public static readonly IReadOnlyList<string> Names = ["supplied", "fight", "dead", "won", "winter", "trails", "bleeding", "wounds", "frostbite", "fall", "nauseous", "teas", "sore", "cough", "cuts", "wet", "carcass", "frozen", "dusk", "nightfire", "freezing", "warming", "lowfire", "buried", "frozenin", "occupied", "dead-body", "fed", "sheet", "remains", "found", "used", "used-winter", "opinion", "asked", "cold", "spent", "working", "prowler", "body", "den", "melted"];
 
     /// Prints laid for a scenario lie this near the player, where a few animals' fresh prints are noticed.
     const double PrintsNoticedTiles = 2;
@@ -17,6 +17,10 @@ public static class Scenarios
     const double ColdScenarioCoreF = 93.5;
     /// The spent scenario's sleep debt, as a share of the way from tired to fully spent: under where collapse begins.
     const double SpentScenarioPctOfRamp = 0.55;
+    /// The wounds scenario's blows: a minor cut and a severe one.
+    const double ShallowCut = 0.4, DeepCut = 1.3;
+    /// The lowfire scenario's burning sticks: a few minutes of flame.
+    const double LowFireKg = 0.15;
 
     /// Draws the found scenario tries for a wolf's kill; how often one comes up is FoundCarcasses.Lay's cause draw.
     const int FoundScenarioMaxDraws = 50;
@@ -74,6 +78,15 @@ public static class Scenarios
                     var pack = Items.Pack(w, AgentId.Player);
                     Items.AddPiece(pack, Resource.MossBandage, 0.25);
                     Items.Add(pack, Resource.SphagnumMoss, 0.05);
+                    break;
+                }
+            // A shallow cut and a deep one: the Injuries panel's rows at two severities.
+            case "wounds":
+                {
+                    var rng = w.Rng("scenario", AgentId.Player);
+                    Body.Damage(p.Body, new DamageInfo(ShallowCut, DamageType.Sharp, BodyTarget.LeftArm), rng);
+                    Body.Damage(p.Body, new DamageInfo(DeepCut, DamageType.Sharp, BodyTarget.RightLeg), rng);
+                    Sim.Step(w, new Wait(AgentId.Player), 1);
                     break;
                 }
             // A step from the end of a crossing east whose fall is certain: the next walk east lands an injury.
@@ -272,6 +285,29 @@ public static class Scenarios
                     w.Minute += 10 * 60;
                     w.Fires[new FireId(w.NextFireId++)] = new FireState { Tile = p.Tile, BurningKg = { [Resource.BirchBranch] = 0.5 }, UnburnedKg = { [Resource.OakBranch] = 1.5 } };
                     Items.AddPieces(Items.Pack(w, AgentId.Player), Resource.Stone, [0.3]);
+                    Sim.Step(w, new Wait(AgentId.Player), 1);
+                    break;
+                }
+            // The nightfire's winter night with no fire: the body losing heat by the hour.
+            case "freezing":
+                {
+                    ToWinter(w);
+                    w.Minute += 10 * 60;
+                    Sim.Step(w, new Wait(AgentId.Player), 1);
+                    break;
+                }
+            // The nightfire, come to cold: the core where the cold scenario leaves it, warming back by the flames.
+            case "warming":
+                {
+                    Apply(host, "nightfire");
+                    p.Body.CoreTempF = ColdScenarioCoreF;
+                    Sim.Step(w, new Wait(AgentId.Player), 1);
+                    break;
+                }
+            // A fire on the player's tile with minutes left in it and nothing unburned: the panel's countdown pulses red.
+            case "lowfire":
+                {
+                    w.Fires[new FireId(w.NextFireId++)] = new FireState { Tile = p.Tile, BurningKg = { [Resource.Stick] = LowFireKg } };
                     Sim.Step(w, new Wait(AgentId.Player), 1);
                     break;
                 }

@@ -86,7 +86,7 @@ sealed class BandFrontEnd
     {
         _out.WriteLine(_view.When);
         foreach (var p in _view.People)
-            _out.WriteLine($"  {p.Name}: {(p.Alive ? p.Wants.Count > 0 ? string.Join(", ", p.Wants) : "well" : "dead")}{(p.Knows.Count > 0 ? $", knows {string.Join(", ", p.Knows)}" : "")}");
+            _out.WriteLine($"  {p.Name}: {(p.Alive ? p.Wants.Count > 0 ? string.Join(", ", p.Wants) : "well" : "dead")}");
         _out.WriteLine("  Grounds: " + string.Join("; ", _view.Grounds.Select(g => $"{g.Terrain} @{g.X},{g.Y}")));
         foreach (var j in _view.Jobs)
             _out.WriteLine($"  {Word(j)}: {j.Label}{(j.Choices.Count > 0 ? $" (ARG {string.Join(", ", j.Choices.Select(c => c.Id))})" : "")}");

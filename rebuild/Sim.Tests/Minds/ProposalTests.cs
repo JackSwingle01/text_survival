@@ -230,9 +230,9 @@ public class ProposalTests
         Assert.Equal("released", Assert.Single(released.Events.OfType<JobClosed>()).Reason);
     }
 
-    /// Each no has its reason and its own line: thought too little of, its own Critical first, or a build it does not know.
+    /// Each no has its reason and its own line: thought too little of, or its own Critical first.
     [Fact]
-    public void WouldYou_IsRefused_AtLowOpinion_AtCritical_AndNotKnowingHow_EachWithItsOwnLine()
+    public void WouldYou_IsRefused_AtLowOpinion_AndAtCritical_EachWithItsOwnLine()
     {
         var (w, cold) = Met(opinion: 0.1);
         var tooLittle = AnswerIn(Propose(w, new WouldYou(P, cold.Id, FetchWater)));
@@ -241,16 +241,9 @@ public class ProposalTests
         parched.Body.HydrationMl = 0.1 * Body.MaxHydrationMl;
         var critical = AnswerIn(Propose(w2, new WouldYou(P, parched.Id, FetchWater)));
 
-        var (w3, unskilled) = Met();
-        var smoking = new Job(JobKind.Build, null, Recipe: "smoke_meat");
-        var unknown = AnswerIn(Propose(w3, new WouldYou(P, unskilled.Id, smoking)));
-
-        Assert.Equal([Answer.ThinksTooLittle, Answer.SeeingToItself, Answer.DoesNotKnowHow], [tooLittle.Answer, critical.Answer, unknown.Answer]);
-        Assert.All([cold, parched, unskilled], p => Assert.Null(MindOf(p).Job));
-        Assert.Equal(3, new[] { LineOf(w, tooLittle), LineOf(w2, critical), LineOf(w3, unknown) }.Distinct().Count());
-
-        Technologies.Teach(MindOf(unskilled), "smoking");
-        Assert.Equal(Answer.Agreed, AnswerIn(Propose(w3, new WouldYou(P, unskilled.Id, smoking))).Answer);
+        Assert.Equal([Answer.ThinksTooLittle, Answer.SeeingToItself], [tooLittle.Answer, critical.Answer]);
+        Assert.All([cold, parched], p => Assert.Null(MindOf(p).Job));
+        Assert.NotEqual(LineOf(w, tooLittle), LineOf(w2, critical));
     }
 
     /// Explore is asked as every job is: offered among Would you...?'s jobs, and agreed or refused by the same rules.
@@ -281,7 +274,6 @@ public class ProposalTests
 
         Assert.Equal(AskableJobs.Ways().Select(x => (x.Label, x.Job)), asked.Variants!.Select(v => (v.Label, ((WouldYou)v.Activity).Job)));
         Assert.Contains(asked.Variants!, v => v.Label == "Build a lean-to" && v.Activity is WouldYou { Job: { Kind: JobKind.Build, Recipe: "lean_to" } });
-        Assert.DoesNotContain(asked.Variants!, v => v.Activity is WouldYou { Job.Kind: JobKind.Research });
     }
 
     /// Each no names its cause and, where there is one, what would change it: the opinion against the line it falls short of, the

@@ -76,7 +76,7 @@ static class TileSheet
         // As last checked, even underfoot: what it holds now is learned by checking it.
         if (mem?.Snare is { } snare) entries.Add(One("trap", Items.GearKinds[snare.Gear].Name, SnareWord(snare), snare.Minute));
         var discovered = Memory.Of(person).Discovered.Where(id => id.Tile == t).Select(id => Pools.Def(world, id)).ToList();
-        if (discovered.Any(d => d is StockPool)) entries.Add(One("ui/inspect", "Something you discovered"));
+        foreach (var stock in discovered.OfType<StockPool>()) entries.Add(One("ui/inspect", stock.Name));
         foreach (var hotspot in discovered.OfType<SmallGameFind>()) entries.Add(One("ui/inspect", hotspot.Name));
         foreach (var den in discovered.OfType<SmallGameDen>()) entries.Add(One("ui/target", den.Name));
         if (glimpse.Den) entries.Add(One("danger", "Den"));

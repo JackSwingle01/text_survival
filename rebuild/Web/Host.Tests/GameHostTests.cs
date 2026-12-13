@@ -59,7 +59,6 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
 
         Assert.Equal(page, wouldYou.Variants!.Select(x => x.Label));
         Assert.Contains(band.Jobs, j => j.Kind == "Build" && j.Choices.Any(c => c.Id == "lean_to"));
-        Assert.DoesNotContain(band.Jobs, j => j.Kind == "Research");
     }
 
     /// The companion at camp offers the proposals: each, taken, ends at once with its answer as a line in the log.
@@ -99,7 +98,7 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         Assert.Equal($"Give {person.Name} water", person.Menu[0].Label);
     }
 
-    /// The fire's menu offers Put on for carried raw meat, then Take once it is cooked.
+    /// The fire's menu offers carried raw meat cooked or smoked, each by its recipe's name, then Take once it is cooked.
     [Fact]
     public void The_fire_menu_puts_meat_on_and_takes_it_cooked()
     {
@@ -116,9 +115,9 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         Items.AddPiece(Items.Pack(w, AgentId.Player), Resource.RawMeat, 0.4);
         static IReadOnlyList<VerbDto> FireMenu(ViewDto v) => v.LocationFeatures.Single(t => t.Kind == "fire").Menu;
 
-        var putOn = FireMenu(Parse(h.View())).Single(x => x.Kind == "puton");
-        Assert.Equal("Put on raw meat", putOn.Label);
-        Run(h, putOn);
+        var putOns = FireMenu(Parse(h.View())).Where(x => x.Kind == "puton").ToList();
+        Assert.Equal(["Cook meat", "Smoke meat"], putOns.Select(x => x.Label));
+        Run(h, putOns.Single(x => x.Label == "Cook meat"));
         var back = FireMenu(Parse(h.View())).Single(x => x.Kind == "takeback");
         Assert.Null(back.Refused);
         WaitUntil(h, v => FireMenu(v).Any(x => x.Kind == "take"));
@@ -203,7 +202,7 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         static IReadOnlyList<VerbDto> FireMenu(ViewDto v) => v.LocationFeatures.Single(t => t.Kind == "fire").Menu;
         string? Mark(ViewDto v) => v.Map.Places.SingleOrDefault(p => (p.X, p.Y) == (me.Tile.X, me.Tile.Y))?.Station;
 
-        var v = Run(h, FireMenu(Parse(h.View())).Single(x => x.Kind == "puton"));
+        var v = Run(h, FireMenu(Parse(h.View())).Single(x => x.Kind == "puton" && x.Label == "Cook meat"));
         long setAt = v.Minute - 1;
         Assert.Equal(setAt + 15, FireMenu(v).Single(x => x.Kind == "takeback").Progress!.FinishMinute);
         Assert.Equal("working", Mark(v));
@@ -566,6 +565,47 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         Assert.Equal(["infection 62% to 22%, dressed for 12 h"], poultice.Does);
         var after = Run(h, poultice);
         Assert.Contains(after.Body.Injuries, i => i.Text.Contains(", infected 2", StringComparison.Ordinal));
+    }
+
+    /// Each effect carries what it does now, scaled by its severity, for the Effects panel's tooltip, as the old panel's rows did, #1054.
+    [Fact]
+    public void An_effect_carries_what_it_does_now_for_its_tooltip()
+    {
+        var h = new GameHost();
+        h.NewGame(Seed);
+        var body = h.World.Agent(AgentId.Player).Body;
+        Effects.Set(body, EffectKind.Shivering, 0.5);
+        Effects.Set(body, EffectKind.Fever, 0.5);
+        var v = Parse(h.View());
+        Assert.Equal(["Manipulation −10%", "Body heat +100%"], v.Body.Effects.Single(e => e.Name == "Shivering").Lines);
+        Assert.Equal(["Consciousness −10%", "Core +1.0°F an hour", "Water −20 ml an hour"], v.Body.Effects.Single(e => e.Name == "Feverish").Lines);
+    }
+
+    /// The scenarios the panels' shots load: a fire with minutes of flame left, and two cuts a severity class apart, #1054.
+    [Fact]
+    public void The_lowfire_and_wounds_scenarios_hold_what_their_shots_show()
+    {
+        var low = new GameHost();
+        low.NewGame(Seed);
+        var fire = Parse(Scenarios.Apply(low, "lowfire")).Fire!;
+        Assert.True(fire.Burning);
+        Assert.InRange(fire.FuelHours * 60, 1, 9.9);
+        var hurt = new GameHost();
+        hurt.NewGame(Seed);
+        var injuries = Parse(Scenarios.Apply(hurt, "wounds")).Body.Injuries.Select(i => i.Severity).Order().ToList();
+        Assert.Equal(2, injuries.Count);
+        Assert.InRange(injuries[0], 0, 0.29);
+        Assert.InRange(injuries[1], 0.5, 0.79);
+    }
+
+    /// The vitals' lines leave out the bare percentage: the page opens each tooltip on it, coloured by its level, #1054.
+    [Fact]
+    public void The_vitals_lines_leave_the_percentage_to_the_page()
+    {
+        var h = new GameHost();
+        h.NewGame(Seed);
+        var v = Parse(h.View());
+        Assert.All(v.Vitals, x => Assert.DoesNotContain(x.Details, d => d.EndsWith('%') && double.TryParse(d.TrimEnd('%'), out _)));
     }
 
     /// Spoiled meat reads so in the pack; too sick, eating is refused; juniper is offered with what it would do.

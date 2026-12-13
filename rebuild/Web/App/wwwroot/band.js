@@ -63,7 +63,6 @@ function person(p, i) {
     <b>${esc(p.name)}</b>
     ${clothingBar(p.clothingHeat)}
     ${p.wants.length ? p.wants.map((w) => `<div class="${w.startsWith('needs') ? 'band-need' : 'band-want'}">${esc(w)}</div>`).join('') : '<div class="muted">Well</div>'}
-    ${p.knows.length ? `<div class="muted">Knows ${esc(p.knows.join(', '))}</div>` : ''}
     <select data-who="${p.id}" data-part="kind">${options(jobMenu(view.jobs), c.kind)}</select>
     ${list.length ? `<select data-who="${p.id}" data-part="target">${options(list, target)}</select>` : ''}
   </div>`;

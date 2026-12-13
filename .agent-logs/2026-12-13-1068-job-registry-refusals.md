@@ -21,3 +21,4 @@ Revised: `CommentHygieneTests` put `AskableJobs.cs` over 10% and `WorldEvent.cs`
 Revised: no Agent tool for the code review either → reviewed the diff by hand; no finding changed the code.
 Follow-up: regenerating `sample-save.json` from `SaveFixtureTests.SampleWorld` rewrites much more than this change (tracks, pools, trodden ground on 7,41); whether main's fixture has drifted from its sample world the same way was not checked.
 Follow-up: "Would you...?" now lists twenty jobs, twelve of them builds; whether the person's menu reads well that long on a phone was not checked with `shots.mjs --phone`.
+Revised: #1074 merged first → merged main; took this branch's registry, DTO and CLI over main's `Builds` list and `KINDS`, dropped the Tribe page's "Knows" line with `MemberDto.Knows`, and the two asserts that no job was research, since `JobKind.Research` is gone.

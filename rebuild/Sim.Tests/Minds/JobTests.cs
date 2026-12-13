@@ -68,16 +68,14 @@ public class JobTests
     static string? Working(World w) =>
         w.Stations.Values.Concat(w.Racks.Values.Select(r => r.Work)).SelectMany(s => s.Working).Select(t => t.Recipe).SingleOrDefault();
 
-    [Theory]
-    [InlineData(false, "dry_meat")]
-    [InlineData(true, "smoke_meat")]
-    public void AProcessJob_PutsTheMeatWhereItKeepsQuickest_ThatThePersonKnows(bool knowsSmoking, string way)
+    /// Smoking and drying keep the meat alike; smoking over the fire is quicker, and anyone does it.
+    [Fact]
+    public void AProcessJob_PutsTheMeatWhereItKeepsQuickest()
     {
         var (w, person) = Butchered();
-        if (knowsSmoking) Technologies.Teach(MindOf(person), "smoking");
         Band.Assign(w, person.Id, new Job(JobKind.Process, Map.Of(w).Camp));
         for (int i = 0; i < 30 && Working(w) == null; i++) Sim.Advance(w, 1);
-        Assert.Equal(way, Working(w));
+        Assert.Equal("smoke_meat", Working(w));
     }
 
     [Fact]

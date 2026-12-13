@@ -161,7 +161,8 @@ public sealed record ClothingHeatDto(double Pct, double CapacityF);
 /// it; Dealt: the minute its latest blow landed or frostbite broke the skin, which the page marks as new until
 /// the body is looked at; Severity: how bad, 0 to 1, which sizes the page's feedback as it lands.
 public sealed record InjuryDto(string Text, string Kind, string? Cause, long? Dealt, double Severity);
-public sealed record EffectDto(string Name, double Severity);
+/// Lines: what the effect does now, for its tooltip; none for a deprivation, whose need says it.
+public sealed record EffectDto(string Name, double Severity, IReadOnlyList<string> Lines);
 
 /// The facts of a death, and no lesson. Cause: what ended the body; By: the attacker, where there was one. Injuries as
 /// the body screen words them; Effects with their severity; Needs: only those past their Need line, each with its value.
@@ -303,7 +304,7 @@ public sealed record AskableJobDto(string Label, string Kind, string? Focus, IRe
 public sealed record BandChoiceDto(string Id, string Name);
 /// Wants: each stat at Want or above, in words, the most pressing first. X, Y: where they are. ClothingHeat: their
 /// clothing's heat store, as the body view carries the player's.
-public sealed record MemberDto(int Id, string Name, bool Alive, IReadOnlyList<string> Wants, IReadOnlyList<string> Knows, int X, int Y,
+public sealed record MemberDto(int Id, string Name, bool Alive, IReadOnlyList<string> Wants, int X, int Y,
     ClothingHeatDto ClothingHeat);
 public sealed record GroundDto(int X, int Y, string Terrain);
 /// The jobs a leader sets at dawn: Kind a JobKind's name; X and Y where it is done, the camp without them.
@@ -323,7 +324,7 @@ public sealed record TileActorDto(int Id, string Icon, string Name, string Doing
 /// Someone followed by id: the menu of the tile they are on now, or, as Lost, why in words they can be followed no longer.
 public sealed record FollowDto(int Id, TileMenuDto? Menu, string? Lost);
 public sealed record DayDto(IReadOnlyList<BandJobDto> Jobs);
-public sealed record BandJobDto(int Who, string Kind, int? X = null, int? Y = null, string? Focus = null, string? Recipe = null, string? Technology = null);
+public sealed record BandJobDto(int Who, string Kind, int? X = null, int? Y = null, string? Focus = null, string? Recipe = null);
 
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase,
     DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull)]

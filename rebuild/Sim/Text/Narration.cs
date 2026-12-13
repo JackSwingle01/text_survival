@@ -306,7 +306,6 @@ public static class Narration
         (Proposal.GoYourOwnWay, _) => ($"{Names.Cap(to)} and {who} go separate ways.", Tone.Plain),
         (Proposal.WouldYou, Answer.Agreed) => ($"{who} agrees to {BandWords.Job(world, x.Job!)}.", Tone.Good),
         (Proposal.ComeWithMe, Answer.Agreed) => ($"{who} agrees to come with {to}.", Tone.Good),
-        (Proposal.WouldYou, Answer.DoesNotKnowHow) => ($"{who} does not know how to {BandWords.Job(world, x.Job!)}.", Tone.Bad),
         (_, Answer.Agreed) => throw new NotSupportedException($"An agreed {x.Proposal} is told by its gift"),
         _ => ($"{who} refuses {WhatWasAsked(world, x, to)}: {Because(x, to)}.", Tone.Bad),
     };
@@ -325,7 +324,7 @@ public static class Narration
             + "time together, gifts and help at their camp raise it",
         Answer.SeeingToItself => $"they are {CriticalWord(x.Need!.Value)}, and see to that first",
         Answer.NoneToSpare => "they have none to spare",
-        Answer.Agreed or Answer.DoesNotKnowHow => throw new NotSupportedException($"{x.Answer} has a line of its own"),
+        Answer.Agreed => throw new NotSupportedException("An agreed proposal has no cause to give"),
     };
 
     static string Takes(Proposal p) => p switch
