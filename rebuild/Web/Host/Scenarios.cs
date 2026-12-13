@@ -6,7 +6,7 @@ namespace Survival.Web;
 /// of the boundary a player's client uses; the page calls it only for ?scenario=.
 public static class Scenarios
 {
-    public static readonly IReadOnlyList<string> Names = ["supplied", "fight", "dead", "won", "winter", "trails", "bleeding", "frostbite", "fall", "nauseous", "teas", "sore", "cough", "cuts", "wet", "carcass", "frozen", "dusk", "nightfire", "buried", "frozenin", "occupied", "dead-body", "fed", "sheet", "remains", "found", "used", "used-winter", "opinion", "asked", "cold", "spent", "working", "prowler", "body", "den"];
+    public static readonly IReadOnlyList<string> Names = ["supplied", "fight", "dead", "won", "winter", "trails", "bleeding", "frostbite", "fall", "nauseous", "teas", "sore", "cough", "cuts", "wet", "carcass", "frozen", "dusk", "nightfire", "buried", "frozenin", "occupied", "dead-body", "fed", "sheet", "remains", "found", "used", "used-winter", "opinion", "asked", "cold", "spent", "working", "prowler", "body", "den", "melted"];
 
     /// Prints laid for a scenario lie this near the player, where a few animals' fresh prints are noticed.
     const double PrintsNoticedTiles = 2;
@@ -272,6 +272,16 @@ public static class Scenarios
                     w.Minute += 10 * 60;
                     w.Fires[new FireId(w.NextFireId++)] = new FireState { Tile = p.Tile, BurningKg = { [Resource.BirchBranch] = 0.5 }, UnburnedKg = { [Resource.OakBranch] = 1.5 } };
                     Items.AddPieces(Items.Pack(w, AgentId.Player), Resource.Stone, [0.3]);
+                    Sim.Step(w, new Wait(AgentId.Player), 1);
+                    break;
+                }
+            // The night's fire with the water melted from snow waiting at it: what most nights leave there.
+            case "melted":
+                {
+                    Apply(host, "nightfire");
+                    var water = new Inventory();
+                    Items.Add(water, Resource.Water, 4);
+                    w.Stations[Fire.PitAt(w, p.Tile)!.Value] = new StationState { Ready = water };
                     Sim.Step(w, new Wait(AgentId.Player), 1);
                     break;
                 }

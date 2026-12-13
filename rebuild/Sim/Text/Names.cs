@@ -17,6 +17,7 @@ public static class Names
         typeof(Direction), typeof(EquipSlot), typeof(ForageFocus), typeof(CacheKind), typeof(InjuryKind), typeof(InjurySite), typeof(DeathLook),
         typeof(ResourceCategory), typeof(GearCategory), typeof(CombatAction),
         typeof(Landform), typeof(FootingGrade), typeof(SurfaceKind), typeof(Impairment), typeof(Goal), typeof(StepVerb),
+        typeof(StationStage),
     ];
 
     /// Lower case: "birch bark".
@@ -131,7 +132,7 @@ public static class Names
 
     public static string Kg(double kg, Resource r) => $"{Weighed(r, kg)} {Of(r)}";
 
-    static string Weighed(Resource r, double kg) => InLiters(r) ? Liters(kg) : Kg(kg);
+    public static string Weighed(Resource r, double kg) => InLiters(r) ? Liters(kg) : Kg(kg);
 
     /// "3 stones"; "120 g plant fibre", "1.2 kg plant fibre".
     public static string Amount(Resource r, double kg, int pieces) =>

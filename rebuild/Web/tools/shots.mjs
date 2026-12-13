@@ -484,6 +484,11 @@ const STATES = {
   sheet: { scenario: 'sheet', steps: [SHEET_CAMP] },
   // The old camp's snare on the map, as last checked.
   'sheet-map': { scenario: 'sheet', steps: [] },
+  // The fire's sheet with melted water waiting: water, with its icon, on the sheet and the map.
+  'sheet-melted': {
+    scenario: 'melted',
+    steps: [`window.ui.openSheet(window.ui.S.view.place.x, window.ui.S.view.place.y).then(() => true)`],
+  },
   // A snare a bear broke, checked: "Broken by a bear" on the camp's sheet.
   'snare-broken': {
     scenario: 'snare-broken',

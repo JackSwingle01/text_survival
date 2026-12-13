@@ -99,6 +99,21 @@ static class Words
     /// A narrated line as a journal entry: Sim's words and tone, the page's icon for the event.
     public static LogDto Log(Narrated n) => new(n.Minute, n.Text, n.Tone.ToString().ToLowerInvariant(), Icon(n.Event));
 
+    /// A resource's icon where a station shows it, on the sheet and the map. The map draws it as pixel art, so each name
+    /// here is shipped in App.csproj.
+    public static string ResourceIcon(Resource r) => r switch
+    {
+        Resource.Hide or Resource.ScrapedHide or Resource.CuredHide or Resource.MammothHide or Resource.ScrapedMammothHide or Resource.CuredMammothHide => "ui/hide",
+        _ => Items.Resources[r].Category switch
+        {
+            ResourceCategory.Water => "ui/water",
+            ResourceCategory.Food => "ui/meat",
+            ResourceCategory.Medicine => "ui/medicine",
+            ResourceCategory.Fuel => "ui/sticks",
+            _ => "ui/materials",
+        },
+    };
+
     static string Icon(WorldEvent e) => e switch
     {
         EffectStarted or EffectEnded or BleedingStarted or BleedingStopped or DeprivationStarted or DeprivationEnded => "ui/effects",
@@ -128,8 +143,7 @@ static class Words
         ShelterCollapsed => "shelter",
         Made m => m.Succeeded ? "ui/project" : "ui/cancel",
         ProjectAbandoned => "ui/cancel",
-        TransformationFinished { Made: Resource.Water } => "ui/water",
-        TransformationFinished => "ui/meat",
+        TransformationFinished f => ResourceIcon(f.Made),
         TransformationStopped { Why: TransformationStop.FireOut } => "embers",
         TransformationStopped => "ui/water",
         Gave => "ui/give",
