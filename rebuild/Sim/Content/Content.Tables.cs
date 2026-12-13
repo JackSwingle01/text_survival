@@ -223,6 +223,7 @@ public static partial class Content
         problems.AddRange(TechnologyProblems(technologies, makeRecipes));
         problems.AddRange(PieceProblems(resources, forage, locations, discoveries, loot, terrain.Felling, firewoodKg, packKg, campKg));
         problems.AddRange(FirewoodProblems(firewoodKg.Keys.ToHashSet(), forage, locations, discoveries, loot, packKg, makeRecipes, materials));
+        problems.AddRange(MeatProblems(locations, discoveries, loot));
         problems.AddRange(DeadRows(locations, loot, terrain, forage, discoveries, accidents));
         foreach (var kind in CodeGear) if (!items.Gear.ContainsKey(kind)) problems.Add($"items.json: no gear kind '{kind}', which the code names");
         foreach (var id in CodeLocations) if (!locations.Any(l => l.Id == id)) problems.Add($"locations.json: no location '{id}', which the code names");
@@ -1243,6 +1244,21 @@ public static partial class Content
         foreach (var recipe in recipes)
             foreach (var r in recipe.Materials.SelectMany(m => m.AnyOf)) if (firewood.Contains(r)) yield return $"recipes.json {recipe.Name}: {r} is only ever fuel";
         foreach (var r in materials.Keys) if (firewood.Contains(r)) yield return $"shelters.json materials: {r} is only ever fuel";
+    }
+
+    /// Found meat is a real carcass: no salvage, find or site stock holds raw meat.
+    static IEnumerable<string> MeatProblems(IReadOnlyList<LocationDef> locations, DiscoveriesFile discoveries, IReadOnlyDictionary<string, IReadOnlyList<LootRoll>> loot)
+    {
+        const string carcass = "raw meat comes only off a carcass";
+        foreach (var l in locations)
+            foreach (var f in l.All)
+                if (f is SiteStock { Items: { } stock } site && stock.Any(i => i.Resource == Resource.RawMeat)) yield return $"locations.json {l.Id} {site.Name}: {carcass}";
+        IEnumerable<FindItem> Flat(IEnumerable<FindItem> items) => items.SelectMany(i => i.Shuffle is { } s ? Flat(s) : [i]);
+        foreach (var (name, d) in discoveries.Finds.Concat(discoveries.Details))
+            if (Flat(d.Items ?? []).Any(i => i.Resource == Resource.RawMeat || i.AnyOf?.Contains(Resource.RawMeat) == true)) yield return $"discoveries.json {name}: {carcass}";
+        IEnumerable<LootRoll> Rolls(IEnumerable<LootRoll> rolls) => rolls.SelectMany(x => x.Of is { } of ? Rolls(of).Prepend(x) : [x]);
+        foreach (var (name, rolls) in loot)
+            if (Rolls(rolls).Any(x => x.Resource == Resource.RawMeat)) yield return $"loot.json {name}: {carcass}";
     }
 
     static IEnumerable<string> ForageProblems(IReadOnlyDictionary<string, IReadOnlyList<ForageItem>> forage)

@@ -473,6 +473,29 @@ public class VerbsTests
         Assert.IsType<MissingState>(Sim.Refusal(w, new PickUpGear(P, "flint_knife"))?.Missing);
     }
 
+    /// Gear goes into a cache as a resource does, and the cache offers it to take again, as a pile does.
+    [Fact]
+    public void Gear_PutInACache_IsTakenFromIt()
+    {
+        var w = Camp(out _);
+        var pack = Items.Pack(w, P);
+        var knife = Items.Make("flint_knife");
+        pack.Gear.Add(knife);
+        var id = Caches.Place(w, w.Agent(P).Tile, CacheKind.RockCleft);
+        var put = Assert.Single(Verbs.At(w, P).Pack, v => v.Activity is PutDownGear { Gear: "flint_knife", Into: not null });
+        Assert.Equal(("Put flint knife in the rock cleft", (Activity)new PutDownGear(P, "flint_knife", id)), (put.Label, put.Activity));
+        Assert.Equal(StepOutcome.Finished, Sim.Step(w, put.Activity, 1).Outcome);
+        Assert.Equal([knife], w.Caches[id].Contents.Gear);
+        Assert.DoesNotContain(knife, pack.Gear);
+        var take = Verbs.At(w, P).LocationFeatures.Single(f => f.LocationFeature.Kind == LocationFeatureKind.Cache).Menu.Single(v => v.Activity is PickUpGear);
+        Assert.Equal(("Take flint knife", (Activity)new PickUpGear(P, "flint_knife", id)), (take.Label, take.Activity));
+        AssertEveryVerbIsTrue(w, P);
+        Assert.Equal(StepOutcome.Finished, Sim.Step(w, take.Activity, 1).Outcome);
+        Assert.Contains(knife, pack.Gear);
+        Assert.Empty(w.Caches[id].Contents.Gear);
+        Assert.Equal("no flint knife in the rock cleft", Sim.Refusal(w, take.Activity)?.Reason);
+    }
+
     /// Every camp recipe is offered to build, refused with what it lacks (no hidden recipes), as the rest are.
     [Fact]
     public void EveryStructure_IsOfferedToBuild()

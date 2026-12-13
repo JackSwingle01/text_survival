@@ -12,9 +12,9 @@ internal sealed partial class Deciding
         var kit = KitGear(trip);
         bool InKit(Gear g) => kit.Any(k => ReferenceEquals(k, g));
         foreach (var g in pack.Gear.Where(g => !InKit(g) && !Carries(g)).OrderBy(g => g.Kind))
-            if (Allowed<PutDownGear>(p => p.Gear == g.Kind) is { } down) return new(down, 1, 1);
+            if (Allowed<PutDownGear>(p => p.Into == null && p.Gear == g.Kind) is { } down) return new(down, 1, 1);
         foreach (var g in kit.Where(g => !pack.Gear.Contains(g)))
-            if (Allowed<PickUpGear>(u => u.Gear == g.Kind) is { } take) return new(take, 1, 1);
+            if (Allowed<PickUpGear>(u => u.From == null && u.Gear == g.Kind) is { } take) return new(take, 1, 1);
         return null;
     }
 

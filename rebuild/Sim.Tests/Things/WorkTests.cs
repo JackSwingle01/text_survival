@@ -233,9 +233,9 @@ public class WorkTests
         var w = WithPools(Forage, Bush());
         Know(w, 1);
         var r = Sim.Step(w, new Gather(P, 1), 60);
-        Assert.Equal(("the Bush is picked clean", 25), (r.InterruptedReason, r.MinutesElapsed));
+        Assert.Equal(("nothing is left to take from the Bush", 25), (r.InterruptedReason, r.MinutesElapsed));
         Assert.Equal(2.0, Items.Have(Items.Pack(w, P), Resource.Berries), 9);
-        Assert.Equal("the Bush is picked clean", Sim.Step(w, new Gather(P, 1), 60).InterruptedReason);
+        Assert.Equal("nothing is left to take from the Bush", Sim.Step(w, new Gather(P, 1), 60).InterruptedReason);
     }
 
     /// A press of Harvest works half an hour; pressed again it goes on, and the last press says, and works, only what
@@ -258,9 +258,21 @@ public class WorkTests
         var lastVerb = Verbs.At(w, P).All.Single(v => v.Activity is Gather { Pool: 1 });
         Assert.Equal(20, lastVerb.Minutes); // the press says what is left, not half an hour
         var last = Sim.Step(w, g, lastVerb.Minutes);
-        Assert.Equal(("the Bone Heap is picked clean", 20), (last.InterruptedReason, last.MinutesElapsed));
+        Assert.Equal(("nothing is left to take from the Bone Heap", 20), (last.InterruptedReason, last.MinutesElapsed));
         Assert.Equal(4.0, Items.Have(Items.Pack(w, P), Resource.Bone), 9);
         Assert.Equal(0, Work.StockMinutesLeft(w, w.Agent(P), g));
+    }
+
+    /// A worked-out flint outcrop is refused in words true of stone, not of a picked bush.
+    [Fact]
+    public void AnExhaustedFlintOutcrop_IsRefused_InWordsTrueOfStone()
+    {
+        var outcrop = (StockPool)Pools.Make(Content.Tables.Discoveries.Finds["FlintOutcrop"], Rng.ForSystem(1, "outcrop"), 1) with { RevealAtHours = 0 };
+        var w = WithPools(Forage, outcrop);
+        Know(w, 1);
+        FastForwardTo(w, 8);
+        Sim.Step(w, new Gather(P, 1), 24 * 60);
+        Assert.Equal("nothing is left to take from the Flint Outcrop", Sim.Refusal(w, new Gather(P, 1))?.Reason);
     }
 
     /// old game: the player's harvest never checked the tool a harvestable required; only NPCs did (bug, fixed).
@@ -271,7 +283,7 @@ public class WorkTests
         Know(w, 1);
         Assert.Equal("you need an axe", Sim.Step(w, new Gather(P, 1), 60).InterruptedReason);
         Axe(w);
-        Assert.Equal("the Bush is picked clean", Sim.Step(w, new Gather(P, 1), 60).InterruptedReason);
+        Assert.Equal("nothing is left to take from the Bush", Sim.Step(w, new Gather(P, 1), 60).InterruptedReason);
     }
 
     [Fact]
@@ -281,7 +293,7 @@ public class WorkTests
         var w = WithPools(Forage, camp);
         Know(w, 1);
         var r = Sim.Step(w, new Gather(P, 1), 120);
-        Assert.Equal(("the Camp is picked clean", 46), (r.InterruptedReason, r.MinutesElapsed));
+        Assert.Equal(("nothing is left to take from the Camp", 46), (r.InterruptedReason, r.MinutesElapsed));
         Assert.Contains(Items.Pack(w, P).Gear, g => g.Kind == "worn_knife");
     }
 
@@ -299,7 +311,7 @@ public class WorkTests
         Sim.Step(w, new Gather(P, 1), 120);
         Sim.Step(w, new Gather(P, 2), 120);
         Assert.DoesNotContain(Verbs.At(w, P).All, v => v.Activity is Gather { Pool: 1 });
-        Assert.Equal("the Bush is picked clean", Of(2).Refused?.Reason);
+        Assert.Equal("nothing is left to take from the Bush", Of(2).Refused?.Reason);
     }
 
     // ---- darkness (old WorkRunner.CheckDarknessBlocking) ----
