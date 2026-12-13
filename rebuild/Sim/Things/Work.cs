@@ -590,17 +590,18 @@ public static class Work
     enum DrinksFrom { Pack, Here, Fire }
 
     /// What a drink here takes, and how Stagnant it is: the pack's water, or the water here where it is fresher or the pack
-    /// holds none, else the fire's melted snow, which is never Stagnant.
-    static (DrinksFrom From, double Stagnant) DrinkSource(World world, TileId tile, Inventory pack)
+    /// holds none, else the fire's melted snow, which is never Stagnant and so beats Stagnant water carried.
+    static (DrinksFrom From, double Stagnant) DrinkSource(World world, Agent agent, Inventory pack)
     {
         bool carried = Items.Have(pack, Resource.Water) > 0;
         double packStagnant = carried ? Effects.Severity(Items.AmountEffectsOf(pack, Resource.Water), EffectKind.Stagnant) : 0;
-        if (CanDrinkHere(world, tile) && (StagnantHere(world, tile) ? 1 : 0) is var here && (!carried || here < packStagnant)) return (DrinksFrom.Here, here);
+        if (CanDrinkHere(world, agent.Tile) && (StagnantHere(world, agent.Tile) ? 1 : 0) is var here && (!carried || here < packStagnant)) return (DrinksFrom.Here, here);
+        if (packStagnant > 0 && Stations.WaterHereKg(world, agent) > Items.SliverKg) return (DrinksFrom.Fire, 0);
         return carried ? (DrinksFrom.Pack, packStagnant) : (DrinksFrom.Fire, 0);
     }
 
     /// How Stagnant the water a drink here would take is.
-    public static double DrinkStagnant(World world, TileId tile, Inventory pack) => DrinkSource(world, tile, pack).Stagnant;
+    public static double DrinkStagnant(World world, Agent agent, Inventory pack) => DrinkSource(world, agent, pack).Stagnant;
 
     /// A plan's test: the water a drink on this tile takes is a still site's, ice aside; a river beside it comes first.
     public static bool StillWaterAt(GeneratedMap m, TileId tile) => !m.BesideRiver(tile) && m.SiteAt(tile)?.Water is { Stagnant: true };
@@ -715,7 +716,7 @@ public static class Work
                 {
                     double room = (Body.MaxHydrationMl - body.HydrationMl) / 1000;
                     double liters = Math.Round(Math.Min(Math.Min(d.Liters, MaxDrinkLiters), room), 2);
-                    var (from, stagnant) = DrinkSource(world, agent.Tile, pack);
+                    var (from, stagnant) = DrinkSource(world, agent, pack);
                     if (from == DrinksFrom.Pack) liters = Items.Take(pack, Resource.Water, liters);
                     else if (from == DrinksFrom.Fire) liters = Stations.DrinkWater(world, agent, liters);
                     Body.Drink(body, liters * 1000);
