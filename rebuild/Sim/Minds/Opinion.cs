@@ -4,7 +4,8 @@ namespace Survival;
 /// 2026-12-06-opinion-replaces-familiarity). Only what it learned is stored; the start comes from the two species.
 public static class Opinion
 {
-    public const double SameKindOpinion = 0.1;
+    /// A stranger of its own kind: welcome by a fire, short of the company line and of being worked for until earned.
+    public const double SameKindOpinion = 0.2;
     public const double SeededOpinion = 0.5;
     public const int LookEveryMinutes = 10;
     public const int CausesKept = 4;
@@ -12,9 +13,13 @@ public static class Opinion
     const double FadeFactorPerLook = 0.99984;
     const double ForgottenLevel = 0.01;
 
-    static double StartOf(Agent me, Agent other) => me.Species == other.Species ? SameKindOpinion : 0;
+    static double StartOf(Agent me, Species kind) => me.Species == kind ? SameKindOpinion : 0;
 
-    public static double Of(Agent me, Agent other) => Math.Clamp(StartOf(me, other) + Learned(me, other.Id), -1, 1);
+    public static double Of(Agent me, Agent other) => Of(me, other.Id, other.Species);
+
+    public static double Of(Agent me, AgentId other, Species kind) => Math.Clamp(StartOf(me, kind) + Learned(me, other), -1, 1);
+
+    public static bool Holds(Agent me, AgentId other) => me.Mind.LearnedOpinions?.ContainsKey(other) == true;
 
     static double Learned(Agent me, AgentId other) =>
         me.Mind.LearnedOpinions is { } learned && learned.TryGetValue(other, out var level) ? level : 0;
@@ -22,7 +27,7 @@ public static class Opinion
     public static void Set(Agent me, Agent other, double opinion)
     {
         if (other.Id == me.Id) throw new ArgumentException($"{me.Id} holds no opinion of itself");
-        (me.Mind.LearnedOpinions ??= [])[other.Id] = Math.Clamp(opinion, -1, 1) - StartOf(me, other);
+        (me.Mind.LearnedOpinions ??= [])[other.Id] = Math.Clamp(opinion, -1, 1) - StartOf(me, other.Species);
     }
 
     /// What moved me's opinion of other, the latest last: at most CausesKept, gone with the opinion.
@@ -85,7 +90,6 @@ public static class Opinion
 
     static bool Together(World world, Agent me, Agent other) => other.Tile == me.Tile && Sim.InTheWorld(world, other);
 
-    /// Each agent once, however many of its members fought.
     internal static void Attacked(World world, IEnumerable<AgentId> one, IEnumerable<AgentId> other)
     {
         var them = other.Distinct().ToList();
@@ -98,26 +102,9 @@ public static class Opinion
             }
     }
 
-    public static void Part(World world, AgentId one, IEnumerable<AgentId> others)
-    {
-        foreach (var b in others)
-        {
-            Drop(world, one, b);
-            Drop(world, b, one);
-        }
-    }
+    /// Its body seen: what it thought of them goes. Nothing else learns of a death: decision 2026-12-13-death-is-found.
+    internal static void FoundDead(Agent me, AgentId dead) => Unlearn(me.Mind, dead);
 
-    internal static void Forget(World world, AgentId gone)
-    {
-        foreach (var a in world.Agents.Values) Drop(world, a.Id, gone);
-    }
-
-    static void Drop(World world, AgentId holder, AgentId of)
-    {
-        if (world.Agents.TryGetValue(holder, out var a)) Unlearn(a.Mind, of);
-    }
-
-    /// A pair forgotten: its opinion and its causes go together.
     static void Unlearn(Mind mind, AgentId of)
     {
         if (mind.LearnedOpinions is { } learned && learned.Remove(of) && learned.Count == 0) mind.LearnedOpinions = null;

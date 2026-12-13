@@ -29,7 +29,7 @@ public class NpcOpinionTests
         {
             foreach (var e in Sim.Advance(w, 1))
             {
-                if (e is FireLit lit) Assert.True(lit.Tile == camp || MindOf(companion).Plan?.Stat == Stat.Food, $"minute {w.Minute}: a fire lit at {lit.Tile}, off camp, on no food plan");
+                if (e is FireLit lit) Assert.True(lit.Tile == camp || MindOf(companion).Plan?.Goal == Goal.Food, $"minute {w.Minute}: a fire lit at {lit.Tile}, off camp, on no food plan");
                 if (e.Tile != camp) continue;
                 if (e is PickedUp up && up.Who == companion.Id && StartingFirewood.Contains(up.Resource)) takenFromCampKg += up.Kg;
                 if (e is PutOnPile down && down.Who == companion.Id && StartingFirewood.Contains(down.Resource)) takenFromCampKg = Math.Max(0, takenFromCampKg - down.Kg);

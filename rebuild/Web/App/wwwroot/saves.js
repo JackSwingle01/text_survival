@@ -1,4 +1,4 @@
-// Saves: a slot the player saves to and one the page saves to after each job, in IndexedDB, plus download and
+// Saves: a slot the player saves to and one the page saves to after each verb, in IndexedDB, plus download and
 // upload of the same bytes.
 const DB = 'text-survival',
   STORE = 'saves',

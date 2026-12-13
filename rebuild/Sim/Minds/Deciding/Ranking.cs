@@ -4,14 +4,14 @@ namespace Survival;
 
 internal sealed partial class Deciding
 {
-    StatPriorities? bodyWants;
+    GoalPriorities? bodyWants;
 
-    /// The body's own ladder; water and food are seen to (their hysteresis) only by a plan at Need: at Want it tops up where it is.
-    StatPriorities BodyWants => bodyWants ??= Survival.Priorities.OfBody(Body, agent.Species, mind.FatUsedToKg(Body, agent.Species), world,
-        s => mind.Plan is { } p && p.Stat == s && (s is not (Stat.Water or Stat.Food) || p.Priority >= Priority.Need));
+    /// Water and food are seen to only by a plan at Need. The job is read here with the body, so its rising stops what it does.
+    GoalPriorities BodyWants => bodyWants ??= new(Survival.Priorities.OfBody(Body, agent.Species, mind.FatUsedToKg(Body, agent.Species), world,
+        s => mind.Plan is { } p && p.Goal == Goals.Of(s) && (s is not (Stat.Water or Stat.Food) || p.Priority >= Priority.Need)), Job: JobPriority());
 
     /// The body's ladder read again once it has chosen: a plan taken holds its stat's hysteresis, as every later read will.
-    internal StatPriorities BodyWantsNow()
+    internal GoalPriorities BodyWantsNow()
     {
         bodyWants = null;
         return BodyWants;
@@ -20,34 +20,41 @@ internal sealed partial class Deciding
     /// Off its hours it lies down from this share of a waking day owed, until repaid.
     const double OffHoursRestWakingDayPct = 0.2;
 
-    /// A fire and a camp's water are kept by hands, off the march, and a Want of water or rest is topped up by hands; wounds are
-    /// dressed and dirt washed off by hands, a body without them mending and wearing them as they come; out of its active hours,
-    /// sleep owed is a Need.
-    StatPriorities Priorities() => BodyWants with
+    /// Hands keep a fire and a camp's water and food off the march, top up a Want of water or rest, dress
+    /// wounds and wash; out of its active hours, sleep owed is a Need.
+    GoalPriorities Priorities() => BodyWants with
     {
-        Warmth = Hands && !OnTheMarch ? WarmthNow() : BodyWants.Warmth,
-        Water = !Hands ? NoWant(BodyWants.Water)
-            : !OnTheMarch && BodyWants.Water == Priority.None && StockWanted(WaterStock) ? Priority.Want : BodyWants.Water,
-        Rest = OffHoursRest(Hands ? BodyWants.Rest : NoWant(BodyWants.Rest)),
-        Health = Hands ? BodyWants.Health : Priority.None,
-        Dirty = Hands ? BodyWants.Dirty : Priority.None,
+        Stats = BodyWants.Stats with
+        {
+            Warmth = Hands && !OnTheMarch ? WarmthNow() : BodyWants.Stats.Warmth,
+            Water = Hands ? OrStockWanted(BodyWants.Stats.Water, StockShort(WaterStock)) : NoWant(BodyWants.Stats.Water),
+            Food = OrStockWanted(BodyWants.Stats.Food, CampShort(FoodStock)),
+            Rest = OffHoursRest(Hands ? BodyWants.Stats.Rest : NoWant(BodyWants.Stats.Rest)),
+            Health = Hands ? BodyWants.Stats.Health : Priority.None,
+            Dirty = Hands ? BodyWants.Stats.Dirty : Priority.None,
+        },
+        Kit = Hands && KitWanted() ? Priority.Want : Priority.None,
     };
 
     static Priority NoWant(Priority p) => p == Priority.Want ? Priority.None : p;
 
+    /// The body's None is a Want while its camp's stock is short: the body's half is in Priorities, the camp's here. Food counts
+    /// only what is home, so a stocking trip's Want holds until its haul is unloaded.
+    Priority OrStockWanted(Priority body, double shortUnits) => body == Priority.None && Hands && !OnTheMarch && StockWanted(shortUnits) ? Priority.Want : body;
+
     Priority OffHoursRest(Priority rest)
     {
-        bool resting = mind.Plan?.Stat == Stat.Rest;
+        bool resting = mind.Plan?.Goal == Goal.Rest;
         bool owed = Body.SleepDebtMinutes > (resting ? 0 : OffHoursRestWakingDayPct * SleepDebt.WakingDayMinutes(Stats));
         return rest < Priority.Need && owed && !Fauna.ActiveNow(world, agent.Species) ? Priority.Need : rest;
     }
 
-    /// The core and the fire at the fire site; short of tonight's fire, a Need only when gathering the shortfall takes the light left.
+    /// The core and tonight's fire, none with no camp to keep it at; short of tonight, a Need once gathering it takes the light left.
     Priority WarmthNow()
     {
         var site = FireSite;
-        bool seeingTo = mind.Plan?.Stat == Stat.Warmth, needHeld = seeingTo && mind.Plan!.Priority >= Priority.Need;
-        double fireHours = RememberedLeftAt(site) + ForecastAt(site, 0).Hours, tonightHours = TonightHours() - NightSlackHours;
+        bool seeingTo = mind.Plan?.Goal == Goal.Warmth, needHeld = seeingTo && mind.Plan!.Priority >= Priority.Need;
+        double fireHours = NoCampTonight ? 0 : RememberedLeftAt(site) + ForecastAt(site, 0).Hours, tonightHours = TonightHours() - NightSlackHours;
         int lightLeftMinutes = Weather.MinutesUntilDark(world, world.Minute);
         double gatheringMinutes = fireHours < tonightHours && lightLeftMinutes > 0 && !needHeld ? GatheringMinutes(site) : 0;
         return WarmthPriority(site == Here ? Body.CoreTempF : CoreAtCampF(), seeingTo, fireHours, tonightHours, lightLeftMinutes, gatheringMinutes, needHeld);
@@ -60,13 +67,15 @@ internal sealed partial class Deciding
         return plan.ForecastMinutes + ToSite(site).MinutesTo(Here, double.PositiveInfinity);
     }
 
-    bool StockWanted(Req stock) => StockShort(stock) > 1e-6 && !Weather.IsDarkOut(world, world.Minute);
+    bool StockWanted(double shortUnits) => shortUnits > 1e-6 && !Weather.IsDarkOut(world, world.Minute);
 
     IReadOnlyDictionary<Resource, double>? CampPile => AtCamp ? (PileHere is { } p ? Items.KgByResource(p) : null) : memory.Place(world, Camp)?.Pile;
 
     static double Units(Req req, IReadOnlyDictionary<Resource, double>? kg) => kg == null ? 0 : req.AnyOf.Sum(r => kg.GetValueOrDefault(r) * req.PerKg(r));
 
-    internal double StockShort(Req stock) => stock.Amount - Units(stock, CampPile) - Units(stock, Items.KgByResource(pack));
+    internal double StockShort(Req stock) => CampShort(stock) - Units(stock, Items.KgByResource(pack));
+
+    double CampShort(Req stock) => stock.Amount - Units(stock, CampPile);
 
     /// Hours until the sky is next light enough to see by, through the coming night if it is still day.
     double HoursToDaylight() => (Weather.MinutesUntilDark(world, world.Minute) + TonightMinutes()) / 60.0;

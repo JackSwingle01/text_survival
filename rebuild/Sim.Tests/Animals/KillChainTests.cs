@@ -350,7 +350,7 @@ public class KillChainTests
         for (int i = 0; i < 60 && Carcasses.Find(w, camp, c.Id) != null && stopped != Work.PackFull; i++)
         {
             (player.Body.HydrationMl, player.Body.CaloriesKcal, player.Body.SleepDebtMinutes) = (3000, 2000, 60);
-            stopped = Sim.Step(w, new Butcher(P, c.Id, ButcherMode.Careful), 15).InterruptedReason;
+            stopped = Sim.Step(w, new Butcher(P, c.Id, ButcherMode.Careful), 15).Reason;
         }
         Assert.True(Carcasses.AllCut(c), $"stopped: {stopped}");
         foreach (var (r, kg) in onIt)
@@ -398,7 +398,7 @@ public class KillChainTests
         Items.Pack(w, P).Gear.Add(Items.Make("flint_knife"));
         var bones = Carcasses.Bones(w, camp, "Bison", 800, 60, w.Minute, new Cause(null, "a wolf pack"), Remains.GoneHours - 0.5);
         var r = Sim.Step(w, new Butcher(P, bones.Id), 180);
-        Assert.Equal("there's nothing left to butcher", r.InterruptedReason);
+        Assert.Equal("there's nothing left to butcher", r.Reason);
         Assert.Null(Carcasses.Find(w, camp, bones.Id));
     }
 
@@ -593,7 +593,7 @@ public class KillChainTests
 
     /// Hyenas trail a pack on its kill, wait a tile off it while the pack holds it, and move in once the pack is gone.
     [Theory]
-    [InlineData(0.2)] // nothing due: Scavenge's attractor draws them
+    [InlineData(0.3)] // food a Want, short of fed: Scavenge's attractor draws them
     [InlineData(0.8)] // hungry, with nothing else sensed: the roam does
     public void Hyenas_ShadowAPackOnItsKill_AndMoveInWhenItLeaves(double hunger)
     {

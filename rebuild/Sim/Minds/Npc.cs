@@ -2,7 +2,7 @@ using static Survival.Priorities;
 
 namespace Survival;
 
-/// People: who is put in the world, the fat a body is used to, when one stops for its company, and what it can spare.
+/// People: who is put in the world, the fat a body is used to, and what it can spare.
 public static class Npc
 {
     const double CompanionOpinion = 0.8;
@@ -40,11 +40,6 @@ public static class Npc
         mind.TargetFatKg = Math.Clamp(body.FatKg + (mind.TargetFatKg - body.FatKg) * keep, FatFloorKg(body), Body.BaselineFatPct * body.WeightKg);
     }
 
-    /// One it keeps with set out from its tile, and it is not under way, on a plan at Need, nor asleep where it dropped.
-    public static bool StopsForCompany(World world, Agent agent, Activity doing) =>
-        doing is not Travel && agent.Mind.Plan is not { Priority: >= Priority.Need }
-        && !agent.Members.Exists(Body.IsAsleep) && Company.SettingOut(world, agent) != null;
-
     /// What it hands over when asked for water (litres) or food (kcal): its pack beyond its camp stock, the least dense food first
     /// (its kit keeps the densest). A piece larger than was asked goes when it is within what it can spare.
     public static List<(Resource Resource, double Kg)> Spares(World world, Agent agent, Stat stat, double amount)
@@ -54,7 +49,7 @@ public static class Npc
         {
             Stat.Water => Deciding.WaterStock,
             Stat.Food => Deciding.FoodStock,
-            Stat.Warmth or Stat.Rest or Stat.Dirty or Stat.Health => throw new ArgumentOutOfRangeException(nameof(stat), stat, "Only water and food are asked for"),
+            Stat.Warmth or Stat.Rest or Stat.Dirty or Stat.Health or Stat.Company => throw new ArgumentOutOfRangeException(nameof(stat), stat, "Only water and food are asked for"),
         };
         double spare = -new Deciding(world, agent, []).StockShort(stock), asked = Math.Min(amount, spare);
         var spares = new List<(Resource, double)>();
