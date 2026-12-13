@@ -26,6 +26,23 @@ public class FoodTests
         return a;
     }
 
+    /// Sated, its fat at what its kind carries and its stomach full: food is None, as for a person, and it makes no plan for food.
+    [Theory]
+    [InlineData(Species.Caribou)]
+    [InlineData(Species.Wolf)]
+    [InlineData(Species.Bear)]
+    public void ASatedAnimal_FoodIsNone_AndItPlansNoFood(Species species)
+    {
+        var w = Pasture();
+        var a = PlannerTests.Animal(w, species, T(20));
+        a.Body.CaloriesKcal = Body.CaloriesCapacityKcal(a.Body);
+        a.Body.FatKg = a.Mind.FatUsedToKg(a.Body, a.Species) + 0.5; // its weight carries its fat: a little over the target it moves to
+        Assert.Equal(Priority.None, Priorities.FoodPriority(a, seeingTo: false));
+        Minds.Decide(w, a, []);
+        Assert.Equal(Priority.None, a.Mind.LastDecision!.Ranked.Where(x => x.Goal == Goal.Food).Select(x => x.Priority).FirstOrDefault());
+        Assert.NotEqual(Goal.Food, a.Mind.Plan?.Goal);
+    }
+
     [Fact]
     public void AnAnimal_OnATileWithNothingItsDietEats_GetsNothingThere()
     {

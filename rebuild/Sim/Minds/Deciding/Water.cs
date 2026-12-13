@@ -76,8 +76,8 @@ internal sealed partial class Deciding
             var req = NeedReq(need, need.Kg, 0);
             yield return (Goal.Warmth, req, need.Kg, need.Kg + Units(req, carried));
         }
-        yield return (Goal.Water, WaterStock, StockShort(WaterStock), WaterStock.Amount - Units(WaterStock, CampPile));
-        yield return (Goal.Food, FoodStock, StockShort(FoodStock), FoodStock.Amount - Units(FoodStock, CampPile));
+        yield return (Goal.Water, WaterStock, StockShort(WaterStock), CampShort(WaterStock));
+        yield return (Goal.Food, FoodStock, StockShort(FoodStock), CampShort(FoodStock));
     }
 
     /// Walking home with nothing at Need: the room left filled from the pile underfoot, the camp's shortfalls in ladder
