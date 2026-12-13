@@ -134,7 +134,7 @@ static class MapView
         var named = new List<NamedDto>();
         foreach (var (t, site) in m.Sites) if (explored(t)) named.Add(new NamedDto(t.X, t.Y, site.Name));
         foreach (var (t, i) in m.PassStageIndex) if (explored(t)) named.Add(new NamedDto(t.X, t.Y, Map.PassStages[i].Name));
-        named.Add(new NamedDto(m.Camp.X, m.Camp.Y, Map.Describe(m, m.Camp)));
+        named.Add(new NamedDto(m.Camp.X, m.Camp.Y, Map.Describe(m, m.Camp, minuteOf(m.Camp))));
 
         var edges = new List<EdgeDto>();
         foreach (var ((a, b), e) in m.Edges)

@@ -337,11 +337,11 @@ public static class Map
 
     public static string? PlaceName(GeneratedMap m, TileId t) => m.SiteAt(t)?.Name ?? (t == m.Camp ? "Forest Camp" : null);
 
-    public static string Describe(GeneratedMap m, TileId t) =>
+    public static string Describe(GeneratedMap m, TileId t, long minute) =>
         PlaceName(m, t) ?? (m.CaveAt(t) switch
         {
             Cave.Entrance => "Cave Entrance",
             Cave.Floor => "Cave Passage",
-            _ => m.TerrainAt(t).ToString(),
+            _ => Names.Cap(Names.TerrainOf(m, t, minute)),
         }) + (m.BesideRiver(t) ? " (river)" : "");
 }

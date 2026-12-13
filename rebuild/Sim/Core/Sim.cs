@@ -24,6 +24,8 @@ public sealed class Doing
     public WorkSession? Work { get; init; }
     [JsonIgnore] public Activity Activity => Work?.Activity ?? Plain!;
     public required int MinutesLeft { get; set; }
+    /// Minutes of it lived so far, the one being lived not yet counted.
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int Lived { get; set; }
     /// Why a fire activity's act stops the agent after its first minute, if it does.
     public StopReason? Acted { get; init; }
     /// Work left between two steps of one activity: the next step of the same activity carries it on.
@@ -346,6 +348,7 @@ public static class Sim
             if (droppedAsleep) return interrupt;
         }
         interrupt ??= d.Acted;
+        d.Lived++;
         if (interrupt == null && --d.MinutesLeft <= 0) interrupt = StopReason.Done;
         return interrupt;
     }

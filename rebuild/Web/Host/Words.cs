@@ -56,6 +56,7 @@ static class Words
         StepVerb.MakeRoom => "ui/drop",
         StepVerb.Stanch => "ui/medicine",
         StepVerb.InHand => "ui/backpack",
+        StepVerb.Work => "ui/clock",
         _ => throw new ArgumentOutOfRangeException(nameof(step), step, "No icon for this step"),
     };
 
@@ -148,6 +149,7 @@ static class Words
         TransformationStopped { Why: TransformationStop.FireOut } => "embers",
         TransformationStopped => "ui/water",
         Gave => "ui/give",
+        TalkEnded => "ui/together",
         Answered { Proposal: Proposal.AskForWater or Proposal.AskForFood } => "ui/ask",
         Answered { Proposal: Proposal.ComeWithMe } => "ui/together",
         Answered { Proposal: Proposal.WouldYou } => "ui/gear",

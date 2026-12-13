@@ -6,14 +6,12 @@ public static class Talking
     public const int Minutes = 15;
     const double FillPctPerMinute = 1.0 / Minutes;
 
-    public static readonly StopReason NoOneToTalkTo = StopReason.Stopped("no one to talk to");
-
     internal static readonly ActivityDef[] Activities =
     [
         new ActivityDef<Talk>("talk")
         {
             Refuse = Refusal,
-            Minute = (world, agent, d, _) => Talked(world, agent, (Talk)d.Activity),
+            Minute = (world, agent, d, events) => Talked(world, agent, d, events),
             Holds = Hold.Idle,
             Page = _ => "talk",
         },
@@ -30,9 +28,18 @@ public static class Talking
         return Sim.Looks(other, Sim.ActivityOf(other)) ? null : new($"{name} is asleep");
     }
 
-    static StopReason? Talked(World world, Agent me, Talk talk)
+    /// A minute talked, or the talk's end when the other is no longer there to talk to: it ran its course, told by how long it lasted.
+    static StopReason? Talked(World world, Agent me, Doing d, List<WorldEvent> events)
     {
-        if (Refusal(world, talk) != null) return NoOneToTalkTo;
+        var talk = (Talk)d.Activity;
+        if (Refusal(world, talk) != null)
+        {
+            var why = !world.Agents.TryGetValue(talk.With, out var other) || other.Tile != me.Tile ? TalkEnd.Left
+                : !Sim.IsAlive(other) ? TalkEnd.Died
+                : Sim.InTheWorld(world, other) && !Sim.Looks(other, Sim.ActivityOf(other)) ? TalkEnd.FellAsleep : TalkEnd.Left;
+            events.Add(new TalkEnded(world.Minute, me.Id, talk.With, me.Tile, d.Lived, why));
+            return StopReason.Finished($"{Names.Cap(Cause.Describe(world, talk.With))} {Narration.Ended(why)}");
+        }
         foreach (var body in (ReadOnlySpan<BodyState>)[me.Body, world.Agent(talk.With).Body]) body.CompanyPct = Math.Min(1, body.CompanyPct + FillPctPerMinute);
         return null;
     }

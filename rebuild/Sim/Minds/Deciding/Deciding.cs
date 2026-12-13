@@ -144,7 +144,7 @@ internal sealed partial class Deciding(World world, Agent agent, List<WorldEvent
             StepVerb.MakeRoom when mind.Plan is { } plan => Chose(next, plan.Goal, HeldTo[plan.Goal]),
             StepVerb.Flee or StepVerb.MakeRoom => Chose(next, null, by.Why),
             StepVerb.Go or StepVerb.Pack or StepVerb.TopUp or StepVerb.Gather or StepVerb.PickUp or StepVerb.Butcher or StepVerb.Hunt
-                or StepVerb.Fire or StepVerb.Explore or StepVerb.Eat or StepVerb.Drink or StepVerb.Rest or StepVerb.Wait or StepVerb.Follow
+                or StepVerb.Fire or StepVerb.Explore or StepVerb.Eat or StepVerb.Drink or StepVerb.Rest or StepVerb.Wait or StepVerb.Follow or StepVerb.Work
                 => throw new ArgumentOutOfRangeException(nameof(by), by.Verb, "Only a detour's verb breaks in"),
         });
     }
@@ -168,7 +168,7 @@ internal sealed partial class Deciding(World world, Agent agent, List<WorldEvent
         var plan = heldAtItsStep!;
         var next = WorkSteps() is { } onward ? onward
             : mind.Plan != null && mind.Steps is [{ Verb: StepVerb.Wait }, ..] ? NothingWanted()
-            : mind.Plan != null && PlanFor(plan.Goal, plan.Priority).Step is { } step ? Commit(step)
+            : mind.Plan != null && Answer(plan).Step is { } step ? Commit(step)
             : (Next?)null;
         if (next is not { } move)
         {
@@ -211,11 +211,7 @@ internal sealed partial class Deciding(World world, Agent agent, List<WorldEvent
                 continue;
             }
             events.Add(new NeedStuck(world.Minute, Id, Here, goal, priority, heldAtItsStep));
-            if (Explore() is { } look)
-            {
-                Runner.Adopt(new Plan(goal, priority, world.Minute, TimeLimit(look.ForecastMinutes)));
-                return Chose(SetOut(Commit(look), goal, priority), goal, null);
-            }
+            if (Explore() is { } look) return Chose(SetOut(Adopt(new Plan(goal, priority, world.Minute, TimeLimit(look.ForecastMinutes)), look), goal, priority), goal, null);
             Drop(goal, priority, "stuck, with nowhere to explore");
         }
         return Chose(NoPlan(), null, "nothing else to do");
@@ -245,9 +241,8 @@ internal sealed partial class Deciding(World world, Agent agent, List<WorldEvent
 
     Next Adopted(Goal goal, Priority priority, Next next)
     {
-        Runner.Adopt(new Plan(goal, priority, world.Minute, TimeLimit(next.ForecastMinutes)));
         // The flee detour is read again: a Need that found nothing, a Wait, runs from threats it held its ground against.
-        var first = SetOut(Commit(next), goal, priority);
+        var first = SetOut(Adopt(new Plan(goal, priority, world.Minute, TimeLimit(next.ForecastMinutes)), next), goal, priority);
         return Chose(first, goal, remake?.Goal == goal ? "its plan remade on news of its own" : null);
     }
 

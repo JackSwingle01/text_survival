@@ -1398,6 +1398,7 @@
         },
         "Work": null,
         "MinutesLeft": 30,
+        "Lived": 20,
         "Acted": null,
         "Held": true
       }
@@ -2717,6 +2718,7 @@
         },
         "Work": null,
         "MinutesLeft": 12,
+        "Lived": 3,
         "Acted": null
       }
     },
@@ -3058,6 +3060,7 @@
         },
         "Work": null,
         "MinutesLeft": 12,
+        "Lived": 3,
         "Acted": null
       }
     },

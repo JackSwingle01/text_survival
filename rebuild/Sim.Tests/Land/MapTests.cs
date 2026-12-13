@@ -126,7 +126,7 @@ public class MapTests
     {
         var m = TestWorlds.Map(17);
         var (t, site) = m.Sites.First(s => s.Value.Placement == Placement.Named && s.Value.Water == null && !m.BesideRiver(s.Key));
-        Assert.Equal(site.Name, Map.Describe(m, t));
+        Assert.Equal(site.Name, Map.Describe(m, t, 0));
         Assert.Equal(site.Hazard, Map.TerrainHazardLevel(m, t));
         Assert.Equal(site.Hazard, Map.TravelHazardLevel(m, t, TestKit.JanuaryMinute));
         Assert.Equal(site.Wind, Map.WindFactor(m, t));

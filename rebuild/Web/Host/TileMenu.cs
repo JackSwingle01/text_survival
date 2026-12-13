@@ -17,7 +17,7 @@ static class TileMenu
         var ofKind = groups.SelectMany(g => g).Where(a => !Fauna.HasHands(a)).GroupBy(a => a.Species).ToDictionary(k => k.Key, k => k.ToList());
         var actors = groups.SelectMany(g => g.Select(a => Actor(w, a, g.Count, ofKind, mind, opinion))).ToList();
         var m = Map.Of(w);
-        return new TileMenuDto(t.X, t.Y, Map.Describe(m, t), Names.Title(m.TerrainAt(t)), sheet, actors);
+        return new TileMenuDto(t.X, t.Y, Map.Describe(m, t, w.Minute), Names.Cap(Names.TerrainOf(m, t, w.Minute)), sheet, actors);
     }
 
     /// One on the tile, by name: a person's own, an animal's species, numbered where more than one of its kind is there, never its
@@ -59,10 +59,16 @@ static class TileMenu
         if (mind.Plan is { } plan)
             entries.Add(new(new(NeedIcon(plan.Goal), "Plan", $"For {BandWords.Need(plan.Goal)}"), [
                 new("ui/clock", "Time", $"{Names.Hours((w.Minute - plan.StartedMinute) / 60.0)} of {Names.Hours(plan.TimeLimitMinutes / 60.0)}"),
-                .. mind.Steps.Take(4).Select(step => new SheetFactDto(Words.StepIcon(step.Verb, plan.Goal == Goal.Food && Fauna.IsPredator(a.Species)), Names.Title(step.Verb), Where(w, a, step.At))),
+                .. mind.Steps.Take(4).Select(step => StepFact(w, a, step, plan)),
             ]));
         return entries;
     }
+
+    /// A step by its verb; work where it stands by the act it is doing.
+    static SheetFactDto StepFact(World w, Agent a, PlanStep step, Plan plan) =>
+        step.Verb == StepVerb.Work && a.Mind.Choice is { } act && Activities.Of(act).Save is var save
+            ? new(Words.ActivityIcon(save), Names.Cap(Names.Activity(save)), Where(w, a, step.At))
+            : new(Words.StepIcon(step.Verb, plan.Goal == Goal.Food && Fauna.IsPredator(a.Species)), Names.Title(step.Verb), Where(w, a, step.At));
 
     static SheetEntryDto One(string icon, string label, string? value = null) => new(new(icon, label, value), []);
 
@@ -80,7 +86,7 @@ static class TileMenu
     static string Away(World w, Agent a, TileId t)
     {
         int tiles = Math.Abs(t.X - a.Tile.X) + Math.Abs(t.Y - a.Tile.Y);
-        return $"{Names.Title(Map.Of(w).TerrainAt(t))}, {tiles} {(tiles == 1 ? "tile" : "tiles")} {Names.Of(Map.HeadingTo(a.Tile, t))}";
+        return $"{Names.Cap(Names.TerrainOf(Map.Of(w), t, w.Minute))}, {tiles} {(tiles == 1 ? "tile" : "tiles")} {Names.Of(Map.HeadingTo(a.Tile, t))}";
     }
 
     static string NeedIcon(Goal g) => g switch

@@ -444,10 +444,10 @@ public class TravelTests
         throw new InvalidOperationException("seed 17 has no lake tile between land");
     }
 
-    /// In July a lake is a foot of water to wade: slower than its ice, and it soaks you on the way through.
-    /// In January it is ice, with no water on it to wade or to soak you.
+    /// In July a lake's tile is crossed round a foot of water, slower than over its ice, and nobody wades it, so it soaks
+    /// nobody. In January it is ice, with no water on it.
     [Fact]
-    public void ALake_IsWadedInJuly_AndWalkedOnAsIceInJanuary()
+    public void ALake_IsWalkedRoundInJuly_AndWalkedOnAsIceInJanuary()
     {
         var w = TestWorlds.Bare(17);
         var m = Map.Of(w);
@@ -459,15 +459,13 @@ public class TravelTests
         Assert.False(Map.IsFrozen(m, lake, w.Minute));
         Assert.Null(Verbs.At(w, P).Walk.Single(v => v.Activity == new Travel(P, Direction.East)).Refused);
         Assert.Equal(new SeenSurface(0, false, 0, Ground.MaxStandingWaterDepthM, false), SeenSurface.Of(Ground.Underfoot(w, lake)));
-        Assert.True(Trip.Time(w, P, Direction.East).GroundMinutes > 0, "wading is slower than the walk");
-        // The wading starts on the walk in: a crossing lives its entry minutes on the tile walked into.
-        double dry = Effects.Severity(me.Body, EffectKind.Wet);
+        Assert.True(Trip.Time(w, P, Direction.East).GroundMinutes > 0, "going round the water is slower than the walk");
         Assert.Equal(Traversal.Arrived, Sim.Step(w, onto, 600).Stop);
         Assert.Equal(lake, me.Tile);
-        Assert.True(Effects.Severity(me.Body, EffectKind.Wet) > dry + 0.1, $"waded in at {Effects.Severity(me.Body, EffectKind.Wet):F2} wet, from {dry:F2}");
+        double dry = Effects.Severity(me.Body, EffectKind.Wet);
         Assert.Equal(Traversal.Arrived, Sim.Step(w, onto, 600).Stop);
         Assert.Equal(east, me.Tile);
-        Assert.True(Effects.Severity(me.Body, EffectKind.Wet) > dry + 0.1, $"waded out at {Effects.Severity(me.Body, EffectKind.Wet):F2} wet, from {dry:F2}");
+        Assert.True(Effects.Severity(me.Body, EffectKind.Wet) < dry + 0.01, $"came out at {Effects.Severity(me.Body, EffectKind.Wet):F2} wet, from {dry:F2}");
 
         w.Minute = TestKit.JanuaryMinute;
         Assert.True(Map.IsFrozen(m, lake, w.Minute));

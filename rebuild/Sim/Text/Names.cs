@@ -27,6 +27,9 @@ public static class Names
 
     public static string Title(Enum value) => Cap(Of(value));
 
+    public static string TerrainOf(GeneratedMap m, TileId t, long minute) =>
+        m.TerrainAt(t) == Terrain.Water ? Of(Map.LandformOf(m, t, minute)) : Of(m.TerrainAt(t));
+
     public static string Activity(string save) =>
         Content.Tables.ActivityNames.TryGetValue(save, out var words) ? words : throw new KeyNotFoundException($"No words for activity '{save}' in names.json Activity");
 

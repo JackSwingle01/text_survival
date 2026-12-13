@@ -311,9 +311,18 @@ kit, the in-hand detour, asking, making camp, coming for people and carrion are 
 #981 one stage, `Deciding.InForce`, walks and works the plan in force, and only an interrupt ends it before the
 ladder: `Minds.Decide` is the detour check, the plan in force, then the ladder.
 
-The ladder's next shape is planned, not built, in the spec 2026-12-13 decide-loop-goals: every plan with at least one
-step, goals as records with asked goals at Want, a weighted Want pick, an idle tier below Want, and camp moves. Each
-stage that builds a part of it brings this section and the diagrams below up to what it built.
+Every plan has at least one step. A planner's answer carries its steps, or its trip's one source, or a walk to where it
+goes; work done where the agent stands, such as a sleep, a warm-up at the fire, a drink from the pile or a hunt from
+camp, is one step at its own tile with the verb `StepVerb.Work`, made in `Deciding.StepsOf`. A Work step's verb asks
+the plan's planner afresh each decision, `Deciding.WorkHere`: its act there is done, an answer that walks or names a
+source hands back to be made into new steps, and none ticks the step off. So every plan in force is worked by
+`PlanRunner.WorkSteps` and reads the detours and interrupts at its step, as a walked plan does: the in-hand detour, and
+with it the day's job closed at camp at dusk, `Deciding.JobInHand`, is read under any plan. `PlanRunner.Adopt` takes a
+plan only with its steps and `PlanRunner.Commit` gives the plan in force none, each throwing on an empty list.
+
+The ladder's next shape is planned, not built, in the spec 2026-12-13 decide-loop-goals: goals as records with asked
+goals at Want, an idle tier below Want, and camp moves. Each stage that builds a part of it brings this section and the
+diagrams below up to what it built.
 
 Each planner answers "no known source" itself, inside its own source listing and never as a branch in the ladder: food,
 water, fuel and medicine explore, `Deciding.LookFor`; company, `Deciding.NoneMadeOut`, goes to where it last saw one of
@@ -349,7 +358,7 @@ flowchart TD
     Interrupt -->|no| Work["Walk to the head step's target,<br/>or do its verb there"]
     Interrupt -->|"a worse priority, the time limit,<br/>the goal met, news on the look"| Ladder
     InForce -->|no| Ladder["The ladder: rank the goals,<br/>take the top one with a step at Critical or Need,<br/>at Want the Want pick's draw"]
-    Ladder --> Make["Make the plan:<br/>its steps from that goal's planner"]
+    Ladder --> Make["Make the plan: its steps from that goal's planner,<br/>at least one; work where it stands is one Work step here"]
     Make --> Work
     Work -->|done test passes| Tick["Tick off the step"]
     Tick -->|a detour step| Work

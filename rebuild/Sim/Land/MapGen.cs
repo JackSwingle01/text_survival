@@ -1,7 +1,7 @@
 namespace Survival;
 
 /// The world generator, draw for draw on LegacyRng, so a seed gives the legacy game's terrain and
-/// names its places. Geography first - basins, winding valleys, lakes and their drainages, ravines,
+/// names its places. Geography first - basins, winding valleys, deep water and its drainages, ravines,
 /// caves, the pass - then biomes painted on the open land, then the named places dealt onto it,
 /// still on the same stream.
 // Math.Sin/Cos/Pow are libm calls, so seed -> terrain is exact per platform, not across
@@ -306,7 +306,7 @@ static class MapGen
     }
 
     /// Geography before biomes: a west-to-east chain of basins, narrow winding valleys between
-    /// them, lakes draining north or south, ravines and cliffs, caves, and the eastern pass.
+    /// them, deep water draining north or south, ravines and cliffs, caves, and the eastern pass.
     sealed class ValleyLayout
     {
         readonly int _width, _height, _east;
@@ -407,16 +407,16 @@ static class MapGen
                     Valley(a, b); break;
                 }
             }
-            // Each lake drains locally, toward the nearest north/south boundary. The starting basin never floods.
-            var lakes = _basins.Skip(1).OrderBy(_ => _rng.Next()).Take(Math.Min(_basins.Count - 1, _rng.Next(2, 5))).ToList();
-            foreach (var basin in lakes)
+            // Each flooded basin's deep water drains locally, toward the nearest north/south boundary. The starting basin never floods.
+            var flooded = _basins.Skip(1).OrderBy(_ => _rng.Next()).Take(Math.Min(_basins.Count - 1, _rng.Next(2, 5))).ToList();
+            foreach (var basin in flooded)
             {
                 var river = Curve(basin.Center, Clamp(basin.Center.X + Jitter(7), basin.Center.Y < _height / 2 ? 2 : _height - 3), 4);
                 foreach (var p in river) Disk(p, 2.5);
                 PaintBasin(basin, true);
                 foreach (var p in river) Terrain[p.X, p.Y] = Survival.Terrain.DeepWater;
             }
-            foreach (var basin in _basins.Skip(1).Except(lakes).OrderBy(_ => _rng.Next()).Take(5))
+            foreach (var basin in _basins.Skip(1).Except(flooded).OrderBy(_ => _rng.Next()).Take(5))
             {
                 double angle = _rng.NextDouble() * Math.Tau, length = Math.Min(basin.Rx, basin.Ry) * .7;
                 var cut = Curve(Clamp(basin.Center.X - Math.Cos(angle) * length, basin.Center.Y - Math.Sin(angle) * length),
@@ -457,16 +457,16 @@ static class MapGen
             Reachable = Flood(Camp);
         }
 
-        void PaintBasin(Basin b, bool lake)
+        void PaintBasin(Basin b, bool deep)
         {
-            double rx = b.Rx * (lake ? .48 : 1), ry = b.Ry * (lake ? .48 : 1);
+            double rx = b.Rx * (deep ? .48 : 1), ry = b.Ry * (deep ? .48 : 1);
             double c = Math.Cos(b.Angle), s = Math.Sin(b.Angle);
             foreach (var p in Positions().Where(Inside))
             {
                 double dx = p.X - b.Center.X, dy = p.Y - b.Center.Y;
                 double value = Math.Pow((dx * c + dy * s) / rx, 2) + Math.Pow((-dx * s + dy * c) / ry, 2);
                 if (value >= 1 + Math.Sin(p.X * .8 + p.Y * .6) * .12) continue;
-                Terrain[p.X, p.Y] = lake ? Survival.Terrain.DeepWater : Survival.Terrain.Plain;
+                Terrain[p.X, p.Y] = deep ? Survival.Terrain.DeepWater : Survival.Terrain.Plain;
             }
         }
 

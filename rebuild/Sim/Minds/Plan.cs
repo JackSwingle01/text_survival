@@ -8,7 +8,7 @@ public sealed record Plan(
     [property: JsonConverter(typeof(JsonStringEnumConverter<Priority>))] Priority Priority,
     long StartedMinute, int TimeLimitMinutes);
 
-public enum StepVerb { Go, Pack, TopUp, Gather, PickUp, Butcher, Hunt, Fire, Explore, Flee, Eat, Drink, Rest, Wait, Follow, MakeRoom, Stanch, InHand }
+public enum StepVerb { Go, Pack, TopUp, Gather, PickUp, Butcher, Hunt, Fire, Explore, Flee, Eat, Drink, Rest, Wait, Follow, MakeRoom, Stanch, InHand, Work }
 
 /// Walk to At, then do the verb there, done carrying CarryKg of what it Fetches. PerMinute: the source's forecast, then (Begun)
 /// what it paid on arrival. Follows: who a Follow step keeps with, At where they are going.
