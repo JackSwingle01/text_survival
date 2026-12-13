@@ -38,6 +38,7 @@ public static class Memories
         Ate x => Other(x.Who),
         Drank x => Other(x.Who),
         Washed x => Other(x.Who),
+        PouredOut x => Other(x.Who),
         UsedRemedy x => Other(x.Who),
         Butchered x => Other(x.Who) && x.Finished,
         Built x => Other(x.Who),

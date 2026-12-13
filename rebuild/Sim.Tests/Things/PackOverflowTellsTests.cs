@@ -20,7 +20,9 @@ public class PackOverflowTellsTests
     {
         var w = TestWorlds.FreshPlayer(TestWorlds.Bare(17));
         w.FixedWeather = new(0, WeatherCondition.Cloudy, 5, 0.1, 0, 0.8, WindDirection.North);
-        w.PoolCache = new() { [Map.Of(w).Camp] = [new ForagePool("forage", 1.0, Pools.MixedForest)] };
+        // No food: food found early spoils a little by the end, which the pack's description shows and a find's tell does not.
+        var noFood = Pools.MixedForest.Where(i => Items.Resources[i.Resource].Category != ResourceCategory.Food).ToList();
+        w.PoolCache = new() { [Map.Of(w).Camp] = [new ForagePool("forage", 1.0, noFood)] };
         LeaveRoom(w, 0.4);
         var before = Snapshot(w);
         var events = Sim.Step(w, new Gather(P, 0), 120).Events;

@@ -17,7 +17,7 @@ static class TileMenu
         var ofKind = groups.SelectMany(g => g).Where(a => !Fauna.HasHands(a)).GroupBy(a => a.Species).ToDictionary(k => k.Key, k => k.ToList());
         var actors = groups.SelectMany(g => g.Select(a => Actor(w, a, g.Count, ofKind, mind, opinion))).ToList();
         var m = Map.Of(w);
-        return new TileMenuDto(t.X, t.Y, Map.Describe(m, t), Names.Title(m.TerrainAt(t)), sheet, actors);
+        return new TileMenuDto(t.X, t.Y, Map.Describe(m, t, w.Minute), Names.Cap(Names.TerrainOf(m, t, w.Minute)), sheet, actors);
     }
 
     /// One on the tile, by name: a person's own, an animal's species, numbered where more than one of its kind is there, never its
@@ -86,7 +86,7 @@ static class TileMenu
     static string Away(World w, Agent a, TileId t)
     {
         int tiles = Math.Abs(t.X - a.Tile.X) + Math.Abs(t.Y - a.Tile.Y);
-        return $"{Names.Title(Map.Of(w).TerrainAt(t))}, {tiles} {(tiles == 1 ? "tile" : "tiles")} {Names.Of(Map.HeadingTo(a.Tile, t))}";
+        return $"{Names.Cap(Names.TerrainOf(Map.Of(w), t, w.Minute))}, {tiles} {(tiles == 1 ? "tile" : "tiles")} {Names.Of(Map.HeadingTo(a.Tile, t))}";
     }
 
     static string NeedIcon(Goal g) => g.Asked ? "ui/project" : g.Kind switch

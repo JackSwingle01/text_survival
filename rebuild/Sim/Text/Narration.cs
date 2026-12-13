@@ -87,6 +87,7 @@ public static class Narration
             UsedRemedy x => x.Who == me,
             Drank x => x.Who == me,
             Washed x => x.Who == me,
+            PouredOut x => x.Who == me,
             Butchered x => x.Who == me && x.Finished,
             Killed x => x.By == me || Watched(world, x, p),
             SmallGameTaken x => x.Who == me,
@@ -174,6 +175,7 @@ public static class Narration
             GoesFor x => ($"{Who(x.Who)} {GoesLine(x.For)}.", Tone.Plain),
             Washed x => ($"{Does(x.Who, "wash")} {x.In switch { WashedIn.Snow => "with snow", WashedIn.CarriedWater => "with carried water", WashedIn.Water => "in the water", _ => throw new NotSupportedException($"No words for washing in {x.In}") }}, and {(Me(x.Who) ? "are" : "is")} left damp.", Tone.Plain),
             Drank x => ($"{Does(x.Who, "drink")} {Names.Liters(x.Liters)}.", Tone.Plain),
+            PouredOut x => ($"{Does(x.Who, "pour")} out {Names.Liters(x.Liters)} of water.", Tone.Plain),
             Butchered x => ($"{Does(x.Who, "finish")} butchering.", Tone.Good),
             Killed x => (x.By is AgentId by ? $"{Does(by, world.Agents.TryGetValue(by, out var killer) && !Fauna.HasHands(killer) ? "bring down" : "kill")} a {Names.Of(x.Species)}." : $"A {Names.Of(x.Species)} dies.", Tone.Rare),
             SmallGameTaken x => ($"{Does(x.Who, "take")} a {Names.Of(x.Species)}.", Tone.Good),
@@ -248,8 +250,8 @@ public static class Narration
     public static string Place(World world, TileId t)
     {
         var m = Map.Of(world);
-        if (IsNamed(m, t)) return Map.Describe(m, t);
-        return $"the {Names.Of(m.TerrainAt(t))}{(m.BesideRiver(t) ? " by the river" : "")}";
+        if (IsNamed(m, t)) return Map.Describe(m, t, world.Minute);
+        return $"the {Names.TerrainOf(m, t, world.Minute)}{(m.BesideRiver(t) ? " by the river" : "")}";
     }
 
     static bool IsNamed(GeneratedMap m, TileId t) => m.SiteAt(t) != null || t == m.Camp || m.CaveAt(t) != Cave.None;

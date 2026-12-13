@@ -253,9 +253,9 @@ public sealed record CellDto(int X, int Y);
 /// finished: Sim's StepOutcome, or stopped when the client stopped it. Reason:
 /// the stop in the game's words, null when it simply ran its time; a
 /// round that ended the fight gives the fight's end as Narration tells it.
-/// Finds, Mood and Luck: a forage's haul so far, by resource with how many finds and how much, its luck's mood line and tier.
+/// Finds: a forage's haul so far, by resource with how many finds and how much.
 public sealed record UnderwayDto(string Label, string Kind, int DoneMinutes, int? TotalMinutes, bool Finished, string? Outcome, string? Reason,
-    int? FromX, int? FromY, string? Dir, IReadOnlyList<FindDto>? Finds = null, string? Mood = null, string? Luck = null);
+    int? FromX, int? FromY, string? Dir, IReadOnlyList<FindDto>? Finds = null);
 /// Category: fuel, tinder, food, medicine, material or water, for its colour and icon. Quantity: how much, under
 /// its name on the find's card: pieces counted, the rest measured.
 public sealed record FindDto(string Resource, string Name, string Category, int Count, double Kg, string Quantity);

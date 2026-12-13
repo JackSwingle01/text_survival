@@ -60,7 +60,7 @@ public static class Sim
     /// once: no time passes. Every minute it lives, every other agent with a mind of its own lives
     /// that minute too, so the world moves with the clock however the caller chunks its steps.
     /// more: the caller will step this same activity again, so work is held at the end of the minutes rather than
-    /// ended: one search, one luck roll and one tally however many steps the activity is cut into. Finish ends it.
+    /// ended: one search and one tally however many steps the activity is cut into. Finish ends it.
     public static StepResult Step(World world, Activity activity, int minutes, bool more = false)
     {
         if (minutes <= 0) throw new ArgumentOutOfRangeException(nameof(minutes), minutes, "Step needs at least one minute");
@@ -423,10 +423,11 @@ public static class Sim
     internal static SurvivalContext Surroundings(World world, Agent agent, Activity activity)
     {
         activity = AsLived(agent, activity);
-        var hold = HoldOf(world, agent.Tile, activity);
-        var cover = Shelters.CoverNow(world, agent.Tile, hold.Stationary);
-        var bedding = Shelters.BeddingOn(world, agent.Tile);
-        var exposure = Exposure.At(world, agent.Tile, Cover.In(cover, agent.Id), Effects.Severity(agent.Body, EffectKind.Wet));
+        var tile = Traversal.TileLivedIn(world, agent, activity);
+        var hold = HoldOf(world, tile, activity);
+        var cover = Shelters.CoverNow(world, tile, hold.Stationary);
+        var bedding = Shelters.BeddingOn(world, tile);
+        var exposure = Exposure.At(world, tile, Cover.In(cover, agent.Id), Effects.Severity(agent.Body, EffectKind.Wet));
         var warmth = exposure.Warmth;
         return new SurvivalContext
         {
@@ -446,7 +447,7 @@ public static class Sim
             ClothingWeightKg = agent.Body.ClothingWeightKg,
             ActivityFactor = hold.ActivityFactor,
             IsSleeping = hold.Sleeping,
-            IsRestingByFire = hold.Resting && Fire.PitAt(world, agent.Tile) is FireId pit && Fire.IsActive(world.Fires[pit]),
+            IsRestingByFire = hold.Resting && Fire.PitAt(world, tile) is FireId pit && Fire.IsActive(world.Fires[pit]),
             GroundWettingPctPerMinute = exposure.GroundWettingPctPerMinute,
             // Bedding keeps the ground off only while slept on, as its warmth warms only a sleeper.
             GroundProtectionLevel = hold.Sleeping ? Shelters.GroundProtectionLevel(bedding) : 0,

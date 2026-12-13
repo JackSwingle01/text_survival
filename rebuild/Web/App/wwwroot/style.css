@@ -2095,10 +2095,6 @@ button {
   letter-spacing: 0.04em;
   clip-path: var(--notch-s);
 }
-.mood.good {
-  background: #33300f;
-  color: var(--ochre);
-}
 .mood.thin {
   background: #2a2f33;
   color: var(--frost);

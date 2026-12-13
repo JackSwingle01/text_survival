@@ -3,7 +3,6 @@
 //
 // quality: the ground's word for its density (old ForageDensity), highest first: the first whose atLeast
 //   the density reaches. failure: what an empty search says.
-// luck: the mood line for a search's luck (one roll a search, Pools.Luck); Normal says nothing.
 // hints: the sub-category word a focus shows for each resource it would look for (old GetSubCategory).
 // tutorials: once-per-game lines, by id. searchBands: how a tile's search effort reads, against the time
 //   a thorough search of its terrain takes (the longest expected find in its draws), lowest first.
@@ -17,7 +16,6 @@
   { "word": "scarce", "atLeast": 0.32 }, { "word": "barren", "atLeast": 0.2 }, { "word": "minimal", "atLeast": 0 }
  ],
  "failure": "You didn't find anything useful.",
- "luck": { "Lean": "The pickings feel thin here today.", "Good": "Something about this spot feels right.", "Jackpot": "You've found a rich patch." },
  "hints": {
   "BirchPolypore": "fungi", "Chaga": "fungi", "Amadou": "fungi", "WillowBark": "bark", "RoseHip": "berries", "JuniperBerry": "berries",
   "PineResin": "tree resin", "Usnea": "lichen", "SphagnumMoss": "moss", "PineNeedles": "needles",

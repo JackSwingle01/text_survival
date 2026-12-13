@@ -14,7 +14,15 @@ internal sealed partial class Deciding
     Next? TakeFinished() => Allowed<TakeFinished>(t => t.Rack == null) is { } take ? AtTheFire(take) : null;
     Next? StopWork(Recipe r) => Allowed<StopWork>(s => s.Recipe == r.Id) is { } stop ? AtTheFire(stop) : null;
     (PutOn Act, Refusal? Refused)? PutOnFire(Recipe r) => Pick<PutOn>(p => p.Recipe == r.Id && p.Rack == null);
-    Next? TakeWater(StationState st) => Items.Have(st.Ready, Resource.Water) > DustKg ? TakeFinished() : null;
+    Next? TakeWater(StationState st) => Items.Have(st.Ready, Resource.Water) > DustKg
+        ? MixesStagnant(st.Ready) ? PourStagnantFor(st.Ready) : TakeFinished() : null;
+
+    /// Carried water is one amount, so fresh water taken into Stagnant water turns Stagnant.
+    bool MixesStagnant(Inventory from) => Stagnant(pack) && !Stagnant(from);
+
+    /// The Stagnant water, a Critical thirst's reserve, is poured out where as much fresh water is there to take; with less, that is left.
+    Next? PourStagnantFor(Inventory from) => Items.Have(from, Resource.Water) >= Items.Have(pack, Resource.Water) - DustKg
+        && Allowed<PourOut>(amount: p => p with { Liters = Items.Have(pack, Resource.Water) }) is { } pour ? new(pour, 1, 1) : null;
 
     Next? WaitFor(long? finish)
     {

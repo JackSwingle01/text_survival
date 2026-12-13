@@ -17,9 +17,6 @@ public sealed class WorkSession
     public Inventory Dropped { get; init; } = new();
     public PoolId? Pool { get; init; }
     public double TargetMinutes { get; init; }
-    /// A forage's luck, rolled once when it begins; 0 for other work.
-    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
-    public double LuckFactor { get; init; }
     /// Every find as it turned up, after focus and yield, for the forage screen; not saved, as the host saves no activity part-way.
     [System.Text.Json.Serialization.JsonIgnore] public List<Find> Finds { get; } = [];
 }
@@ -124,6 +121,7 @@ public static class Work
         Worked<PutDownGear>("putdowngear", "putdown", Hold.Busy, offer: (_, _, p, v) => v with { Gear = p.Gear }),
         Worked<PickUpGear>("pickupgear", "take", Hold.Busy, offer: (_, _, u, v) => v with { Gear = u.Gear }),
         Worked<BuryBody>("burybody", "dig", Hold.Labouring),
+        Worked<PourOut>("pourout", "putdown", Hold.Busy, offer: (_, _, _, v) => v with { Resource = Resource.Water }),
     ];
 
     public static Hold GatherHold(World world, PoolId pool) => Pools.Def(world, pool) switch
@@ -360,7 +358,7 @@ public static class Work
         Butcher => ButcherNeeds,
         WalkAbout => [Faculty.Speed, Faculty.Perception],
         Eat or Drink => [Crippled.ToEat(species)],
-        UseRemedy or Wash or PickUp or PutDown or PickUpGear or PutDownGear or BuryBody or SearchBody => [Faculty.Dexterity],
+        UseRemedy or Wash or PourOut or PickUp or PutDown or PickUpGear or PutDownGear or BuryBody or SearchBody => [Faculty.Dexterity],
         _ => [],
     };
 
@@ -391,6 +389,7 @@ public static class Work
                         ShelterFind f => new($"the {f.Name} is shelter, not something to gather"),
                         CarcassFind or PileFind => new("nothing like that here"), // found, it lies on the tile as itself
                         SmallGameFind or SmallGameDen => new("nothing like that here"),
+                        StockPool when Pools.IsShut(world, id) => new("the water here is ice"),
                         StockPool when !Pools.HasStock(world, id) => new(NothingLeft(world, id)),
                         StockPool when Pools.MissingTool(world, id, pack) is ToolType t => new($"you need {Names.A(Names.Of(t))}", new MissingTool(t)),
                         StockPool when Pools.WaterFull(world, id, pack) => WaterFull(pack),
@@ -433,6 +432,9 @@ public static class Work
                 return WashingWater(world, agent, pack) == null
                     ? new(NoWashingWater, new MissingResource(Resource.Water, WashLiters - Items.Have(pack, Resource.Water)))
                     : null;
+            case PourOut p:
+                if (p.Liters <= 0) throw new ArgumentOutOfRangeException(nameof(activity), p.Liters, "Pour out a positive amount");
+                return Items.Have(pack, Resource.Water) <= 0 ? new("no water to pour out", new MissingResource(Resource.Water, p.Liters)) : null;
             case PutDown { Into: CacheId into } s:
                 if (s.Kg <= 0) throw new ArgumentOutOfRangeException(nameof(activity), s.Kg, "Put in a positive amount");
                 if (CacheHere(world, agent, into) is not { } putIn) return new("no such cache here");
@@ -718,13 +720,6 @@ public static class Work
         var body = agent.Body;
         switch (activity)
         {
-            case Gather g when Pools.Def(world, new PoolId(agent.Tile, g.Pool)) is ForagePool:
-                return new WorkSession
-                {
-                    Activity = activity,
-                    Pool = new PoolId(agent.Tile, g.Pool),
-                    LuckFactor = Pools.RollLuck(world.Rng("work", agent.Id)),
-                };
             case Gather g:
                 return new WorkSession { Activity = activity, Pool = new PoolId(agent.Tile, g.Pool) };
             case WalkAbout:
@@ -773,6 +768,9 @@ public static class Work
                         events.Add(new EffectStarted(world.Minute, agent.Id, agent.Tile, EffectKind.Nauseous));
                     return new WorkSession { Activity = activity, TargetMinutes = DrinkMinutes };
                 }
+            case PourOut p:
+                events.Add(new PouredOut(world.Minute, agent.Id, agent.Tile, Items.Take(pack, Resource.Water, p.Liters)));
+                return new WorkSession { Activity = activity };
             case PutDown { Into: CacheId into } s:
                 PutIn(world, agent, pack, s.Resource, s.Kg, s.Pieces, into, events);
                 return new WorkSession { Activity = activity };
@@ -889,7 +887,7 @@ public static class Work
                                 double perception = Body.Perception(agent.Body, Fire.AbilityContextFor(world, agent));
                                 double yieldFactor = ForageYield(agent, pack, perception).TotalPct;
                                 var rng = world.Rng("work", agent.Id);
-                                var finds = Pools.Forage(world, id, effective / 60.0, rng, s.LuckFactor, g.Focus);
+                                var finds = Pools.Forage(world, id, effective / 60.0, rng, g.Focus);
                                 var got = new Inventory();
                                 var pieceRng = world.Rng("yield", agent.Id);
                                 foreach (var (r, kg) in Focus(finds, g.Focus, world.Rng("focus", agent.Id)))
@@ -977,7 +975,7 @@ public static class Work
                     Remains.LayOutKit(world, dead, new Cause(dead.Id, $"what {Cause.Describe(world, dead.Id)} carried, searched from their body"));
                     return Searched;
                 }
-            case PutDown or PickUp or Bury or RepairCache or Wear or TakeOff or PutDownGear or PickUpGear:
+            case PourOut or PutDown or PickUp or Bury or RepairCache or Wear or TakeOff or PutDownGear or PickUpGear:
                 return null; // done on the first minute; the agent waits out the rest
             case WalkAbout:
                 Pools.Search(world, agent, Traversal.TravelSearchPct * Body.Perception(agent.Body, Fire.AbilityContextFor(world, agent)) / 60.0, events);
@@ -1002,17 +1000,18 @@ public static class Work
             Body.Perception(agent.Body, context), string.Join(", ", Body.PerceptionCosts(agent.Body, context)));
     }
 
+    public static bool IsForage(World world, WorkSession s) => s.Pool is PoolId p && Pools.Def(world, p) is ForagePool;
+
     public static void End(World world, Agent agent, WorkSession s, List<WorldEvent> events)
     {
         if (s.Activity is Butcher b) EndButcher(world, agent, b, s, events);
-        bool foraged = s.Minutes > 0 && s.Pool is PoolId searched && Pools.Def(world, searched) is ForagePool;
+        bool foraged = s.Minutes > 0 && IsForage(world, s);
         if (foraged) EndForage(world, agent, s, events);
-        LuckTier? luck = foraged ? Pools.TierOf(s.LuckFactor) : null;
         double? density = foraged ? Pools.ForageDensity(world, s.Pool!.Value) : null;
         if (!Items.IsEmpty(s.Got))
-            Items.TellReceived(world, agent, s.Got, s.Dropped, events, luck, density);
+            Items.TellReceived(world, agent, s.Got, s.Dropped, events, density);
         else if (foraged)
-            events.Add(new Gathered(world.Minute, agent.Id, agent.Tile, "", luck, density));
+            events.Add(new Gathered(world.Minute, agent.Id, agent.Tile, "", density));
     }
 
     /// Cuts at the carcass's Spoiling and this minute's hands; what is ready goes in the pack now, the rest waits on the carcass.
@@ -1097,12 +1096,4 @@ public static class Work
 
     public const double DayOneFuelKg = 8.0;
 
-    /// The forage's mood line as it stands: lean luck shows at once, good luck once it finds something.
-    public static string? Mood(WorkSession s)
-    {
-        if (s.LuckFactor <= 0) return null;
-        var tier = Pools.TierOf(s.LuckFactor);
-        bool shows = tier == LuckTier.Lean || (tier != LuckTier.Normal && (Items.HasResources(s.Got) || Items.HasResources(s.Dropped)));
-        return shows ? Content.Tables.Foraging.Luck[tier] : null;
-    }
 }

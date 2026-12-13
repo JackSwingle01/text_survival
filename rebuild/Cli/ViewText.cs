@@ -160,7 +160,6 @@ static class ViewText
         yield return j.Outcome == "refused" ? $"  {j.Label}: refused: {j.Reason}"
             : $"  {j.Label}: {j.Outcome} after {j.DoneMinutes} min{(j.Reason != null ? $": {j.Reason}" : "")}";
         if (j.Finds is { Count: > 0 } finds) yield return $"  found: {string.Join(", ", finds.Select(f => $"{f.Name} {f.Quantity}"))}";
-        if (j.Mood != null) yield return $"  {j.Mood}{(j.Luck != null ? $" ({j.Luck} luck)" : "")}";
     }
 
     public static IEnumerable<string> Pack(PackDto p)
@@ -193,9 +192,9 @@ static class ViewText
         foreach (var s in b.Skills) yield return $"skill: {s.Name} {s.Level}";
     }
 
-    /// The map's codes, with the names the page's hover gives them; frozen water in lower case, as the page draws ice.
+    /// The map's codes, with the names the page's hover gives them; a frozen lake in lower case, as the page draws ice.
     static readonly (char Code, string Name)[] Legend = [('@', "you"), ('.', "never seen"), ('F', "forest"), ('C', "clearing"), ('P', "plain"),
-        ('H', "hills"), ('W', "water"), ('w', "frozen water"), ('M', "marsh"), ('R', "rock"), ('X', "mountain"), ('D', "deep water"),
+        ('H', "hills"), ('W', "lake"), ('w', "frozen lake"), ('M', "marsh"), ('R', "rock"), ('X', "mountain"), ('D', "deep water"),
         ('d', "frozen deep water"), ('c', "cave"), ('e', "cave mouth")];
 
     /// The map as the player knows it: one character per tile, the legend of the codes on it, then what is remembered on

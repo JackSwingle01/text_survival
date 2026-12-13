@@ -53,7 +53,7 @@ public static class BandWords
     };
 
     public static string At(World world, TileId t) =>
-        t == Map.Of(world).Camp ? "camp" : $"{Names.Lower(Names.Of(Map.Of(world).TerrainAt(t)))} {t.X},{t.Y}";
+        t == Map.Of(world).Camp ? "camp" : $"{Names.Lower(Names.TerrainOf(Map.Of(world), t, world.Minute))} {t.X},{t.Y}";
 
     /// The heading of a day: its number since the band began, the season and its day.
     public static string When(World world, long minute)

@@ -324,6 +324,11 @@ const STATES = {
     scenario: 'fed',
     steps: [`(window.ui.S.openItem = 'r:Berries', window.ui.openDrawer({ kind: 'pack' }), true)`],
   },
+  // The water row: Drink, Put down and Pour out.
+  'fed-water': {
+    scenario: 'fed',
+    steps: [`(window.ui.S.openItem = 'r:Water', window.ui.openDrawer({ kind: 'pack' }), true)`],
+  },
   make: {
     scenario: 'supplied',
     steps: [`(window.ui.S.makeSel = 'staff', window.ui.openDrawer({ kind: 'make' }), true)`],

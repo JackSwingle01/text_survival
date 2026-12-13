@@ -29,6 +29,7 @@ sealed class Reversals(AgentId who)
             case PutOnPile p when p.Who == who:
             case PickedUp u when u.Who == who:
             case Washed x when x.Who == who:
+            case PouredOut o when o.Who == who:
                 didSince = true;
                 break;
         }
