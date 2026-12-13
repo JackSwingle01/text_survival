@@ -169,6 +169,25 @@ body.band {
   border: 1px solid var(--seam);
   cursor: pointer;
 }
+.band-doing.followed {
+  border-color: var(--ember);
+}
+/* whom the tile menu follows, above its header (tile-menu.js followBar) */
+.follow-bar {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 8px;
+  align-items: center;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--seam);
+  color: var(--bone);
+}
+.follow-bar .ms {
+  color: var(--ember);
+}
+.follow-bar.lost .ms {
+  color: var(--bone-3);
+}
 .band-log {
   list-style: none;
   margin: 0 0 14px;

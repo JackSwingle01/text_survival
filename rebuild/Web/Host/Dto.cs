@@ -75,9 +75,10 @@ public sealed record ClockDto(int Day, int MinuteOfDay, string Season, string Sk
 public sealed record FeelsDto(double TotalF, IReadOnlyList<FeelsTermDto> Terms);
 public sealed record FeelsTermDto(string Name, double DeltaF);
 
-/// Stat: warmth, food, water, rest, vitality. Pct 0-1 for the bar. Details: the hover lines, one fact each. No priority: want, need and
-/// critical are how an NPC ranks what to see to, not what the player is shown.
-public sealed record VitalDto(string Stat, double Pct, IReadOnlyList<string> Details);
+/// Stat: warmth, food, water, rest, company, vitality. Pct 0-1 for the bar. Details: the hover lines, one fact each. No priority: want,
+/// need and critical are how an NPC ranks what to see to, not what the player is shown. WantPct, NeedPct: where company, whose lines are
+/// its own, turns low and critical on the bar, its Want and Need lines; the rest share the page's.
+public sealed record VitalDto(string Stat, double Pct, IReadOnlyList<string> Details, double? WantPct = null, double? NeedPct = null);
 
 /// Kind: danger, cold or warn. Rank orders them, higher first. Lines: the hover detail.
 public sealed record AlertDto(string Id, string Text, string Kind, int Rank, string Icon, IReadOnlyList<string> Lines);
@@ -309,6 +310,8 @@ public sealed record TileMenuDto(int X, int Y, string Place, string? Terrain, Ti
 /// One on the tile, a row of the list: its map icon, its name, what it is doing, and an animal's group as how many it is one of;
 /// Panel, what selecting it shows; Opinion, a person's of the player while they stand together.
 public sealed record TileActorDto(int Id, string Icon, string Name, string Doing, string? Group, PersonPanelDto Panel, OpinionDto? Opinion = null);
+/// Someone followed by id: the menu of the tile they are on now, or, as Lost, why in words they can be followed no longer.
+public sealed record FollowDto(int Id, TileMenuDto? Menu, string? Lost);
 public sealed record DayDto(IReadOnlyList<BandJobDto> Jobs);
 public sealed record BandJobDto(int Who, string Kind, int? X = null, int? Y = null, string? Focus = null, string? Recipe = null, string? Technology = null);
 
@@ -326,4 +329,5 @@ public sealed record BandJobDto(int Who, string Kind, int? X = null, int? Y = nu
 [JsonSerializable(typeof(DayDto))]
 [JsonSerializable(typeof(BandWatchDto))]
 [JsonSerializable(typeof(TileMenuDto))]
+[JsonSerializable(typeof(FollowDto))]
 public partial class HostJson : JsonSerializerContext;

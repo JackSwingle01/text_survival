@@ -1,6 +1,6 @@
 // A clicked tile's menu, TileMenuDto from the host's TileMenu: the main game's drawer and the band's page both show it. The tile's
 // sheet first, its empty groups left off, then who is there, the one selected opening its side panels beneath its row.
-import { deg, esc, img, opinionHtml, pct, sheetHtml, sym } from './util.js';
+import { deg, esc, img, opinionHtml, pct, sheetHtml, sym, vitalLevel } from './util.js';
 
 /** The bar colours and glyphs of the player's survival panel, by vital. */
 const VITALS = {
@@ -9,8 +9,9 @@ const VITALS = {
   food: ['food', 'restaurant', 'Food'],
   water: ['water', 'water_drop', 'Water'],
   rest: ['energy', 'bolt', 'Rest'],
+  company: ['company', 'groups', 'Company'],
 };
-const LOW = (p) => (p < 0.15 ? 'danger' : p < 0.35 ? 'warning' : '');
+const LEVEL = { crit: 'danger', low: 'warning' };
 const panel = (glyph, title, body) =>
   `<div class="panel"><div class="panel__header">${sym(glyph)}${esc(title)}</div>${body}</div>`;
 const row = (label, value) =>
@@ -26,7 +27,7 @@ function actorDetail(a, now) {
     .map((v) => {
       const [kind, glyph, name] = VITALS[v.stat];
       return `<div class="survival-stat" title="${esc(v.details.join('\n'))}"><span class="stat-icon">${sym(glyph, '')}</span>
-        <span class="tile-vital">${name}</span><div class="bar bar--${kind}"><div class="bar__fill ${LOW(v.pct)}" style="width:${Math.round(v.pct * 100)}%"></div></div>
+        <span class="tile-vital">${name}</span><div class="bar bar--${kind}"><div class="bar__fill ${LEVEL[vitalLevel(v)] ?? ''}" style="width:${Math.round(v.pct * 100)}%"></div></div>
         <span class="num tile-vital-v">${pct(v.pct)}</span></div>`;
     })
     .join('');
@@ -91,3 +92,10 @@ export function tileMenuBody(d, { now, picked, unseen }) {
     : '';
   return `<div class="tile-menu">${sheet.groups.length || sheet.seenMinute != null ? sheetHtml(sheet, now) : ''}${list}</div>`;
 }
+
+/** Whom the menu follows, above its header: their name and the way to stop; or, once they can be followed no longer, why in the
+ *  host's words, and that the menu has stopped. f: { name, lost? }. */
+export const followBar = (f) =>
+  f.lost
+    ? `<div class="follow-bar lost" role="status">${sym('location_disabled')}<div><b>${esc(f.name)}</b><div>${esc(f.lost)}</div><div class="muted">No longer following.</div></div></div>`
+    : `<div class="follow-bar">${sym('my_location')}<div>Following <b>${esc(f.name)}</b></div><button class="band-btn" id="unfollow">Stop following</button></div>`;

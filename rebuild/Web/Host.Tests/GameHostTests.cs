@@ -253,7 +253,22 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         Assert.Equal(["north", "east", "south", "west"], v.Walk.Select(w => w.Dir!));
         Assert.Equal(AllVerbs(v).Count(), AllVerbs(v).Select(x => x.Id).Distinct().Count());
         Assert.True(v.Place.Camp);
-        Assert.Equal(["warmth", "food", "water", "rest", "vitality"], v.Vitals.Select(x => x.Stat));
+        Assert.Equal(["warmth", "food", "water", "rest", "company", "vitality"], v.Vitals.Select(x => x.Stat));
+    }
+
+    /// Company is a bar like the others, read off the body, and turns low and critical at its own Want and Need lines, which
+    /// only it carries.
+    [Fact]
+    public void The_company_bar_reads_the_body_and_carries_its_want_and_need_lines()
+    {
+        var h = new GameHost();
+        h.NewGame(Seed);
+        h.World.Agent(AgentId.Player).Body.CompanyPct = 0.4;
+        var v = Parse(h.View());
+        var company = Assert.Single(v.Vitals, x => x.Stat == "company");
+        Assert.Equal(0.4, company.Pct, 3);
+        Assert.Equal((Priorities.CompanyWantPct, Priorities.CompanyNeedPct), (company.WantPct, company.NeedPct));
+        Assert.All(v.Vitals.Where(x => x.Stat != "company"), x => Assert.Null(x.WantPct));
     }
 
     /// The food bar's tooltip shows the muscle beside the fat, and an impaired chip names what holds it down, each

@@ -48,6 +48,29 @@ export function zoomAt(cam, factor, sx, sy, view, map) {
 /** The map follows a drag of (dx, dy) screen pixels. */
 export const panBy = (cam, dx, dy, map) => onMap({ ...cam, x: cam.x - dx / cam.scale, y: cam.y - dy / cam.scale }, map);
 
+/** ui-rules.md's lazy camera: the camera moved only as far as it must for cell x, y to sit margin pixels inside the view's
+ *  edges, and the same camera, untouched, while it does. */
+export function keepInView(cam, x, y, view, map, margin) {
+  const mx = Math.min(margin, view.w / 2) / cam.scale,
+    my = Math.min(margin, view.h / 2) / cam.scale;
+  const halfW = view.w / 2 / cam.scale,
+    halfH = view.h / 2 / cam.scale;
+  const shift = (c, lo, hi, half, m) =>
+    lo < c - half + m ? lo - (c - half + m) : hi > c + half - m ? hi - (c + half - m) : 0;
+  const dx = shift(cam.x, x, x + 1, halfW, mx),
+    dy = shift(cam.y, y, y + 1, halfH, my);
+  return dx || dy ? onMap({ ...cam, x: cam.x + dx, y: cam.y + dy }, map) : cam;
+}
+
+/** One frame of a glide toward goal: a share of the way, eased, and the goal itself once within a hundredth of a cell. */
+export function glideStep(cam, goal, share = 0.15) {
+  const x = cam.x + (goal.x - cam.x) * share,
+    y = cam.y + (goal.y - cam.y) * share;
+  return Math.abs(goal.x - x) < 0.01 && Math.abs(goal.y - y) < 0.01
+    ? { ...cam, x: goal.x, y: goal.y }
+    : { ...cam, x, y };
+}
+
 /**
  * Turns a rate in game minutes per real second into whole minutes to ask the world for. Time that
  * could not be run (the world was slower than the rate) is banked for at most a second, so a slow
