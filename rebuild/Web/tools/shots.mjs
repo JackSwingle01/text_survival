@@ -568,6 +568,12 @@ const STATES = {
   'remains-kill': { scenario: 'remains', steps: [placeSheet('q.carcass')] },
   'remains-body': { scenario: 'remains', steps: [placeSheet('q.body')] },
   'remains-bones': { scenario: 'remains', steps: [placeSheet('q.bones && !q.carcass')] },
+  // The cache's pile in the place drawer: shut to its weight and four totals, then pressed open to its goods.
+  'remains-pile': { scenario: 'remains', steps: [placeSheet('q.cache')] },
+  'remains-pile-open': {
+    scenario: 'remains',
+    steps: [placeSheet('q.cache'), `(document.querySelector('#drawer [data-pile]').click(), true)`],
+  },
   // The Deadfall Maze's den found, a lit torch in hand: Smoke it out and Reach in, with their odds.
   den: { scenario: 'den', steps: [page.open('here')] },
   'den-verbs': {
@@ -884,6 +890,10 @@ async function bandMenu(cdp) {
     const open = () =>
       cdp.evaluate(`document.querySelector('#inspect .pile [aria-expanded]')?.getAttribute('aria-expanded') ?? null`);
     const name = `band-menu${suffix}`;
+    const look = async (shotName) => {
+      await cdp.evaluate(`document.fonts.ready.then(() => true)`); // the icons' font, loaded once an icon first shows
+      await shot(cdp, shotName);
+    };
     await sleep(500);
     if (!(await ready(`document.getElementById('busy')?.hidden && document.querySelector('.band-person')`)))
       throw new Error('the band page never got ready');
@@ -898,7 +908,7 @@ async function bandMenu(cdp) {
         throw new Error('no one opened in the menu');
       await sleep(800);
       await into('#inspect .tile-detail');
-      await shot(cdp, `band-mind-${i + 1}${suffix}`);
+      await look(`band-mind-${i + 1}${suffix}`);
     }
     await cdp.evaluate(`(document.getElementById('skip').click(), true)`);
     await sleep(500);
@@ -920,19 +930,19 @@ async function bandMenu(cdp) {
     }
     await sleep(800);
     await into('#inspect .pile');
-    await shot(cdp, `band-pile-shut${suffix}`);
+    await look(`band-pile-shut${suffix}`);
     if ((await open()) !== 'false') problems.push(`${name}: the pile shows ${await open()}, not shut`);
     await cdp.evaluate(`(document.querySelector('#inspect .pile [aria-expanded]')?.click(), true)`);
     await sleep(300);
     await into('#inspect .pile');
-    await shot(cdp, `band-pile-open${suffix}`);
+    await look(`band-pile-open${suffix}`);
     if ((await open()) !== 'true') problems.push(`${name}: the pile pressed is ${await open()}, not open`);
     await play(true);
     await sleep(3000); // the night runs on; the followed menu is drawn again each second
     await play(false);
     if ((await open()) !== 'true') problems.push(`${name}: the pile shut on its own as the night ran`);
     await into('#inspect .pile');
-    await shot(cdp, `band-pile-later${suffix}`);
+    await look(`band-pile-later${suffix}`);
   }
   return problems;
 }

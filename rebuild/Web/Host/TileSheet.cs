@@ -122,7 +122,7 @@ static class TileSheet
         List<KeyValuePair<Resource, double>> of(PilePart part) => parts.GetValueOrDefault(part) ?? [];
         double kg(PilePart part) => of(part).Sum(p => p.Value);
         SheetEntryDto part(PilePart part, string icon, string label, string value) =>
-            new(new(icon, label, value, visited), [.. of(part).Select(p => new SheetFactDto(icon, Names.Title(p.Key), Names.InLiters(p.Key) ? Names.Liters(p.Value) : Names.Kg(p.Value)))]);
+            new(new(icon, label, value), [.. of(part).Select(p => new SheetFactDto(icon, Names.Title(p.Key), Names.InLiters(p.Key) ? Names.Liters(p.Value) : Names.Kg(p.Value)))]);
         if (pile.Count == 0) return new(new("cache", "Pile"), []);
         double kcal = of(PilePart.Food).Sum(p => p.Value * Items.Resources[p.Key].KcalPerKg);
         return new(new("cache", "Pile", Names.Kg(pile.Values.Sum()), visited), [], Parts: [

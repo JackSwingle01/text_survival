@@ -439,7 +439,7 @@ public class TileSheetTests
         double kcal = 0.5 * Items.Resources[Resource.CookedMeat].KcalPerKg + 0.2 * Items.Resources[Resource.Berries].KcalPerKg;
         Assert.Equal([("Food", $"{kcal.ToString("#,0", System.Globalization.CultureInfo.InvariantCulture)} kcal"), ("Fuel", "2 kg"), ("Water", "0 L"), ("Other", "1.5 kg")],
             e.Parts!.Select(p => (p.Fact.Label, p.Fact.Value!)));
-        Assert.All(e.Parts!, p => Assert.Equal(90, p.Fact.Minute));
+        Assert.All(e.Parts!, p => Assert.Null(p.Fact.Minute)); // the pile's own line says when, once
         Assert.Equal([Names.Title(Resource.CookedMeat), Names.Title(Resource.Berries)], e.Parts![0].Lines.Select(l => l.Label));
         Assert.Equal((Names.Title(Resource.Stone), "1.5 kg"), Assert.Single(e.Parts![3].Lines) is var stone ? (stone.Label, stone.Value) : default);
         Assert.Empty(e.Parts![2].Lines);
