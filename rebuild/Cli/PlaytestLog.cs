@@ -14,7 +14,7 @@ sealed class PlaytestLog(string file)
 {
     public const string Ok = "ok", Skipped = "skipped", Error = "error", Ended = "ended";
 
-    public void Session(int seed, bool dev, bool settle) => Append(new SessionEntry("session", Now(), seed, dev, settle ? true : null, Commit()));
+    public void Session(int seed, bool dev, SettleOptions? settle) => Append(new SessionEntry("session", Now(), seed, dev, settle, Commit()));
 
     /// One command after it ran. message: why it skipped or failed, or the ending; path: the file load or save read or wrote.
     public void Command(string command, ViewDto before, ViewDto after, string outcome, string? message, IReadOnlyList<string> journal, string? path) =>
@@ -42,8 +42,8 @@ sealed class PlaytestLog(string file)
         Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
     };
 
-    /// Settle: only when the session began with a settling pass (--settle), so other sessions' lines stay as they were.
-    record SessionEntry(string Type, string Time, int Seed, bool Dev, bool? Settle, string Commit);
+    /// Settle: the pass's days and band size, only when the session began with one (--settle), so other sessions' lines stay as they were.
+    record SessionEntry(string Type, string Time, int Seed, bool Dev, SettleOptions? Settle, string Commit);
     record CommandEntry(string Type, string Time, string Command, string Outcome, string? Message, GameTime Before, GameTime After,
         TileLine Tile, string Place, IReadOnlyList<string> Journal, string? Path);
     record GameTime(long Minute, string Clock);

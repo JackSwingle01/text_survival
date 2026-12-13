@@ -511,8 +511,9 @@ _Avoid_: familiarity, relationship, bond
 
 **Settling pass**:
 A step of making the world, run before the player's game begins and only when asked for: a band sets
-out from the starting camp for the crossing and is simulated for ten days. Whoever reaches the far side
-leaves the world; the rest live on as ordinary NPCs, and the player arrives when it ends. A marcher
+out from the starting camp for the crossing and is simulated for ten days, or as many as the
+new-game screen's Advanced section asks, with a band of the size it asks. Whoever reaches the far side leaves the world; the rest live on as ordinary
+NPCs, and the player arrives when it ends, or when it is stopped part way. A marcher
 walks by day when nothing but hunger is at Need, halts before dusk, starts into the
 pass only warm and watered, and stops for nothing once in it. The march belongs to the pass and ends
 with it: nothing of it is in a save.

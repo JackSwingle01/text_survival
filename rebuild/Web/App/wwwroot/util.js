@@ -295,14 +295,36 @@ export function sameVerb(before, verb, after) {
   return after.filter(alike)[before.filter(alike).indexOf(verb)] ?? null;
 }
 
-/** ?settle=1 asks for the settling pass before a new game. Off otherwise: the pass takes minutes. */
-export const settles = (params) => params.get('settle') === '1';
+/** The new-game screen's Advanced options, the world-generation choices: whether a settling pass runs first, for how
+ *  many days and with how big a band. Off by default, since the pass takes minutes. */
+export const WORLD_GEN = { settle: false, days: 10, people: 20 };
 
-/** A settling pass's progress on the loading plate: the line under the title, and the bar's width. */
+/** A number typed into an Advanced option: a whole number from 1 to 999, or the fallback. */
+export function genNumber(raw, fallback) {
+  const n = Math.floor(Number(raw));
+  return Number.isFinite(n) && n >= 1 ? Math.min(n, 999) : fallback;
+}
+
+/** The generation screen's lines for a settling pass's progress, and its bar's width. */
 export const settlingProgress = (p) => ({
-  line: `Day ${p.day} of ${p.days}`,
+  day: `Day ${p.day} of ${p.days}`,
+  marching: `${p.inValley} still marching`,
+  crossed: `${p.crossed} crossed`,
+  died: `${p.dead} died`,
   width: `${Math.round(Math.min(1, p.donePct) * 100)}%`,
 });
+
+/** The time a settling pass has left, from the rate measured over the share of it run since `ranMs` began counting.
+ *  Nothing until an hour of the pass has run: the first slices say little of the rest. */
+export function settleTimeLeft(donePct, days, ranMs) {
+  if (donePct < 1 / (days * 24) || ranMs <= 0) return 'Measuring the time left';
+  const left = (ranMs * (1 - donePct)) / donePct,
+    minutes = Math.round(left / 60000),
+    hours = Math.round(left / 3600000);
+  if (left < 60000) return 'Under a minute left';
+  if (minutes < 90) return `About ${minutes === 1 ? 'a minute' : `${minutes} minutes`} left`;
+  return `About ${hours} hours left`;
+}
 
 /** What a key does while a popup covers the page. A receipt is news to read and go on from: Escape,
  * Space or Enter close it; a letter or an arrow closes it and goes on to do

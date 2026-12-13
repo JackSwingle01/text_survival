@@ -159,6 +159,41 @@ public class SettlingTests(ITestOutputHelper output)
         Assert.Throws<InvalidOperationException>(() => pass.Advance(1));
     }
 
+    /// Stopped part way, the pass ends at that minute: whoever has not crossed stays as an ordinary NPC, as at the end
+    /// of a full pass, and the player's game and its weather's grace begin then, not on the day the pass was to end.
+    [Fact]
+    public void AStoppedPass_EndsAtTheCurrentMinute_WithTheMarchersLeftAsOrdinaryNpcs()
+    {
+        var w = TestWorlds.Bare(Seed);
+        var pass = SettlingPass.Begin(w, 3, 5 * 1440);
+        Weather.At(w, 60); // the weather as the pass would have had the player arrive, five days on
+        pass.Advance(60);
+        pass.Stop();
+        Assert.True(pass.Done);
+        Assert.Equal((60, 60), (pass.ElapsedMinutes, pass.LengthMinutes));
+        var marchers = People(w).Select(a => a.Id).ToList();
+        pass.Finish();
+        Assert.Equal((60L, 60L), (w.Minute, w.PlayerBeganMinute));
+        Assert.True(w.Agents.ContainsKey(AgentId.Player));
+        Assert.Equal(3, pass.Crossed + pass.Dead + pass.InValley);
+        Assert.All(marchers, id => Assert.Null(SettlingPass.MarchOf(w, id)));
+
+        var unsettled = TestWorlds.Bare(Seed);
+        unsettled.PlayerBeganMinute = 60;
+        for (long m = 60; m < 14 * 1440; m += 360) Assert.Equal(Weather.At(unsettled, m), Weather.At(w, m));
+    }
+
+    [Fact]
+    public void APassStoppedBeforeItsFirstMinute_IsDone_AndTheGameBeginsAtOnce()
+    {
+        var w = TestWorlds.Bare(Seed);
+        var pass = SettlingPass.Begin(w, 2, 240);
+        pass.Stop();
+        Assert.True(pass.Done);
+        pass.Finish();
+        Assert.Equal(0L, w.Minute);
+    }
+
     /// The game's own pass, twice: the same seed settles the same world. It prints what became of the band.
     [Fact]
     [Trait("Category", TestCategories.Slow)]
