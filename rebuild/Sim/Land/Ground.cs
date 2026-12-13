@@ -228,16 +228,16 @@ public static class Ground
 
     /// Where people work and rest and animals graze and bed, packed by time spent on it, less the snow melted from it.
     /// A crossing never reads this.
-    public static Surface Within(World world, TileId tile) => Within(world, tile, Underfoot(world, tile));
+    public static Surface Within(World world, TileId tile) => WithinOver(world, tile, Underfoot(world, tile));
 
     /// Where a body stands, sits or lies: Within, but on an open lake's tile its shore, for nobody wades the lake.
     public static Surface Ashore(World world, TileId tile)
     {
         var m = Map.Of(world);
-        return Map.IsOpenWater(m, tile, world.Minute) ? Within(world, tile, OfLand(world, m, tile, SubstrateProfile.Shore)) : Within(world, tile);
+        return Map.IsOpenWater(m, tile, world.Minute) ? WithinOver(world, tile, OfLand(world, m, tile, SubstrateProfile.Shore)) : Within(world, tile);
     }
 
-    static Surface Within(World world, TileId tile, Surface surface)
+    static Surface WithinOver(World world, TileId tile, Surface surface)
     {
         if (world.Tiles.GetValueOrDefault(tile) is not { } state) return surface;
         if (state.SnowTaken != null)
