@@ -50,6 +50,9 @@ public static partial class Body
     const double BaseHealingPerHour = 0.1;
 
     const double ThermalMassFPerKg = 2.0;
+
+    /// What the clothing's heat store holds when full, in degrees of core warmth: its thermal mass.
+    public static double ClothingHeatCapacityF(double clothingWeightKg) => clothingWeightKg * ThermalMassFPerKg;
     const double MaxSweatMlPerHour = 1000;
     const double ConstrictedGradientF = 14.0; // skin near 29C: the winter state
     const double DilatedGradientF = 2.8;      // skin near 35C: flushed, shedding heat
@@ -236,7 +239,7 @@ public static partial class Body
         const int minutes = 1;
         var balance = CalculateHeatBalance(body, ctx);
         double coreDeltaF = balance.DegreesFPerHour / 60 * minutes;
-        double capacityF = ctx.ClothingWeightKg * ThermalMassFPerKg;
+        double capacityF = ClothingHeatCapacityF(ctx.ClothingWeightKg);
         double buffer = body.ClothingHeatBufferPct;
         double bufferDelta = 0, fireFill = 0;
         double fireF = FireF(body, ctx);

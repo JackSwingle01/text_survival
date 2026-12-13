@@ -991,6 +991,7 @@ const body = {
   caloriesKcal: 900,
   hydrationMl: 2000,
   clothingClo: 1.2,
+  clothingHeat: { pct: 0.25, capacityF: 6.4 },
   effects: [],
   injuries: [],
   impaired: [],
@@ -1041,6 +1042,14 @@ test('ground never seen says so, and a person standing with you opens on their o
   const her = actor(5, 'Sura', { opinion: { value: 0.42, causes: [fact('You fed the fire at her camp', null, 570)] } });
   const html = tileMenuBody({ ...MENU, actors: [her] }, { now: 600, picked: 5, unseen: '' });
   assert.match(html, /Opinion of you[\s\S]*\+0\.42[\s\S]*class="opbar plus"[\s\S]*You fed the fire/);
+});
+
+test("a person's panel in the menu has the old web game's orange clothing bar, its store over its capacity in °F", () => {
+  const html = tileMenuBody(MENU, { now: 600, picked: 2, unseen: '' });
+  assert.match(
+    html,
+    /title="Clothing\n1\.6°F \/ 6\.4°F"[\s\S]*>apparel<[\s\S]*class="bar bar--warmth"><div class="bar__fill" style="width:25%"/,
+  );
 });
 
 test('one alone on the tile opens by itself; a closed list stays closed; one who leaves is let go', () => {

@@ -2,7 +2,7 @@
 // valley's map, and reads the dusk report. It talks to the game only through client.js's band calls, which BandHost answers;
 // every word but the job menu and the controls is the host's. The map is Observer mode's.
 import { createClient } from './client.js';
-import { clock, esc, img } from './util.js';
+import { clock, clothingHeld, esc, img, sym } from './util.js';
 import { drawScrolled, followBar, pickOf, tileMenuBody, tileMenuChips } from './tile-menu.js';
 import { createObserverMap } from './observe-map.js';
 import { zoomAt, panBy, cellAt, createPacer, keepInView, glideStep } from './observe-core.js';
@@ -82,6 +82,8 @@ function person(p, i) {
   chosen.set(p.id, { kind: c.kind, target });
   return `<div class="band-person">
     <b>${esc(p.name)}</b>
+    <div class="survival-stat" title="Clothing\n${clothingHeld(p.clothingHeat)}"><span class="stat-icon">${sym('apparel', '')}</span>
+      <div class="bar bar--warmth"><div class="bar__fill" style="width:${Math.round(p.clothingHeat.pct * 100)}%"></div></div></div>
     ${p.wants.length ? p.wants.map((w) => `<div class="${w.startsWith('needs') ? 'band-need' : 'band-want'}">${esc(w)}</div>`).join('') : '<div class="muted">Well</div>'}
     ${p.knows.length ? `<div class="muted">Knows ${esc(p.knows.join(', '))}</div>` : ''}
     <select data-who="${p.id}" data-part="kind">${options(KINDS, c.kind)}</select>

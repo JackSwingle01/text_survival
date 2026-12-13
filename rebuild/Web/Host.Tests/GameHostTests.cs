@@ -122,6 +122,21 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
     static IReadOnlyList<VerbDto> FireMenuOf(ViewDto v) => v.LocationFeatures.Single(t => t.Kind == "fire").Menu;
 
     /// With no snow on the tile the fire's menu does not offer melting it.
+    /// The clothing's heat store reaches the body's view as the sim holds it: its share full, and what it holds when full,
+    /// two degrees a kilo worn, so the page can draw the old web game's warmth bar.
+    [Fact]
+    public void The_body_view_carries_the_clothing_heat_store_and_its_capacity()
+    {
+        var h = new GameHost();
+        h.NewGame(Seed);
+        var body = h.World.Agent(AgentId.Player).Body;
+        body.ClothingHeatBufferPct = 0.42;
+        var heat = Parse(h.View()).Body.ClothingHeat;
+        Assert.Equal(0.42, heat.Pct, 3);
+        Assert.True(body.ClothingWeightKg > 0);
+        Assert.Equal(body.ClothingWeightKg * 2.0, heat.CapacityF, 1);
+    }
+
     [Fact]
     public void The_fire_menu_offers_no_melting_where_no_snow_lies()
     {

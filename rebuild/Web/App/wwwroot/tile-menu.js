@@ -1,6 +1,6 @@
 // A clicked tile's menu, TileMenuDto from the host's TileMenu: the main game's drawer and the band's page both show it. The tile's
 // sheet first, its empty groups left off, then who is there, the one selected opening its side panels beneath its row.
-import { deg, esc, img, opinionHtml, pct, sheetHtml, sym, vitalLevel } from './util.js';
+import { clothingHeld, deg, esc, img, opinionHtml, pct, sheetHtml, sym, vitalLevel } from './util.js';
 
 /** The bar colours and glyphs of the player's survival panel, by vital. */
 const VITALS = {
@@ -32,6 +32,9 @@ function actorDetail(a, now) {
     })
     .join('');
   const b = p.body;
+  const clothing = `<div class="survival-stat" title="Clothing\n${clothingHeld(b.clothingHeat)}"><span class="stat-icon">${sym('apparel', '')}</span>
+    <span class="tile-vital">Clothing</span><div class="bar bar--warmth"><div class="bar__fill" style="width:${Math.round(b.clothingHeat.pct * 100)}%"></div></div>
+    <span class="num tile-vital-v">${pct(b.clothingHeat.pct)}</span></div>`;
   const pack = p.pack && [
     ...p.pack.stacks.map((x) => row(x.name, `${x.kg} kg`)),
     ...p.pack.gear.map((g) => row(g.name, g.holds ?? pct(g.conditionPct))),
@@ -42,7 +45,7 @@ function actorDetail(a, now) {
     ${panel(
       'favorite',
       'Survival',
-      `${bars}${p.alerts.map((x) => `<div class="effect-item ${x.kind === 'danger' ? 'danger' : 'warning'}">${esc(x.text)}</div>`).join('')}
+      `${bars}${clothing}${p.alerts.map((x) => `<div class="effect-item ${x.kind === 'danger' ? 'danger' : 'warning'}">${esc(x.text)}</div>`).join('')}
       ${row('Body', deg(b.coreTempF))}${row('Stomach', `${Math.round(b.caloriesKcal)} kcal`)}${row('Water', `${(b.hydrationMl / 1000).toFixed(1)} L`)}${row('Clothing', `${b.clothingClo} clo`)}`,
     )}
     ${panelOf(
