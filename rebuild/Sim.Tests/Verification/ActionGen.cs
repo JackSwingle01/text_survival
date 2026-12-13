@@ -279,10 +279,13 @@ static class ActionGen
             case Act.ComeWithMe: return new ComeWithMe(P, PersonHere(w, pick));
             case Act.GoYourOwnWay: return new GoYourOwnWay(P, PersonHere(w, pick));
             case Act.Talk: return new Talk(P, PersonHere(w, pick));
-            case Act.WouldYou: return new WouldYou(P, PersonHere(w, pick), new Job(new[] { JobKind.Forage, JobKind.Hunt, JobKind.Trap, JobKind.Water, JobKind.Process, JobKind.Explore }[pick % 6], null, ForageFocus.Fuel));
+            case Act.WouldYou: return new WouldYou(P, PersonHere(w, pick), Asked(w, AskableJobs.All.Where(j => !j.Recipe).ToList()[pick % AskableJobs.All.Count(j => !j.Recipe)]));
             default: throw new NotSupportedException(i.Act.ToString());
         }
     }
+
+    /// A job the registry offers, at its default amount, for wherever the player stands.
+    static Goal Asked(World w, AskableJob job) => AskableJobs.GoalOf(w, job, w.Agent(P).Tile);
 
     /// No one here: an id no agent holds, so the proposal is refused.
     static AgentId PersonHere(World w, int pick) =>

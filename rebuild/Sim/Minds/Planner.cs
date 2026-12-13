@@ -72,7 +72,7 @@ public sealed record Asking(Goal Goal, Priority Priority, double Amount, double 
 
 /// The planner's answer: the source's tile, the tiles walked onto to it (none: here), the minutes walking there and what it pays; none: nothing pays.
 public sealed record Pick(
-    [property: JsonConverter(typeof(JsonStringEnumConverter<Goal>))] Goal Goal,
+    Goal Goal,
     [property: JsonConverter(typeof(JsonStringEnumConverter<Priority>))] Priority Priority,
     TileId? At, List<TileId> Route, double PerMinute = 0, double Minutes = 0);
 

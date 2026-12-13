@@ -28,7 +28,7 @@ public static class Minds
 
     public static bool Worsened(World world, Agent agent) =>
         agent.Mind.DecidedPriorities is { } then && new Deciding(world, agent, []).BodyWantsNow() is var now
-        && Priorities.Ladder.Any(s => now[s] >= Priority.Need && now[s] > then[s]);
+        && now.Goals.Any(s => now[s] >= Priority.Need && now[s] > then[s]);
 
     public static bool SawSomethingToGoFor(World world, Agent agent) => new Deciding(world, agent, []).SawSomethingToGoFor();
 

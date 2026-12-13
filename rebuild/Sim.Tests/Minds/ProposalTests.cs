@@ -117,11 +117,12 @@ public class ProposalTests
 
         var (w2, short_) = Met();
         Give(MindOf(short_).Pack, Resource.Water, Npc.WaterStockL - 1);
-        var none = AnswerIn(Propose(w2, new AskFor(P, short_.Id, Stat.Water, 1)));
+        var refused = Propose(w2, new AskFor(P, short_.Id, Stat.Water, 1));
+        var none = AnswerIn(refused);
         Assert.Equal(Answer.NoneToSpare, none.Answer);
 
         Assert.NotEqual(LineOf(w, tooLittle), LineOf(w2, none));
-        Assert.Equal(Npc.WaterStockL - 1, Items.Have(MindOf(short_).Pack, Resource.Water), 1);
+        Assert.DoesNotContain(refused.Events, e => e is Gave);
     }
 
     /// Food is asked for in kcal, beyond its camp stock of food, the least dense first: a whole piece goes when it is within the spare.
@@ -204,7 +205,7 @@ public class ProposalTests
         Assert.NotNull(Sim.Refusal(w, new ComeWithMe(P, person.Id)));
     }
 
-    static readonly Job FetchWater = new(JobKind.Water, null);
+    static Goal Job(World w, string id) => AskableJobs.GoalOf(w, AskableJobs.ById(id), w.Agent(P).Mind.Camp ?? w.Agent(P).Tile);
 
     /// Agreed, the job is theirs, asked by the player, its takings for the player's camp while they keep their own; Go your own way
     /// releases it.
@@ -213,11 +214,12 @@ public class ProposalTests
     {
         var (w, person) = Met();
         MindOf(person).Camp = person.Tile;
+        var FetchWater = Job(w, "water");
 
         var agreed = AnswerIn(Propose(w, new WouldYou(P, person.Id, FetchWater)));
 
         Assert.Equal((Proposal.WouldYou, Answer.Agreed), (agreed.Proposal, agreed.Answer));
-        Assert.Equal(FetchWater with { AskedBy = P, DropOff = w.Agent(P).Mind.Camp }, MindOf(person).Job);
+        Assert.Equal(FetchWater with { By = P, For = w.Agent(P).Mind.Camp }, MindOf(person).AskedGoal);
         Assert.Equal(person.Tile, MindOf(person).Camp);
         Assert.Contains("fetch water", LineOf(w, agreed));
         Assert.NotNull(Sim.Refusal(w, new WouldYou(P, person.Id, FetchWater)));
@@ -226,8 +228,8 @@ public class ProposalTests
 
         var released = Propose(w, new GoYourOwnWay(P, person.Id));
 
-        Assert.Null(MindOf(person).Job);
-        Assert.Equal("released", Assert.Single(released.Events.OfType<JobClosed>()).Reason);
+        Assert.Null(MindOf(person).AskedGoal);
+        Assert.Contains(released.Events.OfType<Answered>(), a => a.Proposal == Proposal.GoYourOwnWay);
     }
 
     /// Each no has its reason and its own line: thought too little of, or its own Critical first.
@@ -235,14 +237,14 @@ public class ProposalTests
     public void WouldYou_IsRefused_AtLowOpinion_AndAtCritical_EachWithItsOwnLine()
     {
         var (w, cold) = Met(opinion: 0.1);
-        var tooLittle = AnswerIn(Propose(w, new WouldYou(P, cold.Id, FetchWater)));
+        var tooLittle = AnswerIn(Propose(w, new WouldYou(P, cold.Id, Job(w, "water"))));
 
         var (w2, parched) = Met();
         parched.Body.HydrationMl = 0.1 * Body.MaxHydrationMl;
-        var critical = AnswerIn(Propose(w2, new WouldYou(P, parched.Id, FetchWater)));
+        var critical = AnswerIn(Propose(w2, new WouldYou(P, parched.Id, Job(w2, "water"))));
 
         Assert.Equal([Answer.ThinksTooLittle, Answer.SeeingToItself], [tooLittle.Answer, critical.Answer]);
-        Assert.All([cold, parched], p => Assert.Null(MindOf(p).Job));
+        Assert.All([cold, parched], p => Assert.Null(MindOf(p).AskedGoal));
         Assert.NotEqual(LineOf(w, tooLittle), LineOf(w2, critical));
     }
 
@@ -250,19 +252,21 @@ public class ProposalTests
     [Fact]
     public void WouldYouExplore_IsOffered_AndAnsweredAsEveryJobAsked()
     {
-        var explore = new Job(JobKind.Explore, null);
         var (w, person) = Met();
+        var explore = Job(w, "explore");
         var asked = Verbs.At(w, P).LocationFeatures.Single(t => t.LocationFeature == LocationFeatures.OfAgent(w, person.Id)).Menu.Single(v => v.Activity is WouldYou);
-        Assert.Contains(asked.Variants!, v => v.Activity is WouldYou { Job.Kind: JobKind.Explore } && v.Label == "Explore new ground");
+        Assert.Contains(asked.Variants!, v => v.Activity is WouldYou { Goal.Kind: GoalKind.Explore } && v.Label == "Explore new ground: 30 new tiles");
 
+        TestKit.Observe(w, person); // the ground it stands on seen, so the new tiles are counted from there
+        int knew = Memory.Of(person).Explored!.Count;
         var agreed = AnswerIn(Propose(w, new WouldYou(P, person.Id, explore)));
         var (w2, cold) = Met(opinion: 0.1);
         var tooLittle = AnswerIn(Propose(w2, new WouldYou(P, cold.Id, explore)));
 
         Assert.Equal([Answer.Agreed, Answer.ThinksTooLittle], [agreed.Answer, tooLittle.Answer]);
-        Assert.Equal(explore with { AskedBy = P, DropOff = w.Agent(P).Mind.Camp }, MindOf(person).Job);
+        Assert.Equal(explore with { By = P, For = w.Agent(P).Mind.Camp, Base = knew }, MindOf(person).AskedGoal);
         Assert.Contains("explore new ground", LineOf(w, agreed));
-        Assert.Null(MindOf(cold).Job);
+        Assert.Null(MindOf(cold).AskedGoal);
     }
 
     /// Every job the registry holds is offered under "Would you...?", by the registry's label, a build once for each thing it may make.
@@ -272,8 +276,8 @@ public class ProposalTests
         var (w, person) = Met();
         var asked = Verbs.At(w, P).LocationFeatures.Single(t => t.LocationFeature == LocationFeatures.OfAgent(w, person.Id)).Menu.Single(v => v.Activity is WouldYou);
 
-        Assert.Equal(AskableJobs.Ways().Select(x => (x.Label, x.Job)), asked.Variants!.Select(v => (v.Label, ((WouldYou)v.Activity).Job)));
-        Assert.Contains(asked.Variants!, v => v.Label == "Build a lean-to" && v.Activity is WouldYou { Job: { Kind: JobKind.Build, Recipe: "lean_to" } });
+        Assert.Equal(AskableJobs.Ways(w, w.Agent(P).Mind.Camp ?? w.Agent(P).Tile).Select(x => (x.Label, x.Goal)), asked.Variants!.Select(v => (v.Label, ((WouldYou)v.Activity).Goal)));
+        Assert.Contains(asked.Variants!, v => v.Label == "Build a lean-to" && v.Activity is WouldYou { Goal: { Kind: GoalKind.Make, Recipe: "lean_to" } });
     }
 
     /// Each no names its cause and, where there is one, what would change it: the opinion against the line it falls short of, the
@@ -282,7 +286,7 @@ public class ProposalTests
     public void ARefusedWouldYou_NamesTheOpinionItFallsShortOf_AndWhatRaisesIt()
     {
         var (w, cold) = Met(opinion: 0.1);
-        var line = LineOf(w, AnswerIn(Propose(w, new WouldYou(P, cold.Id, FetchWater))));
+        var line = LineOf(w, AnswerIn(Propose(w, new WouldYou(P, cold.Id, Job(w, "water")))));
         Assert.Equal($"{Names.Cap(Cause.Describe(w, cold.Id))} refuses to fetch water for the camp: their opinion of you is +0.10, and work takes +0.25; "
             + "time together, gifts and help at their camp raise it.", line);
     }
@@ -292,7 +296,7 @@ public class ProposalTests
     {
         var (w, parched) = Met();
         parched.Body.HydrationMl = 0.1 * Body.MaxHydrationMl;
-        var line = LineOf(w, AnswerIn(Propose(w, new WouldYou(P, parched.Id, FetchWater))));
+        var line = LineOf(w, AnswerIn(Propose(w, new WouldYou(P, parched.Id, Job(w, "water")))));
         Assert.Equal($"{Names.Cap(Cause.Describe(w, parched.Id))} refuses to fetch water for the camp: they are parched, and see to that first.", line);
     }
 

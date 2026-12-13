@@ -183,6 +183,8 @@ public static class Fire
     // Reckoned as a woodpile is judged: ignores a stone pit's efficiency and a small fire's slower burn; both under 15%.
     public static double FuelHours(Resource fuel, double kg) => TableHours(fuel, kg) / ReckonedBurnSizeFactor;
 
+    public static double KgFor(Resource fuel, double hours) => hours * ReckonedBurnSizeFactor * Props[fuel].BurnRateKgPerHour;
+
     /// Hours kg of fuel lasts at its table rate, before the fire's size and pit: what a report compares fuel by.
     public static double TableHours(Resource fuel, double kg) => kg / Props[fuel].BurnRateKgPerHour;
 

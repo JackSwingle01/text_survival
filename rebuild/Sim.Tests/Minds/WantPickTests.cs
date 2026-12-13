@@ -43,7 +43,7 @@ public class WantPickTests(ITestOutputHelper output)
         Assert.Equal(Priority.Want, RankedAt(npc, Goal.Dirty));
         double water = won.Count(g => g == Goal.Water) / (double)won.Count;
         output.WriteLine($"water {water:0.000}, dirty {won.Count(g => g == Goal.Dirty) / (double)won.Count:0.000}");
-        Assert.All(won, g => Assert.True(g is Goal.Water or Goal.Dirty, $"{g}"));
+        Assert.All(won, g => Assert.True(g == Goal.Water || g == Goal.Dirty, $"{g}"));
         Assert.InRange(water, 0.6, 0.73); // two in three, give or take the draw
     }
 
@@ -79,7 +79,7 @@ public class WantPickTests(ITestOutputHelper output)
         for (int tries = 0; tries < 20; tries++)
         {
             Draws(w, npc, 1);
-            if (MindOf(npc).Plan is { Goal: Goal.Water }) break;
+            if (MindOf(npc).Plan is { Goal.Kind: GoalKind.Water }) break;
         }
         var plan = MindOf(npc).Plan;
         Assert.Equal(Goal.Water, plan?.Goal);

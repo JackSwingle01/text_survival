@@ -6,9 +6,10 @@ internal sealed partial class Deciding
 {
     GoalPriorities? bodyWants;
 
-    /// Water and food are seen to only by a plan at Need. The job is read here with the body, so its rising stops what it does.
+    /// Water and food are seen to only by a plan at Need. The march and the asked goal are read here with the body, so their rising stops what it does.
     GoalPriorities BodyWants => bodyWants ??= new(Survival.Priorities.OfBody(Body, agent.Species, mind.FatUsedToKg(Body, agent.Species), world,
-        s => mind.Plan is { } p && p.Goal == Goals.Of(s) && (s is not (Stat.Water or Stat.Food) || p.Priority >= Priority.Need)), Job: JobPriority());
+        s => mind.Plan is { } p && p.Goal == Goals.Of(s) && (s is not (Stat.Water or Stat.Food) || p.Priority >= Priority.Need)),
+        March: march != null ? MarchPriority() : Priority.None, Asked: mind.AskedGoal, AskedPriority: AskedPriority());
 
     /// The body's ladder read again once it has chosen: a plan taken holds its stat's hysteresis, as every later read will.
     internal GoalPriorities BodyWantsNow()
@@ -20,29 +21,33 @@ internal sealed partial class Deciding
     /// Off its hours it lies down from this share of a waking day owed, until repaid.
     const double OffHoursRestWakingDayPct = 0.2;
 
-    /// Hands keep a fire and a camp's water and food off the march, top up a Want of water or rest, dress
-    /// wounds and wash; out of its active hours, sleep owed is a Need.
+    /// Hands keep a fire and the camp's stores off the march, top up a Want of water or rest, dress wounds and wash; out of its
+    /// active hours, sleep owed is a Need.
     GoalPriorities Priorities() => BodyWants with
     {
         Stats = BodyWants.Stats with
         {
             Warmth = Hands && !OnTheMarch ? WarmthNow() : BodyWants.Stats.Warmth,
-            Water = Hands ? OrStockWanted(BodyWants.Stats.Water, Goal.Water, WaterStock.Amount - StockShort(WaterStock), WaterStock.Amount) : NoWant(BodyWants.Stats.Water),
-            Food = OrStockWanted(BodyWants.Stats.Food, Goal.Food, FoodStock.Amount - CampShort(FoodStock), FoodStock.Amount),
+            Water = Hands ? BodyWants.Stats.Water : NoWant(BodyWants.Stats.Water),
             Rest = OffHoursRest(Hands ? BodyWants.Stats.Rest : NoWant(BodyWants.Stats.Rest)),
             Health = Hands ? BodyWants.Stats.Health : Priority.None,
             Dirty = Hands ? BodyWants.Stats.Dirty : Priority.None,
         },
+        WaterStore = StoreWanted(Goal.WaterStore, () => Units(WaterStock, CampPile), WaterStock.Amount),
+        FoodStore = StoreWanted(Goal.FoodStore, () => Units(FoodStock, CampPile), FoodStock.Amount),
+        FuelStore = StoreWanted(Goal.FuelStore, () => NoCampTonight ? 0 : FuelStoreHeld(Camp), SpareFireHours),
         Kit = Hands && KitWanted() ? Priority.Want : Priority.None,
     };
 
     static Priority NoWant(Priority p) => p == Priority.Want ? Priority.None : p;
 
-    /// The body's None is a Want by its camp's stock, by day: below the stock's lower line, or seen to and short of full. The body's
-    /// half is in Priorities, the camp's here. Food counts only what is home, so a stocking trip's Want holds until its haul is unloaded.
-    Priority OrStockWanted(Priority body, Goal goal, double heldUnits, double topUpUnits) =>
-        body == Priority.None && Hands && !OnTheMarch && !Weather.IsDarkOut(world, world.Minute)
-        && StockPriority(heldUnits, topUpUnits, seeingTo: mind.Plan?.Goal == goal) == Priority.Want ? Priority.Want : body;
+    /// By day off the march; each counts only what is on the pile, so a stocking trip's Want holds until its haul is unloaded.
+    Priority StoreWanted(Goal store, Func<double> heldUnits, double topUpUnits) =>
+        Hands && !OnTheMarch && !Weather.IsDarkOut(world, world.Minute)
+        && StockPriority(heldUnits(), topUpUnits, seeingTo: mind.Plan?.Goal == store) == Priority.Want ? Priority.Want : Priority.None;
+
+    /// In hours of fire beyond tonight's.
+    double FuelStoreHeld(TileId site) => Math.Max(0, RememberedLeftAt(site) + ForecastAt(site, 0).Hours - (TonightHours() - NightSlackHours));
 
     Priority OffHoursRest(Priority rest)
     {

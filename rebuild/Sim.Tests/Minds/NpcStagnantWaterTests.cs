@@ -99,7 +99,10 @@ public class NpcStagnantWaterTests(ITestOutputHelper output)
         (w.PoolCache ??= [])[camp] = [new StockPool("Pool", "Draw water", StockKind.Harvest, 1, [new StockItem(Resource.Water, 100, 1.0, 0.1)], 0, Stagnant: stagnant)];
         MakeTests.Burning(w, birchKg: 200);
         for (int i = 0; i < 100; i++) Items.AddPiece(Items.PileAt(w, camp), Resource.BirchFirewood, 2);
+        TestKit.Give(Items.PileAt(w, camp), Resource.Berries, Npc.FoodStockKcal / Items.Resources[Resource.Berries].KcalPerKg + 1);
         var npc = Alone(w, camp);
+        TestKit.TopUp(npc.Body); // fed, and the food store full: the water store is its one Want
+        MindOf(npc).TargetFatKg = npc.Body.FatKg;
         npc.Mind.Pack.Gear.Add(Items.Make("waterskin"));
         Observe(w, npc);
 

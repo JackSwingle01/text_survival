@@ -56,6 +56,19 @@
       }
     },
     "7,41": {
+      "Tracks": {
+        "Human": {
+          "Minute": 149,
+          "Heading": "East",
+          "Traffic": 1.998436231267053,
+          "HeaviestIndividual": 1,
+          "DirectionX": 1,
+          "DirectionY": -0.9984362312670529,
+          "NorthSouthTraffic": 0.9984362312670529,
+          "EastWestTraffic": 1,
+          "SnowFallenM": 0.20970135174507273
+        }
+      },
       "Carcasses": [
         {
           "Id": 1,
@@ -85,13 +98,13 @@
       "Tracks": {
         "Human": {
           "Minute": 165,
-          "Heading": "South",
-          "Traffic": 7.540302562981113,
+          "Heading": "North",
+          "Traffic": 5.707364195448924,
           "HeaviestIndividual": 1,
-          "DirectionX": -0.09735829670665662,
-          "DirectionY": 0.7957639595951821,
-          "NorthSouthTraffic": 2.387639893388212,
-          "EastWestTraffic": 2.96686949885216,
+          "DirectionX": -0.10651171226199593,
+          "DirectionY": -0.9342178612145509,
+          "NorthSouthTraffic": 0.9342178612145509,
+          "EastWestTraffic": 1.4170692704606045,
           "SnowFallenM": 0.2983736245968792
         }
       },
@@ -118,7 +131,6 @@
             0.25,
             0.3,
             0.35,
-            0.35716929114882734,
             0.478604545207478
           ],
           "PineBranch": [
@@ -154,7 +166,7 @@
       },
       "PileId": 0,
       "Trodden": {
-        "Amount": 0.004516136738678345,
+        "Amount": 0.008503003512585039,
         "Minute": 165
       },
       "SnowTaken": {
@@ -162,54 +174,31 @@
         "SnowFallenM": 0.2983736245968792
       }
     },
-    "7,43": {
+    "8,41": {
       "Tracks": {
         "Human": {
-          "Minute": 150,
-          "Heading": "South",
-          "Traffic": 5.1523599920276775,
+          "Minute": 165,
+          "Heading": "East",
+          "Traffic": 1.420020022837872,
           "HeaviestIndividual": 1,
-          "DirectionX": 0,
-          "DirectionY": 0.8424753638131268,
-          "NorthSouthTraffic": 4.190858617284077,
-          "EastWestTraffic": 0,
-          "SnowFallenM": 0.21141268465713609
+          "DirectionX": 0.9293663903018694,
+          "DirectionY": 0,
+          "NorthSouthTraffic": 0,
+          "EastWestTraffic": 0.9293663903018694,
+          "SnowFallenM": 0.21312401756919944
         }
       },
       "Pools": {
         "0": {
           "kind": "forage",
-          "HoursForaged": 0.18241051929989327,
-          "LastForagedMinute": 154,
+          "HoursForaged": 0.11633539038459065,
+          "LastForagedMinute": 165,
           "Grazed": {}
         }
       },
       "Trodden": {
-        "Amount": 0.0017663224521248244,
-        "Minute": 150
-      }
-    },
-    "7,44": {
-      "Tracks": {
-        "Human": {
-          "Minute": 58,
-          "Heading": "North",
-          "Traffic": 1.9959342012943428,
-          "HeaviestIndividual": 1,
-          "DirectionX": 0,
-          "DirectionY": -0.004065798705657153,
-          "NorthSouthTraffic": 1.9959342012943428,
-          "EastWestTraffic": 0,
-          "SnowFallenM": 0.19943335427269263
-        }
-      },
-      "Pools": {
-        "0": {
-          "kind": "forage",
-          "HoursForaged": 0.03325303643343368,
-          "LastForagedMinute": 52,
-          "Grazed": {}
-        }
+        "Amount": 0.0012556964285713734,
+        "Minute": 165
       }
     },
     "8,42": {
@@ -217,12 +206,12 @@
         "Human": {
           "Minute": 62,
           "Heading": "West",
-          "Traffic": 4.269439907154063,
+          "Traffic": 2.3658016042554557,
           "HeaviestIndividual": 1,
-          "DirectionX": -0.09421761853831845,
+          "DirectionX": -0.10682190779720668,
           "DirectionY": 0,
           "NorthSouthTraffic": 0,
-          "EastWestTraffic": 3.791449396011777,
+          "EastWestTraffic": 1.8931780922027932,
           "SnowFallenM": 0.20114468718475598
         }
       }
@@ -803,7 +792,30 @@
                 "Gear": "sinew_snare",
                 "Found": "Set",
                 "Minute": -432
-              }
+              },
+              "Signs": [
+                {
+                  "LocationFeature": {
+                    "Kind": "Track",
+                    "Tile": "7,41",
+                    "Index": 0,
+                    "TrailDirection": null
+                  },
+                  "Kind": "Prints",
+                  "MadeMinute": 149,
+                  "Prints": {
+                    "Maker": "Human",
+                    "FreshnessPct": 0.9367032224700905,
+                    "Traffic": 2,
+                    "Pattern": "Mixed",
+                    "Heading": "East",
+                    "AgeMinutes": 17,
+                    "Depth": 1.1654642314087855,
+                    "NorthSouthTraffic": 1,
+                    "EastWestTraffic": 1
+                  }
+                }
+              ]
             },
             "7,42": {
               "SeenMinute": 168,
@@ -817,7 +829,7 @@
               },
               "Rack": true,
               "Pile": {
-                "Stick": 1.7000000000000002,
+                "Stick": 1.4000000000000001,
                 "PineBranch": 3.3000000000000003,
                 "Water": 5,
                 "PlantFiber": 0.2
@@ -891,14 +903,14 @@
                   "MadeMinute": 165,
                   "Prints": {
                     "Maker": "Human",
-                    "FreshnessPct": 0.9993492448665822,
-                    "Traffic": 8,
-                    "Pattern": "Mixed",
-                    "Heading": "South",
+                    "FreshnessPct": 0.9992895154068571,
+                    "Traffic": 6,
+                    "Pattern": "EastWest",
+                    "Heading": "North",
                     "AgeMinutes": 3,
-                    "Depth": 1.6983844545863613,
-                    "NorthSouthTraffic": 2,
-                    "EastWestTraffic": 3
+                    "Depth": 1.5556036161881286,
+                    "NorthSouthTraffic": 1,
+                    "EastWestTraffic": 1
                   }
                 },
                 {
@@ -926,41 +938,7 @@
             },
             "7,43": {
               "SeenMinute": 166,
-              "Trees": true,
-              "Signs": [
-                {
-                  "LocationFeature": {
-                    "Kind": "Pool",
-                    "Tile": "7,43",
-                    "Index": 0,
-                    "TrailDirection": null
-                  },
-                  "Kind": "WorkedGround",
-                  "MadeMinute": 154,
-                  "Level": 0.27
-                },
-                {
-                  "LocationFeature": {
-                    "Kind": "Track",
-                    "Tile": "7,43",
-                    "Index": 0,
-                    "TrailDirection": null
-                  },
-                  "Kind": "Prints",
-                  "MadeMinute": 150,
-                  "Prints": {
-                    "Maker": "Human",
-                    "FreshnessPct": 0.9739841140599411,
-                    "Traffic": 5,
-                    "Pattern": "Heading",
-                    "Heading": "South",
-                    "AgeMinutes": 16,
-                    "Depth": 1.5079524209585151,
-                    "NorthSouthTraffic": 4,
-                    "EastWestTraffic": 0
-                  }
-                }
-              ]
+              "Trees": true
             },
             "7,44": {
               "SeenMinute": 166,
@@ -977,7 +955,30 @@
             },
             "8,41": {
               "SeenMinute": 166,
-              "Trees": true
+              "Trees": true,
+              "Signs": [
+                {
+                  "LocationFeature": {
+                    "Kind": "Track",
+                    "Tile": "8,41",
+                    "Index": 0,
+                    "TrailDirection": null
+                  },
+                  "Kind": "Prints",
+                  "MadeMinute": 165,
+                  "Prints": {
+                    "Maker": "Human",
+                    "FreshnessPct": 1,
+                    "Traffic": 1,
+                    "Pattern": "Heading",
+                    "Heading": "East",
+                    "AgeMinutes": 0,
+                    "Depth": 1.0766583720591294,
+                    "NorthSouthTraffic": 0,
+                    "EastWestTraffic": 1
+                  }
+                }
+              ]
             },
             "8,42": {
               "SeenMinute": 166,
@@ -997,14 +998,14 @@
                   "MadeMinute": 62,
                   "Prints": {
                     "Maker": "Human",
-                    "FreshnessPct": 0.8092449642152341,
-                    "Traffic": 3,
+                    "FreshnessPct": 0.7763414719395816,
+                    "Traffic": 2,
                     "Pattern": "EastWest",
                     "Heading": "West",
-                    "AgeMinutes": 104,
-                    "Depth": 1.4265049214279673,
+                    "AgeMinutes": 103,
+                    "Depth": 1.2152465007465487,
                     "NorthSouthTraffic": 0,
-                    "EastWestTraffic": 3
+                    "EastWestTraffic": 1
                   }
                 }
               ]
@@ -1119,7 +1120,7 @@
           },
           "LastSeen": {
             "1": {
-              "Tile": "7,43",
+              "Tile": "8,41",
               "Species": "Human",
               "Minute": 166
             }
@@ -1405,7 +1406,7 @@
     },
     "1": {
       "Id": 1,
-      "Tile": "7,43",
+      "Tile": "8,41",
       "Species": "Human",
       "Members": [
         {
@@ -1725,36 +1726,30 @@
           "StructuralKg": 34,
           "FatKg": 11.449394004618185,
           "MuscleKg": 25.84,
-          "CoreTempF": 99.1882249903089,
-          "WetTold": true,
-          "CaloriesKcal": 1267.2571631864657,
+          "CoreTempF": 99.04399843200805,
+          "WetTold": false,
+          "CaloriesKcal": 1035.064952222227,
           "SleepDebtMinutes": 2840.1875,
-          "HydrationMl": 3762.2356363096865,
+          "HydrationMl": 3675.4997585386204,
           "CompanyPct": 1,
           "MinutesWithoutHunger": 168,
           "ClothingHeatBufferPct": 1,
           "Effects": [
             {
               "Kind": "Dirty",
-              "Severity": 0.019076275963155132,
+              "Severity": 0.014587524146135686,
               "RequiresTreatment": false,
               "MinutesLeft": null
             },
             {
               "Kind": "Sore",
-              "Severity": 0.004439999999999996,
+              "Severity": 0.0003400000000000009,
               "RequiresTreatment": false,
               "MinutesLeft": null
             },
             {
               "Kind": "Wet",
-              "Severity": 0.11140267372857547,
-              "RequiresTreatment": false,
-              "MinutesLeft": null
-            },
-            {
-              "Kind": "Sweating",
-              "Severity": 0.058853781397647964,
+              "Severity": 0.08029097401478044,
               "RequiresTreatment": false,
               "MinutesLeft": null
             },
@@ -1767,6 +1762,12 @@
             {
               "Kind": "Stiff",
               "Severity": 0.45249999999999996,
+              "RequiresTreatment": false,
+              "MinutesLeft": null
+            },
+            {
+              "Kind": "Sweating",
+              "Severity": 0.021121662302530098,
               "RequiresTreatment": false,
               "MinutesLeft": null
             }
@@ -1798,7 +1799,7 @@
       ],
       "Mind": {
         "LearnedOpinions": {
-          "0": 0.5990406909051704
+          "0": 0.5994242303508539
         },
         "OpinionCauses": {
           "0": [
@@ -1817,30 +1818,28 @@
           ]
         },
         "Plan": {
-          "Goal": "Warmth",
+          "Goal": {
+            "Kind": "Warmth"
+          },
           "Priority": "Need",
           "StartedMinute": 166,
           "TimeLimitMinutes": 90
         },
-        "Job": {
-          "Kind": "ComeAlong",
-          "At": null,
-          "Focus": "General",
-          "Recipe": null,
-          "Closed": null,
-          "AskedBy": 0,
-          "DropOff": null
+        "AskedGoal": {
+          "Kind": "Company",
+          "By": 0,
+          "Asked": true
         },
         "Steps": [
           {
             "Verb": "Gather",
-            "At": "5,44",
-            "DueMinute": 343,
+            "At": "8,41",
+            "DueMinute": 307,
             "Index": 0,
             "Focus": "Food",
-            "Kg": 1.4339257894719848,
-            "WorkMinutes": 60,
-            "CarryKg": null,
+            "Kg": 0.9682112948094789,
+            "WorkMinutes": 30,
+            "CarryKg": 0.9682112948094789,
             "Fetches": [
               "RawMeat",
               "CookedMeat",
@@ -1874,9 +1873,8 @@
           }
         ],
         "Route": [
-          "6,43",
-          "5,43",
-          "5,44"
+          "7,41",
+          "8,41"
         ],
         "FailedSources": [
           {
@@ -1895,37 +1893,41 @@
         "Memory": {
           "kind": "full",
           "Discovered": [
-            "7,44#2"
+            "8,41#3"
           ],
           "SearchHours": {
-            "6,43#2": 0.007971455073913456,
-            "7,44#3": 0.1434051580569928,
-            "7,44#4": 0.14968270474596929,
-            "7,44#5": 0.14519874282527173
+            "7,41#2": 0.0191371678314058,
+            "8,41#2": 0.2636695276360734,
+            "8,41#4": 0.2812164698483639,
+            "8,41#5": 0.2812164698483639
           },
           "Places": {
             "3,42": {
-              "SeenMinute": 90,
+              "SeenMinute": 135,
               "Trees": true
             },
             "4,41": {
-              "SeenMinute": 165,
+              "SeenMinute": 135,
               "Trees": true
             },
             "4,42": {
-              "SeenMinute": 165,
+              "SeenMinute": 144,
               "Trees": true
             },
             "4,43": {
-              "SeenMinute": 90,
+              "SeenMinute": 144,
+              "Trees": true
+            },
+            "5,39": {
+              "SeenMinute": 144,
               "Trees": true
             },
             "5,40": {
-              "SeenMinute": 90,
+              "SeenMinute": 144,
               "Trees": true
             },
             "5,41": {
-              "SeenMinute": 165,
+              "SeenMinute": 144,
               "Trees": true
             },
             "5,43": {
@@ -1933,15 +1935,11 @@
               "Trees": true
             },
             "5,44": {
-              "SeenMinute": 165,
+              "SeenMinute": 135,
               "Trees": true
             },
-            "5,45": {
+            "6,39": {
               "SeenMinute": 165,
-              "Trees": true
-            },
-            "5,46": {
-              "SeenMinute": 45,
               "Trees": true
             },
             "6,40": {
@@ -1954,23 +1952,14 @@
             },
             "6,43": {
               "SeenMinute": 165,
-              "Trees": true,
-              "SearchedHours": 0.008333333333333333
+              "Trees": true
             },
             "6,44": {
-              "SeenMinute": 165,
-              "Trees": true
-            },
-            "6,45": {
-              "SeenMinute": 165,
-              "Trees": true
-            },
-            "6,46": {
-              "SeenMinute": 45,
+              "SeenMinute": 144,
               "Trees": true
             },
             "7,39": {
-              "SeenMinute": 90,
+              "SeenMinute": 165,
               "Trees": true
             },
             "7,40": {
@@ -1979,18 +1968,40 @@
             },
             "7,41": {
               "SeenMinute": 165,
-              "Trees": true
+              "VisitedMinute": 144,
+              "Trees": true,
+              "ForageDensity": 1.013609329260508,
+              "SearchedHours": 0.020833333333333332,
+              "Signs": [
+                {
+                  "LocationFeature": {
+                    "Kind": "Track",
+                    "Tile": "7,41",
+                    "Index": 0,
+                    "TrailDirection": null
+                  },
+                  "Kind": "Prints",
+                  "MadeMinute": 149,
+                  "Prints": {
+                    "Maker": "Human",
+                    "FreshnessPct": 1,
+                    "Traffic": 2,
+                    "Pattern": "Mixed",
+                    "Heading": "East",
+                    "AgeMinutes": 0,
+                    "Depth": 1.1654642314087855,
+                    "NorthSouthTraffic": 1,
+                    "EastWestTraffic": 1
+                  }
+                }
+              ]
             },
             "7,42": {
               "SeenMinute": 165,
-              "VisitedMinute": 97,
-              "ForageDensity": 0.35646016808414654,
+              "VisitedMinute": 140,
+              "ForageDensity": 0.3565370436972024,
               "Fire": "Igniting",
-              "FireHours": 1.5,
-              "Station": {
-                "Stage": "Ready",
-                "What": "Water"
-              },
+              "FireHours": 0.8,
               "Pile": {
                 "Stick": 1.4000000000000001,
                 "PineBranch": 3.3000000000000003,
@@ -2003,7 +2014,7 @@
               },
               "Shelter": "Overhang",
               "Bedding": "Sleeping area",
-              "SearchedHours": 0.2187499999999998,
+              "SearchedHours": 0.893750000000001,
               "Foraged": true,
               "Signs": [
                 {
@@ -2053,17 +2064,17 @@
                     "TrailDirection": null
                   },
                   "Kind": "Prints",
-                  "MadeMinute": 165,
+                  "MadeMinute": 144,
                   "Prints": {
                     "Maker": "Human",
                     "FreshnessPct": 1,
-                    "Traffic": 8,
-                    "Pattern": "Mixed",
-                    "Heading": "South",
+                    "Traffic": 6,
+                    "Pattern": "EastWest",
+                    "Heading": "North",
                     "AgeMinutes": 0,
-                    "Depth": 1.6983844545863613,
-                    "NorthSouthTraffic": 2,
-                    "EastWestTraffic": 3
+                    "Depth": 1.5451566931667364,
+                    "NorthSouthTraffic": 1,
+                    "EastWestTraffic": 2
                   }
                 },
                 {
@@ -2079,106 +2090,20 @@
               ]
             },
             "7,43": {
-              "SeenMinute": 163,
-              "VisitedMinute": 163,
-              "Trees": true,
-              "ForageDensity": 0.823940945058012,
-              "SearchedHours": 1.0604166666666683,
-              "Foraged": true,
-              "Signs": [
-                {
-                  "LocationFeature": {
-                    "Kind": "Pool",
-                    "Tile": "7,43",
-                    "Index": 0,
-                    "TrailDirection": null
-                  },
-                  "Kind": "WorkedGround",
-                  "MadeMinute": 154,
-                  "Level": 0.27
-                },
-                {
-                  "LocationFeature": {
-                    "Kind": "Track",
-                    "Tile": "7,43",
-                    "Index": 0,
-                    "TrailDirection": null
-                  },
-                  "Kind": "Prints",
-                  "MadeMinute": 150,
-                  "Prints": {
-                    "Maker": "Human",
-                    "FreshnessPct": 0.997303761942918,
-                    "Traffic": 5,
-                    "Pattern": "Heading",
-                    "Heading": "South",
-                    "AgeMinutes": 13,
-                    "Depth": 1.5079524209585151,
-                    "NorthSouthTraffic": 4,
-                    "EastWestTraffic": 0
-                  }
-                }
-              ]
-            },
-            "7,44": {
-              "SeenMinute": 165,
-              "VisitedMinute": 54,
-              "Trees": true,
-              "ForageDensity": 1.249443715998067,
-              "Shelter": "Lean-to",
-              "SearchedHours": 0.15416666666666662,
-              "Foraged": true,
-              "Signs": [
-                {
-                  "LocationFeature": {
-                    "Kind": "Pool",
-                    "Tile": "7,44",
-                    "Index": 0,
-                    "TrailDirection": null
-                  },
-                  "Kind": "WorkedGround",
-                  "MadeMinute": 52,
-                  "Level": 0.06
-                },
-                {
-                  "LocationFeature": {
-                    "Kind": "Shelter",
-                    "Tile": "7,44",
-                    "Index": 1,
-                    "TrailDirection": null
-                  },
-                  "Kind": "Shelter",
-                  "Name": "Lean-to"
-                },
-                {
-                  "LocationFeature": {
-                    "Kind": "Track",
-                    "Tile": "7,44",
-                    "Index": 0,
-                    "TrailDirection": null
-                  },
-                  "Kind": "Prints",
-                  "MadeMinute": 58,
-                  "Prints": {
-                    "Maker": "Human",
-                    "FreshnessPct": 1,
-                    "Traffic": 2,
-                    "Pattern": "NorthSouth",
-                    "Heading": "North",
-                    "AgeMinutes": 0,
-                    "Depth": 1.1651101416600969,
-                    "NorthSouthTraffic": 2,
-                    "EastWestTraffic": 0
-                  }
-                }
-              ]
-            },
-            "7,45": {
               "SeenMinute": 165,
               "Trees": true
             },
-            "7,46": {
-              "SeenMinute": 45,
+            "7,44": {
+              "SeenMinute": 144,
+              "Trees": true,
+              "Shelter": "Lean-to"
+            },
+            "7,45": {
+              "SeenMinute": 135,
+              "Trees": true
+            },
+            "8,39": {
+              "SeenMinute": 165,
               "Trees": true
             },
             "8,40": {
@@ -2186,15 +2111,39 @@
               "Trees": true
             },
             "8,41": {
-              "SeenMinute": 165,
-              "Trees": true
+              "SeenMinute": 149,
+              "VisitedMinute": 149,
+              "Trees": true,
+              "ForageDensity": 1.1196215791520863,
+              "SearchedHours": 0.29374999999999996,
+              "Foraged": true,
+              "Signs": [
+                {
+                  "LocationFeature": {
+                    "Kind": "Track",
+                    "Tile": "8,41",
+                    "Index": 0,
+                    "TrailDirection": null
+                  },
+                  "Kind": "Prints",
+                  "MadeMinute": 149,
+                  "Prints": {
+                    "Maker": "Human",
+                    "FreshnessPct": 1,
+                    "Traffic": 1,
+                    "Pattern": "Heading",
+                    "Heading": "East",
+                    "AgeMinutes": 0,
+                    "Depth": 1,
+                    "NorthSouthTraffic": 0,
+                    "EastWestTraffic": 1
+                  }
+                }
+              ]
             },
             "8,42": {
               "SeenMinute": 165,
-              "VisitedMinute": 30,
               "Trees": true,
-              "ForageDensity": 1.1294334018947862,
-              "SearchedHours": 0.020833333333333332,
               "Signs": [
                 {
                   "LocationFeature": {
@@ -2207,14 +2156,14 @@
                   "MadeMinute": 62,
                   "Prints": {
                     "Maker": "Human",
-                    "FreshnessPct": 0.9458744093853265,
-                    "Traffic": 4,
+                    "FreshnessPct": 0.8403909704013257,
+                    "Traffic": 2,
                     "Pattern": "EastWest",
                     "Heading": "West",
-                    "AgeMinutes": 28,
-                    "Depth": 1.4265049214279673,
+                    "AgeMinutes": 73,
+                    "Depth": 1.2152465007465487,
                     "NorthSouthTraffic": 0,
-                    "EastWestTraffic": 4
+                    "EastWestTraffic": 2
                   }
                 }
               ]
@@ -2224,19 +2173,15 @@
               "Trees": true
             },
             "8,44": {
-              "SeenMinute": 165,
+              "SeenMinute": 144,
               "Trees": true
             },
-            "8,45": {
+            "9,39": {
               "SeenMinute": 165,
-              "Trees": true
-            },
-            "8,46": {
-              "SeenMinute": 45,
               "Trees": true
             },
             "9,40": {
-              "SeenMinute": 90,
+              "SeenMinute": 165,
               "Trees": true
             },
             "9,41": {
@@ -2252,28 +2197,20 @@
               "Trees": true
             },
             "9,44": {
-              "SeenMinute": 165,
+              "SeenMinute": 135,
               "Trees": true
             },
-            "9,45": {
+            "10,39": {
               "SeenMinute": 165,
-              "Trees": true
-            },
-            "9,46": {
-              "SeenMinute": 45,
               "Trees": true
             },
             "10,40": {
-              "SeenMinute": 30,
+              "SeenMinute": 165,
               "Trees": true
             },
             "10,41": {
-              "SeenMinute": 30,
+              "SeenMinute": 165,
               "Trees": true
-            },
-            "11,44": {
-              "SeenMinute": 30,
-              "Water": true
             }
           },
           "Sightings": {
@@ -2292,25 +2229,18 @@
               "Minute": 165
             }
           },
-          "Explored": "224x82:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAOAHAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADwBwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\u002BB8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPAfAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADgDwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA4AMAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAOADAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==:WgAAABcAAAAAAQADAAAAWgAAABcAAAAAAQADAAAApQAAAB4AAAAAAQAEAAAApQAAAB4AAAAAAQAEAAAApQAAAB4AAAAAAQAEAAAAWgAAABcAAAAAAQADAAAAHgAAABIAAAATAQADAAAApQAAAB4AAAAAAQAEAAAApQAAAB4AAAAAAQAEAAAApQAAAB4AAAAAAQAEAAAApQAAAB4AAAAAAQAEAAAApQAAAB4AAAAAAQAEAAAApQAAAB4AAAAAAQAEAAAAHgAAABIAAAATAQADAAAAWgAAABcAAAAAAQADAAAApQAAAB4AAAAAAQAEAAAApQAAADUAAAAAAQAEAAAApQAAADUAAAAAAQAEAAAApQAAACkAAAAAAQAEAAAApQAAAB4AAAAAAQAEAAAApQAAAB4AAAAAAQAEAAAAWgAAAC8AAAAAAQADAAAAHgAAACQAAAAAAQADAAAAHgAAACQAAAAAAQADAAAAWgAAABcAAAAAAQADAAAApQAAAB4AAAAAAQAEAAAApQAAAB4AAAAAAQAEAAAApQAAAB4AAAAAAQAEAAAApQAAAB4AAAAAAQAEAAAApQAAAB4AAAAAAQAEAAAAHgAAACQAAAAAAQADAAAAHgAAACQAAAAAAQADAAAAHgAAACQAAAAAAQADAAAApQAAAB4AAAAAAQAEAAAApQAAAB4AAAAAAQAEAAAApQAAAB4AAAAAAQAEAAAApQAAAB4AAAAAAQAEAAAApQAAAB4AAAAAAQAEAAAAHgAAACQAAAAAAQADAAAAHgAAACQAEgAAAQADAAIApQAAAB4AAAAAAQAEAAAApQAAAB4AAAAAAQAEAAAApQAAAB4AAAAAAQAEAAAApQAAAB4AAAAAAQAEAAAApQAAAB4AAAAAAQAEAAAALQAAABMAAAATAQADAAAALQAAABMAAAATAQADAAAALQAAABMAAAATAQADAAAALQAAABMAAAATAQADAAAALQAAABMAAAATAQADAAAA",
-          "LookedFrom": "7,43"
+          "Explored": "224x82:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA4AcAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAOAHAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADwBwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\u002BA8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPAPAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADgAwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==:kAAAABsAAAAAAQAEAAAApQAAAB4AAAAAAQAEAAAApQAAAB4AAAAAAQAEAAAApQAAAB4AAAAAAQAEAAAApQAAAB4AAAAAAQAEAAAApQAAAB4AAAAAAQAEAAAAkAAAABsAAAAAAQAEAAAApQAAAB4AAAAAAQAEAAAApQAAAB4AAAAAAQAEAAAApQAAAB4AAAAAAQAEAAAApQAAAB4AAAAAAQAEAAAApQAAAB4AAAAAAQAEAAAAhwAAABsAAAAAAQAEAAAAkAAAABsAAAAAAQAEAAAApQAAAB4AAAAAAQAEAAAApQAAAB4AAAAAAQAEAAAApQAAAB4AAAAAAQAEAAAApQAAAB4AAAAAAQAEAAAApQAAAB4AAAAAAQAEAAAAhwAAABsAAAAAAQAEAAAAkAAAABsAAAAAAQAEAAAApQAAADUAAAAAAQAEAAAApQAAADUAAAAAAQAEAAAApQAAACkAAAAAAQAEAAAApQAAAB4AAAAAAQAEAAAApQAAAB4AAAAAAQAEAAAApQAAADsAAAAAAQAEAAAApQAAADsAAAAAAQAEAAAAkAAAABsAAAAAAQAEAAAApQAAAB4AAAAAAQAEAAAApQAAAB4AAAAAAQAEAAAApQAAAB4AAAAAAQAEAAAApQAAAB4AAAAAAQAEAAAApQAAAB4AAAAAAQAEAAAApQAAADsAAAAAAQAEAAAApQAAADsAAAAAAQAEAAAAhwAAABsAAAAAAQAEAAAAkAAAABsAAAAAAQAEAAAAkAAAABsAAAAAAQAEAAAAkAAAABsAAAAAAQAEAAAAhwAAABsAAAAAAQAEAAAAhwAAABsAAAAAAQAEAAAA",
+          "LookedFrom": "8,41"
         },
         "Pack": {
           "Amounts": {
-            "Tinder": 0.28435772147690463,
+            "Tinder": 0.26844169063807777,
             "Water": 1,
-            "PlantFiber": 0.1496988384201037
+            "PlantFiber": 0.2983782787804602
           },
           "Pieces": {
             "Stick": [
-              0.3546071537683909,
-              0.384012987985489,
-              0.4170998783113534,
-              0.5218366958822976,
-              0.5645763360365501
-            ],
-            "PineBranch": [
-              3.4185026001076135
+              0.2334457733424532
             ]
           },
           "Gear": [
@@ -2339,14 +2269,15 @@
         "Skills": {
           "Foraging": {
             "Level": 0,
-            "Xp": 1.3000000000000003
+            "Xp": 1.1666666666666674
           }
         },
         "Camp": "7,42",
         "TargetFatKg": 8.554727280554182,
         "Choice": {
-          "kind": "travel",
-          "Dir": "West",
+          "kind": "gather",
+          "Pool": 0,
+          "Focus": "Food",
           "Who": 1
         },
         "Asked": {
@@ -2356,7 +2287,7 @@
             "Answered": false
           }
         },
-        "DecidedMinute": 163,
+        "DecidedMinute": 150,
         "DecidedPriorities": {
           "Stats": {
             "Warmth": "None",
@@ -2367,8 +2298,17 @@
             "Health": "None",
             "Company": "None"
           },
-          "Job": "None",
-          "Kit": "None"
+          "WaterStore": "None",
+          "FoodStore": "None",
+          "FuelStore": "None",
+          "Kit": "None",
+          "March": "None",
+          "Asked": {
+            "Kind": "Company",
+            "By": 0,
+            "Asked": true
+          },
+          "AskedPriority": "None"
         }
       },
       "Crossing": null
@@ -2688,7 +2628,8 @@
           "Visits": {
             "19,42": 166
           },
-          "LookedFrom": "19,42"
+          "LookedFrom": "19,42",
+          "GroundSeenCount": 0
         },
         "Camp": "19,42",
         "Choice": {
@@ -2706,8 +2647,13 @@
             "Health": "None",
             "Company": "None"
           },
-          "Job": "None",
-          "Kit": "None"
+          "WaterStore": "None",
+          "FoodStore": "None",
+          "FuelStore": "None",
+          "Kit": "None",
+          "March": "None",
+          "Asked": null,
+          "AskedPriority": "None"
         }
       },
       "Crossing": null,
@@ -3030,7 +2976,8 @@
           "Visits": {
             "19,42": 166
           },
-          "LookedFrom": "19,42"
+          "LookedFrom": "19,42",
+          "GroundSeenCount": 0
         },
         "Camp": "19,42",
         "Choice": {
@@ -3048,8 +2995,13 @@
             "Health": "None",
             "Company": "None"
           },
-          "Job": "None",
-          "Kit": "None"
+          "WaterStore": "None",
+          "FoodStore": "None",
+          "FuelStore": "None",
+          "Kit": "None",
+          "March": "None",
+          "Asked": null,
+          "AskedPriority": "None"
         }
       },
       "Crossing": null,
@@ -3352,7 +3304,9 @@
       ],
       "Mind": {
         "Plan": {
-          "Goal": "Water",
+          "Goal": {
+            "Kind": "Water"
+          },
           "Priority": "Need",
           "StartedMinute": 168,
           "TimeLimitMinutes": 120
@@ -3389,7 +3343,8 @@
               "Minute": 168,
               "Threat": true
             }
-          }
+          },
+          "GroundSeenCount": 0
         },
         "LastFedMinute": 168,
         "DecidedMinute": 168,
@@ -3403,8 +3358,13 @@
             "Health": "None",
             "Company": "None"
           },
-          "Job": "None",
-          "Kit": "None"
+          "WaterStore": "None",
+          "FoodStore": "None",
+          "FuelStore": "None",
+          "Kit": "None",
+          "March": "None",
+          "Asked": null,
+          "AskedPriority": "None"
         }
       },
       "Crossing": {
@@ -3432,35 +3392,32 @@
     "drink:1": {
       "State": 11652363018998448433
     },
-    "eat:1": {
-      "State": 12985310748137857893
-    },
     "fire:0": {
       "State": 12312604483156130127
     },
     "focus:1": {
-      "State": 14495326592657694559
+      "State": 6813957276746174051
     },
     "make:0": {
       "State": 11656051548387474417
     },
     "planner:1": {
-      "State": 12111940905062868355
+      "State": 4580555032500186116
     },
     "travel:0": {
       "State": 12184350808930138095
     },
     "travel:1": {
-      "State": 2446976765582648946
+      "State": 5138320455032156723
     },
     "want:1": {
-      "State": 6589624391605468884
+      "State": 13635653645991822015
     },
     "work:1": {
-      "State": 14004115937910093040
+      "State": 7015375261133251893
     },
     "yield:1": {
-      "State": 14150171133255089838
+      "State": 1086114438444553776
     }
   },
   "Fires": {
@@ -3496,17 +3453,21 @@
   "NextAgentId": 7,
   "Encounters": [],
   "Trails": {
+    "7,41|7,42": {
+      "Amount": 0.05,
+      "Minute": 144
+    },
+    "7,41|8,41": {
+      "Amount": 0.05,
+      "Minute": 149
+    },
     "7,42|7,43": {
       "Amount": 0.55,
       "Minute": 166
     },
     "7,42|8,42": {
-      "Amount": 0.18475919642857144,
+      "Amount": 0.09674603174603175,
       "Minute": 62
-    },
-    "7,43|7,44": {
-      "Amount": 0.09725496031746034,
-      "Minute": 58
     }
   },
   "TracksSweptHour": 2,
@@ -3600,12 +3561,12 @@
         {
           "Recipe": "melt_snow",
           "SetBy": 1,
-          "DonePct": 0.07373661824766398
+          "DonePct": 0.3995468757263849
         }
       ],
       "Ready": {
         "Amounts": {
-          "Water": 4
+          "Water": 2
         },
         "Pieces": {},
         "Gear": []
@@ -3751,14 +3712,12 @@
         "To": 0,
         "Proposal": "WouldYou",
         "Answer": "Agreed",
-        "Job": {
-          "Kind": "Water",
-          "At": null,
-          "Focus": "General",
-          "Recipe": null,
-          "Closed": null,
-          "AskedBy": 0,
-          "DropOff": null
+        "Goal": {
+          "Kind": "Store",
+          "Store": "Water",
+          "By": 0,
+          "Amount": 6,
+          "Asked": true
         },
         "Opinion": null,
         "Need": null,
@@ -3771,7 +3730,7 @@
         "To": 0,
         "Proposal": "GoYourOwnWay",
         "Answer": "Agreed",
-        "Job": null,
+        "Goal": null,
         "Opinion": null,
         "Need": null,
         "Minute": 10,
@@ -3783,7 +3742,7 @@
         "To": 0,
         "Proposal": "ComeWithMe",
         "Answer": "Agreed",
-        "Job": null,
+        "Goal": null,
         "Opinion": null,
         "Need": null,
         "Minute": 11,
@@ -3801,7 +3760,142 @@
         "Recipe": "melt_snow",
         "Made": "Water",
         "Kg": 1,
-        "Minute": 22,
+        "Minute": 73,
+        "Tile": "7,42"
+      },
+      {
+        "kind": "transformationfinished",
+        "Station": {
+          "Kind": "Fire",
+          "Tile": "7,42",
+          "Index": 0,
+          "TrailDirection": null
+        },
+        "SetBy": 1,
+        "Recipe": "melt_snow",
+        "Made": "Water",
+        "Kg": 1,
+        "Minute": 83,
+        "Tile": "7,42"
+      },
+      {
+        "kind": "putonpile",
+        "Who": 1,
+        "Resource": "Water",
+        "Kg": 1,
+        "Pieces": 0,
+        "Minute": 84,
+        "Tile": "7,42"
+      },
+      {
+        "kind": "transformationfinished",
+        "Station": {
+          "Kind": "Fire",
+          "Tile": "7,42",
+          "Index": 0,
+          "TrailDirection": null
+        },
+        "SetBy": 1,
+        "Recipe": "melt_snow",
+        "Made": "Water",
+        "Kg": 1,
+        "Minute": 93,
+        "Tile": "7,42"
+      },
+      {
+        "kind": "putonpile",
+        "Who": 1,
+        "Resource": "Water",
+        "Kg": 1,
+        "Pieces": 0,
+        "Minute": 94,
+        "Tile": "7,42"
+      },
+      {
+        "kind": "transformationfinished",
+        "Station": {
+          "Kind": "Fire",
+          "Tile": "7,42",
+          "Index": 0,
+          "TrailDirection": null
+        },
+        "SetBy": 1,
+        "Recipe": "melt_snow",
+        "Made": "Water",
+        "Kg": 1,
+        "Minute": 103,
+        "Tile": "7,42"
+      },
+      {
+        "kind": "putonpile",
+        "Who": 1,
+        "Resource": "Water",
+        "Kg": 1,
+        "Pieces": 0,
+        "Minute": 104,
+        "Tile": "7,42"
+      },
+      {
+        "kind": "transformationfinished",
+        "Station": {
+          "Kind": "Fire",
+          "Tile": "7,42",
+          "Index": 0,
+          "TrailDirection": null
+        },
+        "SetBy": 1,
+        "Recipe": "melt_snow",
+        "Made": "Water",
+        "Kg": 1,
+        "Minute": 113,
+        "Tile": "7,42"
+      },
+      {
+        "kind": "putonpile",
+        "Who": 1,
+        "Resource": "Water",
+        "Kg": 1,
+        "Pieces": 0,
+        "Minute": 114,
+        "Tile": "7,42"
+      },
+      {
+        "kind": "transformationfinished",
+        "Station": {
+          "Kind": "Fire",
+          "Tile": "7,42",
+          "Index": 0,
+          "TrailDirection": null
+        },
+        "SetBy": 1,
+        "Recipe": "melt_snow",
+        "Made": "Water",
+        "Kg": 1,
+        "Minute": 125,
+        "Tile": "7,42"
+      },
+      {
+        "kind": "putonpile",
+        "Who": 1,
+        "Resource": "Water",
+        "Kg": 1,
+        "Pieces": 0,
+        "Minute": 126,
+        "Tile": "7,42"
+      },
+      {
+        "kind": "transformationfinished",
+        "Station": {
+          "Kind": "Fire",
+          "Tile": "7,42",
+          "Index": 0,
+          "TrailDirection": null
+        },
+        "SetBy": 1,
+        "Recipe": "melt_snow",
+        "Made": "Water",
+        "Kg": 1,
+        "Minute": 136,
         "Tile": "7,42"
       },
       {
@@ -3810,7 +3904,7 @@
         "Resource": "PineBranch",
         "Kg": 1.6666666666666667,
         "Pieces": 1,
-        "Minute": 22,
+        "Minute": 137,
         "Tile": "7,42"
       },
       {
@@ -3819,7 +3913,7 @@
         "Resource": "Stick",
         "Kg": 1.378604545207478,
         "Pieces": 4,
-        "Minute": 23,
+        "Minute": 138,
         "Tile": "7,42"
       },
       {
@@ -3828,194 +3922,7 @@
         "Resource": "PlantFiber",
         "Kg": 0.20546597889228635,
         "Pieces": 0,
-        "Minute": 24,
-        "Tile": "7,42"
-      },
-      {
-        "kind": "transformationfinished",
-        "Station": {
-          "Kind": "Fire",
-          "Tile": "7,42",
-          "Index": 0,
-          "TrailDirection": null
-        },
-        "SetBy": 1,
-        "Recipe": "melt_snow",
-        "Made": "Water",
-        "Kg": 1,
-        "Minute": 32,
-        "Tile": "7,42"
-      },
-      {
-        "kind": "transformationfinished",
-        "Station": {
-          "Kind": "Fire",
-          "Tile": "7,42",
-          "Index": 0,
-          "TrailDirection": null
-        },
-        "SetBy": 1,
-        "Recipe": "melt_snow",
-        "Made": "Water",
-        "Kg": 1,
-        "Minute": 42,
-        "Tile": "7,42"
-      },
-      {
-        "kind": "transformationfinished",
-        "Station": {
-          "Kind": "Fire",
-          "Tile": "7,42",
-          "Index": 0,
-          "TrailDirection": null
-        },
-        "SetBy": 1,
-        "Recipe": "melt_snow",
-        "Made": "Water",
-        "Kg": 1,
-        "Minute": 52,
-        "Tile": "7,42"
-      },
-      {
-        "kind": "transformationfinished",
-        "Station": {
-          "Kind": "Fire",
-          "Tile": "7,42",
-          "Index": 0,
-          "TrailDirection": null
-        },
-        "SetBy": 1,
-        "Recipe": "melt_snow",
-        "Made": "Water",
-        "Kg": 1,
-        "Minute": 62,
-        "Tile": "7,42"
-      },
-      {
-        "kind": "putonpile",
-        "Who": 1,
-        "Resource": "Water",
-        "Kg": 4,
-        "Pieces": 0,
-        "Minute": 67,
-        "Tile": "7,42"
-      },
-      {
-        "kind": "transformationfinished",
-        "Station": {
-          "Kind": "Fire",
-          "Tile": "7,42",
-          "Index": 0,
-          "TrailDirection": null
-        },
-        "SetBy": 1,
-        "Recipe": "melt_snow",
-        "Made": "Water",
-        "Kg": 1,
-        "Minute": 76,
-        "Tile": "7,42"
-      },
-      {
-        "kind": "putonpile",
-        "Who": 1,
-        "Resource": "Water",
-        "Kg": 1,
-        "Pieces": 0,
-        "Minute": 77,
-        "Tile": "7,42"
-      },
-      {
-        "kind": "transformationfinished",
-        "Station": {
-          "Kind": "Fire",
-          "Tile": "7,42",
-          "Index": 0,
-          "TrailDirection": null
-        },
-        "SetBy": 1,
-        "Recipe": "melt_snow",
-        "Made": "Water",
-        "Kg": 1,
-        "Minute": 86,
-        "Tile": "7,42"
-      },
-      {
-        "kind": "ate",
-        "Who": 1,
-        "Food": "Berries",
-        "Kg": 0.6581169797062649,
-        "Kcal": 329.05848985313247,
-        "Pieces": 0,
-        "Minute": 87,
-        "Tile": "7,42"
-      },
-      {
-        "kind": "transformationfinished",
-        "Station": {
-          "Kind": "Fire",
-          "Tile": "7,42",
-          "Index": 0,
-          "TrailDirection": null
-        },
-        "SetBy": 1,
-        "Recipe": "melt_snow",
-        "Made": "Water",
-        "Kg": 1,
-        "Minute": 96,
-        "Tile": "7,42"
-      },
-      {
-        "kind": "putonpile",
-        "Who": 1,
-        "Resource": "Stick",
-        "Kg": 0.35716929114882734,
-        "Pieces": 1,
-        "Minute": 97,
-        "Tile": "7,42"
-      },
-      {
-        "kind": "transformationfinished",
-        "Station": {
-          "Kind": "Fire",
-          "Tile": "7,42",
-          "Index": 0,
-          "TrailDirection": null
-        },
-        "SetBy": 1,
-        "Recipe": "melt_snow",
-        "Made": "Water",
-        "Kg": 1,
-        "Minute": 106,
-        "Tile": "7,42"
-      },
-      {
-        "kind": "transformationfinished",
-        "Station": {
-          "Kind": "Fire",
-          "Tile": "7,42",
-          "Index": 0,
-          "TrailDirection": null
-        },
-        "SetBy": 1,
-        "Recipe": "melt_snow",
-        "Made": "Water",
-        "Kg": 1,
-        "Minute": 116,
-        "Tile": "7,42"
-      },
-      {
-        "kind": "transformationfinished",
-        "Station": {
-          "Kind": "Fire",
-          "Tile": "7,42",
-          "Index": 0,
-          "TrailDirection": null
-        },
-        "SetBy": 1,
-        "Recipe": "melt_snow",
-        "Made": "Water",
-        "Kg": 1,
-        "Minute": 128,
+        "Minute": 139,
         "Tile": "7,42"
       },
       {
@@ -4030,16 +3937,36 @@
         "Target": null,
         "Minute": 142,
         "Tile": "7,42"
-      }
-    ],
-    "7,44": [
+      },
       {
-        "kind": "pooldiscovered",
-        "Who": 1,
-        "Pool": "7,44#2",
-        "Name": "Forest Puddle",
-        "Minute": 49,
-        "Tile": "7,44"
+        "kind": "transformationfinished",
+        "Station": {
+          "Kind": "Fire",
+          "Tile": "7,42",
+          "Index": 0,
+          "TrailDirection": null
+        },
+        "SetBy": 1,
+        "Recipe": "melt_snow",
+        "Made": "Water",
+        "Kg": 1,
+        "Minute": 147,
+        "Tile": "7,42"
+      },
+      {
+        "kind": "transformationfinished",
+        "Station": {
+          "Kind": "Fire",
+          "Tile": "7,42",
+          "Index": 0,
+          "TrailDirection": null
+        },
+        "SetBy": 1,
+        "Recipe": "melt_snow",
+        "Made": "Water",
+        "Kg": 1,
+        "Minute": 162,
+        "Tile": "7,42"
       }
     ]
   }

@@ -44,7 +44,7 @@ public class PersonSeenTests
         npc.Mind.Steps = [new PlanStep(StepVerb.Fire, camp)];
         npc.Doing = new Doing { Plain = new Travel(npc.Id, Direction.East), MinutesLeft = 20 };
         var seen = SeenBy(w, player, npc);
-        Assert.Equal((Goal.Warmth, StepVerb.Go), (seen.Goal, seen.Step));
+        Assert.Equal((GoalKind.Warmth, StepVerb.Go), (seen.Goal, seen.Step));
         Assert.Equal("Walking east for warmth", Names.Doing(seen));
     }
 

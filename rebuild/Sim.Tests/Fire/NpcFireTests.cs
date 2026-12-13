@@ -328,7 +328,7 @@ public class NpcFireTests(ITestOutputHelper output)
         var away = new List<WorldEvent>();
         var (a, _) = Minds.Decide(w, npc, away);
         output.WriteLine($"at camp: {string.Join(", ", atCamp)}\naway: {a}; {string.Join(", ", away)}");
-        Assert.Contains(atCamp, e => e is NeedDropped { Goal: Goal.Warmth } d && d.Reason.Contains("tinder"));
+        Assert.Contains(atCamp, e => e is NeedDropped { Goal.Kind: GoalKind.Warmth } d && d.Reason.Contains("tinder"));
         // Passed over for the same reason as at camp, it is told once: the decision holds why.
         Assert.Contains("tinder", MindOf(npc).LastDecision!.Dropped[Goal.Warmth].Reason);
     }

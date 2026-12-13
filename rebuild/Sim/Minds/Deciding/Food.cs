@@ -249,7 +249,7 @@ internal sealed partial class Deciding
     {
         if (priority == Priority.Critical || !Fauna.ShunsStrangers(agent.Species)) return true;
         foreach (var k in KinBeside())
-            if (!Fauna.FoodDue(k) || k.Mind.Plan is { Goal: not Goal.Food }) return false;
+            if (!Fauna.FoodDue(k) || k.Mind.Plan is { Goal.Kind: not GoalKind.Food }) return false;
         return !KinComing();
     }
 
@@ -273,7 +273,7 @@ internal sealed partial class Deciding
     TileId? PackmatesTrip()
     {
         foreach (var k in KinBeside())
-            if (k.Mind.Plan is { Goal: Goal.Food } && Company.Destination(k) is TileId at && at != Here) return at;
+            if (k.Mind.Plan is { Goal.Kind: GoalKind.Food } && Company.Destination(k) is TileId at && at != Here) return at;
         return null;
     }
 
@@ -307,7 +307,7 @@ internal sealed partial class Deciding
     bool Led()
     {
         foreach (var k in Nearby.At(world, Here))
-            if (k.Id.CompareTo(Id) < 0 && k.Mind.Plan is { Goal: Goal.Food } && Company.IsKin(agent, k)) return true;
+            if (k.Id.CompareTo(Id) < 0 && k.Mind.Plan is { Goal.Kind: GoalKind.Food } && Company.IsKin(agent, k)) return true;
         return false;
     }
 

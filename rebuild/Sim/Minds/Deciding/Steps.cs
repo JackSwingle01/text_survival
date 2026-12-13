@@ -177,8 +177,11 @@ internal sealed partial class Deciding
     }
 
     /// The step taken, serving this goal (null: none): every goal at Need or Critical ranked above it is passed over for the reason.
-    static readonly IReadOnlyDictionary<Goal, string> HeldTo = Enum.GetValues<Goal>().ToDictionary(s => s, s => $"held to its {s.ToString().ToLowerInvariant()} plan"),
-        MetFirst = Enum.GetValues<Goal>().ToDictionary(s => s, s => $"{s.ToString().ToLowerInvariant()} met first from what is in hand");
+    static string HeldTo(Goal goal) => $"held to its {Words(goal)} plan";
+
+    static string MetFirst(Goal goal) => $"{Words(goal)} met first from what is in hand";
+
+    static string Words(Goal goal) => (goal.Asked ? $"asked {goal}" : goal.ToString()).ToLowerInvariant();
 
     static readonly Dictionary<Goal, (Priority, string)> NoneDropped = [];
 
@@ -212,7 +215,7 @@ internal sealed partial class Deciding
         new("a threat close by", StepVerb.Flee, s => ((Deciding)s).FleeStep(), (s, step) => ((Deciding)s).FleeOn(step), OnTheWay: true),
         new("room made in the pack", StepVerb.MakeRoom, s => ((Deciding)s).RoomStep(), (s, _) => ((Deciding)s).RoomMade()),
         new("a Critical bleed stanched", StepVerb.Stanch, s => ((Deciding)s).StanchStep(), (s, _) => ((Deciding)s).Stanched(), OnTheWay: true),
-        new("a Need met from what is in hand", StepVerb.InHand, s => ((Deciding)s).InHandStep(), (s, step) => ((Deciding)s).MetInHand((Goal)step.Index)),
+        new("a Need met from what is in hand", StepVerb.InHand, s => ((Deciding)s).InHandStep(), (s, step) => ((Deciding)s).MetInHand(Goals.Of((Stat)step.Index))),
     ];
 
     /// A Need beside the plan's met on the spot, a drink or a bite, its plan waiting; the plan's own goal is its planner's.
@@ -220,7 +223,7 @@ internal sealed partial class Deciding
     {
         if (mind.Plan is not { } plan) return null;
         foreach (var (goal, priority) in ranked)
-            if (priority >= Priority.Need && goal != plan.Goal && MetInHand(goal) != null) return new PlanStep(StepVerb.InHand, Here, Index: (int)goal);
+            if (priority >= Priority.Need && goal != plan.Goal && Goals.StatOf(goal) is Stat stat && MetInHand(goal) != null) return new PlanStep(StepVerb.InHand, Here, Index: (int)stat);
         return null;
     }
 
@@ -273,7 +276,7 @@ internal sealed partial class Deciding
     static List<(Goal Goal, Priority Priority)> Ranked(GoalPriorities now)
     {
         var ranked = new List<(Goal Goal, Priority Priority)>(Survival.Priorities.Ladder.Length);
-        foreach (var goal in Survival.Priorities.Ladder)
+        foreach (var goal in now.Goals)
         {
             var p = now[goal];
             if (p <= Priority.None) continue;
@@ -284,18 +287,17 @@ internal sealed partial class Deciding
         return ranked;
     }
 
-    /// With hands, what is met on the spot: a fire's warmth, water here, off the pile or melted, a remedy, and a day's job ended at
-    /// camp. A mouth's water here is weighed against water elsewhere and drunk on a plan's Drink step (ForWater).
-    Next? InHand(Goal goal) => goal switch
+    /// With hands, what is met on the spot: a fire's warmth, water here, off the pile or melted, and a remedy. A mouth's water here
+    /// is weighed against water elsewhere and drunk on a plan's Drink step (ForWater).
+    Next? InHand(Goal goal) => Goals.StatOf(goal) switch
     {
-        Goal.Warmth => Hands && AtFireSite && Cold ? LightOrTend(HoursToDaylight()) : null,
-        Goal.Water => !Hands ? null
+        Stat.Warmth => Hands && AtFireSite && Cold ? LightOrTend(HoursToDaylight()) : null,
+        Stat.Water => !Hands ? null
             : DrinkHere() is { } drink ? new(drink, Work.DrinkMinutes, Work.DrinkMinutes)
             : PileHere is { } s && Items.Have(s, Resource.Water) > DustKg && (DrinksStillNow || !Stagnant(s)) ? Take(Resource.Water, Math.Min(KitWaterL, Items.Have(s, Resource.Water)), [])
             : MeltHere(),
-        Goal.Health => ActedOn(PrioritiesNow) <= PrioritiesNow[Goal.Health] ? TreatFromPack() : null,
-        Goal.Job => JobInHand(),
-        _ => null,
+        Stat.Health => ActedOn(PrioritiesNow) <= PrioritiesNow[Goal.Health] ? TreatFromPack() : null,
+        Stat.Food or Stat.Rest or Stat.Dirty or Stat.Company or null => null,
     };
 
     /// Whether its planner's answer to no known source is to skip it: only company's, knowing none of its kind.
@@ -305,22 +307,31 @@ internal sealed partial class Deciding
     Priority ActedOn(GoalPriorities p)
     {
         var worst = Priority.None;
-        foreach (var goal in Survival.Priorities.Ladder)
+        foreach (var goal in p.Goals)
             if (Goals.StatOf(goal) != null && p[goal] > worst && !Skips(goal)) worst = p[goal];
         return worst;
     }
 
-    Pursuit PlanFor(Goal goal, Priority priority) => goal switch
+    Pursuit PlanFor(Goal goal, Priority priority) => goal.Asked ? ForAsked(goal) : goal.Kind switch
     {
-        Goal.Warmth => ForWarmth(priority),
-        Goal.Water => ForWater(priority),
-        Goal.Rest => ForRest(priority),
-        Goal.Food => ForFood(priority),
-        Goal.Dirty => ForWash(priority),
-        Goal.Health => ForHealth(priority),
-        Goal.Company => ForCompany(priority),
-        Goal.Job => ForJob(),
-        Goal.Kit => ForKit(),
-        _ => throw new ArgumentOutOfRangeException(nameof(goal), goal, "Not a goal a mind pursues"),
+        GoalKind.Warmth => ForWarmth(priority),
+        GoalKind.Water => ForWater(priority),
+        GoalKind.Rest => ForRest(priority),
+        GoalKind.Food => ForFood(priority),
+        GoalKind.Dirty => ForWash(priority),
+        GoalKind.Health => ForHealth(priority),
+        GoalKind.Company => ForCompany(priority),
+        GoalKind.Store => goal.Store == StoreKind.Fuel ? ForWarmth(Priority.Want) : Hands ? StockCamp(StoreReq(goal with { Amount = TopUpLine(goal) }), goal) : default,
+        GoalKind.Kit => ForKit(),
+        GoalKind.March => ForMarch(),
+        GoalKind.Make or GoalKind.Explore => throw new ArgumentOutOfRangeException(nameof(goal), goal.Kind, "Only asked"),
+    };
+
+    /// A camp's own store's top-up line: water in litres, food in kcal.
+    static double TopUpLine(Goal store) => store.Store switch
+    {
+        StoreKind.Water => WaterStock.Amount,
+        StoreKind.Food => FoodStock.Amount,
+        StoreKind.Fuel or StoreKind.Materials or null => throw new ArgumentOutOfRangeException(nameof(store), store, "Kept only asked, or as warmth's"),
     };
 }

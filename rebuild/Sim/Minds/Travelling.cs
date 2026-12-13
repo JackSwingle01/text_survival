@@ -1,6 +1,6 @@
 namespace Survival;
 
-/// GLOSSARY: Come along. One asked to come along holds a Come along job that follows the one who asked; read from either
+/// GLOSSARY: Come along. One asked to come along holds an asked goal of company with the one who asked; read from either
 /// side, the two travel together while it holds: alive, and neither thinks less than nothing of the other.
 public static class Travelling
 {
@@ -10,18 +10,16 @@ public static class Travelling
     public static void Agree(World world, AgentId asker, AgentId asked)
     {
         if (asker == asked) throw new ArgumentException($"{asker} cannot travel with itself");
-        var mind = world.Agent(asked).Mind;
-        mind.Job = new Job(JobKind.ComeAlong, null, AskedBy: asker);
-        mind.OnTheJob = true;
+        AskedGoals.Ask(world, world.Agent(asked), new Goal(GoalKind.Company, By: asker), dropOff: null);
     }
 
     public static void End(World world, AgentId one, AgentId other)
     {
-        if (world.Agents.TryGetValue(one, out var a) && Follows(a, other)) a.Mind.Job = null;
-        if (world.Agents.TryGetValue(other, out var b) && Follows(b, one)) b.Mind.Job = null;
+        if (world.Agents.TryGetValue(one, out var a) && Follows(a, other)) AskedGoals.Release(a);
+        if (world.Agents.TryGetValue(other, out var b) && Follows(b, one)) AskedGoals.Release(b);
     }
 
-    static bool Follows(Agent me, AgentId lead) => me.Mind.Job is { Kind: JobKind.ComeAlong, Closed: null } job && job.AskedBy == lead;
+    static bool Follows(Agent me, AgentId lead) => me.Mind.AskedGoal is { Kind: GoalKind.Company } goal && goal.By == lead;
 
     public static bool With(Agent me, Agent other) => Follows(me, other.Id) || Follows(other, me.Id);
 
@@ -40,14 +38,14 @@ public static class Travelling
     public static void EndWhereBroken(World world)
     {
         foreach (var me in world.Agents.Values)
-            if (me.Mind.Job is { Kind: JobKind.ComeAlong, Closed: null, AskedBy: AgentId lead }
+            if (me.Mind.AskedGoal is { Kind: GoalKind.Company, By: AgentId lead }
                 && (!world.Agents.TryGetValue(lead, out var other) || !Holds(me, other) || !Sim.InTheWorld(world, other) || !Sim.InTheWorld(world, me)))
-                me.Mind.Job = null;
+                AskedGoals.Release(me);
     }
 
     internal static void Forget(World world, AgentId gone)
     {
         foreach (var a in world.Agents.Values)
-            if (Follows(a, gone)) a.Mind.Job = null;
+            if (Follows(a, gone)) AskedGoals.Release(a);
     }
 }

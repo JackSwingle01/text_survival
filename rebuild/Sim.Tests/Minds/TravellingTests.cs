@@ -99,7 +99,7 @@ public class TravellingTests(ITestOutputHelper output)
         Sim.Advance(w, 2);
 
         Assert.True(other.Body.CompanyPct > Priorities.CompanyWantPct, $"company {other.Body.CompanyPct:0.00}");
-        Assert.Equal(new Plan(Goal.Job, Priority.Need, 0, 0), other.Mind.Plan! with { StartedMinute = 0, TimeLimitMinutes = 0 });
+        Assert.Equal(new Plan(other.Mind.AskedGoal!.Value, Priority.Need, 0, 0), other.Mind.Plan! with { StartedMinute = 0, TimeLimitMinutes = 0 });
         Assert.Contains(other.Mind.Steps, s => s.Verb == StepVerb.Follow && s.Follows == goer.Id);
     }
 
@@ -163,6 +163,7 @@ public class TravellingTests(ITestOutputHelper output)
         Sim.Advance(w, Opinion.LookEveryMinutes);
         Assert.False(Travelling.With(goer, sleeper) || Travelling.With(sleeper, goer));
         Thirsty(goer);
+        TestKit.Remove(Items.PileAt(w, CampTile), Resource.Water); // what the camp stocked meanwhile: the goer goes to the lake
         Sleeping(w, sleeper);
 
         var (theirs, joined) = Live(w, goer, sleeper, 120);
@@ -246,10 +247,10 @@ public class TravellingTests(ITestOutputHelper output)
         for (int i = 0; i < 60; i++)
         {
             Sim.Step(w, new Wait(player.Id), 1);
-            Assert.NotEqual(Goal.Job, person.Mind.Plan?.Goal);
+            Assert.NotEqual(true, person.Mind.Plan?.Goal.Asked);
         }
         Assert.Equal(CampTile, person.Tile);
-        for (int i = 0; i < 10 && person.Mind.Plan?.Goal != Goal.Job; i++) Sim.Step(w, new Travel(player.Id, Direction.East), 1);
-        Assert.Equal(new Plan(Goal.Job, Priority.Need, 0, 0), person.Mind.Plan! with { StartedMinute = 0, TimeLimitMinutes = 0 });
+        for (int i = 0; i < 10 && person.Mind.Plan?.Goal.Asked != true; i++) Sim.Step(w, new Travel(player.Id, Direction.East), 1);
+        Assert.Equal(new Plan(person.Mind.AskedGoal!.Value, Priority.Need, 0, 0), person.Mind.Plan! with { StartedMinute = 0, TimeLimitMinutes = 0 });
     }
 }

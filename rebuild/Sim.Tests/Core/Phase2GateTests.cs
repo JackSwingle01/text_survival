@@ -553,7 +553,7 @@ public class Phase2GateTests(ITestOutputHelper output)
         string? RunCli(string save)
         {
             var psi = new ProcessStartInfo(dotnet) { RedirectStandardOutput = true, RedirectStandardError = true, WorkingDirectory = work };
-            foreach (string arg in new[] { cli, "--seed", "17", "wait 30", "do Start a fire", "try do Add birch branches", "do Walk west",
+            foreach (string arg in new[] { cli, "--seed", "17", "wait 30", "try do Start a fire", "try do Add birch branches", "do Walk west",
                          "do Walk east", "wait 120", "sleep 480", $"save {save}" })
                 psi.ArgumentList.Add(arg);
             Process p;
