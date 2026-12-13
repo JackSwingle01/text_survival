@@ -8,23 +8,19 @@ internal sealed partial class Deciding
 
     static Next? ToNext(Move? move) => move is { } m ? new Next(m.Activity, m.Minutes, m.ForecastMinutes) : null;
 
-    /// The plan taken with the planner's answer as its steps, and set out on.
     Next Adopt(Plan plan, Next answer)
     {
         answered = (plan.Goal, plan.Priority, answer);
         return ToNext(Runner.Adopt(plan, StepsOf(answer), answer.Route, answer.RouteMinutes)) ?? answer;
     }
 
-    /// The plan in force given the planner's next answer as its steps. Returns the head step's act; the planner's route to the
-    /// first step is walked as found.
     Next Commit(Next answer)
     {
         if (mind.Plan is { } plan) answered = (plan.Goal, plan.Priority, answer);
         return ToNext(Runner.Commit(StepsOf(answer), answer.Route, answer.RouteMinutes)) ?? answer;
     }
 
-    /// Its own steps, the trip's one source, a Go to where it goes, or, worked where it stands, one Work step here: every answer
-    /// has a step. With hands, Pack first when leaving camp, a TopUp at each pile on the way home with nothing at Need.
+    /// Every answer has a step, work in place one Work step here; hands Pack leaving camp, and TopUp homeward with nothing at Need.
     List<PlanStep> StepsOf(Next answer)
     {
         if (answer.Activity is Travel && WorkedHere(answer)) throw new InvalidOperationException($"{Id} was given a walk with nowhere to go");
@@ -55,12 +51,10 @@ internal sealed partial class Deciding
     /// Work where it stands runs as long as a plan on its forecast may: its plan's time limit ends it first.
     static int WorkHereMinutes(Next answer) => (int)(PlanRunner.TimeLimit(answer.ForecastMinutes) / PlanRunner.TimeLimitFactor);
 
-    /// An answer with no steps of its own, no source to go to and nowhere else to go: done where it stands.
     bool WorkedHere(Next answer) => answer.Steps == null && !(answer.Trip is [var leaf] && answer.At == leaf.Tile)
         && (answer.At is not TileId at || at == Here);
 
-    /// The plan's goal worked where it stands: its planner's act here, handed back to be planned anew once it answers with a
-    /// walk or a source, done once it has none.
+    /// The Work step: its planner's act here, handed back to be planned anew once it answers with a walk or a source.
     StepWork WorkHere() => mind.Plan is { } plan && Answer(plan).Step is { } answer
         ? WorkedHere(answer) ? StepWork.Do(AsMove(answer)) : StepWork.HandBack
         : StepWork.Done;

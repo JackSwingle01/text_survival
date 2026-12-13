@@ -44,3 +44,21 @@ Revised: `OneMindArchitectureTests.ANewPlanOverOneInForce_IsRefused` (pre-existi
   that people and animals both adopted plans, so the run is the proof that no planner answers stepless.
 Decision: a hunt from camp under the day's job reads no InHand detour at its step: any Need of the person's own
   displaces the job, an interrupt. Its test shows a Stanch detour kept over its step and a Need ending it.
+Revised: the first cut made a Work step for an answer at its own tile, but the Work verb did an answer only with no
+  target, so such an answer was handed back and found again each decision → one predicate, `Deciding.WorkedHere`, read
+  by both `StepsOf` and `WorkHere`.
+Measured: the band run, `Band.Start` seeds 1 to 6, 4 days, every living member set "explore" each dawn (a throwaway
+  probe, not committed): main 521efb8d 50 of 88 job reports "still at it when night fell" (6 at camp, 44 away), 21
+  "back at camp at dusk"; this branch 37 of 88 (9 at camp, 28 away), 36 "back at camp at dusk". 88, not 96: members
+  who died take no job on later days.
+Follow-up: 9 of the 37 still open at nightfall in the band run were at camp, so another plan held them there with no
+  in-hand read of the job: likely a walked plan whose head is elsewhere, or a Critical. The job as a goal, #1036, removes
+  the dusk close altogether; whether it is worth chasing before then is Jack's.
+Revised: the fast suite's `CommentHygieneTests.SimComments_StayUnderTheRatchet` went red on `Plan.cs`, `Memories.cs` and
+  `Steps.cs` → the comments that restated the code went, the whys kept.
+Measured: `ANIMAL_DECIDES`, seeds 17, 42, 123, 23 for 72 h: main 521efb8d and this branch identical, line for line.
+Measured: NPC bench, 20 seeds, 60 days, against `baselines` at 637e26e1: alive 14 → 13, starvation deaths 2 → 3
+  (seeds 5, 42, 1111); main's last twelve nightly benches ran 12 to 16 alive and 0 to 4 starved, so within the spread.
+  `FOOD_BENCH`, 20 seeds, 60 days, against `baselines`: every row within a few hundredths, week 1 nearly identical.
+Review (done in this session, no sub-agent tool): read the diff against the ticket, the spec and principles-code.md;
+  no finding beyond the comment ratchet above.
