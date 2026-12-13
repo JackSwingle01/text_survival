@@ -7,8 +7,8 @@ namespace Survival.Web;
 
 /// What the client posts to Act. Exactly one of Verb, Advance, Stop or Look.
 /// Verb: an id from the current view, which starts it; a combat Move also takes To.
-/// Advance: run the job under way for up to this many game minutes.
-/// Stop: drop the job under way, keeping what it did so far.
+/// Advance: run the activity under way for up to this many game minutes.
+/// Stop: drop the activity under way, keeping what it did so far.
 /// Minutes: with a Verb that offers Durations, how long to run it.
 /// Look: a tile to read the menu of, in this view and every one after; it runs no time.
 public sealed record ActDto(string? Verb = null, int? Advance = null, bool? Stop = null, CellDto? To = null, int? Minutes = null, int? Choice = null,
@@ -37,7 +37,7 @@ public sealed record ViewDto(
     MapDto Map,
     CombatDto? Combat,
     ForageDto? Forage,
-    JobDto? Job,
+    UnderwayDto? Underway,
     ReceiptDto? Receipt,
     IReadOnlyList<LogDto> Log,
     string Outcome,
@@ -75,9 +75,10 @@ public sealed record ClockDto(int Day, int MinuteOfDay, string Season, string Sk
 public sealed record FeelsDto(double TotalF, IReadOnlyList<FeelsTermDto> Terms);
 public sealed record FeelsTermDto(string Name, double DeltaF);
 
-/// Stat: warmth, food, water, rest, vitality. Pct 0-1 for the bar. Details: the hover lines, one fact each. No priority: want, need and
-/// critical are how an NPC ranks what to see to, not what the player is shown.
-public sealed record VitalDto(string Stat, double Pct, IReadOnlyList<string> Details);
+/// Stat: warmth, food, water, rest, company, vitality. Pct 0-1 for the bar. Details: the hover lines, one fact each. No priority: want,
+/// need and critical are how an NPC ranks what to see to, not what the player is shown. WantPct, NeedPct: where company, whose lines are
+/// its own, turns low and critical on the bar, its Want and Need lines; the rest share the page's.
+public sealed record VitalDto(string Stat, double Pct, IReadOnlyList<string> Details, double? WantPct = null, double? NeedPct = null);
 
 /// Kind: danger, cold or warn. Rank orders them, higher first. Lines: the hover detail.
 public sealed record AlertDto(string Id, string Text, string Kind, int Rank, string Icon, IReadOnlyList<string> Lines);
@@ -246,7 +247,7 @@ public sealed record CellDto(int X, int Y);
 /// the stop in the game's words, null when it simply ran its time; a
 /// round that ended the fight gives the fight's end as Narration tells it.
 /// Finds, Mood and Luck: a forage's haul so far, by resource with how many finds and how much, its luck's mood line and tier.
-public sealed record JobDto(string Label, string Kind, int DoneMinutes, int? TotalMinutes, bool Finished, string? Outcome, string? Reason,
+public sealed record UnderwayDto(string Label, string Kind, int DoneMinutes, int? TotalMinutes, bool Finished, string? Outcome, string? Reason,
     int? FromX, int? FromY, string? Dir, IReadOnlyList<FindDto>? Finds = null, string? Mood = null, string? Luck = null);
 /// Category: fuel, tinder, food, medicine, material or water, for its colour and icon. Quantity: how much, under
 /// its name on the find's card: pieces counted, the rest measured.
@@ -291,12 +292,12 @@ public sealed record ActorDetailDto(int Id, string Name, string Doing, IReadOnly
 /// last dusk report, and the valley live.
 public sealed record BandViewDto(string When, IReadOnlyList<MemberDto> People, double FoodKcal, double FuelKg, double WaterL, IReadOnlyList<GroundDto> Grounds,
     IReadOnlyList<BandChoiceDto> Builds, IReadOnlyList<BandChoiceDto> Technologies, IReadOnlyList<string> Report, bool Over, ObserverViewDto Live);
-/// Id: what a duty names; Name: what the leader reads.
+/// Id: what a job names; Name: what the leader reads.
 public sealed record BandChoiceDto(string Id, string Name);
 /// Wants: each stat at Want or above, in words, the most pressing first. X, Y: where they are.
 public sealed record MemberDto(int Id, string Name, bool Alive, IReadOnlyList<string> Wants, IReadOnlyList<string> Knows, int X, int Y);
 public sealed record GroundDto(int X, int Y, string Terrain);
-/// The duties a leader sets at dawn: Kind a DutyKind's name; X and Y where it is done, the camp without them.
+/// The jobs a leader sets at dawn: Kind a JobKind's name; X and Y where it is done, the camp without them.
 /// A watched day's moment: the valley live, whether it has reached the dusk report and whether the night after it has reached first
 /// light; the band's view then holds the report.
 public sealed record BandWatchDto(ObserverViewDto Live, bool Dusk, bool FirstLight);
@@ -309,8 +310,10 @@ public sealed record TileMenuDto(int X, int Y, string Place, string? Terrain, Ti
 /// One on the tile, a row of the list: its map icon, its name, what it is doing, and an animal's group as how many it is one of;
 /// Panel, what selecting it shows; Opinion, a person's of the player while they stand together.
 public sealed record TileActorDto(int Id, string Icon, string Name, string Doing, string? Group, PersonPanelDto Panel, OpinionDto? Opinion = null);
-public sealed record DayDto(IReadOnlyList<DutyDto> Duties);
-public sealed record DutyDto(int Who, string Kind, int? X = null, int? Y = null, string? Focus = null, string? Recipe = null, string? Technology = null);
+/// Someone followed by id: the menu of the tile they are on now, or, as Lost, why in words they can be followed no longer.
+public sealed record FollowDto(int Id, TileMenuDto? Menu, string? Lost);
+public sealed record DayDto(IReadOnlyList<BandJobDto> Jobs);
+public sealed record BandJobDto(int Who, string Kind, int? X = null, int? Y = null, string? Focus = null, string? Recipe = null, string? Technology = null);
 
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase,
     DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull)]
@@ -326,4 +329,5 @@ public sealed record DutyDto(int Who, string Kind, int? X = null, int? Y = null,
 [JsonSerializable(typeof(DayDto))]
 [JsonSerializable(typeof(BandWatchDto))]
 [JsonSerializable(typeof(TileMenuDto))]
+[JsonSerializable(typeof(FollowDto))]
 public partial class HostJson : JsonSerializerContext;

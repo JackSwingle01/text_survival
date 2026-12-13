@@ -58,7 +58,7 @@ public class CrossingPaceTests
         TestKit.SetLayers(legless, "Right Leg", 0);
         var w = WithPerson(legless);
         var r = Sim.Step(w, new Travel(P, Direction.East), 60);
-        Assert.Equal((Traversal.CannotWalkPrefix + "no working leg", 0), (r.InterruptedReason, r.MinutesElapsed));
+        Assert.Equal((Traversal.CannotWalkPrefix + "no working leg", 0), (r.Reason, r.MinutesElapsed));
         Assert.Null(w.Agent(P).Crossing);
     }
 

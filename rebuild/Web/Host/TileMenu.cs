@@ -48,7 +48,7 @@ static class TileMenu
         else lines.AddRange(LiveView.Insides(w, a));
         var mind = a.Mind;
         if (mind.Plan is { } plan)
-            lines.Add($"Plan: {BandWords.Need(plan.Stat)} at {Words.Of(plan.Priority)}, {Ago(w.Minute - plan.StartedMinute)} in, {plan.TimeLimitMinutes} min allowed");
+            lines.Add($"Plan: {BandWords.Need(plan.Goal)} at {Words.Of(plan.Priority)}, {Ago(w.Minute - plan.StartedMinute)} in, {plan.TimeLimitMinutes} min allowed");
         foreach (var step in mind.Steps.Take(4))
             lines.Add($"  then {Words.Of(step.Verb)} at {BandWords.At(w, step.At)}{(step.WorkMinutes > 0 ? $", {step.WorkMinutes} min" : "")}");
         lines.Add($"Doing: {LiveView.Doing(a)}");

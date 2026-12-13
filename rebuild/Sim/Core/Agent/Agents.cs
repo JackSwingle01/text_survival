@@ -26,11 +26,11 @@ public static class Agents
         return ids;
     }
 
-    /// Drops its rng streams too: ids are never made twice (NewId), so a save need not carry them.
+    /// Drops its rng streams too: ids are never made twice (NewId), so a save need not carry them, and what others hold of it
+    /// is harmless where it stays: it fades as any opinion apart does.
     public static void Remove(World world, AgentId id)
     {
         if (!world.Agents.Remove(id)) throw new InvalidOperationException($"No agent {id} to remove");
-        Opinion.Forget(world, id);
         Travelling.Forget(world, id);
         Proposals.Forget(world, id);
         foreach (var name in world.Rngs.Keys.Where(k => k.IsFor(id)).ToList()) world.Rngs.Remove(name);

@@ -89,7 +89,8 @@ a test run is not this check.
   prints reference bodies, deprivation timelines and death by starvation. The others are named in their
   test classes: `NPC_BENCH` runs `NpcBenchReport`, compare with `npc-bench.txt` on `baselines`;
   `FOOD_BENCH` runs `FoodBenchReport`; `HAUL_REPORT`, `GRAZE_MOVES`, `SMALL_GAME_REPORT` and `RAW_MEALS`
-  run the reports their names say. Show before on main and after. Where no report shows the change, use the CLI.
+  run the reports their names say; `ANIMAL_DECIDES` runs `AnimalDecidesReport`, how often animals decide
+  and regroup and how close herds keep. Show before on main and after. Where no report shows the change, use the CLI.
 - **Animal behaviour you want to watch: the sim replay.** `SIM_REPLAY` runs `SimReplayRecorder`, which records the valley's
   animals on one build; record main and the change, and play both side by side in `rebuild/Tools/SimReplay`,
   as its README says. Publish it as an artifact to hand it over.

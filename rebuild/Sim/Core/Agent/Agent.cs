@@ -24,9 +24,6 @@ public sealed class Agent
     [JsonIgnore] public BodyState Body => Members.Single();
     /// The agent stays on Tile until the crossing completes (Travel).
     public Crossing? Crossing { get; set; }
-    /// So kin can follow a crossing too short to see under way (Fauna.Following).
-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public Departure? LastLeft { get; set; }
     /// Null for the player, whose activities live inside one Sim.Step, and for an agent about to decide.
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Doing? Doing { get; set; }

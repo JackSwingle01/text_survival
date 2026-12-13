@@ -506,7 +506,7 @@ public static class Scenarios
                     var camp = p.Tile;
                     her.Tile = Map.Step(camp, Direction.West);
                     Items.AddPieces(Items.PackOf(her)!, Resource.PineFirewood, [2.4, 2.6]);
-                    her.Mind.Plan = new Plan(Stat.Warmth, Priority.Want, w.Minute, 600);
+                    her.Mind.Plan = new Plan(Goal.Warmth, Priority.Want, w.Minute, 600);
                     her.Mind.Steps = [new PlanStep(StepVerb.Fire, camp)];
                     var home = new Travel(her.Id, Direction.East);
                     Traversal.Begin(w, home);

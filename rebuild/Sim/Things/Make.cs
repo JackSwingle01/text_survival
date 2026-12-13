@@ -647,7 +647,7 @@ public static class Making
         var r = Recipes.Get(m.Recipe);
         if (r.Result.Placed) return PlacedMinute(world, agent, pack, r, events);
         var p = ProjectFor(pack, r.Id, m.Target) ?? throw new InvalidOperationException($"{agent.Id} is making {r.Id} with no project for it");
-        if ((BodyRefusal(world, agent, r) ?? MissingTool(pack, r, begun: true) ?? Unmet(world, agent, r)) is { } stop) return StopReason.Interrupted(stop.Reason);
+        if ((BodyRefusal(world, agent, r) ?? MissingTool(pack, r, begun: true) ?? Unmet(world, agent, r)) is { } stop) return StopReason.Stopped(stop.Reason);
         p.MinutesDone += WorkPerMinute(world, agent, pack, r);
         Skills.Award(world, agent, Skill.Crafting, Skills.CraftXpPerHour / 60, events);
         return p.MinutesDone < r.Minutes - 1e-9 ? null : Finish(world, agent, r, m.Target, events);
@@ -657,7 +657,7 @@ public static class Making
     {
         var p = TileProjectFor(world, agent, r) ?? throw new InvalidOperationException($"{agent.Id} is building {r.Id} with nothing half-built for it");
         if (r.Requires.Contains(Requirement.Light) && Work.TooDarkToWork(world, agent)) return Work.TooDarkStop;
-        if ((BodyRefusal(world, agent, r) ?? MissingTool(pack, r, begun: true) ?? Unmet(world, agent, r)) is { } stop) return StopReason.Interrupted(stop.Reason);
+        if ((BodyRefusal(world, agent, r) ?? MissingTool(pack, r, begun: true) ?? Unmet(world, agent, r)) is { } stop) return StopReason.Stopped(stop.Reason);
         p.MinutesDone += WorkPerMinute(world, agent, pack, r);
         Skills.Award(world, agent, Skill.Crafting, Skills.CraftXpPerHour / 60, events);
         return p.MinutesDone < r.Minutes - 1e-9 ? null : Place(world, agent, pack, r, p, events);

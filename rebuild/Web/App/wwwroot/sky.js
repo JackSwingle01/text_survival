@@ -25,7 +25,7 @@ export function lightOf(clock) {
 
 const mix = (a, b, k) => Object.fromEntries(Object.keys(a).map((t) => [t, a[t] + (b[t] - a[t]) * k]));
 
-/** The light drawn each frame. at takes the view's clock and minute, and the minute a job is playing or null when none
+/** The light drawn each frame. at takes the view's clock and minute, and the minute a verb is playing or null when none
  *  is. A view with a new minute is eased toward from what was last drawn,
  *  so a chunk that lands mid-frame, or one no frame drew, never steps the light. */
 export function createSky() {

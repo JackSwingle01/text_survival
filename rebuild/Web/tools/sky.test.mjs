@@ -57,7 +57,7 @@ function playNight(chunk, { framesPerChunk = chunk, twoViewsAFrame = false } = {
     drawn = [];
   let minute = 18 * 60;
   const draw = (view, played) => drawn.push({ at: played ?? view, light: sky.at(clockAt(view), view, played) });
-  draw(minute, null); // before the job
+  draw(minute, null); // before the verb
   minute += 1;
   draw(minute, null); // the first act
   while (minute < 32 * 60) {
@@ -66,7 +66,7 @@ function playNight(chunk, { framesPerChunk = chunk, twoViewsAFrame = false } = {
     minute += chunk;
     for (let f = 0; f <= framesPerChunk; f++) draw(minute, before + ((minute - before) * f) / framesPerChunk);
   }
-  draw(minute, null); // the job over, nothing played
+  draw(minute, null); // the verb over, nothing played
   draw(minute, null); // the same view again, as a stop that adds no minutes draws it
   return drawn;
 }
