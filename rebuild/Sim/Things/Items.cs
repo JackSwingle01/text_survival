@@ -501,8 +501,8 @@ public static class Items
         return (moved.Count, moved.Sum(p => p.Kg));
     }
 
-    /// The one rule for taking by weight. Discrete: whole pieces, lightest first or in order; the first piece that fits
-    /// limitKg moves even when kg asks for less than it, then more within both kg and limitKg. Chosen pieces
+    /// The one rule for taking by weight. Discrete: whole pieces, lightest first or in order; the first piece moves if
+    /// it fits limitKg, even when kg asks for less than it, then more within both kg and limitKg. Chosen pieces
     /// move instead, kg aside, while they fit limitKg.
     public static double Move(Inventory from, Inventory to, Resource r, double kg, double limitKg = double.PositiveInfinity,
         Func<IEnumerable<Piece>, IEnumerable<Piece>>? order = null, ChosenPieces? chosen = null)
