@@ -171,14 +171,16 @@ public class NpcKitTests(ITestOutputHelper output)
 
     /// Setting out with Stagnant water in its skin and fresh water on the camp pile: it pours the Stagnant water out and
     /// tops up from the pile, so it leaves carrying fresh water, and none of the pile's water went into the Stagnant skin.
-    [Fact]
-    public void SettingOut_WithStagnantWaterInTheSkin_ItLeavesWithFreshWater()
+    [Theory]
+    [InlineData(0.5)]
+    [InlineData(1.5)]
+    public void SettingOut_WithStagnantWaterInTheSkin_ItLeavesWithFreshWater(double stagnantL)
     {
         var (w, npc, camp) = Alone(Sticks);
         var pack = MindOf(npc).Pack;
         Give(npc, "waterskin", "fire_striker");
         TestKit.Give(pack, Resource.Tinder, 0.25);
-        Items.Add(pack, Resource.Water, 0.5, [new HeldEffect(EffectKind.Stagnant, 1, false)]);
+        Items.Add(pack, Resource.Water, stagnantL, [new HeldEffect(EffectKind.Stagnant, 1, false)]);
         var pile = Items.PileAt(w, camp);
         TestKit.Give(pile, Resource.Water, 3);
         SetOut(w, npc, camp);
@@ -187,5 +189,22 @@ public class NpcKitTests(ITestOutputHelper output)
         Assert.Equal(0, Effects.Severity(Items.AmountEffectsOf(pack, Resource.Water), EffectKind.Stagnant));
         Assert.Equal(0, Effects.Severity(Items.AmountEffectsOf(pile, Resource.Water), EffectKind.Stagnant));
         Assert.Equal(3 - carried, Items.Have(pile, Resource.Water), 6);
+    }
+
+    /// Less fresh water on the pile than the Stagnant water carried: it keeps its reserve and leaves the pile's water alone.
+    [Fact]
+    public void SettingOut_WithLessFreshWaterThanStagnant_ItTakesNone()
+    {
+        var (w, npc, camp) = Alone(Sticks);
+        var pack = MindOf(npc).Pack;
+        Give(npc, "waterskin", "fire_striker");
+        TestKit.Give(pack, Resource.Tinder, 0.25);
+        Items.Add(pack, Resource.Water, 1, [new HeldEffect(EffectKind.Stagnant, 1, false)]);
+        var pile = Items.PileAt(w, camp);
+        TestKit.Give(pile, Resource.Water, 0.3);
+        SetOut(w, npc, camp);
+        Assert.Equal(1, Items.Have(pack, Resource.Water), 6);
+        Assert.Equal(0.3, Items.Have(pile, Resource.Water), 6);
+        Assert.Equal(0, Effects.Severity(Items.AmountEffectsOf(pile, Resource.Water), EffectKind.Stagnant));
     }
 }

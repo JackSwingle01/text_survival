@@ -39,3 +39,27 @@ NPC takes fresh water with Stagnant water carried in that time.
 Follow-up: `StockCamp` still counts no water room while the pack's water is Stagnant (#1081), so a summer camp gets
 no water from that NPC; with `PourOut` it could pour and fill at a fresh pool instead. A gather leaf fills the skin,
 not `Take`, so it needs its own pour step. Not this ticket's path.
+
+## Review
+
+Revised: the spec review found `TopUp` (walking home over a pile) picks up water by its own `Pick<PickUp>`, not
+`Take`, so it still mixed fresh water into a Stagnant pack. It reads the same rule now.
+
+Revised: `WaterForTrip` counted Stagnant water as trip water, so a skin holding `TripWaterL` of it was never topped
+up. It counts only fresh water now. Red first: the 1.5 L case of `SettingOut_WithStagnantWaterInTheSkin_ItLeavesWithFreshWater`.
+
+Revised: empty or skip is now a choice, not "always empty": the Stagnant water is poured out only where at least as
+much fresh water is at the source (`PourStagnantFor`); with less, it takes none (`SettingOut_WithLessFreshWaterThanStagnant_ItTakesNone`).
+Measured against the source, not the take: a trip takes `TripWaterL`, and the rest stays at camp as the reserve.
+A take refused for any reason but water room pours nothing.
+
+Revised: changed a pre-existing test, `WithStagnantWaterCarried_ItMeltsSnowAndDrinksTheMelt`: it asserted the pack
+kept its 2 L Stagnant; now, with the melt piling up past 2 L, the NPC pours it out and takes the melt. It asserts the
+pack's water is never mixed: all Stagnant as it was, or fresh.
+
+Revised: the verb is offered for water only (`r == Resource.Water`), as the activity pours only water. GLOSSARY's
+Stagnant entry says when it is poured out.
+
+Kept: `PourStagnantFor` and `MixesStagnant` in Cooking.cs, not Water.cs, which the review asked for: Water.cs and
+Gathering.cs are at the comment cap. No unit test of `PourOut`'s refusal: `VerbsTests` checks every verb's refusal
+against `Step`, and `ActionGen` drives it in the property search.

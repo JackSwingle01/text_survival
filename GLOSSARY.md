@@ -348,7 +348,8 @@ mixed by weight with the rest of a container's water. Which sources are still is
 carried or straight from the source, can bring nausea, more the more of it; heat clears it. Running water, melted snow
 and melted ice are never Stagnant, and neither is the water standing on the ground. A drink takes fresh water where it
 stands over Stagnant water carried. Someone with hands neither drinks nor draws Stagnant water until thirst is bad
-enough, the level the nausea row names; before that it goes for fresh water. An animal drinks it as it comes.
+enough, the level the nausea row names; before that it goes for fresh water. It pours Stagnant water it carries out
+where at least as much fresh water is there to take, and takes none into it otherwise. An animal drinks it as it comes.
 Read as "50% stagnant".
 _Avoid_: dirty water, foul, contaminated
 

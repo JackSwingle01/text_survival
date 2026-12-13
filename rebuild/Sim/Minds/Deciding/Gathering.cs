@@ -248,7 +248,8 @@ internal sealed partial class Deciding
     Next? Take(Resource r, double kg, IEnumerable<Resource> wanted)
     {
         if (Pick<PickUp>(p => p.Resource == r && p.From == null, p => p with { Kg = kg }) is not var (take, refused)) return null;
-        if (Items.InContainers(r) && PileHere is { } pile && PourOutFor(pile) is { } pour) return pour;
+        if (Items.InContainers(r) && PileHere is { } pile && MixesStagnant(pile))
+            return refused == null || refused.Missing is MissingState { Lack: Lack.WaterRoomKg } ? PourStagnantFor(pile) : null;
         return WantsRoom(r, refused) switch
         {
             true => MakeRoom(wanted.Append(r).ToHashSet()),

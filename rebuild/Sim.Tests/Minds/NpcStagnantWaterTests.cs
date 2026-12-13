@@ -169,8 +169,8 @@ public class NpcStagnantWaterTests(ITestOutputHelper output)
         Assert.True(Items.Have(w.Stations[pit].Ready, Resource.Water) < 3);
     }
 
-    /// At Need with snow, a fire and Stagnant water in the pack: it melts snow and drinks the melt, never pouring it into the
-    /// Stagnant pack, and drinks well before its thirst reaches Critical.
+    /// At Need with snow, a fire and Stagnant water in the pack: it melts snow and drinks the melt, never mixing the melt with
+    /// Stagnant water in the pack, and drinks well before its thirst reaches Critical.
     [Fact]
     public void WithStagnantWaterCarried_ItMeltsSnowAndDrinksTheMelt()
     {
@@ -188,8 +188,8 @@ public class NpcStagnantWaterTests(ITestOutputHelper output)
         output.WriteLine(string.Join("\n", log.Where(e => e is Drank or TransformationFinished or Moved or PickedUp or PutOnPile)));
         Assert.Contains(log.OfType<Drank>(), e => e.Who == npc.Id);
         Assert.True(npc.Body.HydrationMl > Body.MaxHydrationMl * Priorities.WaterCriticalPct);
-        Assert.True(Items.Have(npc.Mind.Pack, Resource.Water) <= 2 + 1e-9, "melted water went into the pack");
-        Assert.Equal(1, Effects.Severity(Items.AmountEffectsOf(npc.Mind.Pack, Resource.Water), EffectKind.Stagnant), 9);
+        double stagnant = Effects.Severity(Items.AmountEffectsOf(npc.Mind.Pack, Resource.Water), EffectKind.Stagnant);
+        Assert.True(stagnant == 0 || stagnant == 1 && Items.Have(npc.Mind.Pack, Resource.Water) <= 2 + 1e-9, $"melted water went into the Stagnant pack: {stagnant}");
     }
 
     /// At camp with its thirst met and the camp short of water, stocking camp: the Stagnant water it carries stays in the pack,
