@@ -123,6 +123,15 @@ public class BuryBodyTests
     }
 
     [Fact]
+    public void TheDevReport_ListsAGrave()
+    {
+        var (w, dead) = ADeadPersonAtCamp();
+        var camp = w.Agent(dead).Tile;
+        Sim.Step(w, BuryOffered(w, LocationFeatures.OfAgent(w, dead)).Activity, Verbs.UntilDoneMinutes);
+        Assert.Contains(Report.Finds(w), f => f.Kind == "grave" && f.Tile == camp && f.Category == FindCategory.DeadMatter);
+    }
+
+    [Fact]
     public void AnAnimalsCarcass_OffersNoBury()
     {
         var (w, _) = ADeadPersonAtCamp();
