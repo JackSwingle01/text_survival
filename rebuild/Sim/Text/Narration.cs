@@ -306,6 +306,7 @@ public static class Narration
         (Proposal.GoYourOwnWay, _) => ($"{Names.Cap(to)} and {who} go separate ways.", Tone.Plain),
         (Proposal.WouldYou, Answer.Agreed) => ($"{who} agrees to {BandWords.Job(world, x.Job!)}.", Tone.Good),
         (Proposal.ComeWithMe, Answer.Agreed) => ($"{who} agrees to come with {to}.", Tone.Good),
+        (Proposal.WouldYou, Answer.DoesNotKnowHow) => ($"{who} does not know how to {BandWords.Job(world, x.Job!)}.", Tone.Bad),
         (_, Answer.Agreed) => throw new NotSupportedException($"An agreed {x.Proposal} is told by its gift"),
         _ => ($"{who} refuses {WhatWasAsked(world, x, to)}: {Because(x, to)}.", Tone.Bad),
     };
@@ -323,11 +324,8 @@ public static class Narration
         Answer.ThinksTooLittle => $"their opinion of {to} is {Signed(x.Opinion!.Value)}, and {Takes(x.Proposal)} takes {Signed(Proposals.AgreesAtOpinion(x.Proposal))}; "
             + "time together, gifts and help at their camp raise it",
         Answer.SeeingToItself => $"they are {CriticalWord(x.Need!.Value)}, and see to that first",
-        Answer.DoesNotKnowHow when x.Job!.Kind == JobKind.Trap => x.Lacks is { } t
-            ? $"they carry no snare, and making one takes {Technologies.NameOf(t)}" : "they carry no snare",
-        Answer.DoesNotKnowHow => $"they do not know {Technologies.NameOf(x.Lacks!)}",
         Answer.NoneToSpare => "they have none to spare",
-        Answer.Agreed => throw new NotSupportedException("An agreed proposal has no cause to give"),
+        Answer.Agreed or Answer.DoesNotKnowHow => throw new NotSupportedException($"{x.Answer} has a line of its own"),
     };
 
     static string Takes(Proposal p) => p switch

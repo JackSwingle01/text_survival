@@ -285,7 +285,7 @@ public class ProposalTests
     }
 
     /// Each no names its cause and, where there is one, what would change it: the opinion against the line it falls short of, the
-    /// Critical need, the technology lacked, none to spare.
+    /// Critical need, none to spare.
     [Fact]
     public void ARefusedWouldYou_NamesTheOpinionItFallsShortOf_AndWhatRaisesIt()
     {
@@ -302,14 +302,6 @@ public class ProposalTests
         parched.Body.HydrationMl = 0.1 * Body.MaxHydrationMl;
         var line = LineOf(w, AnswerIn(Propose(w, new WouldYou(P, parched.Id, FetchWater))));
         Assert.Equal($"{Names.Cap(Cause.Describe(w, parched.Id))} refuses to fetch water for the camp: they are parched, and see to that first.", line);
-    }
-
-    [Fact]
-    public void ARefusedWouldYou_NotKnowingHow_NamesTheTechnology()
-    {
-        var (w, unskilled) = Met();
-        var line = LineOf(w, AnswerIn(Propose(w, new WouldYou(P, unskilled.Id, new Job(JobKind.Build, null, Recipe: "smoke_meat")))));
-        Assert.Equal($"{Names.Cap(Cause.Describe(w, unskilled.Id))} refuses to build a smoke meat: they do not know {Technologies.NameOf("smoking")}.", line);
     }
 
     [Fact]

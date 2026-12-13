@@ -179,12 +179,12 @@ public static class Proposals
     /// A job asked, Come along or another: thought too little of, its own Critical first, or not knowing how; else agreed.
     static Answered AnswerToJob(World world, Agent asker, Agent person, Proposal proposal, Job? job)
     {
-        Answered Say(Answer answer, double? opinion = null, Stat? need = null, string? lacks = null) =>
-            new(world.Minute, person.Id, asker.Id, asker.Tile, proposal, answer, job, opinion, need, lacks);
+        Answered Say(Answer answer, double? opinion = null, Stat? need = null) =>
+            new(world.Minute, person.Id, asker.Id, asker.Tile, proposal, answer, job, opinion, need);
         double opinion = Opinion.Of(person, asker);
         if (opinion < AgreesAtOpinion(proposal)) return Say(Answer.ThinksTooLittle, opinion: opinion);
         if (Critical(Priorities.Of(world, person.Id)) is { } need) return Say(Answer.SeeingToItself, need: need);
-        if (job != null && !KnowsHow(person, job, out var lacks)) return Say(Answer.DoesNotKnowHow, lacks: lacks);
+        if (job != null && !KnowsHow(person, job)) return Say(Answer.DoesNotKnowHow);
         return Say(Answer.Agreed);
     }
 
@@ -192,26 +192,14 @@ public static class Proposals
     static Stat? Critical(StatPriorities priorities) => Enum.GetValues<Stat>().Where(s => priorities[s] == Priority.Critical)
         .OrderBy(s => Array.IndexOf(Priorities.Ladder, Goals.Of(s))).Cast<Stat?>().FirstOrDefault();
 
-    /// A build of a recipe it may make, and snares to set that it carries or may make; lacks, the technology it would take.
-    static bool KnowsHow(Agent person, Job job, out string? lacks)
+    /// A build of a recipe it may make, and snares to set that it carries or may make.
+    static bool KnowsHow(Agent person, Job job) => job.Kind switch
     {
-        lacks = null;
-        switch (job.Kind)
-        {
-            case JobKind.Build:
-                var recipe = Recipes.Get(job.Recipe!);
-                lacks = recipe.Technology;
-                return Technologies.Refusal(person.Mind, recipe) == null;
-            case JobKind.Trap:
-                var snares = Recipes.All.Where(r => r.Result.Gear is string kind && Items.GearKinds[kind].Tool == ToolType.Snare).ToList();
-                lacks = snares.Select(r => r.Technology).FirstOrDefault(t => t != null);
-                return person.Mind.Pack.Gear.Any(g => Items.Def(g).Tool == ToolType.Snare) || snares.Any(r => Technologies.Refusal(person.Mind, r) == null);
-            case JobKind.Forage or JobKind.Hunt or JobKind.Process or JobKind.Research or JobKind.Water or JobKind.ComeAlong or JobKind.Explore:
-                return true;
-            default:
-                throw new ArgumentOutOfRangeException(nameof(job), job.Kind, null);
-        }
-    }
+        JobKind.Build => Technologies.Refusal(person.Mind, Recipes.Get(job.Recipe!)) == null,
+        JobKind.Trap => person.Mind.Pack.Gear.Any(g => Items.Def(g).Tool == ToolType.Snare)
+            || Recipes.All.Any(r => r.Result.Gear is string kind && Items.GearKinds[kind].Tool == ToolType.Snare && Technologies.Refusal(person.Mind, r) == null),
+        JobKind.Forage or JobKind.Hunt or JobKind.Process or JobKind.Research or JobKind.Water or JobKind.ComeAlong or JobKind.Explore => true,
+    };
 
     /// Set to a job asked of it, its takings for the job's drop-off: the person keeps its own camp.
     static void Take(Agent person, Job job)
