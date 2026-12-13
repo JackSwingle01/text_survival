@@ -664,6 +664,7 @@ test('a place on the map gets one icon for each thing remembered there, each its
   assert.deepEqual(names({ bones: true }), ['bones']);
   assert.deepEqual(names({ carcass: true }), ['carcass']);
   assert.deepEqual(names({ body: true }), ['body']);
+  assert.deepEqual(names({ grave: true }), ['ui/burial']);
   assert.deepEqual(names({ rack: true }), ['curing']);
   assert.deepEqual(names({ cache: true }), ['cache']);
   assert.deepEqual(names({ pile: true }), ['loot']);
@@ -677,6 +678,7 @@ test('a place out of sight is drawn dimmed, as last seen; a station is bright on
   const all = {
     fire: 'Cold',
     bones: true,
+    grave: true,
     carcass: true,
     body: true,
     rack: true,
@@ -708,6 +710,7 @@ test('each icon keeps to its corner and inside the cell, however many share a co
     all = {
       fire: 'Steady',
       bones: true,
+      grave: true,
       carcass: true,
       body: true,
       rack: true,
@@ -732,7 +735,7 @@ test('each icon keeps to its corner and inside the cell, however many share a co
   for (const n of ['shelter', 'curing']) assert.ok(top(at(n)) && left(at(n)), n);
   for (const n of ['danger', 'ui/inspect']) assert.ok(top(at(n)) && !left(at(n)), n);
   for (const n of ['loot', 'cache']) assert.ok(!top(at(n)) && left(at(n)), n);
-  for (const n of ['fire', 'body', 'bones', 'carcass']) assert.ok(!top(at(n)), n);
+  for (const n of ['fire', 'body', 'bones', 'ui/burial', 'carcass']) assert.ok(!top(at(n)), n);
   assert.ok(!left(at('fire')), 'the fire keeps the bottom right');
   // however full, no two icons on a row lie one on the other
   for (const p of [

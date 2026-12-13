@@ -575,12 +575,14 @@ const STATES = {
   'nightfire-open': { scenario: 'nightfire', steps: [page.open('fire')] },
   // Winter beside routes worn out of camp and grazing ground, with fresh prints around the player.
   trails: { scenario: 'trails', steps: [] },
-  // One of each mark around camp: a cold pit and a rack, meat and bones, a body, a cache and a pile, a find, far bones dimmed.
+  // One of each mark around camp: a cold pit and a rack, meat and bones, a body, a grave, a cache and a pile, a find, far bones dimmed.
   remains: { scenario: 'remains', steps: [] },
+  'remains-close': { scenario: 'remains', steps: [ZOOM_IN] },
   // Found remains read: the wolf's kill a fox has been at, beside old bones; the person dead of the cold; bones far off.
   'remains-kill': { scenario: 'remains', steps: [placeSheet('q.carcass')] },
   'remains-body': { scenario: 'remains', steps: [placeSheet('q.body')] },
   'remains-bones': { scenario: 'remains', steps: [placeSheet('q.bones && !q.carcass')] },
+  'remains-grave': { scenario: 'remains', steps: [placeSheet('q.grave')] },
   // The Deadfall Maze's den found, a lit torch in hand: Smoke it out and Reach in, with their odds.
   den: { scenario: 'den', steps: [page.open('here')] },
   'den-verbs': {

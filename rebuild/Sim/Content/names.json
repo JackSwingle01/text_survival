@@ -510,6 +510,23 @@
   "Medicine": "medicine",
   "Materials": "materials"
  },
+ "SignKind": {
+  "Body": "body",
+  "Carcass": "carcass",
+  "Pile": "pile",
+  "FirePit": "fire pit",
+  "Shelter": "shelter",
+  "Prints": "prints",
+  "Trail": "trail",
+  "WorkedGround": "worked ground",
+  "Grazed": "grazed ground",
+  "Felled": "felled trees",
+  "Picked": "picked-over ground",
+  "Bones": "bones",
+  "Trodden": "trodden ground",
+  "Bedding": "bedding",
+  "Grave": "grave"
+ },
  "CacheKind": {
   "BuriedInSnow": "food buried in snow",
   "IceCrevasse": "ice crevasse",

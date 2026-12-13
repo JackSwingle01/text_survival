@@ -34,7 +34,7 @@ public static class LiveView
         var act => string.Concat(act.GetType().Name.Select((ch, i) => i > 0 && char.IsUpper(ch) ? " " + char.ToLowerInvariant(ch) : char.ToLowerInvariant(ch).ToString())),
     };
 
-    /// Fires, stations, shelters, beddings, carcasses, piles, bodies, racks and caches, as they truly are.
+    /// Fires, stations, shelters, beddings, carcasses, piles, bodies, graves, racks and caches, as they truly are.
     public static List<PlaceMarkDto> Places(World w)
     {
         var marks = new SortedDictionary<TileId, PlaceMarkDto>();
@@ -54,6 +54,7 @@ public static class LiveView
         }
         foreach (var a in Nearby.People(w))
             if (!Sim.IsAlive(a)) marks[a.Tile] = At(a.Tile) with { Body = true };
+        foreach (var g in w.Graves.Values) marks[g.Tile] = At(g.Tile) with { Grave = true };
         foreach (var r in w.Racks.Values) marks[r.Tile] = At(r.Tile) with { Rack = true };
         foreach (var c in w.Caches.Values) marks[c.Tile] = At(c.Tile) with { Cache = true };
         return [.. marks.Values];

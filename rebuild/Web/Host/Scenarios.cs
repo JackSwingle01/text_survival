@@ -286,8 +286,8 @@ public static class Scenarios
                     break;
                 }
             // Around camp, one of each mark the map draws, each stood on and taken in, the player back at camp: a cold
-            // pit and a rack, a carcass with meat beside bones, a dead person, a cache beside a pile, a hidden stock discovered,
-            // and bones far off, seen and walked away from, drawn dimmed as last seen.
+            // pit and a rack, a carcass with meat beside bones, a dead person, a grave, a cache beside a pile, a hidden stock
+            // discovered, and bones far off, seen and walked away from, drawn dimmed as last seen.
             case "remains":
                 {
                     var m = Map.Of(w);
@@ -309,6 +309,9 @@ public static class Scenarios
                     var dead = w.Agent(Npc.Spawn(w, Open(1, -2)));
                     dead.Body.BloodPct = 0;
                     Body.MarkDead(dead.Body, w.Minute, Body.TheCold);
+                    var buried = w.Agent(Npc.Spawn(w, Open(3, -2)));
+                    Body.MarkDead(buried.Body, w.Minute, Body.TheCold);
+                    Remains.Bury(w, LocationFeatures.OfAgent(w, buried.Id), AgentId.Player);
                     var store = Open(3, 0);
                     Caches.Place(w, store, CacheKind.RockCleft);
                     Items.AddPieces(Items.PileAt(w, store), Resource.Stone, [0.3]);
@@ -320,7 +323,7 @@ public static class Scenarios
                         .SelectMany(t => Pools.At(w, t).Select((def, i) => (Id: new PoolId(t, i), Def: def)))
                         .FirstOrDefault(x => x.Def is StockPool { RevealAtHours: > 0 });
                     if (discovery.Def == null) throw new InvalidOperationException($"The remains scenario needs a hidden stock near camp; seed {w.Seed} has none");
-                    foreach (var look in new[] { far, pitTile, kill, dead.Tile, store })
+                    foreach (var look in new[] { far, pitTile, kill, dead.Tile, buried.Tile, store })
                     {
                         (p.Tile, p.Crossing) = (look, null);
                         Sim.Step(w, new Wait(AgentId.Player), 1);

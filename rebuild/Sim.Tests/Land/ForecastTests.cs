@@ -415,7 +415,7 @@ public class ForecastTests
             .OrderByDescending(t => routes.RouteTo(t).Count).ThenBy(t => t).First();
         double Held() => w.Agent(who).Members.Sum(b => b.CaloriesKcal + b.FatKg * Body.KcalPerKgFat);
         double before = Held();
-        Memories.BeforeDeciding(w, w.Agent(who)); // the look it takes on choosing the walk: what is in sight then does not stop it
+        Memories.BeforeDeciding(w, w.Agent(who), []); // the look it takes on choosing the walk: what is in sight then does not stop it
         int walked = 0;
         var at = w.Agent(who).Tile;
         foreach (var next in routes.RouteTo(target))

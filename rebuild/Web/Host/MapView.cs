@@ -45,8 +45,9 @@ static class MapView
             var station = underfoot ? stationHere : mem.Station;
             var bedding = underfoot ? beddingHere : mem.Bedding;
             bool discovery = discoveries.Contains(t);
+            bool grave = mem.Signs?.Any(s => s.Kind == SignKind.Grave) == true;
             bool notable = fire != null || station != null || mem.Shelter != null || bedding != null || mem.Carcasses is { Count: > 0 } || mem.Pile is { Count: > 0 } || mem.Danger != Danger.None
-                || mem.Foraged || mem.SmallGame != null || mem.Bodies != null || mem.Rack || mem.Cache || mem.Snare != null || discovery;
+                || mem.Foraged || mem.SmallGame != null || mem.Bodies != null || mem.Rack || mem.Cache || mem.Snare != null || discovery || grave;
             if (!notable) continue;
             double? hoursLeft = underfoot ? (pitHere != null && Fire.IsActive(pitHere) ? Math.Round(Fire.HoursItWillBurn(pitHere), 1) : null)
                 : mem.LitHoursLeftAt(world.Minute) is double h ? Math.Max(0, Math.Round(h, 1)) : null;
@@ -55,7 +56,7 @@ static class MapView
                 mem.Foraged && mem.ForageDensity is double density ? Pools.QualityWord(density) : null,
                 Bones: mem.Carcasses?.Any(c => c.Bones) == true, Body: mem.Bodies != null, Rack: mem.Rack, Cache: mem.Cache, Discovery: discovery, Bedding: bedding,
                 SmallGame: mem.SmallGame is { } game ? Pools.QualityWord(game.Density) : null, SmallGameMinute: mem.SmallGame?.Minute, Snare: mem.Snare != null,
-                StationWhat: station is { } sw ? Names.Title(sw.What) : null, StationIcon: station is { } si ? Words.ResourceIcon(si.What) : null));
+                StationWhat: station is { } sw ? Names.Title(sw.What) : null, StationIcon: station is { } si ? Words.ResourceIcon(si.What) : null, Grave: grave));
         }
         var camp = Memories.CampOf(world, person);
         var sightings = Memories.Seen(world, person)
