@@ -2,7 +2,7 @@
 //   node --test tools/page.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { followBar, pickOf, tileMenuBody } from '../App/wwwroot/tile-menu.js';
+import { followBar, pickOf, tileMenuBody, tileMenuChips } from '../App/wwwroot/tile-menu.js';
 import {
   veilKey,
   paceMs,
@@ -1107,4 +1107,11 @@ test("a person's panel in the menu has a Company bar beside the others, coloured
   const html = tileMenuBody({ ...MENU, actors: [lonely] }, { now: 600, picked: 7, unseen: '' });
   assert.match(html, /tile-vital">Company<\/span><div class="bar bar--company"><div class="bar__fill danger"/);
   assert.match(html, /tile-vital">Food<\/span><div class="bar bar--food"><div class="bar__fill "/);
+});
+
+test('the place header names its terrain and never its coordinates', () => {
+  const html = tileMenuChips({ place: 'Old Camp', terrain: 'Forest', x: 6, y: 40 });
+  assert.match(html, /Forest/);
+  assert.doesNotMatch(html, /6,40/);
+  assert.equal(tileMenuChips({ place: 'Forest', terrain: 'Forest', x: 6, y: 40 }), '');
 });
