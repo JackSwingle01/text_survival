@@ -108,6 +108,26 @@ public class NpcStagnantWaterTests(ITestOutputHelper output)
         Assert.Equal(draws, first is Gather { Pool: 0 });
     }
 
+    /// Stocking camp from a fresh pool with Stagnant water in the skin: it leaves the pool, since the fill would turn Stagnant
+    /// and could never go on the camp's water.
+    [Fact]
+    public void StockingCamp_ItFillsNoSkinHoldingStagnantWater()
+    {
+        var w = Summer();
+        var camp = Map.Of(w).Camp;
+        (w.PoolCache ??= [])[camp] = [new StockPool("Pool", "Draw water", StockKind.Harvest, 1, [new StockItem(Resource.Water, 100, 1.0, 0.1)], 0)];
+        MakeTests.Burning(w, birchKg: 200);
+        for (int i = 0; i < 100; i++) Items.AddPiece(Items.PileAt(w, camp), Resource.BirchFirewood, 2);
+        var npc = Alone(w, camp);
+        npc.Mind.Pack.Gear.Add(Items.Make("waterskin"));
+        StagnantWater(npc.Mind.Pack, 0.5);
+        Observe(w, npc);
+
+        var (first, _) = Minds.Decide(w, npc, []);
+        output.WriteLine($"{first}; steps {string.Join(", ", npc.Mind.Steps)}");
+        Assert.False(first is Gather { Pool: 0 });
+    }
+
     /// Beside the river with Stagnant water in the pack, a drink takes the river's and leaves the pack's.
     [Fact]
     public void ADrinkTakesFreshWaterHere_OverStagnantWaterCarried()
@@ -190,6 +210,7 @@ public class NpcStagnantWaterTests(ITestOutputHelper output)
         var log = NpcDriver.Live(w, npc.Id, w.Minute + 60);
         output.WriteLine(string.Join("\n", log.Where(e => e is Drank or Moved or PickedUp or PutOnPile)));
         Assert.Equal(0, Effects.Severity(Items.AmountEffectsOf(pile, Resource.Water), EffectKind.Stagnant), 9);
+        Assert.Equal(0.5, Items.Have(pile, Resource.Water), 9);
         Assert.Equal(2, Items.Have(npc.Mind.Pack, Resource.Water), 9);
         Assert.Equal(1, Effects.Severity(Items.AmountEffectsOf(npc.Mind.Pack, Resource.Water), EffectKind.Stagnant), 9);
     }

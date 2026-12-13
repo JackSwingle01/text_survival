@@ -162,7 +162,8 @@ internal sealed partial class Deciding
         int mouths = world.Agents.Values.Count(a => Sim.IsAlive(a) && Fauna.HasHands(a) && a.Mind.Camp == Camp);
         var stock = WaterStock with { Amount = Math.Max(1, mouths) * Npc.WaterStockL * WaterJobStocks };
         if (StockCamp(stock, Goal.Water).Step is { } step) return step;
-        return Close(job, StockShort(stock) <= 1e-6 ? "the camp's water stocked" : "knew no spring or pool to fill a skin at");
+        return Close(job, StockShort(stock) <= 1e-6 ? "the camp's water stocked"
+            : Stagnant(pack) ? "its skin holds still water" : "knew no spring or pool to fill a skin at");
     }
 
     const int WaterJobStocks = 2;
