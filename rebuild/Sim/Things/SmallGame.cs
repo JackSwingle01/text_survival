@@ -69,17 +69,7 @@ public static class SmallGame
     static double Regrown(SmallGameStock s, long minute) =>
         Math.Max(0, s.TakenLevel - BreedingMinutes(s.Minute, minute) / 60.0 / Pools.ForageRespawnHours);
 
-    static long BreedingMinutes(long from, long to)
-    {
-        long total = 0;
-        for (long m = from; m < to;)
-        {
-            long end = Math.Min(to, m - Weather.MinuteOfDay(m) + 1440);
-            if (Weather.DayOfYear(m) is >= BreedingStartDay and <= BreedingEndDay) total += end - m;
-            m = end;
-        }
-        return total;
-    }
+    static long BreedingMinutes(long from, long to) => Weather.MinutesOnDays(from, to, day => day is >= BreedingStartDay and <= BreedingEndDay);
 
     public static void Take(World world, TileId tile, SmallGameMix ground)
     {

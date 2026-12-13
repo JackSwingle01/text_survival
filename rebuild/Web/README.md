@@ -225,6 +225,7 @@ node tools/shots.mjs /tmp/text-survival-web/wwwroot --all --phone  # every state
 node tools/shots.mjs /tmp/text-survival-web/wwwroot --run --replay # the run, logged (?log), then replayed: the same world or fail
 node tools/shots.mjs /tmp/text-survival-web/wwwroot --band-follow --phone # the Tribe page: someone followed across tiles; fails if the column below the menu moves
 node tools/shots.mjs /tmp/text-survival-web/wwwroot --band-menu --phone   # the Tribe page's menu: three minds; at dusk a pile shut, pressed open, still open after the night runs
+node tools/shots.mjs /tmp/text-survival-web/wwwroot --drawer-held --phone --seed 3 # a tile's drawer open as the clock runs; fails if it moves or resizes
 ```
 
 `--phone` shoots each state on every other screen as well, as `SCREENS` in shots.mjs lists, and fails when the page scrolls there, a verb or sheet button is out of reach, or an open drawer leaves less than a third of the

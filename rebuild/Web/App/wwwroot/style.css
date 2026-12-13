@@ -2801,9 +2801,11 @@ button {
   border-left-color: var(--fire-orange);
 }
 /* A menu sits along the map's right edge (the base .drawer rule), never over its middle, so the tile it is about can stay in
-   view beside it, as on every layout; it is as tall as what it holds. */
+   view beside it, as on every layout. It keeps one height whatever it holds and scrolls inside: the clock runs while it is
+   open, and a drawer as tall as what it shows would grow and shrink on its own. */
 .drawer {
   bottom: auto;
+  height: var(--menu-h);
   max-height: calc(100% - 24px);
   background: var(--bg-panel);
   border: 1px solid var(--border-dim);
@@ -3221,6 +3223,7 @@ button {
     right: 8px;
     bottom: 8px;
     width: min(360px, 56%);
+    height: auto;
   } /* over the dock and the map's right */
   .combatside {
     top: 8px;
@@ -3818,6 +3821,9 @@ button {
 }
 
 /* A clicked tile's menu, tile-menu.js: the main game's drawer and the band's page. */
+:root {
+  --menu-h: min(62vh, 640px);
+}
 .tile-menu {
   display: grid;
   gap: 12px;

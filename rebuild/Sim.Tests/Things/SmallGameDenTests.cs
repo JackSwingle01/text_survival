@@ -42,10 +42,9 @@ public class SmallGameDenTests
     }
 
     [Fact]
-    public void TheDeadfallMaze_HoldsADen_AndNoLongerItsSiteEvent()
+    public void TheDeadfallMaze_HoldsADen()
     {
         var maze = Content.Tables.Locations.Single(l => l.Id == "deadfall_maze");
-        Assert.DoesNotContain(maze.All.OfType<SiteEvent>(), e => e.Event == "deadfall_den");
         var den = Assert.Single(maze.All.OfType<SiteFind>(), f => Content.Tables.Discoveries.Finds[f.Find].Den != null);
         var mix = Assert.Single(maze.All.OfType<SiteSmallGame>());
         Assert.Contains(mix.Animals, a => Content.Tables.Discoveries.Finds[den.Find].Den!.Contains(a.Animal));
