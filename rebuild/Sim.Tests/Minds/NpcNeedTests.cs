@@ -341,7 +341,7 @@ public class NpcNeedTests(ITestOutputHelper output)
         AssertNoPacing(w, npc);
     }
 
-    /// A predator sits a tile or two from camp, seen afresh each minute, and the water is on the camp pile: its routes keep as far
+    /// A predator lies a tile or two from camp, held there and fed, and the water is on the camp pile: its routes keep as far
     /// off the predator as its flight does, so it does not step off camp and back again. Mild, so warmth asks nothing of the camp fire.
     [Theory]
     [Trait("Category", TestCategories.LongRun)]
@@ -357,12 +357,13 @@ public class NpcNeedTests(ITestOutputHelper output)
         TestKit.Give(Items.PileAt(w, camp), Resource.Water, 2);
         NoForage(w, camp);
         npc.Body.HydrationMl = 0.4 * Body.MaxHydrationMl;
-        var wolf = new Sighting(new TileId(camp.X + tiles, camp.Y), Species.Wolf, 1, w.Minute) { Threat = true };
+        var lies = new TileId(camp.X + tiles, camp.Y);
+        var wolf = w.Agent(Agents.Spawn(w, Species.Wolf, lies));
         var log = new List<WorldEvent>();
         long until = w.Minute + PacingMinutes;
         while (w.Minute < until && Sim.IsAlive(npc))
         {
-            Memory.Of(npc).Sightings[new AgentId(-1)] = wolf with { Minute = w.Minute };
+            (wolf.Tile, wolf.Body.CaloriesKcal) = (lies, Body.CaloriesCapacityKcal(wolf.Body));
             log.AddRange(Sim.Advance(w, 1));
         }
         int reversals = Reversals.In(log, npc.Id);

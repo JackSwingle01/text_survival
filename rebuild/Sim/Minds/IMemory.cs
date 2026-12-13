@@ -19,7 +19,7 @@ public interface IMemory
 
     IEnumerable<KeyValuePair<AgentId, Sighting>> Sightings { get; }
 
-    IEnumerable<Sighting> Threats(long minute);
+    IEnumerable<Sighting> Threats();
 
     SortedDictionary<AgentId, SeenLast>? LastSeen { get; set; }
 
@@ -41,8 +41,6 @@ public interface IMemory
     IReadOnlyList<Sighting> Sighted(IReadOnlyList<AgentId> group, Sighting sighting, bool matters);
 
     void SawGone(World world, Agent self, Noticing noticing, IReadOnlyCollection<(TileId Tile, Species Species)> herds);
-
-    void Forget(long minute);
 
     void SawLand(World world, Agent self, Noticing noticing);
 

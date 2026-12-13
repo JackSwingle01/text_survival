@@ -161,13 +161,14 @@ internal sealed partial class Deciding
     }
 
     /// Its own news, after the runner's rules: off camp on any but a warmth plan, its core Critical by the time it got there; and,
-    /// on what it took in at its last look, better food sensed, a packmate setting out, a threat on its way.
+    /// on what it took in at its last look, better food sensed, a packmate setting out, a threat on its way or where it was going.
     static readonly Interruption[] Own =
     [
         new("the way to camp", s => ((Deciding)s).ColdByCamp()),
         new("better food sensed", s => ((Deciding)s).BetterFoodSensed(), OnTheWay: true),
         new("a packmate set out", s => ((Deciding)s).PackmateSetOut(), OnTheWay: true),
         new("a threat on the way", s => ((Deciding)s).ThreatOnItsWay(), OnTheWay: true),
+        new("a threat where it was going", s => ((Deciding)s).ThreatWhereItWasGoing(), OnTheWay: true),
     ];
 
     IReadOnlyList<Interruption> IStepper.Interrupts => Own;
@@ -210,13 +211,15 @@ internal sealed partial class Deciding
     bool PackmateSetOut() => Head(Goal.Food) is { PerMinute: <= 0 } head && Fauna.ShunsStrangers(agent.Species)
         && PackmatesTrip() is TileId trip && trip != head.At;
 
-    bool ThreatOnItsWay() => Head() is { } head && mind.Plan!.Priority < Priority.Critical && ThreatOnTheWay(mind.Route, head.At);
-
-    bool ThreatOnTheWay(List<TileId> route, TileId at)
+    bool ThreatOnItsWay()
     {
-        foreach (var t in route) if (View.Avoids(t, Here)) return true;
-        return View.Threat(at);
+        if (Head() == null || mind.Plan!.Priority >= Priority.Critical) return false;
+        foreach (var t in mind.Route) if (View.Avoids(t, Here)) return true;
+        return false;
     }
+
+    /// Whatever its priority: no plan is made into a threat's reach, so this one cannot be made again.
+    bool ThreatWhereItWasGoing() => Head() is { } head && View.Threat(head.At);
 
     /// A worse goal with no step (nowhere to look, nothing to do) makes no plan, so it ends none: ending it each minute flips between Wants.
     bool HasAStepFor(Goal goal) => PlanFor(goal, PrioritiesNow[goal]).Step != null;

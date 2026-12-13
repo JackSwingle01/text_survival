@@ -16,7 +16,7 @@ internal sealed partial class Deciding
         return step;
     }
 
-    /// A flee goes on from the threats it fired on, though its step may have ended the plan whose Wait chose them.
+    /// A flee goes on from the threats it fired on, though the plan whose Wait chose them may have ended since.
     Move? FleeOn(PlanStep fleeing) =>
         CanMove ? Runner.FleeOn(fleeing, firedOn is var (step, threats) && step == fleeing ? threats : ThreatsToRunFrom) : null;
 

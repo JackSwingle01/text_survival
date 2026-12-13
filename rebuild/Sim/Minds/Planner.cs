@@ -13,7 +13,7 @@ public class WorldView(World world, IMemory memory)
     /// How near a known threat it keeps off: the planner, the routes and the flee all read threats at this reach.
     protected virtual int ReachOf(Sighting threat) => 1;
 
-    protected virtual IReadOnlyList<(TileId At, int Reach)> Threats => threats ??= Reaches(memory.Threats(world.Minute));
+    protected virtual IReadOnlyList<(TileId At, int Reach)> Threats => threats ??= Reaches(memory.Threats());
 
     protected IReadOnlyList<(TileId At, int Reach)> Reaches(IEnumerable<Sighting> threats)
     {
@@ -30,6 +30,8 @@ public class WorldView(World world, IMemory memory)
     public bool Threat(TileId tile) => Nearest(tile) != null;
 
     public TileId? ThreatTo(TileId tile) => Nearest(tile)?.At;
+
+    public bool RefusesSource(TileId tile, TileId here) => tile != here && Threat(tile);
 
     /// A way from here won't go onto a tile it is held off, or within reach of a threat unless farther from one than here.
     public bool Avoids(TileId tile, TileId here) => Avoids(tile, here, NearestThreatTiles(here));
@@ -84,8 +86,8 @@ public static class Planner
     /// Each total x 1 ± up to this, so agents with the same view don't all choose alike in one minute.
     public const double Noise = 0.05;
 
-    /// travel + amount ÷ rate + kcal ÷ the earning rate, x ask's noise, x (1 + cohesion) with no kin there; threats (but here: leaving is the
-    /// flee's) refused; only there, if given; accept (an NPC's warmth filter) passes the source taken, staying too.
+    /// travel + amount ÷ rate + kcal ÷ the earning rate, x ask's noise, x (1 + cohesion) with no kin there; a source in a threat's reach
+    /// refused but here, as leaving is the flee's; only there, if given; accept (an NPC's warmth filter) passes the source taken, staying too.
     public static Pick Choose(World world, AgentId who, WorldView view, Asking ask, Func<TileId, Source?> sourceAt, bool routeAway = true,
         TileId? only = null, Func<TileId, bool>? accept = null)
     {
@@ -95,7 +97,7 @@ public static class Planner
         var rng = world.Rng("planner", who);
         double Total(TileId t, int minutes)
         {
-            if (t != here && view.Threat(t) || sourceAt(t) is not { } s || s.PerMinute <= 0) return double.PositiveInfinity;
+            if (view.RefusesSource(t, here) || sourceAt(t) is not { } s || s.PerMinute <= 0) return double.PositiveInfinity;
             int working = minutes + s.SetupMinutes;
             double total = working + ask.Amount / s.PerMinute + (working * kcalPerMinute + ask.Amount * s.KcalPerUnit) / ask.EarnKcalPerMinute;
             if (ask.Noise > 0) total *= 1 + ask.Noise * (2 * rng.NextDouble() - 1);

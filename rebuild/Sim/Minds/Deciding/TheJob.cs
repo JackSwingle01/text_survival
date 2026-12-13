@@ -128,7 +128,7 @@ internal sealed partial class Deciding
         if (job.Kind is not (JobKind.Forage or JobKind.Trap or JobKind.Hunt)) return Camp;
         TileId? best = null;
         double bestRate = 0;
-        foreach (var (t, minutes) in FromHere().Minutes.Where(x => x.Value <= GroundWalkMinutes).OrderBy(x => x.Key))
+        foreach (var (t, minutes) in FromHere().Minutes.Where(x => x.Value <= GroundWalkMinutes && !View.RefusesSource(x.Key, Here)).OrderBy(x => x.Key))
         {
             double rate = Yield(job, t, (int)minutes) / (2 * minutes + GroundStintMinutes);
             if (rate > bestRate) (best, bestRate) = (t, rate);
