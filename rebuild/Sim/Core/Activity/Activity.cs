@@ -2,7 +2,6 @@ using System.Text.Json.Serialization;
 
 namespace Survival;
 
-/// Saved while an NPC or animal is part-way through one: the save registers each by its declaration's Save name (Activities).
 [JsonPolymorphic(TypeDiscriminatorPropertyName = "kind")]
 public abstract record Activity(AgentId Who);
 
@@ -31,6 +30,7 @@ public sealed record Bury(AgentId Who, Resource Resource, double Kg, ChosenPiece
 public sealed record RepairCache(AgentId Who, CacheId Cache) : Activity(Who);
 public sealed record DigOut(AgentId Who) : Activity(Who);
 public sealed record BreakFree(AgentId Who, int Carcass) : Activity(Who);
+public sealed record BuryBody(AgentId Who, LocationFeature Body) : Activity(Who);
 public sealed record SearchBody(AgentId Who, AgentId Body) : Activity(Who);
 public sealed record Wear(AgentId Who, string Gear) : Activity(Who);
 public sealed record TakeOff(AgentId Who, string Gear) : Activity(Who);
@@ -48,15 +48,13 @@ public sealed record Fight(AgentId Who, CombatAction Action, int? Target = null,
 /// Repeating it continues a crossing cut short; anything else abandons it.
 public sealed record Travel(AgentId Who, Direction Dir) : Activity(Who);
 
-/// A new one takes its materials at the start; work left off takes none when picked up again.
 public sealed record ImproveShelter(AgentId Who, ShelterStat Stat, Resource Material) : Activity(Who);
 public sealed record PackTent(AgentId Who) : Activity(Who);
 
-/// A new project takes its materials at the start; one in the pack takes none when picked up again. Target: a repair's gear kind.
+/// A new project or shelter job takes its materials at the start; one in the pack or left off takes none when picked up again. Target: a repair's gear kind.
 public sealed record Make(AgentId Who, string Recipe, string? Target = null, IReadOnlyList<Resource>? Prefer = null) : Activity(Who);
 public sealed record Abandon(AgentId Who, string Recipe, string? Target = null) : Activity(Who);
 
-/// At a station here: Rack names a rack, null the fire. TakeBack names the very thing put on: its input and kilos; StopWork, a recipe with no input.
 public sealed record PutOn(AgentId Who, string Recipe, RackId? Rack = null, ChosenPieces? Pieces = null) : Activity(Who);
 public sealed record TakeFinished(AgentId Who, RackId? Rack = null) : Activity(Who);
 public sealed record Study(AgentId Who, string Technology) : Activity(Who);

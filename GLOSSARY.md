@@ -329,6 +329,14 @@ Spoiling can bring nausea; an animal's never does.
 Read as "40% spoiled".
 _Avoid_: spoilage, going off, decay
 
+**Stagnant**:
+The effect water holds when it was drawn from still water while that was not ice, 0 to 1 by the share of it that was,
+mixed by weight with the rest of a container's water. Which sources are still is content. Drinking Stagnant water,
+carried or straight from the source, can bring nausea, more the more of it; heat clears it. Running water, melted snow
+and melted ice are never Stagnant, and neither is the water standing on the ground.
+Read as "50% stagnant".
+_Avoid_: dirty water, foul, contaminated
+
 **Frozen**:
 The effect meat, fish and carcasses hold as they freeze, 0 thawed to 1 frozen through, on each piece and
 carcass. It rises every minute in air below 32 °F and falls above it, faster the further the air is from
@@ -723,7 +731,8 @@ every infection is back below 0.5. It never kills by itself; heat and thirst do.
 _Avoid_: illness
 
 **Nauseous**:
-An effect a bad meal brings on: spoiled food, more the further gone, or now and then raw meat. When it
+An effect a bad meal or drink brings on: spoiled food, more the further gone, now and then raw meat, or Stagnant
+water. When it
 comes on the body loses part of its stomach and some water; it clouds the mind, refuses eating while
 severe, and fades in hours. Juniper, chewed, eases it.
 _Avoid_: food poisoning, sick, vomiting

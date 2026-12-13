@@ -1,5 +1,4 @@
 # How many parentheticals each file may hold: .github/scripts/parentheticals.py. Only goes down.
-56 AGENTS.md
 5 README.md
 10 documentation/porting.md
 25 documentation/ratchets.md
@@ -99,7 +98,7 @@
 2 rebuild/Sim.Tests/Kit/NetProgressTests.cs
 1 rebuild/Sim.Tests/Kit/Reversals.cs
 1 rebuild/Sim.Tests/Kit/TestCategories.cs
-5 rebuild/Sim.Tests/Kit/TestWorlds.cs
+4 rebuild/Sim.Tests/Kit/TestWorlds.cs
 1 rebuild/Sim.Tests/Kit/TestWorldsTests.cs
 8 rebuild/Sim.Tests/Land/CacheTests.cs
 5 rebuild/Sim.Tests/Land/ConditionsTests.cs
@@ -238,12 +237,11 @@
 3 rebuild/Sim/Combat/ICombatObserver.cs
 15 rebuild/Sim/Content/Content.Tables.cs
 2 rebuild/Sim/Content/Content.cs
-1 rebuild/Sim/Content/ContentOverrides.cs
 1 rebuild/Sim/Content/LocationDef.cs
 4 rebuild/Sim/Content/SiteFeature.cs
 1 rebuild/Sim/Content/SiteWater.cs
 1 rebuild/Sim/Core/Activity/Activities.cs
-2 rebuild/Sim/Core/Activity/Activity.cs
+1 rebuild/Sim/Core/Activity/Activity.cs
 1 rebuild/Sim/Core/Activity/Hold.cs
 4 rebuild/Sim/Core/Agent.cs
 7 rebuild/Sim/Core/Ids.cs
