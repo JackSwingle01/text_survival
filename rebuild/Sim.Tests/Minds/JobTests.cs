@@ -253,7 +253,7 @@ public class JobTests
         Assert.Equal(NearestFrontier(w, person), leg.At);
     }
 
-    /// Far out, more than twice the old planning radius from camp, an explorer still plans its legs and its way home over
+    /// Far out, over twenty tiles from camp, an explorer still plans its legs and its way home over
     /// the ground it remembers: it goes on to a frontier, and the job is not closed for want of a way back.
     [Fact]
     public void AnExplorerFarFromCamp_PlansItsWayHome_AndGoesOn()
