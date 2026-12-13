@@ -369,7 +369,8 @@
   "Follow": "following",
   "MakeRoom": "making room",
   "Stanch": "stanching a bleed",
-  "InHand": "taking what is to hand"
+  "InHand": "taking what is to hand",
+  "Work": "at work where it stands"
  },
  "Activity": {
   "wait": "resting",

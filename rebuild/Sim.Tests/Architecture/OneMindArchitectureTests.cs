@@ -144,14 +144,28 @@ public class OneMindArchitectureTests
         Sim.Advance(w, 1);
         Assert.NotNull(caribou.Mind.Plan);
         var runner = new PlanRunner(w, caribou, new WorldView(w, caribou.Mind.Memory), new StubStepper());
-        Assert.Throws<InvalidOperationException>(() => runner.Adopt(new Plan(Goal.Rest, Priority.Need, w.Minute, 60)));
+        Assert.Throws<InvalidOperationException>(() => runner.Adopt(new Plan(Goal.Rest, Priority.Need, w.Minute, 60), [new PlanStep(StepVerb.Work, caribou.Tile)]));
         runner.ClearPlan(PlanRunner.Done);
         Assert.Equal(PlanRunner.Done, runner.Ended);
-        runner.Adopt(new Plan(Goal.Rest, Priority.Need, w.Minute, 60));
+        runner.Adopt(new Plan(Goal.Rest, Priority.Need, w.Minute, 60), [new PlanStep(StepVerb.Work, caribou.Tile)]);
+    }
+
+    /// Every plan has at least one step: the runner refuses to adopt a plan with none, or to give the plan in force none. The busy
+    /// valley's people and animals adopt plans all day without one refused: InABusyValley_NoPlanIsReplacedWithoutNews.
+    [Fact]
+    public void APlanWithNoSteps_IsNeverAdopted()
+    {
+        var w = AnimalStrip(water: T(20));
+        var caribou = Caribou(w, T(12), hydrationPct: 0.4);
+        var runner = new PlanRunner(w, caribou, new WorldView(w, caribou.Mind.Memory), new StubStepper());
+        Assert.Throws<InvalidOperationException>(() => runner.Adopt(new Plan(Goal.Water, Priority.Need, w.Minute, 60), []));
+        Assert.Null(caribou.Mind.Plan);
+        runner.Adopt(new Plan(Goal.Water, Priority.Need, w.Minute, 60), [new PlanStep(StepVerb.Go, T(19))]);
+        Assert.Throws<InvalidOperationException>(() => runner.Commit([]));
     }
 
     /// A busy valley lives a few hours, its plans changing, and Adopt never throws: every person and animal in it takes each
-    /// new plan only after its last one ended.
+    /// new plan only after its last one ended, and only with a step.
     [Fact]
     [Trait("Category", TestCategories.LongRun)]
     public void InABusyValley_NoPlanIsReplacedWithoutNews()
@@ -160,6 +174,7 @@ public class OneMindArchitectureTests
         Npc.Companion(w);
         var plans = new Dictionary<AgentId, Plan?>();
         int replaced = 0;
+        var adoptedBy = new HashSet<bool>();
         for (int minute = 0; minute < 6 * 60; minute++)
         {
             Sim.Advance(w, 1);
@@ -167,10 +182,12 @@ public class OneMindArchitectureTests
             {
                 if (a.Mind.Plan is not { } now) continue;
                 if (plans.TryGetValue(a.Id, out var was) && was!.StartedMinute != now.StartedMinute) replaced++;
+                if (!plans.TryGetValue(a.Id, out was) || was!.StartedMinute != now.StartedMinute) adoptedBy.Add(TestKit.IsAnimal(a));
                 plans[a.Id] = now;
             }
         }
         Assert.True(replaced > 0, "no plan was replaced: the valley was not busy");
+        Assert.Equal([false, true], adoptedBy.Order());
     }
 
     // ---- walking is not deciding ----

@@ -124,6 +124,7 @@ public class NpcHealthTests
         Assert.Equal(Goal.Health, MindOf(npc).LastDecision?.Serves);
     }
 
+    /// Health ranks first and takes the plan; the water in hand is drunk at its step, a detour, before the wound is dressed.
     [Fact]
     public void HealthAndWater_AtTheSamePriority_HealthIsAnswered()
     {
@@ -137,8 +138,13 @@ public class NpcHealthTests
 
         var (act, _) = Minds.Decide(w, npc, []);
 
-        Assert.Equal(Resource.FibreWrap, Assert.IsType<UseRemedy>(act).Remedy);
+        Assert.IsType<Drink>(act);
+        Assert.Equal(Goal.Health, MindOf(npc).Plan?.Goal);
+        Assert.Equal([StepVerb.InHand, StepVerb.Work], MindOf(npc).Steps.Select(s => s.Verb));
         var ranked = MindOf(npc).LastDecision!.Ranked;
+        npc.Body.HydrationMl = Body.MaxHydrationMl;
+        (act, _) = Minds.Decide(w, npc, []);
+        Assert.Equal(Resource.FibreWrap, Assert.IsType<UseRemedy>(act).Remedy);
         Assert.Equal((Goal.Health, Priority.Need), ranked[0]);
         Assert.Contains((Goal.Water, Priority.Need), ranked);
     }

@@ -59,10 +59,16 @@ static class TileMenu
         if (mind.Plan is { } plan)
             entries.Add(new(new(NeedIcon(plan.Goal), "Plan", $"For {BandWords.Need(plan.Goal)}"), [
                 new("ui/clock", "Time", $"{Names.Hours((w.Minute - plan.StartedMinute) / 60.0)} of {Names.Hours(plan.TimeLimitMinutes / 60.0)}"),
-                .. mind.Steps.Take(4).Select(step => new SheetFactDto(Words.StepIcon(step.Verb, plan.Goal == Goal.Food && Fauna.IsPredator(a.Species)), Names.Title(step.Verb), Where(w, a, step.At))),
+                .. mind.Steps.Take(4).Select(step => StepFact(w, a, step, plan)),
             ]));
         return entries;
     }
+
+    /// A step by its verb; work where it stands by the act it is doing.
+    static SheetFactDto StepFact(World w, Agent a, PlanStep step, Plan plan) =>
+        step.Verb == StepVerb.Work && a.Mind.Choice is { } act && Activities.Of(act).Save is var save
+            ? new(Words.ActivityIcon(save), Names.Cap(Names.Activity(save)), Where(w, a, step.At))
+            : new(Words.StepIcon(step.Verb, plan.Goal == Goal.Food && Fauna.IsPredator(a.Species)), Names.Title(step.Verb), Where(w, a, step.At));
 
     static SheetEntryDto One(string icon, string label, string? value = null) => new(new(icon, label, value), []);
 
