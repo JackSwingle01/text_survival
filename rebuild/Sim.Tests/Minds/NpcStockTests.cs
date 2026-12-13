@@ -277,12 +277,13 @@ public class NpcStockTests(ITestOutputHelper output)
         var held = MindOf(npc).Plan;
         Assert.Equal(Goal.Food, held?.Goal);
 
-        // Thirsty, with no water remembered and every tile seen: the Need has no step to take.
+        // Thirsty, with every tile seen and none of it remembered holding water, standing or as snow: the Need has no step to take.
         var m = Map.Of(w);
         var explored = Memory.Of(npc).Explored!;
         for (int x = 0; x < m.Width; x++)
             for (int y = 0; y < m.Height; y++)
-                explored.Remember(new TileId(x, y), SeenSurface.Of(Ground.Within(w, new TileId(x, y))), w.Minute);
+                explored.Remember(new TileId(x, y), SeenSurface.Of(Ground.Within(w, new TileId(x, y))) with { WaterDepthM = 0, SnowDepthM = 0 }, w.Minute);
+        Assert.DoesNotContain(Memory.Of(npc).Places.Values, p => p.Water);
         npc.Body.HydrationMl = 0.4 * Body.MaxHydrationMl;
         var log = LiveUntil(w, npc, 60, () => npc.Tile == berries);
         log.AddRange(LiveUntil(w, npc, 5, () => false));
