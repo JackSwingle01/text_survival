@@ -7,9 +7,9 @@ using static TestKit;
 /// what it wants, carries it to a fire of the planner's choosing and cooks it there.
 public class NpcCookingTests(ITestOutputHelper output)
 {
-    static (World World, Agent Npc, TileId Camp) Alone()
+    static (World World, Agent Npc, TileId Camp) Alone(double tempC = 5)
     {
-        var w = ConservationWorlds.Bare(5);
+        var w = ConservationWorlds.Bare(tempC);
         w.Agents.Remove(AgentId.Player);
         var npc = w.Agent(Npc.Spawn(w, Map.Of(w).Camp));
         TestKit.ClearResources(npc.Mind.Pack);
@@ -169,5 +169,100 @@ public class NpcCookingTests(ITestOutputHelper output)
         double took = log.OfType<PickedUp>().Where(e => e.Who == npc.Id && e.Resource == Resource.RawMeat).Sum(e => e.Kg);
         output.WriteLine($"took {took:0.00} kg for {wantKcal:0} kcal");
         Assert.InRange(took, wantKcal / cookedPerRawKg - 0.06, wantKcal / cookedPerRawKg + 0.06);
+    }
+
+    /// Hungry at Need in the cold beside its camp fire, short of what a frozen cut needs though a thawed one would finish,
+    /// carrying the cut and the sticks and bark to feed it: it feeds the fire, then cooks and eats the cut. It does not put
+    /// the cut on the pile and take it back.
+    [Fact]
+    public void AtNeed_AFrozenCutBesideAShortFire_ItFeedsTheFireAndCooksIt()
+    {
+        var (w, npc, camp) = Alone(-15);
+        var pit = new FireState { Tile = camp, Pit = PitType.Open };
+        Fire.AddFuel(pit, Resource.Stick, 0.9);
+        Fire.IgniteAll(pit);
+        var id = new FireId(w.NextFireId++);
+        w.Fires[id] = pit;
+        Observe(w, npc);
+        var pack = npc.Mind.Pack;
+        TestKit.GivePieces(pack, Resource.Stick, 8);
+        TestKit.Give(pack, Resource.BirchBark, 0.3);
+        Items.AddPiece(pack, Resource.RawMeat, 0.75, [new(EffectKind.Frozen, 0.9, false)]);
+        npc.Body.CaloriesKcal = 0;
+        Assert.Equal(Priority.Need, Priorities.FoodPriority(npc, seeingTo: false));
+        var cook = Recipes.Get("cook_meat");
+        Assert.NotNull(Stations.FinishMinute(w, id, cook, 0));
+        Assert.Null(Stations.FinishMinute(w, id, cook, 0, Stations.WorkFactorIfPut(pack, cook)));
+
+        var log = NpcDriver.Live(w, npc.Id, w.Minute + 180);
+        output.WriteLine(string.Join("\n", log.Where(e => e is Ate or PutOnPile or PickedUp or TransformationFinished)));
+        Assert.Contains(Meals(log, npc), e => e.Food == Resource.CookedMeat);
+        Assert.DoesNotContain(log.OfType<PutOnPile>(), e => e.Who == npc.Id && e.Resource == Resource.RawMeat);
+    }
+
+    /// The same frozen cut with its camp fire out and the makings in hand: it strikes the camp fire and feeds it until the cut
+    /// would finish, rather than setting out for the rest of its meal.
+    [Fact]
+    public void AtNeed_AFrozenCutBesideAColdPit_ItLightsTheFireAndCooksIt()
+    {
+        var (w, npc, camp) = Alone(-15);
+        var pit = new FireState { Tile = camp, Pit = PitType.Open };
+        w.Fires[new FireId(w.NextFireId++)] = pit;
+        Observe(w, npc);
+        var pack = npc.Mind.Pack;
+        TestKit.Give(pack, Resource.Tinder, 0.4);
+        TestKit.GivePieces(pack, Resource.Stick, 8);
+        TestKit.GivePieces(pack, Resource.BirchFirewood, 2);
+        Items.AddPiece(pack, Resource.RawMeat, 0.75, [new(EffectKind.Frozen, 0.9, false)]);
+        npc.Body.CaloriesKcal = 0;
+
+        var log = NpcDriver.Live(w, npc.Id, w.Minute + 180);
+        output.WriteLine(string.Join("\n", log.Where(e => e is Ate or PutOnPile or PickedUp or FireLit or TransformationFinished)));
+        Assert.Contains(log.OfType<FireLit>(), e => e.By == npc.Id && e.Tile == camp);
+        Assert.Contains(Meals(log, npc), e => e.Food == Resource.CookedMeat && e.Tile == camp);
+        Assert.DoesNotContain(log.OfType<PutOnPile>(), e => e.Who == npc.Id && e.Resource == Resource.RawMeat);
+    }
+
+    /// The frozen cut on the pile beside the short fire, with nothing to feed the fire: it may take the cut up for its meal,
+    /// but it does not put it down and take it up again.
+    [Fact]
+    public void AFrozenCutOnThePile_BesideAShortFireWithNothingToFeedIt_IsNotPutDownAndTakenUp()
+    {
+        var (w, npc, camp) = Alone(-15);
+        var pit = new FireState { Tile = camp, Pit = PitType.Open };
+        Fire.AddFuel(pit, Resource.Stick, 0.9);
+        Fire.IgniteAll(pit);
+        w.Fires[new FireId(w.NextFireId++)] = pit;
+        Observe(w, npc);
+        Items.AddPiece(Items.PileAt(w, camp), Resource.RawMeat, 0.75, [new(EffectKind.Frozen, 0.9, false)]);
+        npc.Body.CaloriesKcal = 0;
+
+        var log = NpcDriver.Live(w, npc.Id, w.Minute + 120);
+        output.WriteLine(string.Join("\n", log.Where(e => e is PutOnPile or PickedUp)));
+        Assert.InRange(log.OfType<PickedUp>().Count(e => e.Who == npc.Id && e.Resource == Resource.RawMeat), 0, 1);
+        Assert.DoesNotContain(log.OfType<PutOnPile>(), e => e.Who == npc.Id && e.Resource == Resource.RawMeat);
+    }
+
+    /// Setting out from camp on a food trip with raw meat short of a meal and no fire to cook it: the trip counted the meat,
+    /// so its Pack step keeps it.
+    [Fact]
+    public void AFoodTrip_KeepsTheRawFoodItMeansToCook()
+    {
+        var (w, npc, camp) = Alone();
+        var berries = East(camp, 2);
+        TestKit.Give(Items.PileAt(w, berries), Resource.Berries, 1.5);
+        Observe(w, npc);
+        npc.Tile = berries;
+        Observe(w, npc);
+        npc.Tile = camp;
+        Raw(npc.Mind.Pack, Resource.RawMeat, 2);
+        npc.Body.CaloriesKcal = 0;
+
+        var (first, _) = Minds.Decide(w, npc, []);
+        output.WriteLine($"{first}; {npc.Mind.Plan?.Goal}; steps {string.Join(", ", npc.Mind.Steps)}");
+        var log = NpcDriver.Live(w, npc.Id, w.Minute + 30);
+        output.WriteLine(string.Join("\n", log.Where(e => e is PutOnPile or PickedUp or Moved)));
+        Assert.Contains(log.OfType<Moved>(), e => e.Who == npc.Id);
+        Assert.DoesNotContain(log.OfType<PutOnPile>(), e => e.Who == npc.Id && e.Resource == Resource.RawMeat);
     }
 }

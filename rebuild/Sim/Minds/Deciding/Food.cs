@@ -39,16 +39,19 @@ internal sealed partial class Deciding
     /// Raw food an eater who cooks leaves for the fire below its eatenRawFrom; anyone else eats it as it comes.
     bool EatsRawNow(Resource r) => !Hands || Items.Resources[r].EatenRawFrom is not Priority from || PrioritiesNow[Goal.Food] >= from;
 
-    double ForTheFireKcal() => Items.KgByResource(pack).Where(x => x.Value > DustKg && Cookable(x.Key) && !EatsRawNow(x.Key)).Sum(x => x.Value * KcalCookedPerKg(x.Key));
+    double ForTheFireKcal() => ForTheFire().Sum(r => Items.Have(pack, r) * KcalCookedPerKg(r));
+
+    /// The raw food carried that it means to cook before it eats it.
+    IEnumerable<Resource> ForTheFire() => Items.KgByResource(pack).Where(x => x.Value > DustKg && Cookable(x.Key) && !EatsRawNow(x.Key)).Select(x => x.Key);
 
     /// Where its raw food is cooked, the planner's choice: a fire it remembers burning, the camp's, or one struck here, the strikes as setting up.
     Next? ToCook(Priority priority, double kcal)
     {
-        var cook = Items.KgByResource(pack).Keys.Where(r => Cookable(r) && !EatsRawNow(r)).Select(r => CookFor(r)!).MaxBy(c => c.Minutes)!;
+        var cook = ForTheFire().Select(r => CookFor(r)!).MaxBy(c => c.Minutes)!;
         double hours = cook.Minutes / 60.0, perMinute = kcal / cook.Minutes;
         var here = FromHere();
         ToSite(Camp);
-        var fireHere = LitHere ? Tend(hours) : Strike(hours);
+        var fireHere = LitHere ? CookHere() ?? Tend(hours) : Strike(hours);
         Source? SetUp(FireForecast f) => f.Missing.Count == 0 ? new Source(perMinute, SetupMinutes: (int)Math.Ceiling(1 / Math.Max(LeastStrikePct, f.StrikePct))) : null;
         Source? hereSource = fireHere == null ? null : LitHere ? new Source(perMinute, SetupMinutes: 1) : SetUp(ForecastAt(Here, hours));
         Source? FireAt(TileId t)
@@ -106,23 +109,14 @@ internal sealed partial class Deciding
     double MealRoomKcal() => Survival.Body.CaloriesCapacityKcal(Body) - Body.CaloriesKcal
         + Math.Clamp((mind.TargetFatKg - Body.FatKg) * Survival.Body.KcalPerKgFat, 0, Survival.Body.MaxCaloriesKcal);
 
-    /// Raw food goes on a fire here that will finish it; while it cooks it eats what else it has, then waits. Raw is eaten only with nothing cooking.
+    /// Raw food goes on a fire here that will finish it, the fire fed until it would; while it cooks it eats what else it has, then waits. Raw is eaten only with nothing cooking.
     Next? EatToHand()
     {
         if (Nausea.TooSickToEat(Body)) return WaitFor(world.Minute + Nausea.MinutesUntilCanEat(Body));
-        if (FireIdHere is FireId id && StationHere is { } st)
-        {
-            if (Items.KgByResource(st.Ready).Any(x => FoodResources.Contains(x.Key)) && TakeFinished() is { } take) return take;
-            if (BurningHere)
-                foreach (var r in CookRecipes.Where(r => Items.Count(pack, Stations.InputOf(r)) > 0 && Stations.FinishMinute(world, id, r, 0, Stations.WorkFactorIfPut(pack, r)) != null))
-                {
-                    if (PutOnFire(r) is not var (put, refused)) continue;
-                    if (refused == null) return AtTheFire(put);
-                    if (IsFull(refused) && PrioritiesNow[Goal.Water] < Priority.Need && MeltSet(st) && StopWork(MeltRecipe) is { } stop) return stop;
-                }
-        }
+        if (StationHere is { } st && Items.KgByResource(st.Ready).Any(x => FoodResources.Contains(x.Key)) && TakeFinished() is { } take) return take;
+        if (CookHere() is { } cook) return cook;
         if (ReadyFood(pack, raw: _ => false) is Resource food) return Eat(food);
-        if (PileHere is { } s && ReadyFood(s, raw: _ => BurningHere) is Resource piled)
+        if (PileHere is { } s && ReadyFood(s, raw: r => CooksHere(s, CookFor(r)!) || FeedToCook() != null) is Resource piled)
             return Take(piled, Math.Min(Items.Have(s, piled), MealKcal() / KcalCookedPerKg(piled)), []);
         if (FireIdHere is FireId pit && StationHere is { } here && here.Working.Where(t => CookRecipes.Any(r => r.Id == t.Recipe)).ToList() is { Count: > 0 } cooking)
         {
