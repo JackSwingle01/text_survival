@@ -13,6 +13,7 @@
 
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { newGameOptions } from '../App/wwwroot/playtest.js';
 
 const two = (n) => String(n).padStart(2, '0');
 const DAY = 86_400_000;
@@ -166,16 +167,24 @@ const lastIndexWhere = (xs, f) => {
   return -1;
 };
 
+/** A new game as the log had it: its seed, the choices away from the game's own start, and a settling pass's. */
+function newGameLine(e) {
+  const o = newGameOptions(e),
+    chose = [
+      o.camp != null && o.camp !== 1 && `${o.camp === 0 ? 'nobody' : o.camp} at the camp`,
+      o.season && o.season !== 'Summer' && `in ${o.season.toLowerCase()}`,
+    ].filter(Boolean);
+  return `New game${o.settle ? ' after a settling pass' : ''}, seed ${o.seed}${chose.length ? `, ${chose.join(', ')}` : ''}${
+    o.settle ? `, ${o.days} days, a band of ${o.people}, entered on minute ${e.minute}` : ''
+  }`;
+}
+
 /** What the game did between two lines: verbs ended, journal lines, drawers opened, errors. */
 function happened(since) {
   const out = [],
     seen = new Set();
   for (const e of since) {
-    if (e.op === 'newGame') out.push(`- New game, seed ${e.arg}`);
-    else if (e.op === 'newSettledGame')
-      out.push(
-        `- New game after a settling pass, seed ${e.arg.seed}, ${e.arg.days} days, a band of ${e.arg.people}, entered on minute ${e.minute}`,
-      );
+    if (e.op === 'newGame' || e.op === 'newSettledGame') out.push(`- ${newGameLine(e)}`);
     else if (e.op === 'load') out.push('- Loaded a save');
     else if (e.error) out.push(`- Refused: ${e.error}`);
     else if (e.underway?.finished && !seen.has(`underway|${e.underway.label}|${e.minute}`)) {

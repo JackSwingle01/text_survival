@@ -146,7 +146,7 @@ const SCREENS = [
 
 /** Waits for death.js to play a death out to its facts, their buttons awake. */
 const ENDED = `new Promise(r => { const t = setInterval(() => { if (document.querySelector('#veil .plate.end.died button:not([disabled])')) { clearInterval(t); r(true); } }, 100); })`;
-/** Each state: a URL scenario from Host's Scenarios and the steps that drive the page there. */
+/** Each state: a URL scenario from Host's Scenarios or more of the URL, and the steps that drive the page there. */
 /** A minute then this many waited at once, as the idle clock's minutes would: the first view is not sampled, so this gives the
  *  trends their two samples. */
 const WAITED = (minutes = 20) =>
@@ -233,6 +233,9 @@ const SETTLE = {
   open: `${until(`document.querySelector('[data-act="advanced"]')`, 'the start screen')}.then(() => ${clickOn('[data-act="advanced"]')})`,
   choose: `(() => { for (const [k, v] of [['settle', true], ['days', 3], ['people', 5]]) { const i = document.querySelector('[data-gen="' + k + '"]');
     if (k === 'settle') i.checked = v; else i.value = v; i.dispatchEvent(new Event('change', { bubbles: true })); } return true; })()`,
+  people: `(() => { const camp = document.querySelector('[data-gen="camp"]'), season = document.querySelector('[data-gen="season"]');
+    camp.value = 10; season.value = 'Winter';
+    for (const i of [camp, season]) i.dispatchEvent(new Event('change', { bubbles: true })); return true; })()`,
   begin: clickOn('[data-act="new"]'),
   measured: until(
     `/^(About|Under) /.test(document.getElementById('genLeft').textContent) && !document.getElementById('genStop').disabled`,
@@ -248,6 +251,10 @@ const STATES = {
   // counts and the time left; then stopped on its second day, the game entered on that day. The settle takes a
   // while, so these two are shot on the desktop only.
   'start-advanced': { start: true, steps: [SETTLE.open, SETTLE.choose] },
+  // Advanced open with ten people at the camp and a winter start chosen; then such a game, begun from the URL, and its log.
+  'start-people-season': { start: true, steps: [SETTLE.open, SETTLE.people] },
+  'camp-winter': { query: 'camp=10&season=winter', steps: [] },
+  'camp-winter-log': { query: 'camp=10&season=winter', steps: [page.open('log')] },
   settling: { start: true, desktop: true, steps: [SETTLE.open, SETTLE.choose, SETTLE.begin, SETTLE.measured] },
   settle: {
     start: true,
@@ -1970,7 +1977,11 @@ try {
     for (const [w, h, suffix, touch] of phone && !st.desktop ? [DESKTOP, ...SCREENS] : [DESKTOP]) {
       await size(cdp, w, h, touch);
       if (st.start) await goto(cdp, url, { ready: false });
-      else await goto(cdp, `${url}?seed=${seed}${st.scenario ? `&scenario=${st.scenario}` : ''}`);
+      else
+        await goto(
+          cdp,
+          `${url}?seed=${seed}${st.scenario ? `&scenario=${st.scenario}` : ''}${st.query ? `&${st.query}` : ''}`,
+        );
       for (const s of st.steps) await step(cdp, s);
       await shot(cdp, `${name}${suffix}`);
       if (suffix)

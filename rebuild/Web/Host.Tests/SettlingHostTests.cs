@@ -41,7 +41,7 @@ public class SettlingHostTests
         h.BeginSettling(SettlingPass.Begin(World.New(Seed), people: 3, lengthMinutes: 3 * 1440));
         h.Settle(30);
         var stopped = Progress(h.StopSettling());
-        Assert.Equal((1.0, true, 1, 1, 3), (stopped.DonePct, stopped.Done, stopped.Day, stopped.Days, stopped.Crossed + stopped.Dead + stopped.InValley));
+        Assert.Equal((1.0, true, 1, 1, 3, 30), (stopped.DonePct, stopped.Done, stopped.Day, stopped.Days, stopped.Crossed + stopped.Dead + stopped.InValley, stopped.Minutes));
         var v = View(h.View());
         Assert.Equal(30, v.Minute);
         Assert.Equal("The tribe left this camp a day ago, for the pass.", v.Log[^1].Text);
@@ -63,10 +63,10 @@ public class SettlingHostTests
     public void The_days_and_band_size_shape_the_pass()
     {
         var h = new GameHost();
-        var begun = Progress(h.NewSettledGame(Seed, days: 2, people: 4));
+        var begun = Progress(h.NewGame(new NewGameDto(Seed, Settle: true, Days: 2, People: 4)));
         Assert.Equal((2, 4), (begun.Days, begun.InValley));
-        Assert.Throws<ArgumentOutOfRangeException>(() => new GameHost().NewSettledGame(Seed, days: 0, people: 4));
-        Assert.Throws<ArgumentOutOfRangeException>(() => new GameHost().NewSettledGame(Seed, days: 2, people: 0));
+        Assert.Throws<ArgumentOutOfRangeException>(() => new GameHost().NewGame(new NewGameDto(Seed, Settle: true, Days: 0, People: 4)));
+        Assert.Throws<ArgumentOutOfRangeException>(() => new GameHost().NewGame(new NewGameDto(Seed, Settle: true, Days: 2, People: 0)));
     }
 
     [Fact]
@@ -86,7 +86,7 @@ public class SettlingHostTests
         try
         {
             Assert.Equal(1, CommandLine.Run(["--settle", "--load", save, "status"], TextReader.Null, output, inputRedirected: true));
-            Assert.Contains("--settle makes a new world", output.ToString());
+            Assert.Contains("--settle, --people and --season make a new world; they do not go with --load", output.ToString());
         }
         finally { File.Delete(save); }
     }

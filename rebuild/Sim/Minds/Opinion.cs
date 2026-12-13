@@ -47,11 +47,11 @@ public static class Opinion
         if (causes.Count > CausesKept) causes.RemoveAt(0);
     }
 
-    internal static void Acquaint(World world, IReadOnlyList<AgentId> ids)
+    internal static void Acquaint(World world, IReadOnlyList<AgentId> ids, double opinion = SeededOpinion)
     {
         foreach (var id in ids)
             foreach (var other in ids)
-                if (other != id) Set(world.Agent(id), world.Agent(other), SeededOpinion);
+                if (other != id) Set(world.Agent(id), world.Agent(other), opinion);
     }
 
     /// A newborn thinks of everyone as its mother does, and of her as she of it; each she knows thinks of it as of her.
