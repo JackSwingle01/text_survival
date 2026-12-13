@@ -183,10 +183,20 @@ public static class Effects
         ? throw new ArgumentOutOfRangeException(nameof(severity), "Effect severity is NaN")
         : Math.Clamp(severity, 0, 1);
 
-    public static double Severity(BodyState body, EffectKind kind) =>
-        body.Effects.FirstOrDefault(e => e.Kind == kind)?.Severity ?? 0;
+    /// Loops, not queries: the body's heat balance asks these of every person every minute it forecasts.
+    public static double Severity(BodyState body, EffectKind kind)
+    {
+        foreach (var e in body.Effects)
+            if (e.Kind == kind) return e.Severity;
+        return 0;
+    }
 
-    public static bool Has(BodyState body, EffectKind kind) => body.Effects.Any(e => e.Kind == kind);
+    public static bool Has(BodyState body, EffectKind kind)
+    {
+        foreach (var e in body.Effects)
+            if (e.Kind == kind) return true;
+        return false;
+    }
 
     /// Starts or worsens an effect: the worse wins. The order injuries land in changes nothing.
     public static void Add(BodyState body, EffectKind kind, double severity) => Step(body, [EffectDrive.Worsen(kind, severity)], 0);

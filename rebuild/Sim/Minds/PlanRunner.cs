@@ -256,14 +256,6 @@ public sealed class PlanRunner(World world, Agent agent, WorldView view, ISteppe
     public Move? FleeOn(PlanStep fleeing, WorldView threats) =>
         threats.ThreatTo(Here) != null && Here != fleeing.At && !threats.Threat(fleeing.At) ? WalkTo(fleeing.At) : null;
 
-    /// Along a route found elsewhere (a march's way out), kept as its route; a tile it would not step onto, it crosses all the same.
-    public Move? WalkRoute(IReadOnlyList<TileId> route)
-    {
-        if (route.Count == 0) return null;
-        Mind.Route = [.. route];
-        return Along(route[^1]) ?? stepper.Cross(Map.DirectionTo(Here, route[0]));
-    }
-
     /// The flee detour starts from this tile, a threat to it as long as the mind's view says (FleeOn).
     public static void FleeFrom(Mind mind, TileId from)
     {
