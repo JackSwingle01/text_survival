@@ -565,20 +565,32 @@ public static class Work
     };
 
     /// Water to drink here: a river or a lake underfoot, ice or not, a site's water while it is not ice, or an
-    /// open lake a step away. Ice should need a hole cut; that needs ice thickness, which Ground does not model yet.
-    public static bool HasOpenWater(World world, TileId tile)
+    /// open lake a step away; null with none. Ice should need a hole cut; that needs ice thickness, which Ground does not model yet.
+    static OpenWater? OpenWaterAt(World world, TileId tile)
     {
         var m = Map.Of(world);
-        if (m.BesideRiver(tile) || m.TerrainAt(tile) == Terrain.Water) return true;
-        if (m.SiteAt(tile)?.Water != null && !Map.IsFrozen(m, tile, world.Minute)) return true;
-        return MapGen.Neighbors(tile).Any(n => m.InBounds(n) && m.TerrainAt(n) == Terrain.Water && !Map.IsFrozen(m, n, world.Minute)
-            && Map.Blocked(m, tile, n) == null);
+        if (m.BesideRiver(tile)) return new(tile, River: true);
+        if (m.TerrainAt(tile) == Terrain.Water || m.SiteAt(tile)?.Water != null && !Map.IsFrozen(m, tile, world.Minute)) return new(tile, River: false);
+        foreach (var n in MapGen.Neighbors(tile))
+            if (m.InBounds(n) && m.TerrainAt(n) == Terrain.Water && !Map.IsFrozen(m, n, world.Minute) && Map.Blocked(m, tile, n) == null) return new(n, River: false);
+        return null;
     }
 
-    /// Water a person can drink here: open water or an unfrozen pond standing on the tile.
+    readonly record struct OpenWater(TileId Tile, bool River);
+
+    public static bool HasOpenWater(World world, TileId tile) => OpenWaterAt(world, tile) != null;
+
+    /// Only a site's stagnant water, while it is not ice, is still: a river, a lake and what stands on the ground are not.
+    static bool StagnantHere(World world, TileId tile)
+    {
+        var m = Map.Of(world);
+        return OpenWaterAt(world, tile) is { River: false, Tile: var t } && m.SiteAt(t)?.Water is { Stagnant: true } && !Map.IsFrozen(m, t, world.Minute);
+    }
+
     /// A wash takes off dirt and blood: it helps only while there is some.
     public static bool WashWouldHelp(BodyState body) => Effects.Severity(body, EffectKind.Dirty) > 0 || Effects.Severity(body, EffectKind.Bloody) > 0;
 
+    /// Water a person can drink here: open water or an unfrozen pond standing on the tile.
     public static bool CanDrinkHere(World world, TileId tile) =>
         HasOpenWater(world, tile) || Ground.Underfoot(world, tile).DrinkableWaterM >= MinStandingWaterM;
 
@@ -685,13 +697,22 @@ public static class Work
                 {
                     double room = (Body.MaxHydrationMl - body.HydrationMl) / 1000;
                     double liters = Math.Round(Math.Min(Math.Min(d.Liters, MaxDrinkLiters), room), 2);
-                    if (Items.Have(pack, Resource.Water) > 0) liters = Items.Take(pack, Resource.Water, liters);
+                    // Melted snow and ice are never stagnant.
+                    double stagnant = 0;
+                    if (Items.Have(pack, Resource.Water) > 0)
+                    {
+                        stagnant = Effects.Severity(Items.AmountEffectsOf(pack, Resource.Water), EffectKind.Stagnant);
+                        liters = Items.Take(pack, Resource.Water, liters);
+                    }
                     else if (!CanDrinkHere(world, agent.Tile)) liters = Stations.DrinkWater(world, agent, liters);
+                    else if (StagnantHere(world, agent.Tile)) stagnant = 1;
                     Body.Drink(body, liters * 1000);
                     // Cold water takes the edge off overheating.
                     if (Effects.Has(body, EffectKind.Hyperthermia))
                         Effects.Set(body, EffectKind.Hyperthermia, Effects.Severity(body, EffectKind.Hyperthermia) - 0.15 * (liters / 0.25));
                     events.Add(new Drank(world.Minute, agent.Id, agent.Tile, liters));
+                    if (Nausea.AfterDrink(body, stagnant, liters, world.Rng("drink", agent.Id)))
+                        events.Add(new EffectStarted(world.Minute, agent.Id, agent.Tile, EffectKind.Nauseous));
                     return new WorkSession { Activity = activity, TargetMinutes = DrinkMinutes };
                 }
             case PutDown { Into: CacheId into } s:
