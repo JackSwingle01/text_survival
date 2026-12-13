@@ -2586,7 +2586,8 @@ button {
 }
 /* The fire's time left trails its phase, dimmer. */
 .panels .fire-status .fire-left {
-  color: var(--text-dim);
+  color: var(--bone-3);
+  font-weight: 400;
 }
 /* The trend arrow's slot stays when the arrow goes, so the bar keeps its length. */
 .panels .survival-stat .trend-slot {
