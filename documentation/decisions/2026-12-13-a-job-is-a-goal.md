@@ -3,7 +3,7 @@ Last modified: 2026-12-13
 # A job is a goal
 
 Asking someone to do work gives them a goal like any of their own, not a job held apart: a record of what it is for, a
-store, a recipe, a technology, ground or a person; for whom, the camp or store the work goes to; how much, its satisfied
+store, a recipe, ground or a person; for whom, the camp or store the work goes to; how much, its satisfied
 line; and, where asked, how, a method limit such as hunting only. It sits on their ladder at Want, is chosen by the Want
 pick with the normal weights, and ends when it reaches its satisfied line, as every goal does; nothing ends it at dusk,
 and an unfinished one carries on the next day. Asking again replaces it. Before, the job was a goal of its own kind,

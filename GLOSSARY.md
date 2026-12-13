@@ -106,7 +106,7 @@ _Avoid_: goal, errand, task
 
 **Job**:
 The work another sets a person: a band's leader for the day, or one who asked "would you...?" or "come with
-me": forage, trap, hunt, build, process, research or fetch water at a tile, **explore**, or **come along**. It is a goal
+me": forage, trap, hunt, build, process or fetch water at a tile, **explore**, or **come along**. It is a goal
 on the ladder fixed at Need and last at every tie, so any Need of the person's own outranks it and every Want
 yields to it: a person on the job turns aside to drink or warm up and comes back to it. A job set by another
 works from the setter's camp and brings its takings there; the person's own camp stays where it was. Its steps are
@@ -419,12 +419,6 @@ _Avoid_: project, process
 A location feature that works transformations, with room for a set number at once: a fire, a curing
 rack.
 _Avoid_: workbench, slot, crafting station
-
-**Technology**:
-What a person knows how to do that others may not: the recipes that name it are refused to anyone who
-does not know it. Learned by study, minutes at a curing rack by a burning fire, kept between sittings.
-Each is a row of `technologies.json`; smoking is the first.
-_Avoid_: tech
 
 ## How the game is built
 

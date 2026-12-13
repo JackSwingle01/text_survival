@@ -21,7 +21,6 @@ const KINDS = [
   { id: 'hunt', label: 'Hunt small game', kind: 'Hunt' },
   { id: 'build', label: 'Build', kind: 'Build', from: 'builds' },
   { id: 'process', label: 'Process food at camp', kind: 'Process' },
-  { id: 'research', label: 'Study', kind: 'Research', from: 'technologies' },
   { id: 'water', label: 'Fetch water', kind: 'Water' },
   { id: 'explore', label: 'Explore new ground', kind: 'Explore' },
 ];
@@ -61,7 +60,6 @@ function busy(text) {
 
 function targets(kind) {
   if (kind.from === 'builds') return view.builds;
-  if (kind.from === 'technologies') return view.technologies;
   return [];
 }
 
@@ -84,7 +82,6 @@ function person(p, i) {
     <b>${esc(p.name)}</b>
     ${clothingBar(p.clothingHeat)}
     ${p.wants.length ? p.wants.map((w) => `<div class="${w.startsWith('needs') ? 'band-need' : 'band-want'}">${esc(w)}</div>`).join('') : '<div class="muted">Well</div>'}
-    ${p.knows.length ? `<div class="muted">Knows ${esc(p.knows.join(', '))}</div>` : ''}
     <select data-who="${p.id}" data-part="kind">${options(KINDS, c.kind)}</select>
     ${list.length ? `<select data-who="${p.id}" data-part="target">${options(list, target)}</select>` : ''}
   </div>`;
@@ -377,7 +374,6 @@ function jobs() {
       const d = { who: p.id, kind: kind.kind };
       if (kind.focus) d.focus = kind.focus;
       if (kind.from === 'builds') d.recipe = c.target;
-      if (kind.from === 'technologies') d.technology = c.target;
       return [d];
     });
 }

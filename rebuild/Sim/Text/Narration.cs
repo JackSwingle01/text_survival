@@ -306,7 +306,6 @@ public static class Narration
         (Proposal.WouldYou, Answer.Agreed) => ($"{who} agrees to {BandWords.Job(world, x.Job!)}.", Tone.Good),
         (Proposal.WouldYou, Answer.ThinksTooLittle) => ($"{who} will not work for {to}: they do not think enough of {to}.", Tone.Bad),
         (Proposal.WouldYou, Answer.SeeingToItself) => ($"{who} will not take on work: they have themselves to see to first.", Tone.Bad),
-        (Proposal.WouldYou, Answer.DoesNotKnowHow) => ($"{who} does not know how to {BandWords.Job(world, x.Job!)}.", Tone.Bad),
         (Proposal.ComeWithMe, Answer.Agreed) => ($"{who} agrees to come with {to}.", Tone.Good),
         (Proposal.GoYourOwnWay, _) => ($"{Names.Cap(to)} and {who} go separate ways.", Tone.Plain),
         (Proposal.ComeWithMe, Answer.ThinksTooLittle) => ($"{who} will not come with {to}: they do not think enough of {to}.", Tone.Bad),

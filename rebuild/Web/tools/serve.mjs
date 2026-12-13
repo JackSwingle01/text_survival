@@ -15,6 +15,7 @@ const TYPES = {
   '.dat': 'application/octet-stream',
   '.css': 'text/css',
   '.ico': 'image/x-icon',
+  '.woff2': 'font/woff2',
 };
 
 export function serve(rootDir, port = 0) {
