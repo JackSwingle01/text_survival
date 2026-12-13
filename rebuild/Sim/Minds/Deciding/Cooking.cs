@@ -39,16 +39,13 @@ internal sealed partial class Deciding
         return IsFull(refused) ? TakeFinished() ?? WaitFor(EarliestFinish(id, st.Working)) : null;
     }
 
-    /// The fire here finishes the piece this recipe would take from the inventory, as it would be put on: burning, and by
-    /// its forecast before it goes cold. A frozen piece cooks slower, so a fire that would finish a thawed one may not.
+    /// The fire's forecast finishes the piece as it would be put on: a frozen one cooks slower, so one that thawed may finish where it does not.
     bool CooksHere(Inventory from, Recipe r) =>
         BurningHere && FireIdHere is FireId id && Stations.FinishMinute(world, id, r, 0, Stations.WorkFactorIfPut(from, r)) != null;
 
-    /// The fire here fed for a piece it would not finish as it stands, as a melt's is: null with the fire cold or nothing to feed it.
     Next? FeedToCook() => Tend(double.PositiveInfinity);
 
-    /// Raw food carried goes on the fire here when it would finish there, else the fire is fed until it would; a cold pit
-    /// here is struck for it.
+    /// Raw food carried goes on the fire here when it would finish, else the fire is fed until it would; a cold pit is struck for it.
     Next? CookHere()
     {
         if (StationHere is not { } st) return null;
