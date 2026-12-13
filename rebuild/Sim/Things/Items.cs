@@ -709,10 +709,10 @@ public static class Items
         TellReceived(world, agent, gained, Receive(world, agent, gained, events: null), events);
 
     public static void TellReceived(World world, Agent agent, Inventory got, Inventory left, List<WorldEvent> events,
-        LuckTier? luck = null, double? density = null)
+        double? density = null)
     {
         var kept = Without(got, left);
-        if (!IsEmpty(kept)) events.Add(new Gathered(world.Minute, agent.Id, agent.Tile, Describe(kept), luck, density));
+        if (!IsEmpty(kept)) events.Add(new Gathered(world.Minute, agent.Id, agent.Tile, Describe(kept), density));
         if (!IsEmpty(left)) events.Add(new Dropped(world.Minute, agent.Id, agent.Tile, Describe(left)));
     }
 

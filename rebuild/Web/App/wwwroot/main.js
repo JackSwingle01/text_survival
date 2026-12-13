@@ -1830,7 +1830,6 @@ function forageSearch(d, v, f) {
             (l) => (l.kind !== 'rare' && l.icon !== 'ui/foraging') || (l.icon === 'ui/foraging' && finds.length === 0),
           )
         : [];
-  const mood = underway?.mood;
   return `
     <div class="row">${
       running
@@ -1840,15 +1839,13 @@ function forageSearch(d, v, f) {
     <div class="run">
       <div class="runbar ${!running && d.done ? 'ok' : ''}"><span class="fill" style="width:${done * 100}%"></span><span class="ticks10"></span></div>
       <div class="runmeta">${
-        mood
-          ? `<span class="mood ${underway.luck === 'lean' ? 'thin' : 'good'}">${esc(mood)}</span>`
-          : running
-            ? '<span class="mood wait">Searching</span>'
-            : underway?.outcome === 'stopped'
-              ? '<span class="mood wait">Stopped</span>'
-              : underway && (underway.outcome === 'interrupted' || underway.outcome === 'refused') && underway.reason
-                ? `<span class="mood thin">${esc(cap(underway.reason))}</span>`
-                : '<span></span>'
+        running
+          ? '<span class="mood wait">Searching</span>'
+          : underway?.outcome === 'stopped'
+            ? '<span class="mood wait">Stopped</span>'
+            : underway && (underway.outcome === 'interrupted' || underway.outcome === 'refused') && underway.reason
+              ? `<span class="mood thin">${esc(cap(underway.reason))}</span>`
+              : '<span></span>'
       }<span class="num"><span class="${full ? 'minus' : ''}">pack ${pack.packKg.toFixed(1)} / ${pack.capacityKg} kg</span></span></div>
     </div>
     ${ended && finds.length && full ? '<p class="note">Your pack is full: what did not fit is on the ground.</p>' : ''}
