@@ -263,7 +263,7 @@ public class JobTests
     [Fact]
     public void AnExplorer_HeadsHome_WhenNoFrontierLeavesTimeToBeBackByDusk()
     {
-        TileId Leg(int spareMinutes)
+        (TileId Leg, TileId Camp) Leg(int spareMinutes)
         {
             var (w, person, sticks) = Morning();
             person.Tile = sticks;
@@ -275,11 +275,12 @@ public class JobTests
             Band.Assign(w, person.Id, new Job(JobKind.Explore, null));
             Sim.Advance(w, 1);
             Assert.Null(MindOf(person).Job!.Closed);
-            return Assert.Single(MindOf(person).Steps, s => s.Verb == StepVerb.Go).At;
+            return (Assert.Single(MindOf(person).Steps, s => s.Verb == StepVerb.Go).At, Map.Of(w).Camp);
         }
 
-        Assert.NotEqual(Map.Of(ConservationWorlds.Bare(15)).Camp, Leg(spareMinutes: 75));
-        Assert.Equal(Map.Of(ConservationWorlds.Bare(15)).Camp, Leg(spareMinutes: 15));
+        var (onward, camp) = Leg(spareMinutes: 75);
+        Assert.NotEqual(camp, onward);
+        Assert.Equal(camp, Leg(spareMinutes: 15).Leg);
     }
 
     /// A day's exploring, with the day's water and food in the pack: out leg by leg over ground it had never seen, and back at
