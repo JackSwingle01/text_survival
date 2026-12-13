@@ -58,8 +58,7 @@ static class TileMenu
         }
         if (mind.Plan is { } plan)
             entries.Add(new(new(NeedIcon(plan.Goal), "Plan", $"For {BandWords.Need(plan.Goal)}"), [
-                new("ui/clock", "Began", null, plan.StartedMinute),
-                new("ui/clock", "Given", Names.Hours(plan.TimeLimitMinutes / 60.0)),
+                new("ui/clock", "Time", $"{Names.Hours((w.Minute - plan.StartedMinute) / 60.0)} of {Names.Hours(plan.TimeLimitMinutes / 60.0)}"),
                 .. mind.Steps.Take(4).Select(step => new SheetFactDto(Words.StepIcon(step.Verb, plan.Goal == Goal.Food && Fauna.IsPredator(a.Species)), Names.Title(step.Verb), Where(w, a, step.At))),
             ]));
         return entries;

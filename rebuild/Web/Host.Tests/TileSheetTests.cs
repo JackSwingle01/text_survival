@@ -509,7 +509,7 @@ public class TileSheetTests
         Assert.Equal($"{Names.Title(Map.Of(w).TerrainAt(camp))}, 2 tiles east", mind[1].Fact.Value);
         var plan = mind[2];
         Assert.Equal("For warmth", plan.Fact.Value);
-        Assert.Equal([("Began", null, w.Minute - 5), ("Given", "10 h", null), ("Walking", "Here", null), ("Feeding the fire", "Camp", null)],
+        Assert.Equal([("Time", "5 min of 10 h", null), ("Walking", "Here", null), ("Feeding the fire", "Camp", null)],
             plan.Lines.Select(l => (l.Label, l.Value, l.Minute)));
         Assert.All(mind.SelectMany(e => e.Lines.Prepend(e.Fact)), f => Assert.DoesNotMatch(@"\d+,\d+", $"{f.Label} {f.Value}"));
     }
