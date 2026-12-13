@@ -2,7 +2,7 @@
 // implementation runs the game in a Web Worker; a server would replace this one file with fetch calls
 // to the same five operations (documentation/rebuild/2026-11-21-wasm-hosting-spike.md).
 /** The game minutes of a settling pass each message to the worker lives: how often its progress is heard, and how
- *  soon a Stop lands, under a second even on the slow interpreter build. */
+ *  soon a Stop lands. */
 const SETTLE_SLICE_MINUTES = 10;
 
 export function createClient(url = new URL('./worker.js', import.meta.url)) {

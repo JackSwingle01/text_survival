@@ -299,10 +299,13 @@ export function sameVerb(before, verb, after) {
  *  many days and with how big a band. Off by default, since the pass takes minutes. */
 export const WORLD_GEN = { settle: false, days: 10, people: 20 };
 
-/** A number typed into an Advanced option: a whole number from 1 to 999, or the fallback. */
-export function genNumber(raw, fallback) {
+/** The most an Advanced number takes: days or people past it would only stall the page. */
+export const WORLD_GEN_MAX = 999;
+
+/** A number typed into an Advanced option: a whole number from 1 to WORLD_GEN_MAX, or the fallback. */
+export function worldGenNumber(raw, fallback) {
   const n = Math.floor(Number(raw));
-  return Number.isFinite(n) && n >= 1 ? Math.min(n, 999) : fallback;
+  return Number.isFinite(n) && n >= 1 ? Math.min(n, WORLD_GEN_MAX) : fallback;
 }
 
 /** The generation screen's lines for a settling pass's progress, and its bar's width. */

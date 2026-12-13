@@ -25,7 +25,8 @@ import {
   IDLE_MS,
   sameVerb,
   WORLD_GEN,
-  genNumber,
+  WORLD_GEN_MAX,
+  worldGenNumber,
   settlingProgress,
   settleTimeLeft,
   img,
@@ -2443,7 +2444,7 @@ async function startNew(seed) {
 
 /** A new game's first view. With the Advanced option on, the settling pass runs first, on the generation screen. */
 async function firstView(seed) {
-  if (!gen.settle) return client.newGame(seed);
+  if (!worldGen.settle) return client.newGame(seed);
   $('loading').hidden = false;
   $('loadingTitle').textContent = 'Settling the valley';
   $('loadingNote').textContent = 'Making the world';
@@ -2463,7 +2464,7 @@ async function firstView(seed) {
   try {
     return await client.newSettledGame(
       seed,
-      gen,
+      worldGen,
       (p) => {
         began ??= performance.now(); // the clock starts with the pass, not with building the world
         const lines = settlingProgress(p);
@@ -2530,15 +2531,15 @@ async function resume() {
 }
 
 /** The new-game screen's world-generation choices, kept for every new game this page starts. */
-const gen = { ...WORLD_GEN };
+const worldGen = { ...WORLD_GEN };
 
 /** The Advanced section: shut until opened, as a first-time player has no need of it. */
 const advanced = () =>
   `<div class="adv"><button class="mi adv-row" data-act="advanced" aria-expanded="false"><span></span><span>Advanced</span>${sym('chevron_right', 'adv-chev')}</button>
   <div class="adv-body" id="advBody" hidden>
-    <label class="adv-opt"><input type="checkbox" data-gen="settle" ${gen.settle ? 'checked' : ''}><span>Settle the valley first<small>A band marches for the crossing before you arrive. Takes minutes.</small></span></label>
-    <label class="adv-opt"><span>Days to settle</span><input type="number" min="1" max="999" inputmode="numeric" data-gen="days" value="${gen.days}" ${gen.settle ? '' : 'disabled'}></label>
-    <label class="adv-opt"><span>Band size</span><input type="number" min="1" max="999" inputmode="numeric" data-gen="people" value="${gen.people}" ${gen.settle ? '' : 'disabled'}></label>
+    <label class="adv-opt"><input type="checkbox" data-gen="settle" ${worldGen.settle ? 'checked' : ''}><span>Settle the valley first<small>A band marches for the crossing before you arrive. Takes minutes.</small></span></label>
+    <label class="adv-opt"><span>Days to settle</span><input type="number" min="1" max="${WORLD_GEN_MAX}" inputmode="numeric" data-gen="days" value="${worldGen.days}" ${worldGen.settle ? '' : 'disabled'}></label>
+    <label class="adv-opt"><span>Band size</span><input type="number" min="1" max="${WORLD_GEN_MAX}" inputmode="numeric" data-gen="people" value="${worldGen.people}" ${worldGen.settle ? '' : 'disabled'}></label>
   </div></div>`;
 
 function openAdvanced(row) {
@@ -2551,9 +2552,9 @@ $('veil').addEventListener('change', (e) => {
   const key = e.target.dataset?.gen;
   if (!key) return;
   if (key === 'settle') {
-    gen.settle = e.target.checked;
-    for (const n of $('veil').querySelectorAll('input[type="number"][data-gen]')) n.disabled = !gen.settle;
-  } else e.target.value = gen[key] = genNumber(e.target.value, gen[key]);
+    worldGen.settle = e.target.checked;
+    for (const n of $('veil').querySelectorAll('input[type="number"][data-gen]')) n.disabled = !worldGen.settle;
+  } else e.target.value = worldGen[key] = worldGenNumber(e.target.value, worldGen[key]);
 });
 
 async function showStart(note = '') {

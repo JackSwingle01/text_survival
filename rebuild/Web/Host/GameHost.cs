@@ -77,11 +77,10 @@ public sealed class GameHost
         return Conclude(pass);
     }
 
-    /// Ends the pass under way at the minute it has reached and begins the player's game there. A stop that lands
-    /// after the last slice has already begun the game answers with its view.
+    /// Ends the pass under way at the minute it has reached and begins the player's game there.
     public string StopSettling()
     {
-        if (_settling is not { } pass) return View();
+        var pass = _settling ?? throw new InvalidOperationException("No settling pass under way: call NewSettledGame first");
         pass.Stop();
         return Conclude(pass);
     }
@@ -92,16 +91,13 @@ public sealed class GameHost
         {
             _settling = null;
             Begin(pass.Finish());
-            int days = Math.Max(1, Days(pass));
-            _log.Add(new LogDto(W.Minute, $"The tribe left this camp {(days == 1 ? "a day" : $"{days} days")} ago, for the pass.", "plain", "shelter"));
+            _log.Add(new LogDto(W.Minute, $"The tribe left this camp {(pass.DaysLong == 1 ? "a day" : $"{pass.DaysLong} days")} ago, for the pass.", "plain", "shelter"));
         }
         return Progress(pass);
     }
 
-    static int Days(SettlingPass pass) => (pass.LengthMinutes + 1439) / 1440;
-
-    static string Progress(SettlingPass pass) => JsonSerializer.Serialize(new SettlingDto(pass.Done ? 1 : pass.ElapsedMinutes / (double)pass.LengthMinutes,
-        Math.Min(pass.ElapsedMinutes / 1440 + 1, Days(pass)), Days(pass), pass.Done, pass.Crossed, pass.Dead, pass.InValley), HostJson.Default.SettlingDto);
+    static string Progress(SettlingPass pass) => JsonSerializer.Serialize(new SettlingDto(pass.DonePct, pass.Day, pass.DaysLong, pass.Done,
+        pass.Crossed, pass.Dead, pass.InValley), HostJson.Default.SettlingDto);
 
     /// One post from the client: {"verb":"12.3"} starts that verb; {"advance":15} runs the job under way
     /// for up to 15 game minutes; {"stop":true} drops it; {"wait":1}, with nothing under way, waits that many minutes

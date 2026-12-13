@@ -35,7 +35,7 @@ public class SettlingHostTests
     }
 
     [Fact]
-    public void Stop_begins_the_game_at_the_minute_the_pass_has_reached_and_a_second_stop_changes_nothing()
+    public void Stop_begins_the_game_at_the_minute_the_pass_has_reached()
     {
         var h = new GameHost();
         h.BeginSettling(SettlingPass.Begin(World.New(Seed), people: 3, lengthMinutes: 3 * 1440));
@@ -45,7 +45,7 @@ public class SettlingHostTests
         var v = View(h.View());
         Assert.Equal(30, v.Minute);
         Assert.Equal("The tribe left this camp a day ago, for the pass.", v.Log[^1].Text);
-        Assert.Equal(30, View(h.StopSettling()).Minute);
+        Assert.Throws<InvalidOperationException>(() => h.StopSettling());
         Assert.Throws<InvalidOperationException>(() => h.Settle(1));
     }
 
@@ -105,6 +105,7 @@ public class SettlingHostTests
     [Theory]
     [InlineData("0")]
     [InlineData("3", "0")]
+    [InlineData("99999999999")]
     public void The_cli_refuses_a_settle_of_no_days_or_nobody(params string[] numbers)
     {
         var output = new StringWriter();

@@ -20,3 +20,8 @@ Revised: page.test.mjs's `settles`/`?settle=1` test goes with `?settle=1`; its p
 Revised: playtest.test.mjs's settle test logged the seed alone → it logs `{ seed, days, people }`, and a new test replays a stopped pass to the same minute (`settleAgain` stops the replay where the log's first view began).
 Revised: Advanced sits on the start screen only, not on the "Start a new game?" plate over a run going on → a mid-run New game uses the choices last made; reloading the page reaches the start screen.
 Follow-up: `shots.mjs --steady` on the interpreter build ran past 28 minutes here and was cut off with no complaint so far; the nightly AOT run covers it.
+Revised: the page's slice of the pass went from 60 game minutes to 10, so a Stop lands within a slice of the press → six times the worker messages, each a small progress object against ten minutes of the whole valley stepped: no measurable share of the settle.
+Revised (review): StopSettling with no pass under way answered with a view, which the client's loop would read as progress never done → it throws, as Settle does; the client only stops a pass it has seen under way.
+Revised (review): the host worked out the pass's done share and days from its fields, with a floor for a stop before the first minute → SettlingPass owns DonePct, Day and DaysLong.
+Revised (review): the CLI's help copied the default days and band size, the page's 999 cap sat in three places, and `--settle` with a number past an int threw → the help reads the constants, WORLD_GEN_MAX holds the cap, and a number too big is refused as none; `gen` is `worldGen`.
+Revised (review): the shots `settle` state stopped after an hour, which settles no day → it chooses 3 days and stops on the second.

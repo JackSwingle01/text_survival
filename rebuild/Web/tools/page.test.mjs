@@ -23,7 +23,8 @@ import {
   IDLE_MS,
   sameVerb,
   WORLD_GEN,
-  genNumber,
+  WORLD_GEN_MAX,
+  worldGenNumber,
   settleTimeLeft,
   settlingProgress,
   stackIcon,
@@ -99,10 +100,10 @@ test('a verb pressed in one view is found again in the next, by what it is and i
 
 test('the settling pass is off unless the Advanced options turn it on, and a typed number falls back when it is no count', () => {
   assert.deepEqual(WORLD_GEN, { settle: false, days: 10, people: 20 });
-  assert.equal(genNumber('3', 10), 3);
-  assert.equal(genNumber('2.7', 10), 2);
-  assert.equal(genNumber('5000', 10), 999);
-  for (const bad of ['', '0', '-2', 'ten']) assert.equal(genNumber(bad, 10), 10, bad);
+  assert.equal(worldGenNumber('3', 10), 3);
+  assert.equal(worldGenNumber('2.7', 10), 2);
+  assert.equal(worldGenNumber('5000', 10), WORLD_GEN_MAX);
+  for (const bad of ['', '0', '-2', 'ten']) assert.equal(worldGenNumber(bad, 10), 10, bad);
 });
 
 test('the generation screen shows the day, who still marches, has crossed and has died, and a bar', () => {

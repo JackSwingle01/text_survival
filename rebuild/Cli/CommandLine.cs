@@ -10,9 +10,9 @@ namespace Survival.Cli;
 /// A bug report is a seed plus this command list.
 static class CommandLine
 {
-    public const string Options = """
+    public static readonly string Options = $"""
         Options, before the commands: --seed N (the world), --settle [DAYS [BAND]] (a settling pass before the game,
-          10 days and a band of 20 unless given: minutes of waiting, its progress on stderr), --load FILE (start from a save instead),
+          {SettlingPass.Days} days and a band of {SettlingPass.People} unless given: minutes of waiting, its progress on stderr), --load FILE (start from a save instead),
           --save FILE (save when the session ends, however it ends: an error, a death, the win),
           --dev, --log FILE (appends a JSON line for the session and each command),
           --band (lead a band from outside instead: see `help` under it).

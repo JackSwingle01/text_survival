@@ -22,6 +22,10 @@ public sealed class SettlingPass
     public int Dead { get; private set; }
     public int InValley => band.Count;
     public bool Done => ElapsedMinutes >= LengthMinutes;
+    public double DonePct => Done ? 1 : ElapsedMinutes / (double)LengthMinutes;
+    /// A pass stopped in its first minute still began on a day.
+    public int DaysLong => Math.Max(1, (LengthMinutes + 1439) / 1440);
+    public int Day => Math.Min(ElapsedMinutes / 1440 + 1, DaysLong);
 
     SettlingPass(World world, int lengthMinutes) => (this.world, LengthMinutes) = (world, lengthMinutes);
 

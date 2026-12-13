@@ -6,6 +6,9 @@ namespace Survival.Cli;
 /// they are whole numbers, so a command that follows is never read as one.
 public sealed record SettleOptions(int Days, int People)
 {
+    /// The most days whose minutes an int holds.
+    const int Largest = int.MaxValue / 1440;
+
     public static SettleOptions Take(List<string> args)
     {
         int days = TakeNumber(args) ?? SettlingPass.Days;
@@ -15,8 +18,8 @@ public sealed record SettleOptions(int Days, int People)
     static int? TakeNumber(List<string> args)
     {
         if (args.Count == 0 || args[0].Length == 0 || !args[0].All(char.IsAsciiDigit)) return null;
-        int n = int.Parse(args[0], CultureInfo.InvariantCulture);
+        var number = args[0];
         args.RemoveAt(0);
-        return n;
+        return int.TryParse(number, CultureInfo.InvariantCulture, out int n) && n <= Largest ? n : 0;
     }
 }
