@@ -223,6 +223,7 @@ node tools/shots.mjs /tmp/text-survival-web/wwwroot --run          # walk, forag
 node tools/shots.mjs /tmp/text-survival-web/wwwroot --shot fire    # one state; repeat --shot for more
 node tools/shots.mjs /tmp/text-survival-web/wwwroot --all --phone  # every state on every screen; fails if a layout scrolls
 node tools/shots.mjs /tmp/text-survival-web/wwwroot --run --replay # the run, logged (?log), then replayed: the same world or fail
+node tools/shots.mjs /tmp/text-survival-web/wwwroot --band-follow --phone # the Tribe page: someone followed across tiles; fails if the column below the menu moves
 ```
 
 `--phone` shoots each state on every other screen as well, as `SCREENS` in shots.mjs lists, and fails when the page scrolls there, a verb or sheet button is out of reach, or an open drawer leaves less than a third of the

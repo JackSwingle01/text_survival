@@ -83,14 +83,18 @@ export const tileMenuChips = (d) =>
   `${d.terrain && d.place !== d.terrain ? `<span class="terrain-chip">${esc(d.terrain)}</span>` : ''}<span class="num muted">${d.x},${d.y}</span>`;
 
 /** The menu's body. now: the view's minute, for how long ago a fact was so; picked: the actor opened, by id; unseen: what ground
- *  never seen says. */
-export function tileMenuBody(d, { now, picked, unseen }) {
+ *  never seen says; lead: who heads it, by id, above the tile's sheet: the band's page puts the one it follows there, so the
+ *  sheet, which differs from tile to tile, never moves them as they go: nothing on the page moves on its own. */
+export function tileMenuBody(d, { now, picked, unseen, lead: first }) {
   if (!d.sheet) return `<div class="tile-menu"><p class="note">${esc(unseen)}</p></div>`;
   const sheet = { ...d.sheet, groups: d.sheet.groups.filter((g) => g.entries.length) };
-  const list = d.actors.length
-    ? `<div class="sec"><div class="sec-h"><span class="label">Who is here</span></div><div class="menu">${d.actors.map((a) => actorRow(a, a.id === picked) + (a.id === picked ? actorDetail(a, now) : '')).join('')}</div></div>`
+  const lead = d.actors.filter((a) => a.id === first);
+  const actors = [...lead, ...d.actors.filter((a) => a.id !== first)];
+  const list = actors.length
+    ? `<div class="sec"><div class="sec-h"><span class="label">Who is here</span></div><div class="menu">${actors.map((a) => actorRow(a, a.id === picked) + (a.id === picked ? actorDetail(a, now) : '')).join('')}</div></div>`
     : '';
-  return `<div class="tile-menu">${sheet.groups.length || sheet.seenMinute != null ? sheetHtml(sheet, now) : ''}${list}</div>`;
+  const facts = sheet.groups.length || sheet.seenMinute != null ? sheetHtml(sheet, now) : '';
+  return `<div class="tile-menu">${lead.length ? list + facts : facts + list}</div>`;
 }
 
 /** Whom the menu follows, above its header: their name and the way to stop; or, once they can be followed no longer, why in the

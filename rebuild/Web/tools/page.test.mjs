@@ -1000,6 +1000,19 @@ test("the menu leaves off the sheet's empty groups and lists who is here, only t
   assert.doesNotMatch(html, /Opinion of you/);
 });
 
+test('the lead heads the menu, above the sheet, so a tile that differs never moves them', () => {
+  const html = tileMenuBody(MENU, { now: 600, picked: 2, unseen: '', lead: 2 });
+  const who = html.indexOf('Who is here'),
+    sheet = html.indexOf('class="sheet"');
+  assert.ok(who >= 0 && sheet > who, 'who is here comes before the sheet');
+  assert.ok(html.indexOf('data-actor="2"') < html.indexOf('data-actor="1"'), 'the lead first among them');
+  assert.ok(html.indexOf('class="tile-detail"') < html.indexOf('data-actor="1"'), 'their panel beneath their own row');
+  const unled = tileMenuBody(MENU, { now: 600, picked: 2, unseen: '' });
+  assert.ok(unled.indexOf('class="sheet"') < unled.indexOf('Who is here'), 'with no lead, the sheet first');
+  const gone = tileMenuBody(MENU, { now: 600, picked: null, unseen: '', lead: 9 });
+  assert.ok(gone.indexOf('class="sheet"') < gone.indexOf('Who is here'), 'one not on the tile heads nothing');
+});
+
 test('ground never seen says so, and a person standing with you opens on their opinion', () => {
   assert.match(tileMenuBody({ ...MENU, sheet: null, actors: [] }, { now: 0, unseen: 'Never seen.' }), /Never seen\./);
   const her = actor(5, 'Sura', { opinion: { value: 0.42, causes: [fact('You fed the fire at her camp', null, 570)] } });
