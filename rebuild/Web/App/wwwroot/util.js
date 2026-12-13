@@ -27,6 +27,7 @@ export const SYMBOL = {
   'ui/blocked': 'block',
   'ui/blood': 'bloodtype',
   'ui/bone': 'skeleton',
+  'ui/burial': 'deceased',
   'ui/call-help': 'campaign',
   'ui/call-retreat': 'logout',
   'ui/cancel': 'close',

@@ -238,6 +238,31 @@
         }
       }
     },
+    "9,43": {
+      "Carcasses": [
+        {
+          "Id": 2,
+          "Animal": "Human",
+          "BodyWeightKg": 70,
+          "DiedMinute": -8832,
+          "Cause": {
+            "What": "the cold"
+          },
+          "Person": 6,
+          "EffectiveHours": 240,
+          "Effects": [],
+          "Remaining": {
+            "Bone": 3
+          },
+          "Mode": null,
+          "ScentBonus": 0,
+          "SetupMinutes": 0,
+          "CutKg": {},
+          "YieldKg": {},
+          "Pending": {}
+        }
+      ]
+    },
     "19,42": {
       "Tracks": {
         "Wolf": {
@@ -3464,7 +3489,7 @@
     }
   },
   "NextFireId": 1,
-  "NextAgentId": 5,
+  "NextAgentId": 7,
   "Encounters": [],
   "Trails": {
     "7,41|7,42": {
@@ -3481,7 +3506,7 @@
     }
   },
   "TracksSweptHour": 2,
-  "NextCarcassId": 2,
+  "NextCarcassId": 3,
   "NextPileId": 1,
   "NextShelterId": 2,
   "Shelters": {
@@ -3666,6 +3691,16 @@
     }
   },
   "NextSnareId": 2,
+  "Graves": {
+    "5": {
+      "Tile": "9,42",
+      "DugMinute": 168,
+      "Cause": {
+        "Who": 0,
+        "What": "dug by the player"
+      }
+    }
+  },
   "WaitingShelters": {},
   "Journal": {
     "7,42": [

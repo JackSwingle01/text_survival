@@ -96,6 +96,7 @@ public sealed class Noticing
             SignKind.WorkedGround or SignKind.Grazed or SignKind.Picked =>
                 UsedGroundFactor * UsedGroundHalfMinutes / (UsedGroundHalfMinutes + AgeMinutes(sign)) * Unburied(sign, GroundSignHiddenM),
             SignKind.Felled => UsedGroundFactor,
+            SignKind.Grave => MadeFeatureFactor * Unburied(sign, GroundSignHiddenM),
         };
     }
 

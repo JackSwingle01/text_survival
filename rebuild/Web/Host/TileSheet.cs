@@ -109,6 +109,8 @@ static class TileSheet
         SignKind.WorkedGround => Aged("ui/foraging", "Worked ground", sign),
         SignKind.Grazed => Aged("ui/foraging", "Grazed ground", sign),
         SignKind.Picked => Aged("ui/foraging", "Picked over", sign),
+        // Whose it is is learned only by one who knew them, as their body's is.
+        SignKind.Grave => new(new("ui/burial", "Grave"), [new("ui/clock", "Dug", null, sign.MadeMinute)]),
         SignKind.Felled => new(new("forest", "Felled trees"), [new("ui/inspect", "Stumps", sign.Stumps!.Value.ToString(System.Globalization.CultureInfo.InvariantCulture))]),
         _ => throw new ArgumentOutOfRangeException(nameof(sign), sign.Kind, null),
     };

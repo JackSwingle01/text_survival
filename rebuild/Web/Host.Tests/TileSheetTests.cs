@@ -362,6 +362,23 @@ public class TileSheetTests
         Assert.Equal(new SheetFactDto("ui/clock", "Died", null, died), Assert.Single(bones.Lines));
     }
 
+    /// A grave reads when it was dug and never whose it is: that is learned only by one who knew them.
+    [Fact]
+    public void A_grave_shows_when_it_was_dug()
+    {
+        long dug = 0;
+        var sheet = Found((w, t) =>
+        {
+            var dead = Npc.Spawn(w, t);
+            Body.MarkDead(w.Agent(dead).Body, w.Minute, Body.TheCold);
+            Remains.Bury(w, LocationFeatures.OfAgent(w, dead), AgentId.Player);
+            dug = w.Minute;
+        });
+        var grave = Group(sheet, "Here").Entries.Single(e => e.Fact.Label == "Grave");
+        Assert.Null(grave.Fact.Value);
+        Assert.Equal(new SheetFactDto("ui/clock", "Dug", null, dug), Assert.Single(grave.Lines));
+    }
+
     /// Spec: "The remains entry has no field for a cause." The reading the entry is built from, and what memory keeps of
     /// remains, hold no cause and no one's id at any depth.
     [Fact]

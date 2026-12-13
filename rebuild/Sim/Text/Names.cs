@@ -14,7 +14,7 @@ public static class Names
         typeof(EffectKind), typeof(Deprivation), typeof(BodyFunction), typeof(Species), typeof(ButcherMode), typeof(FirePhase),
         typeof(PitType), typeof(ShelterStat), typeof(Terrain), typeof(Skill),
         typeof(MakeCategory), typeof(Requirement), typeof(TrailTier), typeof(Season), typeof(WindDirection), typeof(FrontType),
-        typeof(Direction), typeof(EquipSlot), typeof(ForageFocus), typeof(CacheKind), typeof(InjuryKind), typeof(InjurySite), typeof(DeathLook),
+        typeof(Direction), typeof(EquipSlot), typeof(ForageFocus), typeof(CacheKind), typeof(SignKind), typeof(InjuryKind), typeof(InjurySite), typeof(DeathLook),
         typeof(ResourceCategory), typeof(GearCategory), typeof(CombatAction),
         typeof(Landform), typeof(FootingGrade), typeof(SurfaceKind), typeof(Impairment), typeof(Goal), typeof(StepVerb),
     ];

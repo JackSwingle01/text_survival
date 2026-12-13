@@ -11,7 +11,7 @@ internal sealed class HandFeeding : IFeeding
             LocationFeatureKind.Pool => "forage for it first: hands eat what they hold",
             LocationFeatureKind.Pile or LocationFeatureKind.Cache or LocationFeatureKind.Fire or LocationFeatureKind.Rack => "take it up first: hands eat what they hold",
             LocationFeatureKind.Agent or LocationFeatureKind.Shelter or LocationFeatureKind.Track or LocationFeatureKind.Trodden
-                or LocationFeatureKind.Bedding or LocationFeatureKind.Snare => "nothing to eat there",
+                or LocationFeatureKind.Bedding or LocationFeatureKind.Snare or LocationFeatureKind.Grave => "nothing to eat there",
         }, Never: true)
         : Work.Refusal(world, eat);
 
