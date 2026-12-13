@@ -325,13 +325,14 @@ public class AnimalTests(ITestOutputHelper output)
         var w = FoodTests.Pasture();
         var tile = new TileId(20, 1);
         var bison = Animals.Spawn(w, Species.Bison, tile, 1);
-        var deer = Animals.Spawn(w, Species.Caribou, tile, 1);
+        var deer = Animals.Spawn(w, Species.Megaloceros, tile, 1);
         foreach (var a in bison.In(w).Concat(deer.In(w))) TestKit.SetHunger(a, 1.0);
         Sim.Advance(w, 30);
         var pool = new PoolId(tile, 0);
-        Assert.True(Pools.GrazedLevel(w, pool, Resource.Tinder) > 0);   // bison: grass
-        Assert.True(Pools.GrazedLevel(w, pool, Resource.Usnea) > 0);    // caribou: lichen
+        Assert.True(Pools.GrazedLevel(w, pool, Pasture.Grass) > 0);     // bison: grass
+        Assert.True(Pools.GrazedLevel(w, pool, Pasture.Shrub) > 0);     // megaloceros: shrub
         Assert.Equal(0, Pools.GrazedLevel(w, pool, Resource.Berries));  // nobody here eats berries
+        Assert.Equal(0, Pools.GrazedLevel(w, pool, Resource.Usnea));    // nor any item a person forages
     }
 
     // ---- old bugs fixed ----

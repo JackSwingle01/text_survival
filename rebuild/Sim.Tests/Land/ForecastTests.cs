@@ -665,7 +665,7 @@ public class ForecastTests
         Assert.Equal(kcal - burn - snow.PerMinute * snow.KcalPerUnit, KcalHeld(wolf.Body), 3);
     }
 
-    /// Fourteen hungry caribou on the only half-grazed lichen tile, over its capacity: each takes what Fauna.GrazeHere says,
+    /// Fourteen hungry caribou on the only half-grazed pasture tile, over its capacity: each takes what Fauna.GrazeHere says,
     /// its full rate x what is left x capacity ÷ load (decision on #83, 2026-11-24: twenty caribou's intake on an average
     /// tile, x what is left; load by intake), less its minute's burn.
     [Fact]
@@ -674,7 +674,7 @@ public class ForecastTests
         var w = FoodTests.Pasture();
         var tile = new TileId(20, 1);
         foreach (var t in w.PoolCache!.Keys.Where(t => t != tile).ToList()) w.PoolCache[t] = []; // nowhere better to go
-        Pools.SetGrazed(w, new PoolId(tile, 0), Resource.Usnea, 0.5);
+        foreach (var field in Enum.GetValues<Pasture>()) Pools.SetGrazed(w, new PoolId(tile, 0), field, 0.5);
         var herd = Enumerable.Range(0, 14).Select(_ => PlannerTests.Animal(w, Species.Caribou, tile)).ToList();
         foreach (var a in herd) a.Body.CaloriesKcal = 0;
         var row = SpeciesTable.Of(Species.Caribou);

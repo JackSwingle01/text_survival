@@ -92,7 +92,7 @@ public static class Report
                             Add(t, "stock", FindCategory.Resource, null, $"{s.Name} ({s.Kind}{(Pools.IsHidden(s) ? ", hidden" : "")}): {left}");
                             break;
                         case ForagePool f when Pools.StateOf(w, id) is ForageState:
-                            double grazed = f.Items.Max(it => Pools.GrazedLevel(w, id, it.Resource));
+                            double grazed = ((ForageState)Pools.StateOf(w, id)!).Grazed.Keys.Select(g => Pools.GrazedLevel(w, id, g)).DefaultIfEmpty(0).Max();
                             Add(t, "worked forage", FindCategory.Resource, null,
                                 Invariant($"forage density {Pools.ForageDensity(w, id):0.00} of {f.Density:0.00}, grazed {Names.Pct(grazed)}"));
                             break;
@@ -407,7 +407,11 @@ public static class Report
         .. new[] { Cave.Entrance, Cave.Floor }.Select(c => ($"Cave{c}", Pool(c.Row().Forage))),
     ];
 
-    static ForagePool Pool(ForageRef f) => new("forage", f.Density, Content.Tables.Forage[f.Table]);
+    static ForagePool Pool(ForageRef f)
+    {
+        var table = Content.Tables.Forage[f.Table];
+        return new("forage", f.Density, table.Items, table.Pasture);
+    }
 
     /// What a first hour and a day bring in of each thing on each ground, fresh, General focus, a healthy unskilled
     /// searcher: the forecast (Pools.ExpectedForageByMinute) and a sample of hours on the seed's own draws.

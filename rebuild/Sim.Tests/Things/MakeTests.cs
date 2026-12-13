@@ -765,7 +765,7 @@ public class MakeTests
 
         // What the land gives: everything any forage table or named place's forage and harvest finds.
         // What a kill gives: butcher a caribou.
-        var land = Content.Tables.Forage.Values.SelectMany(t => t).Select(i => i.Resource)
+        var land = Content.Tables.Forage.Values.SelectMany(t => t.Items).Select(i => i.Resource)
             .Concat(Content.Locations.SelectMany(l => l.All).OfType<SiteForage>().SelectMany(f => f.Items).Select(i => i.Resource))
             .Concat(Content.Locations.SelectMany(l => l.All).OfType<SiteStock>().SelectMany(f => f.Items ?? []).Select(i => i.Resource))
             .Concat(Content.Loot.Values.SelectMany(Rolled))

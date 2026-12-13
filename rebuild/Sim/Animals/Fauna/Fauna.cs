@@ -25,7 +25,7 @@ public static partial class Fauna
 
     public static Diet DietOf(Species s) => SpeciesTable.Of(s).Diet;
 
-    public static IReadOnlyList<Resource> Grazes(Species s) => SpeciesTable.Of(s).Grazes;
+    public static IReadOnlyList<Fodder> Grazes(Species s) => SpeciesTable.Of(s).Grazes;
 
     /// What it eats from piles and carcasses: its diet's foods, richest first.
     public static IReadOnlyList<Resource> Eats(Species s) => EatsByDiet[DietOf(s)];
@@ -36,7 +36,7 @@ public static partial class Fauna
     public const double FearDecayPerMinute = 0.015;
     /// Field metabolism over basal, at the low end of the range documentation/rebuild/2026-11-21-species-stats-research.md gives, since fights and flight charge their own.
     const double FieldMetabolismFactor = 1.6;
-    /// Grazed level a kcal eaten takes off a resource, by intake, not bulk.
+    /// Grazed level a kcal eaten takes off an item or a pasture field, by intake, not bulk.
     const double GrazedLevelPerKcal = 0.0001 / 60 * 110 / 13;
 
     /// A predator's camp is its den, where it is put unless given one; nothing else has one. It knows the land.
@@ -231,7 +231,7 @@ public static partial class Fauna
         return KeptOff(world, animal) ?? Conditions.Refusal(world, animal.Id, from);
     }
 
-    /// What it takes, and the pool grazed down by what it took.
+    /// What it takes, and the pool grazed down by it: each item by all of it, each pasture field by its share of what is left.
     static void GrazeMinute(World world, Agent animal)
     {
         if (GrazeHere(world, animal) is not { } graze) return;
@@ -242,11 +242,17 @@ public static partial class Fauna
         world.Intake?.Took(animal, IntakeKind.Grazed, kcal, null);
         animal.Mind.LastFedMinute = world.Minute;
         if (ForageHere(world, animal.Tile) is not (PoolId id, ForagePool pool)) return;
-        foreach (var r in Grazes(animal.Species).Where(r => pool.Items.Any(i => i.Resource == r)))
+        var eats = Grazes(animal.Species);
+        double fieldsLeft = 0;
+        for (int i = 0; i < eats.Count; i++) if (eats[i].Field is Pasture p) fieldsLeft += pool.Pasture[p] * (1 - Pools.GrazedLevel(world, id, eats[i]));
+        for (int i = 0; i < eats.Count; i++)
         {
-            double level = Pools.GrazedLevel(world, id, r);
+            var f = eats[i];
+            if (!Grows(pool, f)) continue;
+            double level = Pools.GrazedLevel(world, id, f);
             if (level >= 0.95) continue;
-            Pools.SetGrazed(world, id, r, Math.Min(1.0, level + kcal * GrazedLevelPerKcal * (1 - level)));
+            double share = f.Field is Pasture p ? pool.Pasture[p] * (1 - level) / fieldsLeft : 1;
+            Pools.SetGrazed(world, id, f, Math.Min(1.0, level + kcal * share * GrazedLevelPerKcal * (1 - level)));
         }
     }
 
@@ -259,32 +265,34 @@ public static partial class Fauna
         double rate = SpeciesTable.Of(animal.Species).GrazeKcalPerMinute;
         var eats = Grazes(animal.Species);
         if (rate <= 0 || eats.Count == 0 || ForageHere(world, tile) is not (PoolId id, ForagePool pool)) return null;
-        // Read on every tile a food plan weighs, so counted, not listed, and indexed, since an interface's enumerator is boxed.
-        double sum = 0;
-        int count = 0;
+        // Read on every tile a food plan weighs, so summed, not listed, and indexed, since an interface's enumerator is boxed.
+        double held = 0, leftHeld = 0;
+        bool fields = false;
         for (int i = 0; i < eats.Count; i++)
         {
-            if (!Grows(pool, eats[i])) continue;
-            sum += 1 - Pools.GrazedLevel(world, id, eats[i]);
-            count++;
+            double weight = eats[i].Field is Pasture p ? pool.Pasture[p] : Grows(pool, eats[i]) ? 1 : 0;
+            if (weight <= 0) continue;
+            fields |= eats[i].Field != null;
+            held += weight;
+            leftHeld += weight * (1 - Pools.GrazedLevel(world, id, eats[i]));
         }
-        if (count == 0) return null;
-        double left = sum / count;
-        if (left <= 0) return null;
-        double capacity = TileCapacity(pool.Density / MeanForageDensity(world), left);
+        if (leftHeld <= 0) return null;
+        double left = leftHeld / held;
+        double capacity = TileCapacity(fields ? pool.Density * held : pool.Density / MeanForageDensity(world), left);
         return new Source(rate * left * Math.Min(1, capacity / Load(world, animal, tile, eats, pool)));
     }
 
-    static bool Grows(ForagePool pool, Resource r)
+    static bool Grows(ForagePool pool, Fodder f)
     {
-        for (int i = 0; i < pool.Items.Count; i++) if (pool.Items[i].Resource == r) return true;
+        if (f.Field is Pasture p) return pool.Pasture[p] > 0;
+        for (int i = 0; i < pool.Items.Count; i++) if (pool.Items[i].Resource == f.Item) return true;
         return false;
     }
 
     /// The intake a tile of average forage holds: twenty caribou's intake, about three mammoths'.
     const double AverageTileKcalPerMinute = 260;
 
-    /// The intake a tile holds: its richness against the valley's mean, times what is left of what this grazer eats there.
+    /// The intake a tile holds, times what is left of what this grazer eats there. Richness: density times a herbivore's pasture, or against the valley's mean for an omnivore.
     static double TileCapacity(double richness, double left) => AverageTileKcalPerMinute * richness * left;
 
     /// The mean forage density over the valley's open land, ungrazed. Fixed at generation, so worked out once and never saved.
@@ -306,7 +314,7 @@ public static partial class Fauna
     }
 
     /// Its intake and that of the living on and stepping onto the tile that graze what it would there.
-    static double Load(World world, Agent animal, TileId tile, IReadOnlyList<Resource> eats, ForagePool pool)
+    static double Load(World world, Agent animal, TileId tile, IReadOnlyList<Fodder> eats, ForagePool pool)
     {
         Span<bool?> sharesBySpecies = stackalloc bool?[SpeciesCount];
         double load = Intake(animal) + LoadOn(world, animal, tile, tile, eats, pool, sharesBySpecies);
@@ -321,7 +329,7 @@ public static partial class Fauna
 
     static readonly int SpeciesCount = Enum.GetValues<Species>().Max(s => (int)s) + 1;
 
-    static double LoadOn(World world, Agent animal, TileId on, TileId tile, IReadOnlyList<Resource> eats, ForagePool pool, Span<bool?> sharesBySpecies)
+    static double LoadOn(World world, Agent animal, TileId on, TileId tile, IReadOnlyList<Fodder> eats, ForagePool pool, Span<bool?> sharesBySpecies)
     {
         var here = Nearby.At(world, on);
         double load = 0;
@@ -337,7 +345,7 @@ public static partial class Fauna
         return load;
     }
 
-    static bool Shares(IReadOnlyList<Resource> eats, IReadOnlyList<Resource> theirs, ForagePool pool)
+    static bool Shares(IReadOnlyList<Fodder> eats, IReadOnlyList<Fodder> theirs, ForagePool pool)
     {
         for (int i = 0; i < eats.Count; i++)
             if (Grows(pool, eats[i]))
