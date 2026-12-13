@@ -36,15 +36,18 @@ static class TestWorlds
     static readonly ConcurrentDictionary<int, Lazy<string>> BareJson = new();
 
     /// The seed's world with nobody in it but the player: World.New(seed) with every other agent removed,
-    /// and the camp's starting firewood taken away, so the camp is an empty tile to set a scene on.
-    /// For a test whose subject is not the animals. They are nearly all of a world's save (about 500 KB
-    /// of 520 on seed 17), so this loads in a fiftieth of the time, saves as fast, and no minute the test
-    /// lives pays for a herd. Herds still arrive in an empty valley, at midnight, as they would in the game.
+    /// the camp's starting firewood taken away, so the camp is an empty tile to set a scene on, and the
+    /// valley closed, so it stays empty. For a test whose subject is not the animals. They are nearly all
+    /// of a world's save, so this loads in a fiftieth of the time, saves as fast, and no minute the test
+    /// lives pays for a herd. An open valley fills in a few weeks with herds and packs come in from outside,
+    /// and their minds cost far more than the rest of its days: a test whose subject is arrivals, or what
+    /// they do to its scene, sets World.ValleyClosed back to false.
     public static World Bare(int seed) => Load(BareJson.GetOrAdd(seed, s => new Lazy<string>(() =>
     {
         var w = New(s);
         foreach (var id in w.Agents.Keys.Where(id => id != AgentId.Player).ToList()) Agents.Remove(w, id);
         EmptyCamp(w);
+        w.ValleyClosed = true;
         return Save.ToJson(w);
     })).Value);
 

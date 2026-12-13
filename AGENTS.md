@@ -25,7 +25,7 @@ For the clean-room rebuild (`rebuild/`):
 - Run tests in Release (`-c Release`): Debug is over twice as slow, and CI measures Release.
 - Each red-green cycle, and each commit along the way: only the test classes in hand,
   `dotnet test rebuild/Sim.Tests -c Release --filter "FullyQualifiedName~<ClassName>"`. Before a push,
-  handback or PR: the fast suite, `--filter "Category!=Slow"` (about 3 min on 4 cores, 2026-11-23;
+  handback or PR: the fast suite, `--filter "Category!=Slow"` (about 95 s on 4 cores, 2026-12-13;
   add `&Category!=LongRun` for the quick tests alone).
 - Never run the whole Slow suite. Run a Slow test by name only when it checks what you changed. PR CI
   runs only the fast suite and the web page's node suites (`node --test rebuild/Web/tools/*.test.mjs`);
