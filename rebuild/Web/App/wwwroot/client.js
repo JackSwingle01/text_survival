@@ -28,7 +28,7 @@ export function createClient(url = new URL('./worker.js', import.meta.url)) {
   return {
     /** A new world as the new-game screen chooses it, one record: { seed, camp, season } and, with settle, the settling
      *  pass of { days, people } run first, which takes minutes. Resolves to the first view. onProgress hears
-     *  { donePct, day, days, crossed, dead, inValley } after each slice of a pass: it is cut up so that there is something
+     *  { donePct, day, days, crossed, dead, inValley, minutes } after each slice of a pass: it is cut up so that there is something
      *  to hear. Once signal aborts, the next message stops the pass where it has got to. */
     newGame: async (options, onProgress = () => {}, signal = null) => {
       let at = await call('newGame', options);

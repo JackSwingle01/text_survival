@@ -22,7 +22,8 @@ public sealed record NewGameDto(int Seed, bool Settle = false, int Days = Settli
 
 /// How far a settling pass has got: the share done, the day it is in of how many, and whether
 /// the player's game has begun. What became of the band is for a dev front end; the page shows the day alone.
-public sealed record SettlingDto(double DonePct, int Day, int Days, bool Done, int Crossed, int Dead, int InValley);
+/// Minutes: of the pass lived so far, which a replay stops it at.
+public sealed record SettlingDto(double DonePct, int Day, int Days, bool Done, int Crossed, int Dead, int InValley, int Minutes);
 
 public sealed record ViewDto(
     int Gen,

@@ -155,11 +155,9 @@ export function withLog(
   const client = {
     ...inner,
     newGame: (options, onProgress = () => {}, signal = null) => {
-      // The minutes of a settling pass lived when the game began, which replay stops it at. A stopped pass's last word
-      // counts it done on its last day, so the minutes are the last heard before the stop.
-      let lived = null;
+      let lived = null; // the minutes of a settling pass lived when the game began, which replay stops it at
       const heard = (p) => {
-        if (!(p.done && signal?.aborted && lived != null)) lived = passMinutes(p);
+        lived = p.minutes;
         onProgress(p);
       };
       return logged(
@@ -205,8 +203,6 @@ export function withLog(
   return { client, log };
 }
 
-const passMinutes = (p) => Math.round(p.donePct * p.days * 1440);
-
 /** A new game's record as the log has it: a log from before the record holds a seed alone, or a settled game's
  *  { seed, days, people } under its own op. */
 export const newGameOptions = (e) =>
@@ -221,7 +217,7 @@ function newGameAgain(client, e) {
   return client.newGame(
     options,
     (p) => {
-      if (passMinutes(p) >= lived) stop.abort();
+      if (p.minutes >= lived) stop.abort();
     },
     stop.signal,
   );

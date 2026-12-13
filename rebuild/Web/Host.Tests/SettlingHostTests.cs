@@ -41,7 +41,7 @@ public class SettlingHostTests
         h.BeginSettling(SettlingPass.Begin(World.New(Seed), people: 3, lengthMinutes: 3 * 1440));
         h.Settle(30);
         var stopped = Progress(h.StopSettling());
-        Assert.Equal((1.0, true, 1, 1, 3), (stopped.DonePct, stopped.Done, stopped.Day, stopped.Days, stopped.Crossed + stopped.Dead + stopped.InValley));
+        Assert.Equal((1.0, true, 1, 1, 3, 30), (stopped.DonePct, stopped.Done, stopped.Day, stopped.Days, stopped.Crossed + stopped.Dead + stopped.InValley, stopped.Minutes));
         var v = View(h.View());
         Assert.Equal(30, v.Minute);
         Assert.Equal("The tribe left this camp a day ago, for the pass.", v.Log[^1].Text);

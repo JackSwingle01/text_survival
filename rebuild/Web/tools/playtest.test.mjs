@@ -31,10 +31,10 @@ function fakeGame() {
       // A stop is heard as the host says it: done, on the last day begun.
       for (let lived = 0; settle; lived += 60) {
         const done = lived >= days * 1440;
-        onProgress({ donePct: lived / (days * 1440), days, done });
+        onProgress({ donePct: lived / (days * 1440), days, done, minutes: lived });
         if (done) break;
         if (signal?.aborted) {
-          onProgress({ donePct: 1, days: Math.max(1, Math.ceil(lived / 1440)), done: true });
+          onProgress({ donePct: 1, days: Math.max(1, Math.ceil(lived / 1440)), done: true, minutes: lived });
           break;
         }
         w.minute = began + lived + 60;
@@ -130,6 +130,18 @@ test('a settling pass stopped part way replays to the same minute, in a season t
     const again = await replay(JSON.parse(JSON.stringify(log)), fakeGame());
     assert.equal(again.minute, began + 720, season);
   }
+});
+
+test('a stop pressed during the last slice, which ends the pass on its own, logs and replays the whole pass', async () => {
+  const { client, log } = withLog(fakeGame(), { now: clock() });
+  const stop = new AbortController();
+  await client.newGame(
+    { seed: 7, settle: true, days: 1, people: 5 },
+    (p) => p.minutes === 1440 && stop.abort(),
+    stop.signal,
+  );
+  assert.deepEqual([log.entries[0].minute, log.entries[0].lived], [1440, 1440]);
+  assert.equal((await replay(JSON.parse(JSON.stringify(log)), fakeGame())).minute, 1440);
 });
 
 test('a log from before the one record replays: a seed alone, and a settled game under its own op', async () => {

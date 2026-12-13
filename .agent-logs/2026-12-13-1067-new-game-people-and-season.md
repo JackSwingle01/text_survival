@@ -53,3 +53,6 @@ ten at camp; the minute and people are already saved fields, so the save format 
 Revised: no sub-agent tool in this session → the code review ran inline on both axes, standards and spec.
 Revised: the fast suite's ratchets caught `Weather.FirstDayOf`'s catch-all arm and comments over the Sim's limit in
 Names.cs, Opinion.cs and World.cs → the arm goes (every season is named), and the comments that restated the code go.
+Revised (review): the PR's Claude review found that a Stop pressed during a pass's last slice, which then ends on its
+own, logged `lived` one slice short, since the log read `signal.aborted` to tell a stop's report → `SettlingDto` carries
+`Minutes`, the pass's minutes lived, and the log and replay read it; no guess from the stop signal.

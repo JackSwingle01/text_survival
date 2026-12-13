@@ -107,7 +107,7 @@ public sealed class GameHost
     }
 
     static string Progress(SettlingPass pass) => JsonSerializer.Serialize(new SettlingDto(pass.DonePct, pass.Day, pass.DaysLong, pass.Done,
-        pass.Crossed, pass.Dead, pass.InValley), HostJson.Default.SettlingDto);
+        pass.Crossed, pass.Dead, pass.InValley, pass.ElapsedMinutes), HostJson.Default.SettlingDto);
 
     /// One post from the client: {"verb":"12.3"} starts that verb; {"advance":15} runs the activity under way
     /// for up to 15 game minutes; {"stop":true} drops it; {"wait":1}, with nothing under way, waits that many minutes

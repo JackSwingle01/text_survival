@@ -171,7 +171,8 @@ test('client.newGame posts the one record to the game, and with settle runs the 
   const posted = fakeWorker((op, arg) => {
     if (op === 'newGame' && !arg.settle) return { minute: 0 };
     if (op === 'settle') lived += 0.5;
-    if (op === 'newGame' || op === 'settle') return { donePct: lived, days: 1, done: lived >= 1 };
+    if (op === 'newGame' || op === 'settle')
+      return { donePct: lived, days: 1, done: lived >= 1, minutes: lived * 1440 };
     return { minute: 1440 };
   });
   const client = createClient('worker.js');
