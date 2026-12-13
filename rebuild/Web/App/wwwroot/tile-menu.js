@@ -1,6 +1,18 @@
 // A clicked tile's menu, TileMenuDto from the host's TileMenu: the main game's drawer and the band's page both show it. The tile's
 // sheet first, its empty groups left off, then who is there, the one selected opening its side panels beneath its row.
-import { clothingHeld, deg, esc, img, opinionHtml, pct, sheetEntryHtml, sheetHtml, sym, vitalLevel } from './util.js';
+import {
+  clothingTip,
+  deg,
+  esc,
+  img,
+  opinionHtml,
+  pct,
+  sheetEntryHtml,
+  sheetHtml,
+  sym,
+  titleTip,
+  vitalLevel,
+} from './util.js';
 
 /** The bar colours and glyphs of the player's survival panel, by vital. */
 const VITALS = {
@@ -19,12 +31,13 @@ const row = (label, value) =>
 /** A panel only when it has something to hold: an empty list is no panel, not one that says "None". */
 const panelOf = (glyph, title, items) => (items.length ? panel(glyph, title, items.join('')) : '');
 
-/** The clothing's heat store, ClothingHeatDto, as the old web game's orange bar, never coloured low; named and with its
- *  share beside it where it stands among the vitals. */
-export const clothingBar = (h, named = false) =>
-  `<div class="survival-stat" title="Clothing\n${clothingHeld(h)}"><span class="stat-icon">${sym('apparel', '')}</span>
-    ${named ? '<span class="tile-vital">Clothing</span>' : ''}<div class="bar bar--warmth"><div class="bar__fill" style="width:${Math.round(h.pct * 100)}%"></div></div>
-    ${named ? `<span class="num tile-vital-v">${pct(h.pct)}</span>` : ''}</div>`;
+/** The clothing, ClothingDto, as the old web game's orange bar filled by the heat it holds, never coloured low, its tip
+ *  clothingTip's; named and with its share beside it where it stands among the vitals. A native title, for the Tribe
+ *  page has no hover tip. */
+export const clothingBar = (c, named = false) =>
+  `<div class="survival-stat" ${titleTip(...clothingTip(c))}><span class="stat-icon">${sym('apparel', '')}</span>
+    ${named ? '<span class="tile-vital">Clothing</span>' : ''}<div class="bar bar--warmth"><div class="bar__fill" style="width:${Math.round(c.pct * 100)}%"></div></div>
+    ${named ? `<span class="num tile-vital-v">${pct(c.pct)}</span>` : ''}</div>`;
 
 /** One on the tile as the player's side panels show the player: their mind, with their opinion of the player where there is
  *  one, vitals and alerts, then effects, injuries, capacities and pack where there are any. */
@@ -52,8 +65,8 @@ function actorDetail(a, now) {
     ${panel(
       'favorite',
       'Survival',
-      `${bars}${clothingBar(b.clothingHeat, true)}${p.alerts.map((x) => `<div class="effect-item ${x.kind === 'danger' ? 'danger' : 'warning'}">${esc(x.text)}</div>`).join('')}
-      ${row('Body', deg(b.coreTempF))}${row('Stomach', `${Math.round(b.caloriesKcal)} kcal`)}${row('Water', `${(b.hydrationMl / 1000).toFixed(1)} L`)}${row('Clothing', `${b.clothingClo} clo`)}`,
+      `${bars}${clothingBar(b.clothing, true)}${p.alerts.map((x) => `<div class="effect-item ${x.kind === 'danger' ? 'danger' : 'warning'}">${esc(x.text)}</div>`).join('')}
+      ${row('Body', deg(b.coreTempF))}${row('Stomach', `${Math.round(b.caloriesKcal)} kcal`)}${row('Water', `${(b.hydrationMl / 1000).toFixed(1)} L`)}`,
     )}
     ${panelOf(
       'error',

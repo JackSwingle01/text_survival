@@ -38,6 +38,8 @@ import {
   isFreshHurt,
   frontSymbol,
   FRONT_SYMBOL,
+  clothingTip,
+  titleTip,
   SYMBOL,
   img,
   KIND_ICON,
@@ -1058,8 +1060,7 @@ const body = {
   coreTempF: 98,
   caloriesKcal: 900,
   hydrationMl: 2000,
-  clothingClo: 1.2,
-  clothingHeat: { pct: 0.25, capacityF: 6.4 },
+  clothing: { pct: 0.25, capacityF: 6.4, clo: 1.2 },
   effects: [],
   injuries: [],
   impaired: [],
@@ -1138,12 +1139,28 @@ test("a mind is the sheet's lines, one fact to a line, with the plan's steps ben
   assert.doesNotMatch(mind.replace(/<[^>]*>/g, ' '), /·|;/, 'no facts joined on a line');
 });
 
-test("a person's panel in the menu has the old web game's orange clothing bar, its store over its capacity in °F", () => {
+// The clothing is one bar: filled by the heat it holds, its tip naming that and its insulation as two stats, each said what it is.
+test("the clothing bar's tip names warmth held and insulation, each with its value and what it is", () => {
+  const [title, lines] = clothingTip({ pct: 0.25, capacityF: 6.4, clo: 1.2 });
+  assert.equal(title, 'Clothing');
+  assert.deepEqual(lines, [
+    'Warmth held: 1.6°F of 6.4°F',
+    'm:Heat the clothes have stored, from a fire or work, spent before the body cools.',
+    'Insulation: 1.2 clo',
+    "m:How much the clothes slow the body's heat loss.",
+  ]);
+  assert.equal(titleTip('T', ['a', 'm:b', 'g:c']), 'title="T\na\nb\nc"', 'a native title drops the marks');
+});
+
+test("a person's panel in the menu has one orange clothing bar, its tip both stats, and no second Clothing row", () => {
   const html = tileMenuBody(MENU, { now: 600, picked: 2, unseen: '' });
   assert.match(
     html,
-    /title="Clothing\n1\.6°F \/ 6\.4°F"[\s\S]*>apparel<[\s\S]*class="bar bar--warmth"><div class="bar__fill" style="width:25%"/,
+    /title="Clothing\nWarmth held: 1\.6°F of 6\.4°F\n[^"]*\nInsulation: 1\.2 clo\n[^"]*"[\s\S]*>apparel<[\s\S]*class="bar bar--warmth"><div class="bar__fill" style="width:25%"/,
   );
+  assert.equal(html.match(/bar--warmth/g).length, 1);
+  assert.doesNotMatch(html, /stat-row__label">Clothing/, 'no Clothing row beside the bar');
+  assert.doesNotMatch(html, /\d clo<\/span>/, 'the clo lives in the tip alone');
 });
 
 test('one alone on the tile opens by itself; a closed list stays closed; one who leaves is let go', () => {

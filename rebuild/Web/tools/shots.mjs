@@ -553,6 +553,14 @@ const STATES = {
       `(() => { const h = window.ui.S.view.map.sightings.find(s => s.name); return window.ui.openSheet(h.x, h.y).then(() => true); })()`,
     ],
   },
+  // The same menu scrolled to her Survival panel: the one clothing bar, and no clo row beneath it.
+  'sheet-person-clothing': {
+    scenario: 'working',
+    steps: [
+      `(() => { const h = window.ui.S.view.map.sightings.find(s => s.name); return window.ui.openSheet(h.x, h.y).then(() => true); })()`,
+      `(document.querySelector('.tile-detail .bar--warmth').scrollIntoView({ block: 'center' }), true)`,
+    ],
+  },
   // A person dead beside the player: "A body" in Here, with Bury.
   'dead-body': { scenario: 'dead-body', steps: [page.open('here')] },
   // The same, buried: an hour on, Here holds no body and nothing it had on it.

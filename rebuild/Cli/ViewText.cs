@@ -185,7 +185,7 @@ static class ViewText
         yield return $"stomach: {b.CaloriesKcal:0} kcal";
         yield return $"water: {b.HydrationMl:0} ml";
         yield return $"rested: {Pct(b.RestedPct)}";
-        yield return $"clothing: {b.ClothingClo:0.00} clo";
+        yield return $"clothing: {b.Clothing.Clo:0.00} clo";
         yield return $"feels: {v.Feels.TotalF:0}°F{string.Concat(v.Feels.Terms.Select(t => $", {t.Name} {t.DeltaF:+0;-0}°F"))}";
         foreach (var x in b.Impaired) yield return $"impaired: {x.Name} {Pct(x.Pct)}";
         foreach (var e in b.Effects) yield return $"effect: {e.Name} {Pct(e.Severity)}";
