@@ -60,7 +60,7 @@ static class TileMenu
             entries.Add(new(new(NeedIcon(plan.Goal), "Plan", $"For {BandWords.Need(plan.Goal)}"), [
                 new("ui/clock", "Began", null, plan.StartedMinute),
                 new("ui/clock", "Given", Names.Hours(plan.TimeLimitMinutes / 60.0)),
-                .. mind.Steps.Take(4).Select(step => new SheetFactDto(StepIcon(step.Verb), Names.Title(step.Verb), Where(w, a, step.At))),
+                .. mind.Steps.Take(4).Select(step => new SheetFactDto(Words.StepIcon(step.Verb, plan.Goal == Goal.Food && Fauna.IsPredator(a.Species)), Names.Title(step.Verb), Where(w, a, step.At))),
             ]));
         return entries;
     }
@@ -95,20 +95,5 @@ static class TileMenu
         Goal.Job => "ui/project",
         Goal.Kit => "ui/gear",
         _ => throw new ArgumentOutOfRangeException(nameof(g), g, null),
-    };
-
-    static string StepIcon(StepVerb v) => v switch
-    {
-        StepVerb.Go or StepVerb.Follow => "ui/follow",
-        StepVerb.Flee => "ui/flee",
-        StepVerb.Gather or StepVerb.Explore => "ui/foraging",
-        StepVerb.Hunt => "ui/spear",
-        StepVerb.Butcher => "ui/knife",
-        StepVerb.Fire => "ui/fire",
-        StepVerb.Eat => "ui/food",
-        StepVerb.Drink => "ui/water",
-        StepVerb.Rest or StepVerb.Wait => "ui/moon",
-        StepVerb.Stanch => "ui/medicine",
-        _ => "ui/backpack",
     };
 }

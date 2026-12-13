@@ -39,7 +39,7 @@ static class Words
         s.Step is { } step ? StepIcon(step, s.Goal == Goal.Food && Fauna.IsPredator(s.Species))
         : s.Activity is { } save ? ActivityIcon(save) : null;
 
-    static string StepIcon(StepVerb step, bool stalking) => step switch
+    internal static string StepIcon(StepVerb step, bool stalking) => step switch
     {
         StepVerb.Wait => stalking ? "ui/target" : "ui/clock",
         StepVerb.Go or StepVerb.Follow => "ui/follow",
