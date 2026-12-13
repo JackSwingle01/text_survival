@@ -222,6 +222,7 @@ public sealed class BandHost
     {
         var a = W.Agent(id);
         var wants = Sim.IsAlive(a) ? BandWords.Wants(Priorities.Of(W, id)) : [];
-        return new MemberDto(id.Value, Names.Person(W, id), Sim.IsAlive(a), wants, [.. a.Mind.Knows ?? []], a.Tile.X, a.Tile.Y);
+        return new MemberDto(id.Value, Names.Person(W, id), Sim.IsAlive(a), wants, [.. a.Mind.Knows ?? []], a.Tile.X, a.Tile.Y,
+            ViewBuilder.ClothingHeat(a.Body));
     }
 }

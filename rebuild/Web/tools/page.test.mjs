@@ -1042,6 +1042,7 @@ const body = {
   caloriesKcal: 900,
   hydrationMl: 2000,
   clothingClo: 1.2,
+  clothingHeat: { pct: 0.25, capacityF: 6.4 },
   effects: [],
   injuries: [],
   impaired: [],
@@ -1118,6 +1119,14 @@ test("a mind is the sheet's lines, one fact to a line, with the plan's steps ben
   );
   assert.match(mind, /Opinion of you/);
   assert.doesNotMatch(mind.replace(/<[^>]*>/g, ' '), /·|;/, 'no facts joined on a line');
+});
+
+test("a person's panel in the menu has the old web game's orange clothing bar, its store over its capacity in °F", () => {
+  const html = tileMenuBody(MENU, { now: 600, picked: 2, unseen: '' });
+  assert.match(
+    html,
+    /title="Clothing\n1\.6°F \/ 6\.4°F"[\s\S]*>apparel<[\s\S]*class="bar bar--warmth"><div class="bar__fill" style="width:25%"/,
+  );
 });
 
 test('one alone on the tile opens by itself; a closed list stays closed; one who leaves is let go', () => {

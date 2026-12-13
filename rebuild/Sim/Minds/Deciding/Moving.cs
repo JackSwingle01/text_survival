@@ -11,16 +11,16 @@ internal sealed partial class Deciding
     Next? WalkTo(TileId target) => ToNext(Runner.WalkTo(target));
 
 
-    /// Toward a far edge of explored ground: the most unseen ground near it (within UnseenTiles) for the walk there and
+    /// Toward a far frontier: the most unseen ground near it (within UnseenTiles) for the walk there and
     /// back, back before dark where any edge allows, on the last hop's heading where any edge is, and not back onto the
-    /// tile it just left while any other way leads to one. Done on arrival, or once the tile is an edge no longer.
+    /// tile it just left while any other way leads to one. Done on arrival, or once the tile is a frontier no longer.
     Next? Explore()
     {
         int lightLeft = Weather.MinutesUntilDark(world, world.Minute);
         if (Weather.IsDarkOut(world, world.Minute)) return null;
         var routes = FromHere();
         var home = ToSite(Camp);
-        var edges = routes.Minutes.Where(x => x.Key != Here && IsEdge(x.Key))
+        var edges = routes.Minutes.Where(x => x.Key != Here && Frontier.Is(world, memory, x.Key))
             .Select(x => (Tile: x.Key, Minutes: x.Value + home.MinutesTo(x.Key, x.Value), Unseen: Unseen(x.Key))).ToList();
         if (edges.Exists(e => e.Minutes <= lightLeft)) edges.RemoveAll(e => e.Minutes > lightLeft);
         if (mind.Steps is [{ Verb: StepVerb.Explore, From: TileId from } hop, ..])
@@ -44,9 +44,6 @@ internal sealed partial class Deciding
 
     const int TurnaroundMinutes = 30;
     TileId? justLeft;
-
-    bool IsEdge(TileId t) => memory.Place(world, t)?.Visited != true
-        && MapGen.Neighbors(t).Any(n => map.InBounds(n) && !memory.KnowsGround(n) && Map.Blocked(map, t, n) == null);
 
     int Unseen(TileId t)
     {
