@@ -1,80 +1,20 @@
-using System.Text.Json.Serialization;
-
 namespace Survival;
-
-/// GLOSSARY: Stat. Each is a goal on the ladder, at the same number (Goal).
-public enum Stat { Warmth, Water, Food, Rest, Dirty, Health, Company }
-
-/// GLOSSARY: Goal. A stat's goal has the stat's number. Within a priority goals rank in the ladder's order, Priorities.Ladder.
-public enum Goal
-{
-    Warmth = Stat.Warmth,
-    Water = Stat.Water,
-    Food = Stat.Food,
-    Rest = Stat.Rest,
-    Dirty = Stat.Dirty,
-    Health = Stat.Health,
-    Company = Stat.Company,
-    Job,
-    Kit,
-}
-
-public static class Goals
-{
-    public static Goal Of(Stat stat) => (Goal)stat;
-
-    /// The stat a goal sees to; none for the job or the kit.
-    public static Stat? StatOf(Goal goal) => goal is Goal.Job or Goal.Kit ? null : (Stat)goal;
-}
 
 /// Least urgent first: a later priority outranks an earlier one (GLOSSARY: Priority). None: nothing to do, not even topping up.
 public enum Priority { None, Want, Need, Critical }
 
-public readonly record struct StatPriorities(Priority Warmth, Priority Water, Priority Food, Priority Rest, Priority Dirty = Priority.None, Priority Health = Priority.None,
-    Priority Company = Priority.None)
-{
-    public Priority this[Stat stat] => stat switch
-    {
-        Stat.Warmth => Warmth,
-        Stat.Water => Water,
-        Stat.Food => Food,
-        Stat.Rest => Rest,
-        Stat.Dirty => Dirty,
-        Stat.Health => Health,
-        Stat.Company => Company,
-    };
-
-    [JsonIgnore] public Priority Worst => new[] { Warmth, Water, Food, Rest, Dirty, Health, Company }.Max();
-}
-
-/// Worst is of the body's stats alone.
-public readonly record struct GoalPriorities(StatPriorities Stats, Priority Job = Priority.None, Priority Kit = Priority.None)
-{
-    public Priority this[Goal goal] => goal switch
-    {
-        Goal.Job => Job,
-        Goal.Kit => Kit,
-        Goal.Warmth or Goal.Water or Goal.Food or Goal.Rest or Goal.Dirty or Goal.Health or Goal.Company => Stats[(Stat)goal],
-    };
-
-    [JsonIgnore] public Priority Worst => Stats.Worst;
-}
-
-/// seeingTo is the caller's hysteresis: a mind holds a stat at Need until it is back over its satisfied line; the player has
-/// none. Decision record 2026-11-21-stat-tiers.
+/// seeingTo is the caller's hysteresis, a mind's and not the player's: Need until back over the satisfied line (decision record 2026-11-21-stat-tiers).
 public static class Priorities
 {
     public const double HypothermiaCoreF = Body.HypothermiaThresholdF, WarmNeedCoreF = 97.5, WarmAgainCoreF = 97.8;
     public const double WaterCriticalPct = 0.15, WaterNeedPct = 0.5, WaterAgainPct = 0.9;
     public const double FatFloorPct = 0.10; // below it the body pays for leanness (Body.Speed, Body.ColdResistance)
-    /// About a week of a person's starving before hunger harms the heart (Body.LethalMuscleOfFreshPct).
     public const double StarvingMuscleOfFreshPct = Body.LethalMuscleOfFreshPct + 0.1;
     public const double WantedShortfallKcal = 0.3 * Body.PhysicalKcalPerKgFat, SatisfiedShortfallKcal = 0.1 * Body.PhysicalKcalPerKgFat;
     public const double SpareFireHours = 12;
 
-    /// The body first: a fire short of tonight is a camp stock, a Want, until the light left (lightLeftMinutes) is no more than
-    /// gathering the shortfall takes (gatheringMinutes); then Need, held while a plan at Need sees to it (needHeld). usableFireHours is fire the person
-    /// can have (Fire.Forecast's hours), not raw wood.
+    /// The body first: fire the person can have (Fire.Forecast's hours, not raw wood) short of tonight is a Want until the light left is
+    /// no more than gathering the shortfall takes; then Need, held while a plan at Need sees to it (needHeld).
     public static Priority WarmthPriority(double coreAtFireF, bool seeingTo, double usableFireHours, double tonightHours, double lightLeftMinutes, double gatheringMinutes,
         bool needHeld = false)
     {
@@ -144,7 +84,7 @@ public static class Priorities
         return companyPct < CompanyWantPct || seeingTo && companyPct < CompanyHeldToPct ? Priority.Want : Priority.None;
     }
 
-    /// Nothing in the stomach, and the muscle wasted close to where hunger begins to kill.
+    /// Nothing in the stomach, and the muscle wasted to about a week short of where hunger harms the heart (Body.LethalMuscleOfFreshPct).
     public static bool Starving(BodyState body, Species species) => Body.StarvedBelow(body, species, StarvingMuscleOfFreshPct);
 
     public static double FatFloorKg(BodyState body) => FatFloorPct * body.WeightKg;
