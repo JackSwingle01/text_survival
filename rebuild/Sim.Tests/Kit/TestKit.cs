@@ -304,6 +304,17 @@ static class TestKit
     /// A grazing or feeding choice for a watcher to read, whatever lies on the tile.
     public static Eat Grazing(AgentId who, TileId tile) => new(who, Fauna.Grazes(Species.Caribou)[0], 1, From: new LocationFeature(LocationFeatureKind.Pool, tile, 0));
     public static Eat Feeding(AgentId who, TileId tile) => new(who, Resource.RawMeat, 1, From: new LocationFeature(LocationFeatureKind.Carcass, tile, 0));
+
+    static readonly System.Runtime.CompilerServices.ConditionalWeakTable<World, SkyTimeline> erosionClocks = [];
+
+    /// The open sky's total erosion over minutes 1..minute, each under its own sky. Monotonic; an age is a difference of two.
+    public static double ErosionAt(World world, long minute)
+    {
+        if (minute < 0) throw new ArgumentOutOfRangeException(nameof(minute), minute, "The sky's clocks start at minute 0");
+        // A pinned sky has been the sky since minute 0: World refuses to change it once the clock moves.
+        if (world.FixedWeather is WeatherSample sky) return Tracks.ErosionPerMinute(sky) * minute;
+        return erosionClocks.GetValue(world, _ => new SkyTimeline(Tracks.ErosionPerMinute)).At(world, minute);
+    }
 }
 
 /// A warm-up world several tests build alike, built once per test run however many tests run at once, and
