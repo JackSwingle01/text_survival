@@ -346,7 +346,7 @@ public class SaveFixtureTests
         TestKit.GivePieces(Items.Pack(w, P), Resource.Sinew, 1);
         var axe = new Make(P, "flint_axe", Prefer: [Resource.OakBranch, Resource.Sinew]);
         Making.Begin(w, axe, []);
-        w.Agent(P).Doing = new Doing { Plain = axe, MinutesLeft = 30, Held = true };
+        w.Agent(P).Doing = new Doing { Plain = axe, MinutesLeft = 30, Lived = 20, Held = true };
         // A person dead and buried beside camp, and another's body scattered to bones that keep whose they are.
         var buriedOne = Npc.Spawn(w, new TileId(camp.X + 2, camp.Y));
         Body.MarkDead(w.Agent(buriedOne).Body, w.Minute, Body.TheCold);

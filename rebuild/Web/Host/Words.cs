@@ -148,6 +148,7 @@ static class Words
         TransformationStopped { Why: TransformationStop.FireOut } => "embers",
         TransformationStopped => "ui/water",
         Gave => "ui/give",
+        TalkEnded => "ui/together",
         Answered { Proposal: Proposal.AskForWater or Proposal.AskForFood } => "ui/ask",
         Answered { Proposal: Proposal.ComeWithMe } => "ui/together",
         Answered { Proposal: Proposal.WouldYou } => "ui/gear",

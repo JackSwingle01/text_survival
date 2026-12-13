@@ -98,6 +98,7 @@ public static class Narration
             ProjectAbandoned x => x.Who == me,
             Gave x => x.Who == me || x.To == me,
             Answered x => x.Who == me || x.To == me,
+            TalkEnded x => x.Who == me,
             JobClosed x => world.Agents.GetValueOrDefault(x.Who)?.Mind.Job?.AskedBy == me,
             Asked x => x.Of == me,
             _ => false,
@@ -165,6 +166,8 @@ public static class Narration
             UsedRemedy x => ($"{Does(x.Who, "put")} {Names.Dose(x.Remedy)} on {x.Injury}.", Tone.Good),
             Ate x => ($"{Does(x.Who, "eat")} {Names.Amount(x.Food, x.Kg, x.Pieces)}.", Tone.Plain),
             Gave x => ($"{Does(x.Who, "give")} {Whom(x.To)} {Names.Amount(x.Resource, x.Kg, x.Pieces)}.", Tone.Plain),
+            TalkEnded x => (x.MinutesShared > 0 ? $"{Who(x.Who)} talked with {Whom(x.With)} for {x.MinutesShared} minute{(x.MinutesShared == 1 ? "" : "s")}; {Who(x.With)} {Talking.Ended(x.Why)}."
+                : $"{Who(x.With)} {Talking.Ended(x.Why)} before {Whom(x.Who)} could talk.", Tone.Plain),
             Answered x => AnswerLine(world, x, Who(x.Who), Whom(x.To)),
             JobClosed x when world.Agents.GetValueOrDefault(x.Who)?.Mind.Job is { } job
                 => ($"{Who(x.Who)} is done with the work: {BandWords.Job(world, job)}, {x.Reason}.", Tone.Plain),
