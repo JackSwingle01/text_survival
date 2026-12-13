@@ -90,9 +90,15 @@ public static class Trip
     /// An edge eased by its tier is rounded once, at the join: rounded per tile, a quick tile's share would round away.
     static int TroddenTotal(World world, TileId from, TileId to, double speed, WeatherSample sky, int edge)
     {
-        var (easeLevel, shortest) = Tracks.Eases(Tracks.TierOf(world, from, to));
-        if (easeLevel <= 0) return Math.Max(shortest, Join(HalfOf(world, from, to, speed, sky), HalfOf(world, to, from, speed, sky), edge));
-        return Math.Max(shortest, Join(Eased(from, to), Eased(to, from), edge));
+        var (exit, entry) = TroddenHalves(world, from, to, speed, sky);
+        return Math.Max(Tracks.Eases(Tracks.TierOf(world, from, to)).ShortestMinutes, Join(exit, entry, edge));
+    }
+
+    static (Half Exit, Half Entry) TroddenHalves(World world, TileId from, TileId to, double speed, WeatherSample sky)
+    {
+        double easeLevel = Tracks.Eases(Tracks.TierOf(world, from, to)).EaseLevel;
+        if (easeLevel <= 0) return (HalfOf(world, from, to, speed, sky), HalfOf(world, to, from, speed, sky));
+        return (Eased(from, to), Eased(to, from));
 
         Half Eased(TileId tile, TileId other) =>
             new(Traversal.ExactSegmentMinutes(Map.Of(world), tile, speed, sky, easeLevel), Ground.Underfoot(world, tile, other).EasedTraversalFactor(easeLevel));
@@ -114,6 +120,19 @@ public static class Trip
             int edge = Traversal.EdgeMinutes(world, from, to);
             if (Tracks.IsTrodden(world, from, to)) return TroddenTotal(world, from, to, Speed, sky, edge);
             return Total(Join(HalfAt(from), HalfAt(to), edge));
+        }
+
+        /// The share of the crossing walked on the tile left: its half's minutes with the ground, over the whole, from
+        /// the halves Minutes joins; an edge's minutes go with the entry. A body that cannot walk now is priced at a pace
+        /// of 1, since only the halves' ratio counts; a flyer, with no halves, crosses half of each.
+        public double ExitShare(TileId from, TileId to)
+        {
+            if (flight != null) return 0.5;
+            double pace = Speed > 0 ? Speed : 1;
+            var (exit, entry) = Tracks.IsTrodden(world, from, to) ? TroddenHalves(world, from, to, pace, sky)
+                : (HalfOf(world, from, null, pace, sky), HalfOf(world, to, null, pace, sky));
+            double exitMinutes = exit.Minutes * exit.GroundFactor;
+            return exitMinutes / (exitMinutes + entry.Minutes * entry.GroundFactor + Traversal.EdgeMinutes(world, from, to));
         }
 
         Half HalfAt(TileId tile)
@@ -200,8 +219,12 @@ public static class Trip
     /// The minutes the whole crossing would take at this minute's body, load and sky: what each minute of a crossing
     /// covers one over, and what StepMinutes forecasts. Asks nothing of the way being open: a
     /// crossing under way finishes.
-    internal static int MinutesNow(World world, Agent agent, TileId from, TileId to) =>
-        new Pricer(world, agent, Weather.At(world, world.Minute)).Minutes(from, to);
+    internal static int MinutesNow(World world, Agent agent, TileId from, TileId to) => PricerNow(world, agent).Minutes(from, to);
+
+    /// The share of a crossing walked on the tile left, at this minute's body, load and sky.
+    internal static double ExitShare(World world, Agent agent, TileId from, TileId to) => PricerNow(world, agent).ExitShare(from, to);
+
+    static Pricer PricerNow(World world, Agent agent) => new(world, agent, Weather.At(world, world.Minute));
 
     /// A crossing of this edge priced this minute was priced before it was trodden: only its prices go.
     internal static void Forget(World world, TileId a, TileId b)

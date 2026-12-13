@@ -460,9 +460,11 @@ public class TravelTests
         Assert.Null(Verbs.At(w, P).Walk.Single(v => v.Activity == new Travel(P, Direction.East)).Refused);
         Assert.Equal(new SeenSurface(0, false, 0, Ground.MaxStandingWaterDepthM, false), SeenSurface.Of(Ground.Underfoot(w, lake)));
         Assert.True(Trip.Time(w, P, Direction.East).GroundMinutes > 0, "wading is slower than the walk");
+        // The wading starts on the walk in: a crossing lives its entry minutes on the tile walked into.
+        double dry = Effects.Severity(me.Body, EffectKind.Wet);
         Assert.Equal(Traversal.Arrived, Sim.Step(w, onto, 600).Stop);
         Assert.Equal(lake, me.Tile);
-        double dry = Effects.Severity(me.Body, EffectKind.Wet);
+        Assert.True(Effects.Severity(me.Body, EffectKind.Wet) > dry + 0.1, $"waded in at {Effects.Severity(me.Body, EffectKind.Wet):F2} wet, from {dry:F2}");
         Assert.Equal(Traversal.Arrived, Sim.Step(w, onto, 600).Stop);
         Assert.Equal(east, me.Tile);
         Assert.True(Effects.Severity(me.Body, EffectKind.Wet) > dry + 0.1, $"waded out at {Effects.Severity(me.Body, EffectKind.Wet):F2} wet, from {dry:F2}");

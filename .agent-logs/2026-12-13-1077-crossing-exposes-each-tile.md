@@ -1,0 +1,20 @@
+# #1077: A crossing exposes the body to each tile for the minutes spent in it
+
+Hypothesis:
+- Changes: `Trip` (a helper for the crossing's exit share, from the same halves `Pricer` joins), `Sim.Surroundings` (the tile exposure reads from, mid-crossing).
+- Affects: a walking person's body lives every minute of a crossing on the origin tile, ground wetting, wind, cover, shelter and fire included; only the destination's first minute after arrival reads it. The body lives each minute before `Traversal.Advance` (`Sim.LivePersonsMinute`), so minute k reads `Covered` after k-1 steps. `agent.Tile`, tracks, the injury roll, `Moved` and abandoning are untouched.
+- Stays green: `TravelTests` (above all `Travel_StaysOnTheOriginUntilTheCrossingCompletes_AndCanBeContinued`, `AnotherActivity_AbandonsAHalfCrossing`), `GroundTests`, `ShelterTests`, `FeelsTests`; `ALake_IsWadedInJuly_AndWalkedOnAsIceInJanuary` is at risk, since the lake's wetting moves into the crossing onto it.
+- First red: a new `CrossingExposureTests` test, dry forest into a flooded marsh, fails on Wet at arrival equal to today's (none from the marsh).
+
+Revised: a `Crossing` outlives a stopped walk (a predator stop, a lame stop, `Sim.Advance` living the player as Wait, a fight) → the destination is read only while the crossing is being walked, the lived activity a `Travel` that continues it; a person standing still mid-crossing stays on the origin, where its fire and shelter are.
+Revised: a lame body has walking speed zero, and `Surroundings` runs before `Advance` refuses the minute → the exit share prices the halves at speed 1 when the body's speed is not above zero; only their ratio matters.
+Revised (review): a trodden edge is timed from eased halves read across the edge (`TroddenTotal`), not the bare ones → the exit share is built in `Pricer` from the same halves its `Minutes` joins, one `Halves` helper shared with `TroddenTotal`.
+Revised (review): `Feels` reads only, and pricing halves catches up the ground (`Ground.Underfoot`) → `Feels` keeps reading the origin; only `Surroundings` switches, as the ticket says.
+Revised (review): the share is repriced each minute, so a sky change mid-crossing can move the switch back a minute → kept: storing the share on `Crossing` would change the save for a one-minute edge case.
+Revised (review): the total is rounded up and floored at 5 minutes while the share is unrounded → kept: the switch lands at ceil(share × minutes), within the minute step the ticket allows.
+Follow-up: a pack's contents (`ItemEffects.Minute`) still read the origin's exposure for the whole crossing; the ticket asks only for the body.
+Revised: seed 17's open ground has no crossing with a 3-minute exit and an 8-minute entry (open tiles away from rivers have no edges; the nearest clean split is 4 and 7, totalling 11) → the minute-split test walks a 4/7 crossing and asserts 4 minutes of the origin and 7 of the destination, the ticket's "nearest the minute steps allow".
+Revised: Wet from standing water levels off at a third and then dries a little each minute → the marsh test asserts Wet rises over the first entry minutes and arrives above 0.25, not that it rises every minute.
+Revised: `ArchitectureTests.OnlyExposure_CombinesSkyTileShelterAndFire` refuses a new `Weather.At` read outside the pricer's own entry points, and `Sim_DispatchesNoActivityByItsType` refuses `activity is Travel` → the share is `Pricer.ExitShare`, reached as `MinutesNow` reaches `Pricer.Minutes`, and the switch reads the activity's `Crosses` facet; `Begin` has already dropped a crossing in another direction.
+Revised: `TravelTests.ALake_IsWadedInJuly_AndWalkedOnAsIceInJanuary` took its dry baseline on arriving at the lake, after the walk in now wades → its baseline is taken before the walk in, and it asserts Wet rises on the walk in as well as out.
+Revised: the exposure rule allows the sky read only in named members → `MinutesNow` and `ExitShare` both build their pricer through one `PricerNow`, and the allowance moves from `MinutesNow` to it, so the list does not grow.

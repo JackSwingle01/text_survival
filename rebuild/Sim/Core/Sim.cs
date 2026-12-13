@@ -427,10 +427,11 @@ public static class Sim
     internal static SurvivalContext Surroundings(World world, Agent agent, Activity activity)
     {
         activity = AsLived(agent, activity);
-        var hold = HoldOf(world, agent.Tile, activity);
-        var cover = Shelters.CoverNow(world, agent.Tile, hold.Stationary);
-        var bedding = Shelters.BeddingOn(world, agent.Tile);
-        var exposure = Exposure.At(world, agent.Tile, Cover.In(cover, agent.Id), Effects.Severity(agent.Body, EffectKind.Wet));
+        var tile = ExposedTile(world, agent, activity);
+        var hold = HoldOf(world, tile, activity);
+        var cover = Shelters.CoverNow(world, tile, hold.Stationary);
+        var bedding = Shelters.BeddingOn(world, tile);
+        var exposure = Exposure.At(world, tile, Cover.In(cover, agent.Id), Effects.Severity(agent.Body, EffectKind.Wet));
         var warmth = exposure.Warmth;
         return new SurvivalContext
         {
@@ -450,13 +451,21 @@ public static class Sim
             ClothingWeightKg = agent.Body.ClothingWeightKg,
             ActivityFactor = hold.ActivityFactor,
             IsSleeping = hold.Sleeping,
-            IsRestingByFire = hold.Resting && Fire.PitAt(world, agent.Tile) is FireId pit && Fire.IsActive(world.Fires[pit]),
+            IsRestingByFire = hold.Resting && Fire.PitAt(world, tile) is FireId pit && Fire.IsActive(world.Fires[pit]),
             GroundWettingPctPerMinute = exposure.GroundWettingPctPerMinute,
             // Bedding keeps the ground off only while slept on, as its warmth warms only a sleeper.
             GroundProtectionLevel = hold.Sleeping ? Shelters.GroundProtectionLevel(bedding) : 0,
             BeddingQualityPct = bedding?.QualityPct ?? SurvivalContext.NoBeddingQualityPct,
         };
     }
+
+    /// The tile whose ground, air and shelter the body lives this minute in: the tile it stands on, but for a crossing
+    /// being walked past its exit share, the tile it is walking into. The agent stays on the tile left until it
+    /// arrives; one stopped mid-crossing, or asleep or set upon there, lives on that tile.
+    internal static TileId ExposedTile(World world, Agent agent, Activity activity) =>
+        Activities.Of(activity).Crosses && agent.Crossing is { } c && c.From == agent.Tile
+            && Traversal.CoveredPct(c) >= Trip.ExitShare(world, agent, c.From, Map.Step(c.From, c.Dir))
+            ? Map.Step(c.From, c.Dir) : agent.Tile;
 
     /// What the person feels doing this here, now: the air their body lives by this minute, as still air,
     /// split into its shares. The wind's share is this body's: its clothes and skin, not an index. Each
