@@ -3771,6 +3771,9 @@
           "AskedBy": 0,
           "DropOff": null
         },
+        "Opinion": null,
+        "Need": null,
+        "Lacks": null,
         "Minute": 9,
         "Tile": "7,42"
       },
@@ -3781,6 +3784,9 @@
         "Proposal": "GoYourOwnWay",
         "Answer": "Agreed",
         "Job": null,
+        "Opinion": null,
+        "Need": null,
+        "Lacks": null,
         "Minute": 10,
         "Tile": "7,42"
       },
@@ -3791,6 +3797,9 @@
         "Proposal": "ComeWithMe",
         "Answer": "Agreed",
         "Job": null,
+        "Opinion": null,
+        "Need": null,
+        "Lacks": null,
         "Minute": 11,
         "Tile": "7,42"
       },

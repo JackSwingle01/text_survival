@@ -213,8 +213,8 @@ public sealed class BandHost
             [.. Band.Members(W).Select(Member)],
             Math.Round(pile.FoodKcal), Math.Round(pile.FuelKg, 1), Math.Round(pile.WaterL, 1),
             [.. Band.Grounds(W).Select(g => new GroundDto(g.Tile.X, g.Tile.Y, Names.Of(g.Terrain)))],
-            [.. Recipes.All.Where(r => r.Result.Placed && !r.Result.Camp).Select(r => new BandChoiceDto(r.Id, r.Name))],
-            [.. Technologies.All.Select(t => new BandChoiceDto(t.Id, t.Name))],
+            [.. AskableJobs.All.Select(j => new AskableJobDto(j.Label, j.Kind.ToString(), j.Focus == ForageFocus.General ? null : j.Focus.ToString(),
+                [.. AskableJobs.Choices(j).Select(r => new BandChoiceDto(r.Id, r.Name))]))],
             _report, Over, Live()), HostJson.Default.BandViewDto);
     }
 

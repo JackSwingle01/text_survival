@@ -14,12 +14,6 @@ public static class Proposals
     /// At or above its opinion of the asker a person hands over what it can spare (Npc.Spares), agrees to come along, and takes on
     /// a job asked of it.
     public const double SharesAtOpinion = 0.25, ComesAtOpinion = 0.25, WorksAtOpinion = 0.25;
-    /// The jobs a person may be asked, each at ground of its own choosing.
-    static readonly Job[] Asked =
-    [
-        new(JobKind.Forage, null, ForageFocus.Fuel), new(JobKind.Forage, null, ForageFocus.Food), new(JobKind.Forage, null, ForageFocus.Materials),
-        new(JobKind.Hunt, null), new(JobKind.Trap, null), new(JobKind.Water, null), new(JobKind.Process, null), new(JobKind.Explore, null),
-    ];
     /// What may be asked for at once: water in litres, food in kcal.
     public static readonly double[] WaterAsks = [0.5, 1, 2], FoodAsks = [250, 500, 1000];
     /// A person's ask of the player is offered as a give this long; one person asks another at most once an hour.
@@ -37,7 +31,7 @@ public static class Proposals
         Proposed<GoYourOwnWay>("goyourownway", "part"),
         Proposed<WouldYou>("wouldyou", "work", (world, _, w, v) => v with
         {
-            Variants = Verbs.Ways(world, Asked.Select(j => (Names.Cap(BandWords.Job(world, j)), (Activity)(w with { Job = j }))), v.Minutes),
+            Variants = Verbs.Ways(world, AskableJobs.Ways().Select(j => (j.Label, (Activity)(w with { Job = j.Job }))), v.Minutes),
         }),
     ];
 
@@ -70,7 +64,7 @@ public static class Proposals
             .. Asking(who, person),
             .. SetBy(world.Agent(person), who)
                 ? [("Go your own way", (Activity)new GoYourOwnWay(who, person), 1)]
-                : new[] { ("Come with me", (Activity)new ComeWithMe(who, person), 1), ("Would you...?", new WouldYou(who, person, Asked[0]), 1) },
+                : new[] { ("Come with me", (Activity)new ComeWithMe(who, person), 1), ("Would you...?", new WouldYou(who, person, AskableJobs.Ways().First().Job), 1) },
         ];
     }
 
@@ -142,7 +136,6 @@ public static class Proposals
     {
         if (Refusal(world, activity) is { } refused) throw new InvalidOperationException($"Proposals.Act on a refused proposal: {refused}");
         var (me, other) = (world.Agent(activity.Who), world.Agent(Other(activity)));
-        void Tell(Proposal p, Answer answer) => events.Add(new Answered(world.Minute, other.Id, me.Id, me.Tile, p, answer));
         switch (activity)
         {
             case Give g:
@@ -152,44 +145,73 @@ public static class Proposals
                 break;
             case AskFor a:
                 if (Answers(me)) Made(world, me, other.Id, a.For, answered: Answers(other), events);
-                if (Answers(other) && AnswerToAsking(world, me, other, a, events) is { } no)
-                    Tell(a.For == Stat.Water ? Proposal.AskForWater : Proposal.AskForFood, no);
+                if (Answers(other) && AnswerToAsking(world, me, other, a, events) is { } no) events.Add(no);
                 break;
             case ComeWithMe:
-                var answer = AnswerToJob(world, me, other, ComesAtOpinion, null);
-                if (answer == Answer.Agreed) Travelling.Agree(world, me.Id, other.Id);
-                Tell(Proposal.ComeWithMe, answer);
+                var answer = AnswerToJob(world, me, other, Proposal.ComeWithMe, null);
+                if (answer.Answer == Answer.Agreed) Travelling.Agree(world, me.Id, other.Id);
+                events.Add(answer);
                 break;
             case WouldYou w:
                 var job = w.Job with { AskedBy = me.Id, Closed = null };
-                var answered = AnswerToJob(world, me, other, WorksAtOpinion, job);
-                if (answered == Answer.Agreed) Take(other, job with { DropOff = me.Mind.Camp ?? me.Tile });
-                events.Add(new Answered(world.Minute, other.Id, me.Id, me.Tile, Proposal.WouldYou, answered, job));
+                var answered = AnswerToJob(world, me, other, Proposal.WouldYou, job);
+                if (answered.Answer == Answer.Agreed) Take(other, job with { DropOff = me.Mind.Camp ?? me.Tile });
+                events.Add(answered);
                 break;
             case GoYourOwnWay:
                 if (other.Mind.Job is { } released && released.Closed == null) events.Add(new JobClosed(world.Minute, other.Id, other.Tile, released.Kind, "released"));
                 other.Mind.Job = null;
-                Tell(Proposal.GoYourOwnWay, Answer.Agreed);
+                events.Add(new Answered(world.Minute, other.Id, me.Id, me.Tile, Proposal.GoYourOwnWay, Answer.Agreed));
                 break;
         }
         return null;
     }
 
-    /// A job asked, Come along or another: thought too little of, its own Critical first, or not knowing how; else agreed.
-    static Answer AnswerToJob(World world, Agent asker, Agent person, double atOpinion, Job? job) =>
-        Opinion.Of(person, asker) < atOpinion ? Answer.ThinksTooLittle
-        : Priorities.Of(world, person.Id).Worst == Priority.Critical ? Answer.SeeingToItself
-        : job != null && !KnowsHow(person, job) ? Answer.DoesNotKnowHow
-        : Answer.Agreed;
-
-    /// A build of a recipe it may make, and snares to set that it carries or may make.
-    static bool KnowsHow(Agent person, Job job) => job.Kind switch
+    /// The opinion of the one asking at which a person agrees to what it is asked.
+    public static double AgreesAtOpinion(Proposal proposal) => proposal switch
     {
-        JobKind.Build => Technologies.Refusal(person.Mind, Recipes.Get(job.Recipe!)) == null,
-        JobKind.Trap => person.Mind.Pack.Gear.Any(g => Items.Def(g).Tool == ToolType.Snare)
-            || Recipes.All.Any(r => r.Result.Gear is string kind && Items.GearKinds[kind].Tool == ToolType.Snare && Technologies.Refusal(person.Mind, r) == null),
-        JobKind.Forage or JobKind.Hunt or JobKind.Process or JobKind.Research or JobKind.Water or JobKind.ComeAlong or JobKind.Explore => true,
+        Proposal.AskForWater or Proposal.AskForFood => SharesAtOpinion,
+        Proposal.ComeWithMe => ComesAtOpinion,
+        Proposal.WouldYou => WorksAtOpinion,
+        Proposal.GoYourOwnWay => throw new ArgumentOutOfRangeException(nameof(proposal), proposal, "Parting needs no one's consent"),
     };
+
+    /// A job asked, Come along or another: thought too little of, its own Critical first, or not knowing how; else agreed.
+    static Answered AnswerToJob(World world, Agent asker, Agent person, Proposal proposal, Job? job)
+    {
+        Answered Say(Answer answer, double? opinion = null, Stat? need = null, string? lacks = null) =>
+            new(world.Minute, person.Id, asker.Id, asker.Tile, proposal, answer, job, opinion, need, lacks);
+        double opinion = Opinion.Of(person, asker);
+        if (opinion < AgreesAtOpinion(proposal)) return Say(Answer.ThinksTooLittle, opinion: opinion);
+        if (Critical(Priorities.Of(world, person.Id)) is { } need) return Say(Answer.SeeingToItself, need: need);
+        if (job != null && !KnowsHow(person, job, out var lacks)) return Say(Answer.DoesNotKnowHow, lacks: lacks);
+        return Say(Answer.Agreed);
+    }
+
+    /// The stat at Critical that the ladder puts first.
+    static Stat? Critical(StatPriorities priorities) => Enum.GetValues<Stat>().Where(s => priorities[s] == Priority.Critical)
+        .OrderBy(s => Array.IndexOf(Priorities.Ladder, Goals.Of(s))).Cast<Stat?>().FirstOrDefault();
+
+    /// A build of a recipe it may make, and snares to set that it carries or may make; lacks, the technology it would take.
+    static bool KnowsHow(Agent person, Job job, out string? lacks)
+    {
+        lacks = null;
+        switch (job.Kind)
+        {
+            case JobKind.Build:
+                var recipe = Recipes.Get(job.Recipe!);
+                lacks = recipe.Technology;
+                return Technologies.Refusal(person.Mind, recipe) == null;
+            case JobKind.Trap:
+                var snares = Recipes.All.Where(r => r.Result.Gear is string kind && Items.GearKinds[kind].Tool == ToolType.Snare).ToList();
+                lacks = snares.Select(r => r.Technology).FirstOrDefault(t => t != null);
+                return person.Mind.Pack.Gear.Any(g => Items.Def(g).Tool == ToolType.Snare) || snares.Any(r => Technologies.Refusal(person.Mind, r) == null);
+            case JobKind.Forage or JobKind.Hunt or JobKind.Process or JobKind.Research or JobKind.Water or JobKind.ComeAlong or JobKind.Explore:
+                return true;
+            default:
+                throw new ArgumentOutOfRangeException(nameof(job), job.Kind, null);
+        }
+    }
 
     /// Set to a job asked of it, its takings for the job's drop-off: the person keeps its own camp.
     static void Take(Agent person, Job job)
@@ -201,12 +223,14 @@ public static class Proposals
     static bool SetBy(Agent person, AgentId asker) => person.Mind.Job is { Closed: null } job && job.AskedBy == asker;
 
     /// Its refusal, or null when it handed something over.
-    static Answer? AnswerToAsking(World world, Agent asker, Agent person, AskFor a, List<WorldEvent> events)
+    static Answered? AnswerToAsking(World world, Agent asker, Agent person, AskFor a, List<WorldEvent> events)
     {
-        if (Opinion.Of(person, asker) < SharesAtOpinion) return Answer.ThinksTooLittle;
+        var proposal = a.For == Stat.Water ? Proposal.AskForWater : Proposal.AskForFood;
+        double opinion = Opinion.Of(person, asker);
+        if (opinion < AgreesAtOpinion(proposal)) return new(world.Minute, person.Id, asker.Id, asker.Tile, proposal, Answer.ThinksTooLittle, Opinion: opinion);
         double handed = 0;
         foreach (var (r, kg) in Npc.Spares(world, person, a.For, a.Amount)) handed += Hand(world, person, asker, r, kg, null, events);
-        return handed > 0 ? null : Answer.NoneToSpare;
+        return handed > 0 ? null : new(world.Minute, person.Id, asker.Id, asker.Tile, proposal, Answer.NoneToSpare);
     }
 
     /// As much as the receiver's pack has room for; a gift of water or food is needed while the receiver's own priority for it is
