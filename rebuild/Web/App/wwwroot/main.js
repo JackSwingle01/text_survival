@@ -44,6 +44,7 @@ import {
   esc,
   px,
   tip,
+  clothingHeld,
   veilKey,
   deathFacts,
   lastHurt,
@@ -719,6 +720,7 @@ function renderPanels() {
       'thermostat',
       'Temperature',
       `${statBar('temp', 'thermostat', warm.pct, tip('Body', [`${b.coreTempF.toFixed(1)}°F`, ...warm.details, ...(trendDir('warmth') ? [trendRate('warmth')] : [])]), LOW(warm.pct), FINE('warmth', warm.pct))}
+      ${statBar('warmth', 'apparel', b.clothingHeat.pct, tip('Clothing', [clothingHeld(b.clothingHeat)]), '')}
       ${statRow('air', 'Air', deg(c.airF))}
       ${statRow('device_thermostat', 'Feels like', `<button class="link" data-open="feels">${deg(v.feels.totalF)}</button>`, v.feels.totalF < 20 ? 'stat-row__value--cold' : '')}
       ${statRow('checkroom', 'Clothing', `${b.clothingClo} clo`)}`,

@@ -208,6 +208,10 @@ const FUEL_STEADY = `(async () => {
   return true;
 })()`;
 
+/** Three waits, each to its end and its result put away, so the clothing's heat store has moved; then the clothing bar's tooltip, as a mouse shows it. */
+const CLOTHING_WAITS = [1, 2, 3].flatMap(() => [page.run(`v.kind === 'wait'`), page.idle, page.key('Escape')]);
+const CLOTHING_TIP = `(document.querySelector('.bar--warmth').closest('[data-tip]').dispatchEvent(new PointerEvent('pointerover', { bubbles: true, pointerType: 'mouse' })), true)`;
+
 /** The new-game screen's Advanced section and a short settle: open it, choose 3 days with a band of 5, begin, wait for
  *  the estimate of the time left, then for the second day, stop. Each waits for what it acts on, up to a few minutes on
  *  the interpreter build. */
@@ -245,6 +249,9 @@ const STATES = {
   // The Here drawer, facts only: on the camp tile, the pile's items and the shelter named; with the fire lit, its state; one tile into the wild.
   here: { steps: [page.open('here')] },
   'here-fire': { scenario: 'nightfire', steps: [page.open('here')] },
+  // The Temperature panel's orange clothing bar, its tooltip open: by the fire it fills, out in the cold it drains.
+  'clothing-fire': { scenario: 'nightfire', steps: [...CLOTHING_WAITS, CLOTHING_TIP] },
+  'clothing-cold': { scenario: 'winter', steps: [...CLOTHING_WAITS, CLOTHING_TIP] },
   'here-wild': { steps: [page.run(`v.kind === 'walk' && !v.refused`), page.idle, page.open('here')] },
   trip: { steps: [`(window.ui.openTrip(window.ui.S.view.walk.find(w => !w.refused).dir), true)`] },
   'trip-north': { steps: [`(window.ui.openTrip('north'), true)`] },
