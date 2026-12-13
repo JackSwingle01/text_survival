@@ -27,11 +27,11 @@ internal sealed partial class Deciding
     /// has a step. With hands, Pack first when leaving camp, a TopUp at each pile on the way home with nothing at Need.
     List<PlanStep> StepsOf(Next answer)
     {
-        if (answer.Activity is Travel && answer.Steps == null && answer.At == null) throw new InvalidOperationException($"{Id} was given a walk with nowhere to go");
+        if (answer.Activity is Travel && WorkedHere(answer)) throw new InvalidOperationException($"{Id} was given a walk with nowhere to go");
         var steps = (answer.Steps
-            ?? (answer.Trip is [var leaf] && answer.At == leaf.Tile ? [StepOf(leaf, leaf.For.AnyOf)]
-            : answer.At is TileId at && at != Here ? [new PlanStep(StepVerb.Go, at)]
-            : [new PlanStep(StepVerb.Work, Here, WorkMinutes: WorkHereMinutes(answer))])).ToList();
+            ?? (WorkedHere(answer) ? [new PlanStep(StepVerb.Work, Here, WorkMinutes: WorkHereMinutes(answer))]
+            : answer.Trip is [var leaf] && answer.At == leaf.Tile ? [StepOf(leaf, leaf.For.AnyOf)]
+            : [new PlanStep(StepVerb.Go, answer.At!.Value)])).ToList();
         // A marcher's camp is wherever it stands (Settle): it never packs to leave it.
         if (Hands && AtCamp && march == null && steps[0].At != Camp) steps.Insert(0, new PlanStep(StepVerb.Pack, Camp));
         if (Hands && steps is [{ Verb: StepVerb.Go } home] && home.At == Camp && ActedOn(PrioritiesNow) < Priority.Need)
@@ -55,7 +55,9 @@ internal sealed partial class Deciding
     /// Work where it stands runs as long as a plan on its forecast may: its plan's time limit ends it first.
     static int WorkHereMinutes(Next answer) => (int)(PlanRunner.TimeLimit(answer.ForecastMinutes) / PlanRunner.TimeLimitFactor);
 
-    static bool WorkedHere(Next answer) => answer.Steps == null && answer.Trip == null && answer.At == null && answer.Activity is not Travel;
+    /// An answer with no steps of its own, no source to go to and nowhere else to go: done where it stands.
+    bool WorkedHere(Next answer) => answer.Steps == null && !(answer.Trip is [var leaf] && answer.At == leaf.Tile)
+        && (answer.At is not TileId at || at == Here);
 
     /// The plan's goal worked where it stands: its planner's act here, handed back to be planned anew once it answers with a
     /// walk or a source, done once it has none.
