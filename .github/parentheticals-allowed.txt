@@ -274,7 +274,7 @@
 5 rebuild/Sim/Land/Weather.cs
 4 rebuild/Sim/Minds/Company.cs
 2 rebuild/Sim/Minds/Deciding/Cooking.cs
-4 rebuild/Sim/Minds/Deciding/Deciding.cs
+2 rebuild/Sim/Minds/Deciding/Deciding.cs
 2 rebuild/Sim/Minds/Deciding/Flight.cs
 7 rebuild/Sim/Minds/Deciding/Gathering.cs
 2 rebuild/Sim/Minds/Deciding/Health.cs
@@ -301,10 +301,10 @@
 1 rebuild/Sim/Minds/Opinion.cs
 2 rebuild/Sim/Minds/OpinionRow.cs
 3 rebuild/Sim/Minds/OpinionWriters.cs
-3 rebuild/Sim/Minds/Plan.cs
+2 rebuild/Sim/Minds/Plan.cs
 8 rebuild/Sim/Minds/PlanRunner.cs
 9 rebuild/Sim/Minds/Planner.cs
-15 rebuild/Sim/Minds/Priorities.cs
+13 rebuild/Sim/Minds/Priorities.cs
 3 rebuild/Sim/Minds/Proposals.cs
 2 rebuild/Sim/Minds/SeenFood.cs
 7 rebuild/Sim/Minds/Sight.cs

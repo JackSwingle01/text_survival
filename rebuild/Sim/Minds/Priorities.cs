@@ -1,13 +1,37 @@
+using System.Text.Json.Serialization;
+
 namespace Survival;
 
-/// GLOSSARY: Stat. Within a priority they rank in the ladder's order (Priorities.Ladder).
-public enum Stat { Warmth, Water, Food, Rest, Dirty, Health, Company, Job, Kit }
+/// GLOSSARY: Stat. Each is a goal on the ladder, at the same number (Goal).
+public enum Stat { Warmth, Water, Food, Rest, Dirty, Health, Company }
+
+/// GLOSSARY: Goal. A stat's goal has the stat's number. Within a priority goals rank in the ladder's order, Priorities.Ladder.
+public enum Goal
+{
+    Warmth = Stat.Warmth,
+    Water = Stat.Water,
+    Food = Stat.Food,
+    Rest = Stat.Rest,
+    Dirty = Stat.Dirty,
+    Health = Stat.Health,
+    Company = Stat.Company,
+    Job,
+    Kit,
+}
+
+public static class Goals
+{
+    public static Goal Of(Stat stat) => (Goal)stat;
+
+    /// The stat a goal sees to; none for the job or the kit.
+    public static Stat? StatOf(Goal goal) => goal is Goal.Job or Goal.Kit ? null : (Stat)goal;
+}
 
 /// Least urgent first: a later priority outranks an earlier one (GLOSSARY: Priority). None: nothing to do, not even topping up.
 public enum Priority { None, Want, Need, Critical }
 
 public readonly record struct StatPriorities(Priority Warmth, Priority Water, Priority Food, Priority Rest, Priority Dirty = Priority.None, Priority Health = Priority.None,
-    Priority Company = Priority.None, Priority Job = Priority.None, Priority Kit = Priority.None)
+    Priority Company = Priority.None)
 {
     public Priority this[Stat stat] => stat switch
     {
@@ -18,19 +42,22 @@ public readonly record struct StatPriorities(Priority Warmth, Priority Water, Pr
         Stat.Dirty => Dirty,
         Stat.Health => Health,
         Stat.Company => Company,
-        Stat.Job => Job,
-        Stat.Kit => Kit,
-        _ => throw new ArgumentOutOfRangeException(nameof(stat), stat, "Not a stat"),
     };
 
-    public Priority Worst
+    [JsonIgnore] public Priority Worst => new[] { Warmth, Water, Food, Rest, Dirty, Health, Company }.Max();
+}
+
+/// Worst is of the body's stats alone.
+public readonly record struct GoalPriorities(StatPriorities Stats, Priority Job = Priority.None, Priority Kit = Priority.None)
+{
+    public Priority this[Goal goal] => goal switch
     {
-        get
-        {
-            var self = this;
-            return Priorities.Ladder.Max(s => s == Stat.Job ? Priority.None : self[s]);
-        }
-    }
+        Goal.Job => Job,
+        Goal.Kit => Kit,
+        Goal.Warmth or Goal.Water or Goal.Food or Goal.Rest or Goal.Dirty or Goal.Health or Goal.Company => Stats[(Stat)goal],
+    };
+
+    [JsonIgnore] public Priority Worst => Stats.Worst;
 }
 
 /// seeingTo is the caller's hysteresis: a mind holds a stat at Need until it is back over its satisfied line; the player has
@@ -124,26 +151,11 @@ public static class Priorities
 
     public static double FatFloorKg(BodyState body, Species species) => FatFloorPct / Body.BaselineFatPct * SpeciesTable.Of(species).FatPct * body.WeightKg;
 
-    public static readonly Stat[] Ladder = [Stat.Kit, Stat.Health, Stat.Warmth, Stat.Water, Stat.Rest, Stat.Food, Stat.Company, Stat.Dirty, Stat.Job];
+    public static readonly Goal[] Ladder = [Goal.Kit, Goal.Health, Goal.Warmth, Goal.Water, Goal.Rest, Goal.Food, Goal.Company, Goal.Dirty, Goal.Job];
 
-    /// A plan holds against a stat at its own priority, but the job holds against none: it is last at every tie.
-    public static bool Displaces(Stat stat, Priority priority, Plan plan) =>
-        stat != plan.Stat && (priority > plan.Priority || priority == plan.Priority && priority > Priority.None && plan.Stat == Stat.Job);
-
-    /// The top-ranked stat at minimum or above (Outranks); null if none is.
-    public static (Stat Stat, Priority Priority)? Top(StatPriorities priorities, Priority minimum)
-    {
-        (Stat, Priority)? top = null;
-        foreach (var stat in Ladder)
-            if (priorities[stat] >= minimum && (top is not var (s, p) || Outranks(stat, priorities[stat], s, p))) top = (stat, priorities[stat]);
-        return top;
-    }
-
-    public static bool Outranks(Stat stat, Priority priority, Stat than, Priority thanPriority) => priority > thanPriority
-        || priority == thanPriority && Array.IndexOf(Ladder, stat) < Array.IndexOf(Ladder, than);
-
-    /// None ranks nowhere; place is the stat's position in the hierarchy (a fraction falls between two stats).
-    public static double Rank(Priority priority, double place) => priority == Priority.None ? 0 : (int)priority * 10 - place;
+    /// A plan holds against a goal at its own priority, but the job holds against none: it is last at every tie.
+    public static bool Displaces(Goal goal, Priority priority, Plan plan) =>
+        goal != plan.Goal && (priority > plan.Priority || priority == plan.Priority && priority > Priority.None && plan.Goal == Goal.Job);
 
     /// The one ladder players and NPCs read, off the body alone (warmth by the core: the fire's fuel is the player's own alert).
     public static StatPriorities OfBody(BodyState body, Species kind, double targetFatKg, World world, Func<Stat, bool>? seeingTo = null)

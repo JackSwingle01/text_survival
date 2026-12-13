@@ -53,17 +53,17 @@ test('a seed or a scenario in the URL starts that game at once; otherwise the st
 
 test('the clock runs a game minute a real second while nothing is under way (#921)', () => {
   assert.equal(IDLE_MS, 1000);
-  const view = { outcome: 'surviving', combat: null, job: null },
+  const view = { outcome: 'surviving', combat: null, underway: null },
     still = { view, busy: false, loading: false, held: false, drawer: null, hidden: false, on: true };
   assert.equal(idles(still), true);
   // Only the Save drawer stops it; every other drawer, popup and sheet leaves it running.
   assert.equal(idles({ ...still, drawer: { kind: 'save' } }), false);
-  for (const kind of ['pack', 'fire', 'make', 'job', 'forage', 'place', 'here', 'body', 'log', 'time'])
+  for (const kind of ['pack', 'fire', 'make', 'underway', 'forage', 'place', 'here', 'body', 'log', 'time'])
     assert.equal(idles({ ...still, drawer: { kind } }), true, kind);
-  // A job under way, a fight, death, a game loading, an interruption waiting on the player, a hidden tab, ?idle=off.
+  // A verb under way, a fight, death, a game loading, an interruption waiting on the player, a hidden tab, ?idle=off.
   assert.equal(idles({ ...still, busy: true }), false);
-  assert.equal(idles({ ...still, view: { ...view, job: { finished: false } } }), false);
-  assert.equal(idles({ ...still, view: { ...view, job: { finished: true } } }), true);
+  assert.equal(idles({ ...still, view: { ...view, underway: { finished: false } } }), false);
+  assert.equal(idles({ ...still, view: { ...view, underway: { finished: true } } }), true);
   assert.equal(idles({ ...still, view: { ...view, combat: {} } }), false);
   assert.equal(idles({ ...still, view: { ...view, outcome: 'dead' } }), false);
   assert.equal(idles({ ...still, view: null }), false);
@@ -119,10 +119,10 @@ test('the question before a new game closes on Escape alone, and no key starts t
 });
 
 test('a walker crosses a chunk of the walk a frame at a time, not a chunk at a time', () => {
-  const job = { kind: 'walk', dir: 'east', fromX: 4, fromY: 7, doneMinutes: 6, totalMinutes: 10, finished: false };
-  assert.deepEqual(walkerAt(job, 0, 2, { x: 4, y: 7 }), { x: 4.2, y: 7 }); // where the last chunk left it
-  assert.deepEqual(walkerAt(job, 0.5, 2, { x: 4, y: 7 }), { x: 4.4, y: 7 });
-  assert.deepEqual(walkerAt(job, 1, 2, { x: 4, y: 7 }), { x: 4.6, y: 7 });
+  const underway = { kind: 'walk', dir: 'east', fromX: 4, fromY: 7, doneMinutes: 6, totalMinutes: 10, finished: false };
+  assert.deepEqual(walkerAt(underway, 0, 2, { x: 4, y: 7 }), { x: 4.2, y: 7 }); // where the last chunk left it
+  assert.deepEqual(walkerAt(underway, 0.5, 2, { x: 4, y: 7 }), { x: 4.4, y: 7 });
+  assert.deepEqual(walkerAt(underway, 1, 2, { x: 4, y: 7 }), { x: 4.6, y: 7 });
 });
 
 test("while the game works out a chunk of a walk, the walker goes on at the walk's pace, but not past the chunk", () => {
@@ -138,7 +138,7 @@ test('the last chunk of a walk carries the walker onto the tile it reached, and 
   assert.equal(walkerAt(fell, 0.5, 4, { x: 4, y: 7 }), null);
 });
 
-test('time passes on screen as the old game paced it: longer jobs play longer, a sleep faster, a crossing briefly', () => {
+test('time passes on screen as the old game paced it: longer verbs play longer, a sleep faster, a crossing briefly', () => {
   assert.ok(paceMs(60, 'gather') > paceMs(15, 'gather'));
   assert.equal(paceMs(1000, 'wait'), 30000); // capped
   assert.equal(paceMs(1, 'wait'), 1000); // at least a second

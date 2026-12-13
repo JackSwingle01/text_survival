@@ -2,9 +2,9 @@ using System.Text.Json.Serialization;
 
 namespace Survival;
 
-/// A plan's goal (the stat, at the priority it was taken at), when it was made and its time limit (PlanRunner.TimeLimit).
+/// A plan's goal at the priority it was taken at, when it was made and its time limit (PlanRunner.TimeLimit).
 public sealed record Plan(
-    [property: JsonConverter(typeof(JsonStringEnumConverter<Stat>))] Stat Stat,
+    [property: JsonConverter(typeof(JsonStringEnumConverter<Goal>))] Goal Goal,
     [property: JsonConverter(typeof(JsonStringEnumConverter<Priority>))] Priority Priority,
     long StartedMinute, int TimeLimitMinutes);
 

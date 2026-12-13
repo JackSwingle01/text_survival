@@ -371,8 +371,8 @@ public sealed record Sighting(TileId Tile, Species Species, int Count, long Minu
 {
     /// A threat to the one who saw it (Fauna.Threatens), judged as it was seen.
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool Threat { get; init; }
-    /// The stat its plan serves and the step it is on, or with no step to read, its activity's save key: Memories.DoingOf.
-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public Stat? Stat { get; init; }
+    /// The goal its plan serves and the step it is on, or with no step to read, its activity's save key: Memories.DoingOf.
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public Goal? Goal { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public StepVerb? Step { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? Activity { get; init; }
     /// Where it was headed on the move, shown only as which way.

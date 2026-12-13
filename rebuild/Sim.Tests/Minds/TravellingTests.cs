@@ -47,7 +47,7 @@ public class TravellingTests(ITestOutputHelper output)
     {
         Assert.Null(Sim.Start(w, new Sleep(npc.Id), 240, [], out var doing));
         npc.Doing = doing;
-        npc.Mind.DecidedPriorities = Priorities.Of(w, npc.Id);
+        npc.Mind.DecidedPriorities = new GoalPriorities(Priorities.Of(w, npc.Id));
     }
 
     /// Lives the world until the goer sets out and then for the minutes given: where the goer went, and whether the other stood there.
@@ -99,7 +99,7 @@ public class TravellingTests(ITestOutputHelper output)
         Sim.Advance(w, 2);
 
         Assert.True(other.Body.CompanyPct > Priorities.CompanyWantPct, $"company {other.Body.CompanyPct:0.00}");
-        Assert.Equal(new Plan(Stat.Job, Priority.Need, 0, 0), other.Mind.Plan! with { StartedMinute = 0, TimeLimitMinutes = 0 });
+        Assert.Equal(new Plan(Goal.Job, Priority.Need, 0, 0), other.Mind.Plan! with { StartedMinute = 0, TimeLimitMinutes = 0 });
         Assert.Contains(other.Mind.Steps, s => s.Verb == StepVerb.Follow && s.Follows == goer.Id);
     }
 
@@ -246,10 +246,10 @@ public class TravellingTests(ITestOutputHelper output)
         for (int i = 0; i < 60; i++)
         {
             Sim.Step(w, new Wait(player.Id), 1);
-            Assert.NotEqual(Stat.Job, person.Mind.Plan?.Stat);
+            Assert.NotEqual(Goal.Job, person.Mind.Plan?.Goal);
         }
         Assert.Equal(CampTile, person.Tile);
-        for (int i = 0; i < 10 && person.Mind.Plan?.Stat != Stat.Job; i++) Sim.Step(w, new Travel(player.Id, Direction.East), 1);
-        Assert.Equal(new Plan(Stat.Job, Priority.Need, 0, 0), person.Mind.Plan! with { StartedMinute = 0, TimeLimitMinutes = 0 });
+        for (int i = 0; i < 10 && person.Mind.Plan?.Goal != Goal.Job; i++) Sim.Step(w, new Travel(player.Id, Direction.East), 1);
+        Assert.Equal(new Plan(Goal.Job, Priority.Need, 0, 0), person.Mind.Plan! with { StartedMinute = 0, TimeLimitMinutes = 0 });
     }
 }

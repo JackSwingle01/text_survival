@@ -61,13 +61,13 @@ test('a take or a put ticks at the press and thuds when it lands; other cues sou
 });
 
 test('what lands weighs the change in the pack; a finished move that changed nothing thuds as a pebble, a failed one not at all', () => {
-  const pack = (packKg) => ({ pack: { packKg }, job: { outcome: 'finished' } });
+  const pack = (packKg) => ({ pack: { packKg }, underway: { outcome: 'finished' } });
   assert.equal(kgMoved({ packKg: 2 }, pack(5.5)), 3.5);
   assert.equal(kgMoved({ packKg: 5.5 }, pack(2)), 3.5);
   assert.equal(kgMoved({ packKg: 2 }, pack(2)), 0);
-  assert.equal(kgMoved({ packKg: 2 }, { pack: { packKg: 2 }, job: { outcome: 'refused' } }), null);
-  assert.equal(kgMoved({ packKg: 2 }, { pack: { packKg: 2 }, job: { outcome: 'interrupted' } }), null);
-  assert.equal(kgMoved({ packKg: 2 }, { pack: { packKg: 3 }, job: { outcome: 'interrupted' } }), 1);
+  assert.equal(kgMoved({ packKg: 2 }, { pack: { packKg: 2 }, underway: { outcome: 'refused' } }), null);
+  assert.equal(kgMoved({ packKg: 2 }, { pack: { packKg: 2 }, underway: { outcome: 'interrupted' } }), null);
+  assert.equal(kgMoved({ packKg: 2 }, { pack: { packKg: 3 }, underway: { outcome: 'interrupted' } }), 1);
 });
 
 const view = ({
@@ -75,7 +75,7 @@ const view = ({
   sky = { falling: 'none', fallingPct: 0 },
   terms = [],
   fire = null,
-  job = null,
+  underway = null,
   map,
   place,
   pack,
@@ -83,7 +83,7 @@ const view = ({
   clock: { windMph, ...sky },
   feels: { terms: [{ name: 'Air', deltaF: 10 }, ...terms] },
   fire,
-  job,
+  underway,
   map,
   place,
   pack,
@@ -144,10 +144,10 @@ test('a hotter fire is louder', () => {
 });
 
 test('asleep the world is quieter; walking makes steps', () => {
-  assert.ok(mixOf(ambienceOf(view({ job: { kind: 'sleep', finished: false } }))).busGain < 1);
-  assert.equal(mixOf(ambienceOf(view({ job: { kind: 'sleep', finished: true } }))).busGain, 1);
+  assert.ok(mixOf(ambienceOf(view({ underway: { kind: 'sleep', finished: false } }))).busGain < 1);
+  assert.equal(mixOf(ambienceOf(view({ underway: { kind: 'sleep', finished: true } }))).busGain, 1);
   // the world fades slowly as sleep comes and comes back faster on waking
-  const fade = (finished) => mixOf(ambienceOf(view({ job: { kind: 'sleep', finished } }))).busFadeS;
+  const fade = (finished) => mixOf(ambienceOf(view({ underway: { kind: 'sleep', finished } }))).busFadeS;
   assert.ok(fade(false) > fade(true) && fade(true) * 3 <= 1.5);
   assert.equal(mixOf(ambienceOf(view(), { walking: true })).steps, true);
 });

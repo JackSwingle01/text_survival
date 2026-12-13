@@ -72,7 +72,7 @@ const page = {
 const ASLEEP_DARK = `(async () => {
   await new Promise(r => setTimeout(r, 2000));
   const v = window.ui.S.view;
-  if (v.job?.kind !== 'sleep' || v.job.finished) throw new Error('the sleep was over before the map could be read asleep');
+  if (v.underway?.kind !== 'sleep' || v.underway.finished) throw new Error('the sleep was over before the map could be read asleep');
   const c = document.getElementById('world'), d = c.getContext('2d').getImageData(c.width / 2 - 50, c.height / 2 - 50, 100, 100).data;
   let sum = 0; for (let i = 0; i < d.length; i += 4) sum += (d[i] + d[i + 1] + d[i + 2]) / 3;
   const mean = sum / (d.length / 4);
@@ -197,7 +197,7 @@ const FUEL_STEADY = `(async () => {
   await new Promise(r => setTimeout(r, 300));
   boxes.add(box());
   const problems = [];
-  if (!playing) problems.push('the fire showed the fuel ' + (answered == null ? 'only after the job' : 'only once its minute had played, ' + Math.round(answered) + ' ms after the press'));
+  if (!playing) problems.push('the fire showed the fuel ' + (answered == null ? 'only after the activity' : 'only once its minute had played, ' + Math.round(answered) + ' ms after the press'));
   if (!pressed) problems.push('the fuel button never showed the press');
   if (boxes.size > 1) problems.push('the popup moved: ' + [...boxes].join(' | '));
   if (problems.length) throw new Error(problems.join('; '));
@@ -812,9 +812,9 @@ async function idleCheck(cdp) {
       const verbs = after.filter(e => e.a.verb), first = verbs[0];
       const inFlight = after.concat(w.acts.slice(${from} - 1, ${from})).filter(e => e.a.wait && e.t < w.keyAt);
       const waitedFor = Math.max(0, ...inFlight.map(e => (e.done ?? performance.now()) - w.keyAt));
-      return { verbs: verbs.length, lag: first ? first.t - w.keyAt : null, waitedFor, job: window.ui.S.drawer?.done?.outcome ?? null }; })()`);
+      return { verbs: verbs.length, lag: first ? first.t - w.keyAt : null, waitedFor, underway: window.ui.S.drawer?.done?.outcome ?? null }; })()`);
     console.log(
-      `  press ${i + 1}: verb sent ${r.lag?.toFixed(0)} ms after the key (a minute in flight for ${r.waitedFor.toFixed(0)} ms), ${r.verbs} sent, ${r.job}`,
+      `  press ${i + 1}: verb sent ${r.lag?.toFixed(0)} ms after the key (a minute in flight for ${r.waitedFor.toFixed(0)} ms), ${r.verbs} sent, ${r.underway}`,
     );
     if (r.verbs !== 1) problems.push(`press ${i + 1} sent ${r.verbs} verbs, not one`);
     else if (r.lag > r.waitedFor + 150)
@@ -836,11 +836,13 @@ async function idleCheck(cdp) {
   await cdp.evaluate(page.idle);
   const slow =
     await cdp.evaluate(`(() => { const w = window.__idle, verbs = w.acts.slice(${from}).filter(e => e.a.verb);
-    return { verbs: verbs.length, lag: verbs[0] ? verbs[0].t - w.keyAt : null, job: window.ui.S.drawer?.done?.outcome ?? null }; })()`);
-  console.log(`  press in flight: verb sent ${slow.lag?.toFixed(0)} ms after the key, ${slow.verbs} sent, ${slow.job}`);
-  if (slow.verbs !== 1 || slow.job !== 'finished' || slow.lag > 400 + 300)
+    return { verbs: verbs.length, lag: verbs[0] ? verbs[0].t - w.keyAt : null, underway: window.ui.S.drawer?.done?.outcome ?? null }; })()`);
+  console.log(
+    `  press in flight: verb sent ${slow.lag?.toFixed(0)} ms after the key, ${slow.verbs} sent, ${slow.underway}`,
+  );
+  if (slow.verbs !== 1 || slow.underway !== 'finished' || slow.lag > 400 + 300)
     problems.push(
-      `a press during a minute in flight sent ${slow.verbs} verbs after ${slow.lag?.toFixed(0)} ms, ending ${slow.job}`,
+      `a press during a minute in flight sent ${slow.verbs} verbs after ${slow.lag?.toFixed(0)} ms, ending ${slow.underway}`,
     );
   await keyPress(cdp, 'Escape', 'Escape');
   // 4. A predator coming into sight while idling stops it as it stops a Wait: the reason told, the clock held.
@@ -939,7 +941,7 @@ const SCENES = [
       ['done walking', ['press', '#sideBody [data-act="foragedone"]']],
       ['close Forage', ['press', X]],
       ['wait', ['press', '.dock .verb', 'Wait']],
-      ['close the job', ['press?', X]],
+      ['close the drawer', ['press?', X]],
       ['choose how long to hunt', ['press', '.dock .verb', 'Hunt small game']],
       ['choose a length', ['press?', '#sideBody [data-mins]']],
       ['hunt', ['press', '#sideBody [data-run-mins]']],
@@ -1072,7 +1074,7 @@ const SCENES = [
       ['close the fire', ['press', '#firepop [data-act="close"]']],
       ['open Body', ['press', '[data-open="body"]']],
       ['open Sleep', ['press', '[data-open="time:sleep"]']],
-      // What changed while you slept or washed is a dialog over the job's panel: answered first, then the panel put away.
+      // What changed while you slept or washed is a dialog over the panel of what is under way: answered first, then the panel put away.
       ['sleep', ['press', '#sideBody [data-run-mins]']],
       ['see what changed', ['press?', '#veil [data-act="continue"]']],
       ['close the sleep', ['press?', X]],
@@ -1500,7 +1502,7 @@ try {
     })()`);
     console.log(`  worker round trip: view ${ms.view} ms, a wait ${ms.wait} ms`);
     if (replaying) {
-      // Finish the timing's wait first: the host saves only between jobs.
+      // Finish the timing's wait first: the host saves only between verbs.
       await cdp.evaluate(`window.ui.client.act({ stop: true }).then(() => true)`);
       await step(cdp, `(window.ui.log.mark(), true)`);
       await shot(cdp, 'run-10-logged');

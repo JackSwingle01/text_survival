@@ -229,7 +229,7 @@ public static class Proposals
     {
         Stat.Water => WaterAsks[1],
         Stat.Food => FoodAsks[1],
-        Stat.Warmth or Stat.Rest or Stat.Dirty or Stat.Health or Stat.Company or Stat.Job or Stat.Kit => throw new ArgumentOutOfRangeException(nameof(stat), stat, "Only water and food are asked for"),
+        Stat.Warmth or Stat.Rest or Stat.Dirty or Stat.Health or Stat.Company => throw new ArgumentOutOfRangeException(nameof(stat), stat, "Only water and food are asked for"),
     };
 
     /// One a person would ask for this: beside it, awake, thought at least nothing of, not asked within the hour, and holding spare.
@@ -258,7 +258,7 @@ public static class Proposals
     {
         if (person.Mind is not { Asked: { } asked } mind) return null;
         foreach (var (of, ask) in asked)
-            if (!ask.Answered && world.Minute - ask.Minute < AskOpenMinutes && !(mind.Plan?.Stat == ask.For && Sim.ActivityOf(person) is not (null or AskFor or Wait))
+            if (!ask.Answered && world.Minute - ask.Minute < AskOpenMinutes && !(mind.Plan?.Goal == Goals.Of(ask.For) && Sim.ActivityOf(person) is not (null or AskFor or Wait))
                 && world.Agents.TryGetValue(of, out var other) && Beside(world, person, other))
                 return (of, ask);
         return null;

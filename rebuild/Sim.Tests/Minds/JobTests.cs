@@ -183,7 +183,7 @@ public class JobTests
         {
             Sim.Advance(w, 1);
             if (person.Tile == sticks) break;
-            plans.Add(Assert.IsType<Plan>(MindOf(person).Plan) is { Stat: Stat.Job } plan ? plan.StartedMinute : -1);
+            plans.Add(Assert.IsType<Plan>(MindOf(person).Plan) is { Goal: Goal.Job } plan ? plan.StartedMinute : -1);
             goStep |= MindOf(person).Steps.Exists(s => s.Verb == StepVerb.Go && s.At == sticks);
             walkedOnTheWay |= MindOf(person).DecidedBy == Minds.Stage.InForce;
         }

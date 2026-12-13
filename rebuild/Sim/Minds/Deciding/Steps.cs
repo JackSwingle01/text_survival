@@ -59,17 +59,6 @@ internal sealed partial class Deciding
 
     double Carried(PlanStep step) => (step.Fetches ?? []).Sum(r => Items.Have(pack, r));
 
-    /// Walking is not deciding: only what PlanRunner.GoOn reads stops it.
-    public Move? GoOn()
-    {
-        if (mind.Plan is not { } plan) return null;
-        Runner.Retier(PrioritiesNow);
-        plan = mind.Plan;
-        bool outranked = plan.Priority < Priority.Critical && PrioritiesNow.Worst == Priority.Critical
-            || plan.Stat == Stat.Job && Survival.Priorities.Ladder.Any(s => Displaces(s, PrioritiesNow[s], plan));
-        return Runner.GoOn(outranked);
-    }
-
     Next? WorkSteps() => ToNext(Runner.WorkSteps());
 
     /// It crosses where its body may, the walk read without its forecasts (only hands are told the crossing's minutes).
@@ -141,31 +130,31 @@ internal sealed partial class Deciding
 
     bool Failed(Via via, TileId t, int index) => Runner.Failed(VerbOf(via), t, index);
 
-    IReadOnlyList<(Stat Stat, Priority Priority)> ranked = [];
-    Dictionary<Stat, (Priority Priority, string Reason)>? dropped;
+    IReadOnlyList<(Goal Goal, Priority Priority)> ranked = [];
+    Dictionary<Goal, (Priority Priority, string Reason)>? dropped;
 
     /// Told once: passed over again at the same priority for the same reason as at the last decision is no news.
-    void Drop(Stat stat, Priority priority, string reason)
+    void Drop(Goal goal, Priority priority, string reason)
     {
-        if ((dropped ??= []).ContainsKey(stat)) return;
-        dropped[stat] = (priority, reason);
-        if (mind.LastDecision?.Dropped.GetValueOrDefault(stat) != (priority, reason))
-            events.Add(new NeedDropped(world.Minute, Id, Here, stat, priority, reason));
+        if ((dropped ??= []).ContainsKey(goal)) return;
+        dropped[goal] = (priority, reason);
+        if (mind.LastDecision?.Dropped.GetValueOrDefault(goal) != (priority, reason))
+            events.Add(new NeedDropped(world.Minute, Id, Here, goal, priority, reason));
     }
 
-    /// The step taken, serving this stat (null: none): every stat at Need or Critical ranked above it is passed over for the reason.
-    static readonly IReadOnlyDictionary<Stat, string> HeldTo = Enum.GetValues<Stat>().ToDictionary(s => s, s => $"held to its {s.ToString().ToLowerInvariant()} plan"),
-        MetFirst = Enum.GetValues<Stat>().ToDictionary(s => s, s => $"{s.ToString().ToLowerInvariant()} met first from what is in hand");
+    /// The step taken, serving this goal (null: none): every goal at Need or Critical ranked above it is passed over for the reason.
+    static readonly IReadOnlyDictionary<Goal, string> HeldTo = Enum.GetValues<Goal>().ToDictionary(s => s, s => $"held to its {s.ToString().ToLowerInvariant()} plan"),
+        MetFirst = Enum.GetValues<Goal>().ToDictionary(s => s, s => $"{s.ToString().ToLowerInvariant()} met first from what is in hand");
 
-    static readonly Dictionary<Stat, (Priority, string)> NoneDropped = [];
+    static readonly Dictionary<Goal, (Priority, string)> NoneDropped = [];
 
-    Next Chose(Next next, Stat? serves, string? reason)
+    Next Chose(Next next, Goal? serves, string? reason)
     {
-        foreach (var (stat, priority) in ranked)
+        foreach (var (goal, priority) in ranked)
         {
-            if (stat == serves) break;
-            if (priority >= Priority.Need && dropped?.ContainsKey(stat) != true)
-                Drop(stat, priority, reason ?? throw new InvalidOperationException($"{Id} passes over {stat} at {priority} with no reason"));
+            if (goal == serves) break;
+            if (priority >= Priority.Need && dropped?.ContainsKey(goal) != true)
+                Drop(goal, priority, reason ?? throw new InvalidOperationException($"{Id} passes over {goal} at {priority} with no reason"));
         }
         mind.LastDecision = new Decision(world.Minute, serves, ranked, dropped ?? NoneDropped);
         return next;
@@ -188,37 +177,37 @@ internal sealed partial class Deciding
         new("a threat close by", StepVerb.Flee, s => ((Deciding)s).FleeStep(), (s, step) => ((Deciding)s).FleeOn(step), OnTheWay: true),
         new("room made in the pack", StepVerb.MakeRoom, s => ((Deciding)s).RoomStep(), (s, _) => ((Deciding)s).RoomMade()),
         new("a Critical bleed stanched", StepVerb.Stanch, s => ((Deciding)s).StanchStep(), (s, _) => ((Deciding)s).Stanched(), OnTheWay: true),
-        new("a Need met from what is in hand", StepVerb.InHand, s => ((Deciding)s).InHandStep(), (s, step) => ((Deciding)s).MetInHand((Stat)step.Index)),
+        new("a Need met from what is in hand", StepVerb.InHand, s => ((Deciding)s).InHandStep(), (s, step) => ((Deciding)s).MetInHand((Goal)step.Index)),
     ];
 
-    /// A Need beside the plan's met on the spot, a drink or a bite, its plan waiting; the plan's own stat is its planner's.
+    /// A Need beside the plan's met on the spot, a drink or a bite, its plan waiting; the plan's own goal is its planner's.
     PlanStep? InHandStep()
     {
         if (mind.Plan is not { } plan) return null;
-        foreach (var (stat, priority) in ranked)
-            if (priority >= Priority.Need && stat != plan.Stat && MetInHand(stat) != null) return new PlanStep(StepVerb.InHand, Here, Index: (int)stat);
+        foreach (var (goal, priority) in ranked)
+            if (priority >= Priority.Need && goal != plan.Goal && MetInHand(goal) != null) return new PlanStep(StepVerb.InHand, Here, Index: (int)goal);
         return null;
     }
 
-    Move? MetInHand(Stat stat) => PrioritiesNow[stat] >= Priority.Need && (stat == Stat.Food ? BiteInHand() : InHand(stat)) is { } quick ? AsMove(quick) : null;
+    Move? MetInHand(Goal goal) => PrioritiesNow[goal] >= Priority.Need && (goal == Goal.Food ? BiteInHand() : InHand(goal)) is { } quick ? AsMove(quick) : null;
 
     IReadOnlyList<Detour> IStepper.Detours => Detours;
 
-    bool ColdByCamp() => Sim.LivesTheFullBody(agent.Species) && !AtCamp && mind.Plan?.Stat != Stat.Warmth
+    bool ColdByCamp() => Sim.LivesTheFullBody(agent.Species) && !AtCamp && mind.Plan?.Goal != Goal.Warmth
         && CorePriority(CoreAtCampF(), false) == Priority.Critical;
 
     /// Whether it has looked about since it last chose (Memories.Watch): its news is read on what it took in only then.
     bool Looked => mind.Choice is Travel && mind.Steps is [var head, ..] && head.At == Here
         || mind.DecidedMinute is not long decided || Memories.LastGlanceMinute(world.Minute - 1) >= decided;
 
-    PlanStep? Head(Stat? stat = null) => Looked && mind.Steps is [var head, ..] && !Runner.IsDetour(head)
-        && (stat == null || mind.Plan?.Stat == stat) ? head : null;
+    PlanStep? Head(Goal? goal = null) => Looked && mind.Steps is [var head, ..] && !Runner.IsDetour(head)
+        && (goal == null || mind.Plan?.Goal == goal) ? head : null;
 
-    bool BetterFoodSensed() => Head(Stat.Food) is { } head && (QuarrySensed(head) || WhereItLies
+    bool BetterFoodSensed() => Head(Goal.Food) is { } head && (QuarrySensed(head) || WhereItLies
         && (head.PerMinute < Fauna.FeedKcalPerMinute && Fauna.EatsMeat(agent.Species) && BetterSensed(head.PerMinute)
             || head is { Verb: StepVerb.Eat, Begun: true } && BetterGroundBeside()));
 
-    bool PackmateSetOut() => Head(Stat.Food) is { PerMinute: <= 0 } head && Fauna.ShunsStrangers(agent.Species)
+    bool PackmateSetOut() => Head(Goal.Food) is { PerMinute: <= 0 } head && Fauna.ShunsStrangers(agent.Species)
         && PackmatesTrip() is TileId trip && trip != head.At;
 
     bool ThreatOnItsWay() => Head() is { } head && mind.Plan!.Priority < Priority.Critical && ThreatOnTheWay(mind.Route, head.At);
@@ -229,59 +218,59 @@ internal sealed partial class Deciding
         return View.Threat(at);
     }
 
-    /// A worse stat with no step (nowhere to look, nothing to do) makes no plan, so it ends none: ending it each minute flips between Wants.
-    bool HasAStepFor(Stat stat) => PlanFor(stat, PrioritiesNow[stat]).Step != null;
+    /// A worse goal with no step (nowhere to look, nothing to do) makes no plan, so it ends none: ending it each minute flips between Wants.
+    bool HasAStepFor(Goal goal) => PlanFor(goal, PrioritiesNow[goal]).Step != null;
 
     /// Ranked once for the priorities it holds: they are kept until news ends a plan.
-    List<(Stat Stat, Priority Priority)> Ranking()
+    List<(Goal Goal, Priority Priority)> Ranking()
     {
         if (rankedNow == null || rankedFor != PrioritiesNow) (rankedFor, rankedNow) = (PrioritiesNow, Ranked(PrioritiesNow));
         return rankedNow;
     }
 
-    StatPriorities? rankedFor;
-    List<(Stat Stat, Priority Priority)>? rankedNow;
+    GoalPriorities? rankedFor;
+    List<(Goal Goal, Priority Priority)>? rankedNow;
 
     /// Highest priority first, ties in the ladder's order (a stable insertion: it runs every decision).
-    static List<(Stat Stat, Priority Priority)> Ranked(StatPriorities now)
+    static List<(Goal Goal, Priority Priority)> Ranked(GoalPriorities now)
     {
-        var ranked = new List<(Stat Stat, Priority Priority)>(Survival.Priorities.Ladder.Length);
-        foreach (var stat in Survival.Priorities.Ladder)
+        var ranked = new List<(Goal Goal, Priority Priority)>(Survival.Priorities.Ladder.Length);
+        foreach (var goal in Survival.Priorities.Ladder)
         {
-            var p = now[stat];
+            var p = now[goal];
             if (p <= Priority.None) continue;
             int at = ranked.Count;
             while (at > 0 && ranked[at - 1].Priority < p) at--;
-            ranked.Insert(at, (stat, p));
+            ranked.Insert(at, (goal, p));
         }
         return ranked;
     }
 
     /// With hands, what is met on the spot: a fire's warmth, water here, off the pile or melted, a remedy, and a day's job ended at
     /// camp. A mouth's water here is weighed against water elsewhere and drunk on a plan's Drink step (ForWater).
-    Next? InHand(Stat stat) => stat switch
+    Next? InHand(Goal goal) => goal switch
     {
-        Stat.Warmth => Hands && AtFireSite && Cold ? LightOrTend(HoursToDaylight()) : null,
-        Stat.Water => !Hands ? null
+        Goal.Warmth => Hands && AtFireSite && Cold ? LightOrTend(HoursToDaylight()) : null,
+        Goal.Water => !Hands ? null
             : Allowed<Drink>() is { } drink ? new(drink, Work.DrinkMinutes, Work.DrinkMinutes)
             : PileHere is { } s && Items.Have(s, Resource.Water) > DustKg ? Take(Resource.Water, Math.Min(KitWaterL, Items.Have(s, Resource.Water)), [])
             : MeltHere(),
-        Stat.Health => PrioritiesNow.Worst <= PrioritiesNow[Stat.Health] ? TreatFromPack() : null,
-        Stat.Job => JobInHand(),
+        Goal.Health => PrioritiesNow.Worst <= PrioritiesNow[Goal.Health] ? TreatFromPack() : null,
+        Goal.Job => JobInHand(),
         _ => null,
     };
 
-    Pursuit PlanFor(Stat stat, Priority priority) => stat switch
+    Pursuit PlanFor(Goal goal, Priority priority) => goal switch
     {
-        Stat.Warmth => ForWarmth(priority),
-        Stat.Water => ForWater(priority),
-        Stat.Rest => ForRest(priority),
-        Stat.Food => ForFood(priority),
-        Stat.Dirty => ForWash(priority),
-        Stat.Health => ForHealth(priority),
-        Stat.Company => ForCompany(priority),
-        Stat.Job => ForJob(),
-        Stat.Kit => ForKit(),
-        _ => throw new ArgumentOutOfRangeException(nameof(stat), stat, "Not a stat a mind pursues"),
+        Goal.Warmth => ForWarmth(priority),
+        Goal.Water => ForWater(priority),
+        Goal.Rest => ForRest(priority),
+        Goal.Food => ForFood(priority),
+        Goal.Dirty => ForWash(priority),
+        Goal.Health => ForHealth(priority),
+        Goal.Company => ForCompany(priority),
+        Goal.Job => ForJob(),
+        Goal.Kit => ForKit(),
+        _ => throw new ArgumentOutOfRangeException(nameof(goal), goal, "Not a goal a mind pursues"),
     };
 }

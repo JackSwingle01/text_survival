@@ -19,7 +19,7 @@ internal sealed partial class Deciding
 
     /// The warmth plan's Fire step. Making the plan: camp, or here when the body cannot make it back warm (Critical, no
     /// way there, the walk's core forecast at or below ColdLineF). A fire lit here never makes this camp. A body whose warmth is not lived has its camp (a den) for one.
-    TileId FireSite => fireSite ??= !Sim.LivesTheFullBody(Kind) ? Camp : mind.Plan?.Stat == Stat.Warmth && mind.Steps.LastOrDefault(s => s.Verb == StepVerb.Fire) is { } fire ? fire.At
+    TileId FireSite => fireSite ??= !Sim.LivesTheFullBody(Kind) ? Camp : mind.Plan?.Goal == Goal.Warmth && mind.Steps.LastOrDefault(s => s.Verb == StepVerb.Fire) is { } fire ? fire.At
         : !AtCamp && (CorePriority(Body.CoreTempF, false) == Priority.Critical || !ToSite(Camp).Reaches(Here) || CoreAtCampF() <= ColdLineF) ? Here : Camp;
 
     bool AtFireSite => Here == FireSite;

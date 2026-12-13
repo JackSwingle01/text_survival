@@ -34,7 +34,7 @@ export function createClient(url = new URL('./worker.js', import.meta.url)) {
       for (onProgress(at); !at.done; onProgress(at)) at = await call('settle', SETTLE_SLICE_MINUTES);
       return call('view');
     },
-    /** { verb: id } starts a verb; { advance: minutes } runs the job on; { stop: true } drops it. */
+    /** { verb: id } starts a verb; { advance: minutes } runs it on; { stop: true } drops it. */
     act: (action) => call('act', action),
     view: () => call('view'),
     /** The world as bytes (a versioned JSON save). */

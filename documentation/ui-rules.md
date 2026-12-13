@@ -1,4 +1,4 @@
-Last modified: 2026-12-09
+Last modified: 2026-12-12
 
 # UI Rules
 
@@ -55,7 +55,7 @@ press. Opening, closing or switching a panel covers the map; it never resizes th
 lines around them.
 
 **Nothing moves on its own (layout stability).** No box on the page shifts without the player having
-just done something: not as the page loads, not as time passes, idle or not, not when a job ends. The web measures
+just done something: not as the page loads, not as time passes, idle or not, not when an activity ends. The web measures
 this as Cumulative Layout Shift, and forgives a shift within half a second of a tap, so passing it is
 the floor, not the rule above.
 
@@ -94,9 +94,9 @@ moves it within the limits above, as `body-feel.js` and `body-fx.js` draw it. A 
 drawing, never the camera, so a tap still lands where it was aimed. A vital bar with nothing to say steps back, dimmed and greyed, so the one that is
 falling is the one that shows.
 
-**A panel holds the page (modality).** A menu, a sheet, a running job or a dialog, once open, is the only thing on the
+**A panel holds the page (modality).** A menu, a sheet, an activity under way or a dialog, once open, is the only thing on the
 page that takes input: everything else dims, and a press anywhere outside the panel puts it away and does nothing else,
-unless the panel is waiting on the player, as a running job or the end of a game is. A dialog sits above any panel it
+unless the panel is waiting on the player, as an activity under way or the end of a game is. A dialog sits above any panel it
 was asked from. This works the same on every screen, whatever its size or zoom; the room only decides where a panel
 sits. It sits along an edge of the map, never over its middle, so the tile it describes can stay in view beside it.
 

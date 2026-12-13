@@ -307,7 +307,9 @@ flowchart TD
 An agent's plan and the ladder that chooses its goal, as the review 2026-12-12 decide-special-cases designs them: the
 target, not today's code. Every agent the Sim chooses for, person or animal, has run one plan loop since #880, and its
 detours one mechanism since #977. Company is a goal on the ladder since #978, the job since #979, and since #980 the
-kit, the in-hand detour, asking, making camp, coming for people and carrion are each a goal's or a detour's.
+kit, the in-hand detour, asking, making camp, coming for people and carrion are each a goal's or a detour's. Since
+#981 one stage, `Deciding.InForce`, walks and works the plan in force, and only an interrupt ends it before the
+ladder: `Minds.Decide` is the detour check, the plan in force, then the ladder.
 
 ```mermaid
 flowchart TD
@@ -321,7 +323,8 @@ flowchart TD
     Stanch --> Work
     InHand --> Work
     Detour -->|none| InForce{"A plan in force?"}
-    InForce -->|yes| Interrupt{"An interrupt?"}
+    InForce -->|"yes, on the way:<br/>the quick checks quiet"| Work
+    InForce -->|"yes, at its step,<br/>or a quick check speaks"| Interrupt{"An interrupt?"}
     Interrupt -->|no| Work["Walk to the head step's target,<br/>or do its verb there"]
     Interrupt -->|"a worse priority, the time limit,<br/>the goal met, news on the look"| Ladder
     InForce -->|no| Ladder["The ladder: rank the goals,<br/>take the top one with a step"]
@@ -340,7 +343,7 @@ The ladder it chooses from:
 
 ```mermaid
 flowchart LR
-    Rank["Rank every goal by its priority:<br/>Critical, then Need, then Want"] --> Ties["Ties in the ladder's order"]
+    Rank["Rank every goal by its priority:<br/>each stat's, the kit and the job;<br/>Critical, then Need, then Want"] --> Ties["Ties in the ladder's order"]
     Ties --> Kit["Kit:<br/>a dull blade sharpened,<br/>never above Want"] --> Health["Health"] --> Warmth["Warmth:<br/>making camp first<br/>with none in reach tonight"] --> Water["Water"] --> Rest["Rest"] --> Food["Food"]
     Food --> Company["Company:<br/>drained apart from its kind by cohesion,<br/>filled by the root of what it thinks of each there,<br/>planned as every stat, never Critical;<br/>people beside it Talk"]
     Company --> Dirty["Dirty:<br/>never above Want"]
@@ -352,9 +355,6 @@ Where today's code differs from the target, each with the code and the review's 
 - **Making room is a detour only at a source step.** Where a planner acts on the spot with no step, as a trip's
   first leaf here, water, fuel or tinder taken in hand and `Deciding.StockCamp` do, and at a `TopUp` step, the
   pack makes room inline, `Deciding.MakeRoom` in `Deciding/Gathering.cs`. C29.
-- **The plan in force is carried by two stages.** `Deciding.GoOn` walks it, the stage `Minds.Stage.InForce`;
-  the stage `Minds.Stage.Ladder`, `Deciding.Choose`, works it at its step with `WorkSteps`, after branches of
-  its own. C2, C13.
 - **Camp chores with no goal.** With nothing ranked to do, hands keep camp going, `Deciding.KeepCampGoing` in
   `Deciding/Gathering.cs`: topping up, going home, unloading, tending the fire at night, washing. C16.
 - **A second company pull in the planner.** `Planner.Choose` still multiplies the cost of every source with no kin

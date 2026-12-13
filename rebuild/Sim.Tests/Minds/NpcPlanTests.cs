@@ -155,7 +155,7 @@ public class NpcPlanTests(ITestOutputHelper output)
         npc.Body.CaloriesKcal = 0;
         var mind = MindOf(npc);
         Give(mind.Pack, Resource.Stick, 0.5);
-        mind.Plan = new Plan(Stat.Food, Priority.Need, w.Minute, 600);
+        mind.Plan = new Plan(Goal.Food, Priority.Need, w.Minute, 600);
         mind.Steps.Add(new PlanStep(StepVerb.Gather, here, DueMinute: w.Minute + 600, Kg: 2, WorkMinutes: 0, CarryKg: 2, Fetches: [Resource.Stick]));
         Minds.Decide(w, npc, []);
         output.WriteLine($"{mind.Plan}; {string.Join(", ", mind.Steps)}; failed {string.Join(", ", mind.FailedSources)}");
@@ -173,12 +173,12 @@ public class NpcPlanTests(ITestOutputHelper output)
         Pile(w, npc, berries, Resource.Berries, 2);
         Live(w, npc, 6 * 60, until: () => npc.Tile.X >= 8);
         var mind = MindOf(npc);
-        Assert.Equal(Stat.Food, mind.Plan?.Stat);
+        Assert.Equal(Goal.Food, mind.Plan?.Goal);
         npc.Body.SleepDebtMinutes = SleepDebt.CollapseOnsetMinutes(SpeciesTable.Of(npc.Species)) + 60;
         var from = npc.Tile;
-        Live(w, npc, 60, until: () => mind.Plan?.Stat != Stat.Food);
+        Live(w, npc, 60, until: () => mind.Plan?.Goal != Goal.Food);
         output.WriteLine($"{mind.Plan}; at {npc.Tile} from {from}");
-        Assert.NotEqual(Stat.Food, mind.Plan?.Stat);
+        Assert.NotEqual(Goal.Food, mind.Plan?.Goal);
         Assert.True(MapGen.Manhattan(npc.Tile, from) <= 1, $"walked on from {from} to {npc.Tile}");
     }
 
@@ -195,11 +195,11 @@ public class NpcPlanTests(ITestOutputHelper output)
         Pile(w, npc, berries, Resource.Berries, 2);
         var mind = MindOf(npc);
         Live(w, npc, 6 * 60, until: () => npc.Tile.X >= 7);
-        Assert.Equal((Stat.Food, Priority.Critical), (mind.Plan?.Stat, mind.Plan?.Priority));
+        Assert.Equal((Goal.Food, Priority.Critical), (mind.Plan?.Goal, mind.Plan?.Priority));
         npc.Body.HydrationMl = (Priorities.WaterCriticalPct - 0.01) * Body.MaxHydrationMl;
         Live(w, npc, 6 * 60, until: () =>
         {
-            Assert.True(mind.Plan?.Stat == Stat.Food, $"{mind.LastDecision}; {mind.Plan}; at {npc.Tile}");
+            Assert.True(mind.Plan?.Goal == Goal.Food, $"{mind.LastDecision}; {mind.Plan}; at {npc.Tile}");
             return npc.Tile == berries;
         });
         Assert.Equal(berries, npc.Tile);
@@ -214,17 +214,17 @@ public class NpcPlanTests(ITestOutputHelper output)
         var npc = Person(w, camp, camp);
         Memory.Of(npc).Places[water] = new TileMemory { SeenMinute = w.Minute, VisitedMinute = w.Minute, Water = true };
         var mind = MindOf(npc);
-        mind.Plan = new Plan(Stat.Food, Priority.Want, w.Minute, 600);
+        mind.Plan = new Plan(Goal.Food, Priority.Want, w.Minute, 600);
         mind.Steps.Add(new PlanStep(StepVerb.Go, to, w.Minute + 600));
         npc.Body.HydrationMl = 0.4 * Body.MaxHydrationMl;
         Live(w, npc, 6 * 60, until: () =>
         {
-            if (npc.Tile != to && npc.Tile != camp) Assert.Equal(Stat.Food, mind.Plan?.Stat);
+            if (npc.Tile != to && npc.Tile != camp) Assert.Equal(Goal.Food, mind.Plan?.Goal);
             return npc.Tile == to;
         });
         Assert.Equal(to, npc.Tile);
         Live(w, npc, 2);
-        Assert.Equal(Stat.Water, mind.Plan?.Stat);
+        Assert.Equal(Goal.Water, mind.Plan?.Goal);
     }
 
     /// A step past its time limit fails: its source is marked and the plan is made again, with fresh time limits.

@@ -4,15 +4,14 @@ namespace Survival;
 
 internal sealed partial class Deciding
 {
-    StatPriorities? bodyWants;
+    GoalPriorities? bodyWants;
 
     /// Water and food are seen to only by a plan at Need. The job is read here with the body, so its rising stops what it does.
-    StatPriorities BodyWants => bodyWants ??= Survival.Priorities.OfBody(Body, agent.Species, mind.FatUsedToKg(Body, agent.Species), world,
-        s => mind.Plan is { } p && p.Stat == s && (s is not (Stat.Water or Stat.Food) || p.Priority >= Priority.Need)) with
-    { Job = JobPriority() };
+    GoalPriorities BodyWants => bodyWants ??= new(Survival.Priorities.OfBody(Body, agent.Species, mind.FatUsedToKg(Body, agent.Species), world,
+        s => mind.Plan is { } p && p.Goal == Goals.Of(s) && (s is not (Stat.Water or Stat.Food) || p.Priority >= Priority.Need)), Job: JobPriority());
 
     /// The body's ladder read again once it has chosen: a plan taken holds its stat's hysteresis, as every later read will.
-    internal StatPriorities BodyWantsNow()
+    internal GoalPriorities BodyWantsNow()
     {
         bodyWants = null;
         return BodyWants;
@@ -23,14 +22,17 @@ internal sealed partial class Deciding
 
     /// Hands keep a fire and a camp's water off the march, top up a Want of water or rest, dress
     /// wounds and wash; out of its active hours, sleep owed is a Need.
-    StatPriorities Priorities() => BodyWants with
+    GoalPriorities Priorities() => BodyWants with
     {
-        Warmth = Hands && !OnTheMarch ? WarmthNow() : BodyWants.Warmth,
-        Water = !Hands ? NoWant(BodyWants.Water)
-            : !OnTheMarch && BodyWants.Water == Priority.None && StockWanted(WaterStock) ? Priority.Want : BodyWants.Water,
-        Rest = OffHoursRest(Hands ? BodyWants.Rest : NoWant(BodyWants.Rest)),
-        Health = Hands ? BodyWants.Health : Priority.None,
-        Dirty = Hands ? BodyWants.Dirty : Priority.None,
+        Stats = BodyWants.Stats with
+        {
+            Warmth = Hands && !OnTheMarch ? WarmthNow() : BodyWants.Stats.Warmth,
+            Water = !Hands ? NoWant(BodyWants.Stats.Water)
+                : !OnTheMarch && BodyWants.Stats.Water == Priority.None && StockWanted(WaterStock) ? Priority.Want : BodyWants.Stats.Water,
+            Rest = OffHoursRest(Hands ? BodyWants.Stats.Rest : NoWant(BodyWants.Stats.Rest)),
+            Health = Hands ? BodyWants.Stats.Health : Priority.None,
+            Dirty = Hands ? BodyWants.Stats.Dirty : Priority.None,
+        },
         Kit = Hands && KitWanted() ? Priority.Want : Priority.None,
     };
 
@@ -38,7 +40,7 @@ internal sealed partial class Deciding
 
     Priority OffHoursRest(Priority rest)
     {
-        bool resting = mind.Plan?.Stat == Stat.Rest;
+        bool resting = mind.Plan?.Goal == Goal.Rest;
         bool owed = Body.SleepDebtMinutes > (resting ? 0 : OffHoursRestWakingDayPct * SleepDebt.WakingDayMinutes(Stats));
         return rest < Priority.Need && owed && !Fauna.ActiveNow(world, agent.Species) ? Priority.Need : rest;
     }
@@ -47,7 +49,7 @@ internal sealed partial class Deciding
     Priority WarmthNow()
     {
         var site = FireSite;
-        bool seeingTo = mind.Plan?.Stat == Stat.Warmth, needHeld = seeingTo && mind.Plan!.Priority >= Priority.Need;
+        bool seeingTo = mind.Plan?.Goal == Goal.Warmth, needHeld = seeingTo && mind.Plan!.Priority >= Priority.Need;
         double fireHours = NoCampTonight ? 0 : RememberedLeftAt(site) + ForecastAt(site, 0).Hours, tonightHours = TonightHours() - NightSlackHours;
         int lightLeftMinutes = Weather.MinutesUntilDark(world, world.Minute);
         double gatheringMinutes = fireHours < tonightHours && lightLeftMinutes > 0 && !needHeld ? GatheringMinutes(site) : 0;

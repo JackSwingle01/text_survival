@@ -85,7 +85,7 @@ public class PersonAskTests
         Assert.True(Sim.ActivityOf(person) is null or Survival.Wait);
 
         Wait(w, 2);
-        Assert.Equal(Stat.Water, MindOf(person).Plan?.Stat);
+        Assert.Equal(Goal.Water, MindOf(person).Plan?.Goal);
         Assert.False(Sim.ActivityOf(person) is null or Survival.Wait);
     }
 
@@ -138,7 +138,7 @@ public class PersonAskTests
         var player = w.Agent(P);
         player.Tile = Map.Step(here, Direction.North);
         Wait(w);
-        Assert.Equal(Stat.Water, MindOf(person).Plan?.Stat);
+        Assert.Equal(Goal.Water, MindOf(person).Plan?.Goal);
         player.Tile = person.Tile;
 
         Assert.Null(OfferedGive(w, person));

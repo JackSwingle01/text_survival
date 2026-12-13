@@ -162,7 +162,7 @@ public class BladeWearTests
         var (w, npc, knife) = WithNpc(15, stone: true);
         var a = Decides(w, npc);
         Assert.True(Sharpens(a), $"chose {a}");
-        Assert.Equal((Stat.Kit, Priority.Want), (npc.Mind.Plan?.Stat, npc.Mind.Plan?.Priority));
+        Assert.Equal((Goal.Kit, Priority.Want), (npc.Mind.Plan?.Goal, npc.Mind.Plan?.Priority));
         Assert.NotEqual(StepOutcome.Refused, Sim.Step(w, a, Verbs.UntilDoneMinutes).Outcome);
         Assert.Equal(23, knife.Durability);
     }
@@ -198,7 +198,7 @@ public class BladeWearTests
         npc.Body.BloodPct = 0.7;
         var a = Decides(w, npc);
         Assert.True(Sharpens(a), $"chose {a}");
-        Assert.Equal(Priority.Need, npc.Mind.LastDecision!.Dropped[Stat.Health].Priority);
+        Assert.Equal(Priority.Need, npc.Mind.LastDecision!.Dropped[Goal.Health].Priority);
     }
 
     /// Cut short, the sharpen holds the knife in its project: a Need comes first, and then its Kit Want goes on with it.
@@ -211,7 +211,7 @@ public class BladeWearTests
         npc.Body.HydrationMl = 0.3 * Body.MaxHydrationMl;
         var drink = Decides(w, npc);
         Assert.False(Sharpens(drink), $"chose {drink}");
-        Assert.Equal(Stat.Water, npc.Mind.LastDecision?.Serves);
+        Assert.Equal(Goal.Water, npc.Mind.LastDecision?.Serves);
         npc.Body.HydrationMl = Body.MaxHydrationMl;
         var a = Decides(w, npc);
         Assert.True(Sharpens(a), $"chose {a}");

@@ -50,7 +50,7 @@ public static class BandWords
         if (p.DiedOf != null) return Died(p);
         string job = p.Job is { } d ? Job(world, d) : "free for the day";
         string outcome = p.Job?.Closed is { } closed ? $": {closed}" : p.Job != null ? ": still at it when night fell" : "";
-        string held = p.HeldFor is { } stat ? $"; turned aside for {Need(stat)}" : "";
+        string held = p.HeldFor is { } stat ? $"; turned aside for {Need(Goals.Of(stat))}" : "";
         string away = p.AtCamp ? "" : p.Job?.Closed == BackAtDusk ? "; out again after dusk" : "; out of camp at nightfall";
         return $"{job}{outcome}{Brought(p)}{held}{away}.";
     }
@@ -67,17 +67,17 @@ public static class BandWords
         return p.Job?.Kind is JobKind.Forage or JobKind.Hunt or JobKind.Trap or JobKind.Water ? "; brought nothing home" : "";
     }
 
-    public static string Need(Stat stat) => stat switch
+    public static string Need(Goal goal) => goal switch
     {
-        Stat.Warmth => "warmth",
-        Stat.Water => "water",
-        Stat.Food => "food",
-        Stat.Rest => "sleep",
-        Stat.Dirty => "washing",
-        Stat.Health => "their hurts",
-        Stat.Company => "company",
-        Stat.Job => "their job",
-        Stat.Kit => "their kit",
+        Goal.Warmth => "warmth",
+        Goal.Water => "water",
+        Goal.Food => "food",
+        Goal.Rest => "sleep",
+        Goal.Dirty => "washing",
+        Goal.Health => "their hurts",
+        Goal.Company => "company",
+        Goal.Job => "their job",
+        Goal.Kit => "their kit",
     };
 
 
@@ -86,5 +86,5 @@ public static class BandWords
     /// Each stat at Want or above, the most pressing first: "needs food, badly", "needs water", "wants sleep".
     public static IReadOnlyList<string> Wants(StatPriorities priorities) =>
         [.. Enum.GetValues<Stat>().Where(s => priorities[s] >= Priority.Want).OrderByDescending(s => priorities[s]).ThenBy(s => s)
-            .Select(s => priorities[s] == Priority.Critical ? $"needs {Need(s)}, badly" : priorities[s] == Priority.Need ? $"needs {Need(s)}" : $"wants {Need(s)}")];
+            .Select(s => priorities[s] == Priority.Critical ? $"needs {Need(Goals.Of(s))}, badly" : priorities[s] == Priority.Need ? $"needs {Need(Goals.Of(s))}" : $"wants {Need(Goals.Of(s))}")];
 }

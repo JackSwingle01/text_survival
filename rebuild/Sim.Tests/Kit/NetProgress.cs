@@ -20,7 +20,7 @@ public sealed class NetProgress(int radiusTiles)
     public Dictionary<string, long> WorstByWhy { get; } = [];
 
     static string? WantsToMove(Agent a, Mind mind) => Fauna.Fleeing(mind) ? "fleeing"
-        : mind.Plan is { } plan && Company.Destination(a) != null ? plan.Stat.ToString() : null;
+        : mind.Plan is { } plan && Company.Destination(a) != null ? plan.Goal.ToString() : null;
 
     /// One minute's look at every animal.
     public void Sample(World w)

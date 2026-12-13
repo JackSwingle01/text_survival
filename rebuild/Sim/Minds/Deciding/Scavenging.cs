@@ -20,6 +20,6 @@ internal sealed partial class Deciding
 
     /// A walking scavenger keeps off a kill a predator holds unless starving or passing on: the holder is a threat it runs from.
     /// A flyer keeps off by eating none of it, as Fauna.HeldKill rules.
-    bool KeepsOffAHeldKill() => !Fauna.Flies(agent.Species) && Fauna.HeldKill(world, agent) && PrioritiesNow.Food != Priority.Critical
+    bool KeepsOffAHeldKill() => !Fauna.Flies(agent.Species) && Fauna.HeldKill(world, agent) && PrioritiesNow[Goal.Food] != Priority.Critical
         && !((Company.Destination(agent) ?? (mind.Plan != null ? PlanHead?.At : null)) is TileId goal && goal != Here);
 }
