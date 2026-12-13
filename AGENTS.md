@@ -71,7 +71,7 @@ For the clean-room rebuild, in `rebuild/`:
   polling. A poll that greps for its own pattern, like `pgrep -f "X"` from a shell whose command line
   contains "X", never ends, and leftover pollers outlive the agent that started them.
 - For long-running agent work, such as overnight, schedule an hourly check for stalled agents and leftover processes.
-- When something needs the user to review, verify or validate it (a page, a UI change or a run they
+- When something needs the user to review, verify or validate it, such as a page, a UI change or a run they
   should watch, don't stop at instructions: build it, start it for them, publishing and serving the
   web app in the background, and hand over a working link plus short numbered steps to test.
 
