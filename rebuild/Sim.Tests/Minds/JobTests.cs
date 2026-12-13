@@ -253,6 +253,32 @@ public class JobTests
         Assert.Equal(NearestFrontier(w, person), leg.At);
     }
 
+    /// Far out, more than twice the old planning radius from camp, an explorer still plans its legs and its way home over
+    /// the ground it remembers: it goes on to a frontier, and the job is not closed for want of a way back.
+    [Fact]
+    public void AnExplorerFarFromCamp_PlansItsWayHome_AndGoesOn()
+    {
+        var (w, person, _) = Morning();
+        var m = Map.Of(w);
+        var camp = m.Camp;
+        const int known = 24;
+        var explored = Memory.Of(person).Explored!;
+        for (int x = camp.X - known; x <= camp.X + known; x++)
+            for (int y = camp.Y - known; y <= camp.Y + known; y++)
+                if (new TileId(x, y) is var t && m.InBounds(t) && MapGen.Manhattan(t, camp) <= known)
+                    explored.Remember(t, SeenSurface.Of(Ground.Within(w, t)), w.Minute);
+        var routes = Trip.Routes(w, person.Id);
+        var far = routes.Minutes.Keys.Where(t => MapGen.Manhattan(t, camp) == known - 2).OrderBy(t => t).First();
+        person.Tile = far;
+        Band.Assign(w, person.Id, new Job(JobKind.Explore, null));
+        Sim.Advance(w, 1);
+        Assert.Null(MindOf(person).Job!.Closed);
+        var leg = Assert.Single(MindOf(person).Steps, s => s.Verb == StepVerb.Go);
+        Assert.NotEqual(camp, leg.At);
+        Assert.True(MapGen.Manhattan(leg.At, camp) > 20, $"the leg {leg.At} is {MapGen.Manhattan(leg.At, camp)} tiles from camp");
+        Assert.True(Trip.Routes(w, person.Id, into: camp).Reaches(leg.At));
+    }
+
     /// Arrived at the frontier it saw past, it walks to the next one: the leg is planned again from what it now knows.
     [Fact]
     public void AnExplorer_OnArrival_PicksTheNextLeg()

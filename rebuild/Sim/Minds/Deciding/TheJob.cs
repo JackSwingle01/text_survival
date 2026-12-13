@@ -100,16 +100,8 @@ internal sealed partial class Deciding
     Pursuit ExploreLeg(Job job)
     {
         double minutesLeft = Weather.MinutesUntilDark(world, world.Minute) - DuskSlackMinutes;
-        if (Frontier.Next(world, memory, Here, FromHere(), ToSite(Camp), minutesLeft, WayHomeStandingAt) is TileId leg) return GoFor(job, leg, "no way there");
+        if (Frontier.Next(world, memory, Here, FromHere(), ToSite(Camp), minutesLeft) is TileId leg) return GoFor(job, leg, "no way there");
         return AtCamp ? Pursuit.Cannot("waits: no new ground near enough to be back by dusk") : GoFor(job, Camp, "no way back to camp");
-    }
-
-    bool WayHomeStandingAt(TileId there)
-    {
-        var avoiding = View.Avoiding(Here);
-        bool home = false;
-        Trip.Routes(world, Id, into: Camp, refused: n => !View.InRange(n, there) || avoiding(n), until: (t, _) => home = t == there);
-        return home;
     }
 
     bool Dusk => Weather.IsDarkOut(world, world.Minute)
