@@ -505,7 +505,9 @@ public static class Fire
             ToolType.FireStriker => 0.90,
             ToolType.BowDrill => 0.50,
             ToolType.HandDrill => 0.35,
-            _ => throw new ArgumentOutOfRangeException(nameof(tool), tool, "Not a fire starter"),
+            ToolType.Axe or ToolType.Knife or ToolType.WaterContainer or ToolType.Spear or ToolType.Club or ToolType.Torch
+                or ToolType.Needle or ToolType.Shovel or ToolType.Tent or ToolType.Snare
+                => throw new ArgumentOutOfRangeException(nameof(tool), tool, "Not a fire starter"),
         };
         return new Odds(Names.Title(tool), basePct, Odds.Moving(
             OddsTerm.Add("Firecraft", Skills.FirecraftPct(skillLevel)),
