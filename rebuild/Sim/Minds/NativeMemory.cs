@@ -3,8 +3,8 @@ using System.Text.Json.Serialization;
 namespace Survival;
 
 /// The memory of an agent that knows the land (IMemory): it reads the slow world as it is (terrain, water, ground, grazing),
-/// and keeps only what moves: the agents that matter to it for KeepMinutes, the food it noticed until it sees it gone, and
-/// where it stood within the hour. So the save stays small (decision 2026-11-22-animals-read-the-slow-world-true).
+/// and keeps only what moves: the agents that matter to it for KeepMinutes, where it last saw its kind, the food it noticed
+/// until it sees it gone, and where it stood within the hour. So the save stays small (decision 2026-11-22-animals-read-the-slow-world-true).
 public sealed class NativeMemory : IMemory
 {
     public const long KeepMinutes = 180;

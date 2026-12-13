@@ -200,8 +200,8 @@ public static class Memories
         return nearer;
     }
 
-    /// One of its kind not seen this look: a body it notices ends what it thought of them; one it would see
-    /// where it last saw them and does not is gone from there; one it holds under its company line, or has learned nothing of,
+    /// One of its kind not seen this look: a body it notices ends what it thought of them; standing
+    /// where it last saw them and not seeing them, it marks them gone from there; one it holds under its company line, or has learned nothing of,
     /// is forgotten SightingMemoryMinutes after it was seen. A death tells no one: only its body, found, does.
     static void SawKin(World world, Agent agent, IMemory memory, Noticing noticing, List<WorldEvent>? events)
     {
@@ -216,7 +216,7 @@ public static class Memories
                 if (s.Minute == world.Minute) continue;
                 if (BodySeen(world, noticing, id) is TileId at) (bodies ??= []).Add((id, at));
                 else if (!Kept(agent, id, s, world.Minute)) (forgotten ??= []).Add(id);
-                else if (!s.Gone && noticing.WouldNotice(s.Tile, s.Species)) (gone ??= []).Add(id);
+                else if (!s.Gone && s.Tile == agent.Tile) (gone ??= []).Add(id);
             }
         foreach (var (id, at) in bodies ?? [])
         {
