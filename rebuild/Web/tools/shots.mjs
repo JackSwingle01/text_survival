@@ -505,6 +505,8 @@ const STATES = {
   },
   // A hare dead eight hours beside the player: the carcass's line reads "35% spoiled".
   carcass: { scenario: 'carcass', steps: [page.open('here')] },
+  // A person dead on the player's tile: "Search the body" and no "Eat".
+  'here-body': { scenario: 'body', steps: [page.open('here')] },
   // Mid-January: the hare's line reads "60% frozen", and the pack's meat "30–100% frozen", with Eat taking longer.
   'frozen-here': { scenario: 'frozen', steps: [page.open('here')] },
   'frozen-pack': { scenario: 'frozen', steps: [MEAT_OPEN] },

@@ -592,6 +592,20 @@ public static class Items
         if (from.Projects is { Count: > 0 } projects) (to.Projects ??= []).AddRange(projects);
     }
 
+    /// Everything in it, moved into a new inventory: it is left empty.
+    public static Inventory TakeEverything(Inventory inv)
+    {
+        var all = new Inventory();
+        AddAll(all, inv);
+        inv.Amounts.Clear();
+        inv.Pieces.Clear();
+        inv.PieceEffects = null;
+        inv.AmountEffects = null;
+        inv.Gear.Clear();
+        inv.Projects = null;
+        return all;
+    }
+
     public static Inventory CopyResources(Inventory inv) => new()
     {
         Amounts = new SortedDictionary<Resource, double>(inv.Amounts),

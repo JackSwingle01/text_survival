@@ -67,7 +67,8 @@ public static class Band
         foreach (var who in living)
             if (jobs.TryGetValue(who, out var job)) Assign(world, who, job);
             else world.Agent(who).Mind.Job = null;
-        return new BandDawn(world.Minute, living, Stores(world, Map.Of(world).Camp), world.Minute + Weather.MinutesUntilDark(world, world.Minute) + DuskMinutes);
+        return new BandDawn(world.Minute, living, Stores(world, Map.Of(world).Camp), world.Minute + Weather.MinutesUntilDark(world, world.Minute) + DuskMinutes,
+            living.ToDictionary(m => m, m => Seen(world, world.Agent(m).Mind.Memory)), Grounds(world).Select(g => g.Terrain).ToHashSet());
     }
 
     /// At the report's minute, with the day's events: what each told came to.
@@ -75,7 +76,8 @@ public static class Band
     {
         if (world.Minute < dawn.ReportMinute) throw new InvalidOperationException($"The report is at minute {dawn.ReportMinute}, not {world.Minute}");
         var camp = Map.Of(world).Camp;
-        return new BandDay(dawn.Began, [.. dawn.Living.Select(m => Told(world, m, camp, events))], dawn.Before, Stores(world, camp));
+        return new BandDay(dawn.Began, [.. dawn.Living.Select(m => Told(world, m, camp, events) with { Found = Found(world, world.Agent(m).Mind.Memory, dawn.Seen[m], dawn.Grounds) })],
+            dawn.Before, Stores(world, camp));
     }
 
     /// The minute the night after a report ends: first light, at least a minute on.
@@ -101,6 +103,33 @@ public static class Band
         return new PersonDay(who, person.Mind.Job, held?.Stat, Sim.IsAlive(person) ? null : Body.CauseOfDeath(person.Body).What, person.Tile == camp, StoresOf(brought));
     }
 
+    static IReadOnlySet<TileId> Seen(World world, IMemory memory)
+    {
+        var map = Map.Of(world);
+        var seen = new HashSet<TileId>();
+        for (int x = 0; x < map.Width; x++)
+            for (int y = 0; y < map.Height; y++)
+                if (memory.KnowsGround(new TileId(x, y))) seen.Add(new TileId(x, y));
+        return seen;
+    }
+
+    /// Read off the tiles seen now and not at dawn: the band's own list of grounds, water, herds and hunters' sign there.
+    static Finds Found(World world, IMemory memory, IReadOnlySet<TileId> seenAtDawn, IReadOnlySet<Terrain> groundsAtDawn)
+    {
+        var map = Map.Of(world);
+        var fresh = Seen(world, memory).Where(t => !seenAtDawn.Contains(t)).OrderBy(t => MapGen.Chebyshev(t, map.Camp)).ThenBy(t => t).ToList();
+        var freshSet = fresh.ToHashSet();
+        var sighted = memory.Sightings.Select(s => s.Value).Where(s => freshSet.Contains(s.Tile)).ToList();
+        var places = fresh.Select(t => memory.Place(world, t)).OfType<TileMemory>().ToList();
+        return new Finds(
+            [.. fresh.Where(t => IsGround(map, t) && !groundsAtDawn.Contains(map.TerrainAt(t))).GroupBy(map.TerrainAt).Select(g => (g.First(), g.Key))],
+            fresh.Where(t => memory.OpenWater(world, t)).Cast<TileId?>().FirstOrDefault(),
+            [.. sighted.Where(s => Fauna.IsPrey(s.Species)).Select(s => s.Species).Distinct().Order()],
+            [.. places.SelectMany(p => p.Signs ?? []).Select(s => s.Prints?.Maker).OfType<Species>().Where(Fauna.IsPredator)
+                .Concat(sighted.Where(s => s.Threat).Select(s => s.Species)).Distinct().Order()],
+            places.Exists(p => p.Danger.HasFlag(Danger.Den)));
+    }
+
     public static CampStores Stores(World world, TileId camp) =>
         StoresOf(Items.KgByResource(Items.PileAt(world, camp)).Select(k => (k.Key, k.Value)));
 
@@ -118,11 +147,14 @@ public static class Band
     {
         var map = Map.Of(world);
         var camp = map.Camp;
-        var memories = Members(world).Select(m => Memories.Of(world.Agent(m))).ToList();
+        var memories = Members(world).Select(m => world.Agent(m).Mind.Memory).ToList();
         return [.. Enumerable.Range(-GroundsReach, 2 * GroundsReach + 1).SelectMany(dx => Enumerable.Range(-GroundsReach, 2 * GroundsReach + 1)
                 .Select(dy => new TileId(camp.X + dx, camp.Y + dy)))
-            .Where(t => t != camp && map.InBounds(t) && map.TerrainAt(t).IsPassable() && memories.Any(m => m.Place(world, t) != null))
-            .OrderBy(t => Math.Max(Math.Abs(t.X - camp.X), Math.Abs(t.Y - camp.Y))).ThenBy(t => t)
+            .Where(t => IsGround(map, t) && memories.Any(m => m.KnowsGround(t)))
+            .OrderBy(t => MapGen.Chebyshev(t, camp)).ThenBy(t => t)
             .GroupBy(map.TerrainAt).Select(g => (g.First(), g.Key))];
     }
+
+    static bool IsGround(GeneratedMap map, TileId t) =>
+        t != map.Camp && map.InBounds(t) && map.TerrainAt(t).IsPassable() && MapGen.Chebyshev(t, map.Camp) <= GroundsReach;
 }

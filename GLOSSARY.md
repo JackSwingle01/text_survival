@@ -87,7 +87,7 @@ _Avoid_: goal, errand, task
 
 **Job**:
 The work another sets a person: a band's leader for the day, or one who asked "would you...?" or "come with
-me": forage, trap, hunt, build, process, research or fetch water at a tile, or **come along**. It is a goal
+me": forage, trap, hunt, build, process, research or fetch water at a tile, **explore**, or **come along**. It is a goal
 on the ladder fixed at Need and last at every tie, so any Need of the person's own outranks it and every Want
 yields to it: a person on the job turns aside to drink or warm up and comes back to it. A job set by another
 works from the setter's camp and brings its takings there; the person's own camp stays where it was. Its steps are
@@ -95,6 +95,20 @@ planned once and walked as one plan. At dusk, when it is done, when it cannot be
 set it releases it, it closes with a reason. The march of the settling pass is one, Critical while kin are
 ahead. In code, `Job`.
 _Avoid_: duty, order, assignment
+
+**Explore**:
+A job with no destination: the explorer goes for ground it has never seen, one leg at a time. Each leg is a walk to
+the nearest **frontier** tile from which it can still walk back to camp before dusk, and from which it would find its
+way home; on arrival it picks the next. When no frontier tile leaves that time, the leg is home, and the job closes at
+camp at dusk as every day job does. The dusk report says what each member found on ground new to them: kinds of
+ground new to the band's list, water, herds, and the sign of what hunts. In band play a leader sets it at dawn; in the
+game a person is asked it through "would you...?".
+_Avoid_: scout, survey, wander
+
+**Frontier**:
+The edge of what an agent has seen, by its own memory and never the world: a tile whose ground it knows, that it has
+not stood on, beside a tile it has never seen. In code, `Frontier`.
+_Avoid_: fog line, unexplored edge
 
 **Step**:
 One item on a plan: a target, the verb to do there, a done test and a time limit. Walked to and done

@@ -30,8 +30,12 @@ public static class Feeding
     {
         if (eat.Kg <= 0) throw new ArgumentOutOfRangeException(nameof(eat), eat.Kg, "Eat a positive amount");
         var agent = world.Agent(eat.Who);
+        if (Remains.IsPerson(agent) && IsAPerson(world, eat.From)) return Remains.NoOneEatsAPerson;
         return NeverOrMouth(world, agent, Gut(agent, eat) ?? Of(agent).Refusal(world, agent, eat));
     }
+
+    static bool IsAPerson(World world, LocationFeature? from) => from is { Kind: LocationFeatureKind.Body }
+        || from is { Kind: LocationFeatureKind.Carcass } c && Carcasses.Find(world, c.Tile, c.Index) is { } carcass && Remains.IsAPersons(carcass);
 
     public static Refusal? Refusal(World world, Drink drink)
     {

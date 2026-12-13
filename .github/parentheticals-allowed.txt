@@ -304,7 +304,7 @@
 2 rebuild/Sim/Minds/Plan.cs
 8 rebuild/Sim/Minds/PlanRunner.cs
 9 rebuild/Sim/Minds/Planner.cs
-13 rebuild/Sim/Minds/Priorities.cs
+11 rebuild/Sim/Minds/Priorities.cs
 3 rebuild/Sim/Minds/Proposals.cs
 2 rebuild/Sim/Minds/SeenFood.cs
 7 rebuild/Sim/Minds/Sight.cs

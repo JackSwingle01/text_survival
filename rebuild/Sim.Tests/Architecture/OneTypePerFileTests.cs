@@ -37,7 +37,6 @@ public class OneTypePerFileTests
         ["Sim/Land/Weather.cs"] = (2, "Weather, WeatherTimeline"),
         ["Sim/Minds/Memory.cs"] = (6, "TileMemory, SeenSign, Glimpsed, Sighting, Receipt, Journal"),
         ["Sim/Minds/Planner.cs"] = (1, "Planner"),
-        ["Sim/Minds/Priorities.cs"] = (1, "Priorities"),
         ["Sim/Minds/Sight.cs"] = (1, "SightView"),
         ["Sim/Minds/Skills.cs"] = (1, "Skills"),
         ["Sim/Things/Carcass.cs"] = (1, "Carcasses"),

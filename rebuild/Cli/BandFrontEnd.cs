@@ -13,7 +13,8 @@ sealed class BandFrontEnd
           day JOB...          sets each named person a job and plays the day to dusk and the night to dawn; JOB is
                                NAME=KIND[:ARG][@X,Y]. KIND forage (ARG food, fuel, materials...), trap, hunt, build (ARG any
                                recipe, a camp's listed by band), process, research (ARG a technology), water (fetch water
-                               for the camp from wherever they know it). X,Y is where; left out, a forager, trapper or
+                               for the camp from wherever they know it), explore (ground they have never seen, back by
+                               dusk; no X,Y). X,Y is where; left out, a forager, trapper or
                                hunter picks the ground, anyone else works at camp. Anyone not named is free for the day
           quit
         """;

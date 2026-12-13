@@ -8,7 +8,7 @@ internal sealed partial class Deciding
 
     /// Less room than this in the pack, and a job that fills it goes back to camp to put its takings down; a build's go to its site.
     const double PackFullRoomKg = 1;
-    const int DuskSlackMinutes = 30;
+    internal const int DuskSlackMinutes = 30;
 
     /// The job's place on the ladder: Need while a job is open; a marcher's is the march's own. Come along is Need once its lead
     /// is on the move away from it, held until it is beside them: a lead standing still pulls no one back from their own Wants.
@@ -71,6 +71,7 @@ internal sealed partial class Deciding
             return AtCamp ? PutDownSpare(new HashSet<Resource>()) ?? Pursuit.Cannot("a full pack and nothing to put down") : GoFor(job, Camp, "no way back to camp");
         if (job.Kind == JobKind.Trap && AtCamp && !pack.Gear.Any(IsSnare) && SnareToTake() is { } snare) return snare;
         if (job.Kind == JobKind.Water) return FetchWater(job);
+        if (job.Kind == JobKind.Explore) return ExploreLeg(job);
         if (job.At is not { } at)
         {
             if (GroundFor(job) is not { } picked) return Close(job, "no ground known for it");
@@ -90,8 +91,25 @@ internal sealed partial class Deciding
             JobKind.Research => Technologies.Knows(mind, job.Technology!)
                 ? Close(job, $"learned {Technologies.NameOf(job.Technology!)}")
                 : Do<Study>(job, st => st.Technology == job.Technology, Technologies.Get(job.Technology!).StudyMinutes, Technologies.NoRack),
+            JobKind.Explore => ExploreLeg(job),
             JobKind.ComeAlong => throw new ArgumentOutOfRangeException(nameof(job), job.Kind, "Come along is followed, not worked"),
         };
+    }
+
+    /// The nearest frontier it can walk to and still be back before Dusk calls it home; none such, home, to wait there for dusk.
+    Pursuit ExploreLeg(Job job)
+    {
+        double minutesLeft = Weather.MinutesUntilDark(world, world.Minute) - DuskSlackMinutes;
+        if (Frontier.Next(world, memory, Here, FromHere(), ToSite(Camp), minutesLeft, WayHomeStandingAt) is TileId leg) return GoFor(job, leg, "no way there");
+        return AtCamp ? Pursuit.Cannot("waits: no new ground near enough to be back by dusk") : GoFor(job, Camp, "no way back to camp");
+    }
+
+    bool WayHomeStandingAt(TileId there)
+    {
+        var avoiding = View.Avoiding(Here);
+        bool home = false;
+        Trip.Routes(world, Id, into: Camp, refused: n => !View.InRange(n, there) || avoiding(n), until: (t, _) => home = t == there);
+        return home;
     }
 
     bool Dusk => Weather.IsDarkOut(world, world.Minute)
