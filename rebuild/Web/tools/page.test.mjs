@@ -2,7 +2,7 @@
 //   node --test tools/page.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { pickOf, tileMenuBody } from '../App/wwwroot/tile-menu.js';
+import { followBar, pickOf, tileMenuBody } from '../App/wwwroot/tile-menu.js';
 import {
   veilKey,
   paceMs,
@@ -44,6 +44,7 @@ import {
   pressGate,
   DOUBLE_MS,
   DOUBLE_PX,
+  vitalLevel,
 } from '../App/wwwroot/util.js';
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 
@@ -56,17 +57,17 @@ test('a seed or a scenario in the URL starts that game at once; otherwise the st
 
 test('the clock runs a game minute a real second while nothing is under way (#921)', () => {
   assert.equal(IDLE_MS, 1000);
-  const view = { outcome: 'surviving', combat: null, job: null },
+  const view = { outcome: 'surviving', combat: null, underway: null },
     still = { view, busy: false, loading: false, held: false, drawer: null, hidden: false, on: true };
   assert.equal(idles(still), true);
   // Only the Save drawer stops it; every other drawer, popup and sheet leaves it running.
   assert.equal(idles({ ...still, drawer: { kind: 'save' } }), false);
-  for (const kind of ['pack', 'fire', 'make', 'job', 'forage', 'place', 'here', 'body', 'log', 'time'])
+  for (const kind of ['pack', 'fire', 'make', 'underway', 'forage', 'place', 'here', 'body', 'log', 'time'])
     assert.equal(idles({ ...still, drawer: { kind } }), true, kind);
-  // A job under way, a fight, death, a game loading, an interruption waiting on the player, a hidden tab, ?idle=off.
+  // A verb under way, a fight, death, a game loading, an interruption waiting on the player, a hidden tab, ?idle=off.
   assert.equal(idles({ ...still, busy: true }), false);
-  assert.equal(idles({ ...still, view: { ...view, job: { finished: false } } }), false);
-  assert.equal(idles({ ...still, view: { ...view, job: { finished: true } } }), true);
+  assert.equal(idles({ ...still, view: { ...view, underway: { finished: false } } }), false);
+  assert.equal(idles({ ...still, view: { ...view, underway: { finished: true } } }), true);
   assert.equal(idles({ ...still, view: { ...view, combat: {} } }), false);
   assert.equal(idles({ ...still, view: { ...view, outcome: 'dead' } }), false);
   assert.equal(idles({ ...still, view: null }), false);
@@ -142,10 +143,10 @@ test('the question before a new game closes on Escape alone, and no key starts t
 });
 
 test('a walker crosses a chunk of the walk a frame at a time, not a chunk at a time', () => {
-  const job = { kind: 'walk', dir: 'east', fromX: 4, fromY: 7, doneMinutes: 6, totalMinutes: 10, finished: false };
-  assert.deepEqual(walkerAt(job, 0, 2, { x: 4, y: 7 }), { x: 4.2, y: 7 }); // where the last chunk left it
-  assert.deepEqual(walkerAt(job, 0.5, 2, { x: 4, y: 7 }), { x: 4.4, y: 7 });
-  assert.deepEqual(walkerAt(job, 1, 2, { x: 4, y: 7 }), { x: 4.6, y: 7 });
+  const underway = { kind: 'walk', dir: 'east', fromX: 4, fromY: 7, doneMinutes: 6, totalMinutes: 10, finished: false };
+  assert.deepEqual(walkerAt(underway, 0, 2, { x: 4, y: 7 }), { x: 4.2, y: 7 }); // where the last chunk left it
+  assert.deepEqual(walkerAt(underway, 0.5, 2, { x: 4, y: 7 }), { x: 4.4, y: 7 });
+  assert.deepEqual(walkerAt(underway, 1, 2, { x: 4, y: 7 }), { x: 4.6, y: 7 });
 });
 
 test("while the game works out a chunk of a walk, the walker goes on at the walk's pace, but not past the chunk", () => {
@@ -161,7 +162,7 @@ test('the last chunk of a walk carries the walker onto the tile it reached, and 
   assert.equal(walkerAt(fell, 0.5, 4, { x: 4, y: 7 }), null);
 });
 
-test('time passes on screen as the old game paced it: longer jobs play longer, a sleep faster, a crossing briefly', () => {
+test('time passes on screen as the old game paced it: longer verbs play longer, a sleep faster, a crossing briefly', () => {
   assert.ok(paceMs(60, 'gather') > paceMs(15, 'gather'));
   assert.equal(paceMs(1000, 'wait'), 30000); // capped
   assert.equal(paceMs(1, 'wait'), 1000); // at least a second
@@ -1022,6 +1023,19 @@ test("the menu leaves off the sheet's empty groups and lists who is here, only t
   assert.doesNotMatch(html, /Opinion of you/);
 });
 
+test('the lead heads the menu, above the sheet, so a tile that differs never moves them', () => {
+  const html = tileMenuBody(MENU, { now: 600, picked: 2, unseen: '', lead: 2 });
+  const who = html.indexOf('Who is here'),
+    sheet = html.indexOf('class="sheet"');
+  assert.ok(who >= 0 && sheet > who, 'who is here comes before the sheet');
+  assert.ok(html.indexOf('data-actor="2"') < html.indexOf('data-actor="1"'), 'the lead first among them');
+  assert.ok(html.indexOf('class="tile-detail"') < html.indexOf('data-actor="1"'), 'their panel beneath their own row');
+  const unled = tileMenuBody(MENU, { now: 600, picked: 2, unseen: '' });
+  assert.ok(unled.indexOf('class="sheet"') < unled.indexOf('Who is here'), 'with no lead, the sheet first');
+  const gone = tileMenuBody(MENU, { now: 600, picked: null, unseen: '', lead: 9 });
+  assert.ok(gone.indexOf('class="sheet"') < gone.indexOf('Who is here'), 'one not on the tile heads nothing');
+});
+
 test('ground never seen says so, and a person standing with you opens on their opinion', () => {
   assert.match(tileMenuBody({ ...MENU, sheet: null, actors: [] }, { now: 0, unseen: 'Never seen.' }), /Never seen\./);
   const her = actor(5, 'Sura', { opinion: { value: 0.42, causes: [fact('You fed the fire at her camp', null, 570)] } });
@@ -1037,4 +1051,34 @@ test('one alone on the tile opens by itself; a closed list stays closed; one who
   assert.equal(pickOf(MENU.actors, 2), 2);
   assert.equal(pickOf(one, 2), 1);
   assert.equal(pickOf(MENU.actors, 9), null);
+});
+
+test('a followed person is named with a way to stop; one lost says why and that the menu stopped', () => {
+  const on = followBar({ name: 'Sura' });
+  assert.match(on, /Following <b>Sura<\/b>/);
+  assert.match(on, /id="unfollow"/);
+  const lost = followBar({ name: 'Sura', lost: 'Dead.' });
+  assert.match(lost, /<b>Sura<\/b><div>Dead\.<\/div><div class="muted">No longer following\.<\/div>/);
+  assert.doesNotMatch(lost, /id="unfollow"/);
+});
+
+test('company turns low and critical at its own Want and Need lines; the other vitals at the shared ones', () => {
+  const company = (pct) => vitalLevel({ stat: 'company', pct, wantPct: 0.5, needPct: 0.25 });
+  assert.deepEqual([company(0.6), company(0.4), company(0.2)], ['', 'low', 'crit']);
+  const food = (pct) => vitalLevel({ stat: 'food', pct });
+  assert.deepEqual([food(0.4), food(0.3), food(0.1)], ['', 'low', 'crit']);
+});
+
+test("a person's panel in the menu has a Company bar beside the others, coloured as it stands", () => {
+  const lonely = actor(7, 'Sura');
+  lonely.panel = {
+    ...lonely.panel,
+    vitals: [
+      { stat: 'food', pct: 0.9, details: [] },
+      { stat: 'company', pct: 0.2, details: ['20%'], wantPct: 0.5, needPct: 0.25 },
+    ],
+  };
+  const html = tileMenuBody({ ...MENU, actors: [lonely] }, { now: 600, picked: 7, unseen: '' });
+  assert.match(html, /tile-vital">Company<\/span><div class="bar bar--company"><div class="bar__fill danger"/);
+  assert.match(html, /tile-vital">Food<\/span><div class="bar bar--food"><div class="bar__fill "/);
 });

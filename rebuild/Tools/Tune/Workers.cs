@@ -5,7 +5,7 @@ namespace Survival.Tune;
 /// One candidate's fights: the content overrides it is made of, the scenarios, how many fights
 /// each, and the seed family. Fight i of scenario s runs on seed Seeds.Fight(SeedBase, s, i), so
 /// every candidate given the same SeedBase meets the same dice (common random numbers).
-public sealed record Job(IReadOnlyDictionary<string, double> Overrides, IReadOnlyDictionary<string, Scenario> Scenarios,
+public sealed record TuneJob(IReadOnlyDictionary<string, double> Overrides, IReadOnlyDictionary<string, Scenario> Scenarios,
     int Fights, ulong SeedBase, int Threads);
 
 /// Per scenario, the mean of each metric over its fights, how its fights ended, and every fight in
@@ -40,14 +40,14 @@ public static class Seeds
 public static class Workers
 {
     /// The worker's side: set the overrides before anything reads Content, then fight.
-    public static JobResult RunInProcess(Job job)
+    public static JobResult RunInProcess(TuneJob job)
     {
         ContentOverrides.Set(job.Overrides);
         return Fight(job);
     }
 
     /// The fights of a job in this process, whatever content it loaded with.
-    public static JobResult Fight(Job job)
+    public static JobResult Fight(TuneJob job)
     {
         var fights = new Fights();
         var means = new Dictionary<string, IReadOnlyDictionary<string, double>>();
@@ -67,13 +67,13 @@ public static class Workers
 
     /// Runs every job in its own worker process, at most `parallel` at once, and returns their
     /// results in job order. A worker that fails fails the call, with its error output.
-    public static JobResult[] Run(IReadOnlyList<Job> jobs, int parallel, string scratchDir)
+    public static JobResult[] Run(IReadOnlyList<TuneJob> jobs, int parallel, string scratchDir)
     {
         var results = new JobResult[jobs.Count];
         try
         {
             Parallel.For(0, jobs.Count, new ParallelOptions { MaxDegreeOfParallelism = Math.Max(1, parallel) },
-                k => results[k] = InProcess<Job, JobResult>("worker", jobs[k], scratchDir, $"{k}"));
+                k => results[k] = InProcess<TuneJob, JobResult>("worker", jobs[k], scratchDir, $"{k}"));
         }
         // One failed worker is the error, not a wrapper around it.
         catch (AggregateException e) when (e.InnerExceptions.Count >= 1) { System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e.InnerExceptions[0]).Throw(); }

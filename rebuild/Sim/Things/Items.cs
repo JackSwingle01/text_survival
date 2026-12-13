@@ -34,9 +34,11 @@ public sealed record ThrownWeapon(double RangeM, double Accuracy, double Damage)
 public enum ResourceForm { Discrete, Continuous }
 
 /// Form is null only in a row the loader refuses. ScentLevel: what a kilo gives off to an animal's nose, on every food only.
+/// EatenRawFrom: the least food priority at which an eater who cooks eats it raw; null for food eaten as it comes.
 public sealed record ResourceDef(ResourceCategory Category, double KcalPerKg = 0, double HydrationMlPerKg = 0,
     ResourceForm? Form = null, PieceRange? PieceKg = null, double? ScentLevel = null, DressingDef? Dressing = null,
-    double NauseaChance = 0, DraughtDef? Draught = null, double SpoilingRateFactor = 0, bool GetsWet = false, bool Freezes = false)
+    double NauseaChance = 0, DraughtDef? Draught = null, double SpoilingRateFactor = 0, bool GetsWet = false, bool Freezes = false,
+    Priority? EatenRawFrom = null)
 {
     public bool Discrete => Form == ResourceForm.Discrete;
     public double MinPieceKg => PieceKg?.Min ?? double.NaN;
@@ -254,7 +256,7 @@ public static class Items
         return g.Durability > 0;
     }
 
-    /// One Use every minutesPerUse, so splitting a job into sessions cannot change what it costs the tool.
+    /// One Use every minutesPerUse, so splitting work into sessions cannot change what it costs the tool.
     public static void UseFor(Gear g, double minutes, double minutesPerUse)
     {
         g.UseMinutes += minutes;

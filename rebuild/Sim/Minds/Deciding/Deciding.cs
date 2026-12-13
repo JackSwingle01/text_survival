@@ -2,7 +2,7 @@ using static Survival.Priorities;
 
 namespace Survival;
 
-/// One decide for every agent: ranks its goals off its body, keeps a plan in force on the shared runner, and pursues each goal
+/// One decide for every agent: ranks its goals off its body, keeps a plan in force on the shared runner, and plans for each goal
 /// from the sources its body and memory give it. It reads the world only through verbs, refusals, forecasts and its memory.
 internal sealed partial class Deciding(World world, Agent agent, List<WorldEvent> events) : IStepper
 {
@@ -10,9 +10,8 @@ internal sealed partial class Deciding(World world, Agent agent, List<WorldEvent
     static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Mind, FireForecastCache> FireForecasts = new();
 
     const int MaxStintMinutes = 60, StintMinutes = 30, MinStintMinutes = 10;
-    const double KeepCampOpinion = 0.5;
+    const double LeadersCampOpinion = 0.5;
     const double NightSlackHours = 0.5;
-    const double SharpenAtPct = 0.5;
     const double StrikesPerFire = 1.5, LeastStrikePct = 0.05;
     const int MinStrikes = 2, MaxStrikes = 8;
     const int WakeBeforeOutMinutes = 30, MaxSleepMinutes = 240, MinSleepMinutes = 15;
@@ -31,19 +30,20 @@ internal sealed partial class Deciding(World world, Agent agent, List<WorldEvent
     readonly record struct Next(Activity Activity, int Minutes, double ForecastMinutes, TileId? At = null, IReadOnlyList<Leaf>? Trip = null,
         IReadOnlyList<PlanStep>? Steps = null, IReadOnlyList<TileId>? Route = null, double RouteMinutes = 0);
 
-    /// A step, or what it lacks with nowhere to look, or why it is impossible. None of the three is a hole (NeedStuck).
-    readonly record struct Pursuit(Next? Step, string? Lacks = null, string? Impossible = null)
+    /// A step, or what it lacks with nowhere to look, why it is impossible, or why its planner skips it. None is a hole, a NeedStuck.
+    readonly record struct Pursuit(Next? Step, string? Lacks = null, string? Impossible = null, string? Skipped = null)
     {
         public static implicit operator Pursuit(Next? step) => new(step);
         public static Pursuit Lacking(string what) => new(null, Lacks: what);
         public static Pursuit Cannot(string why) => new(null, Impossible: why);
-        public string? Reason => Lacks is { } l ? $"lacks {l}" : Impossible is { } i ? $"impossible: {i}" : null;
+        public static Pursuit Skip(string why) => new(null, Skipped: why);
+        public string? Reason => Lacks is { } l ? $"lacks {l}" : Impossible is { } i ? $"impossible: {i}" : Skipped is { } s ? $"skips: {s}" : null;
     }
 
     /// An "all of" child: an amount of any of these resources, each kilo worth PerKg units. Counted: what is to hand is in the
-    /// amount already. UsedPerHour: what getting it uses up, so a source must bring more than its trip takes. Dry: tinder.
+    /// amount already. UsedPerHour: what getting it uses up, so a source must bring more than its trip takes. Dry: tinder. Cooks: raw food is cooked first.
     internal sealed record Req(string Name, IReadOnlyList<Resource> AnyOf, Func<Resource, double> PerKg, double Amount, ForageFocus Focus,
-        bool Counted = false, double UsedPerHour = 0, bool Dry = false);
+        bool Counted = false, double UsedPerHour = 0, bool Dry = false, bool Cooks = false);
 
     enum Via { PickUp, Gather, Butcher, Hunt }
 
@@ -69,9 +69,14 @@ internal sealed partial class Deciding(World world, Agent agent, List<WorldEvent
     static Recipe MeltRecipe => Stations.FireRecipes.Single(r => Stations.FromSnow(r) && r.Result.Resource == Resource.Water);
     static bool Cookable(Resource r) => CookRecipes.Any(c => Stations.InputOf(c) == r);
 
+    static Recipe? CookFor(Resource raw) => CookRecipes.Where(c => Stations.InputOf(c) == raw).MinBy(c => c.Minutes);
+
     static Req NeedReq(FireNeed need, double kg, double usedPerHour) =>
         new(need.Kind.ToString().ToLowerInvariant(), need.AnyOf, _ => 1, kg, ForageFocus.Fuel, Counted: true, usedPerHour, Dry: need.Kind == FireNeedKind.Tinder);
     static Req FoodReq(double kcal) => new("food", FoodResources, r => Items.Resources[r].KcalPerKg, kcal, ForageFocus.Food);
+
+    static double KcalCookedPerKg(Resource r) => CookFor(r) is { } cook
+        ? cook.Result.SharePct * Items.Resources[cook.Result.Resource!.Value].KcalPerKg : Items.Resources[r].KcalPerKg;
 
     internal static readonly Req WaterStock = new("water", [Resource.Water], _ => 1, Npc.WaterStockL, ForageFocus.General);
     internal static readonly Req FoodStock = FoodReq(Npc.FoodStockKcal);
@@ -88,7 +93,7 @@ internal sealed partial class Deciding(World world, Agent agent, List<WorldEvent
     TileId Here => agent.Tile;
     BodyState Body => agent.Body;
     SpeciesStats Stats => SpeciesTable.Of(agent.Species);
-    TileId Camp => mind.Camp ?? Here;
+    TileId Camp => jobsCamp ?? mind.Camp ?? Here;
     bool AtCamp => Here == Camp;
     double RoomKg => Items.PackRoomKg(pack);
     double RoomFor(Resource r) => Items.RoomKg(pack, r);
@@ -98,12 +103,12 @@ internal sealed partial class Deciding(World world, Agent agent, List<WorldEvent
     bool LitHere => BurningHere || PitHere is { HasEmbers: true };
     double? fireHereHours;
     double FireHereHours => fireHereHours ??= BurningHere ? Fire.HoursItWillBurn(PitHere!) : 0;
-    bool Cold => CorePriority(Body.CoreTempF, mind.Plan?.Stat == Stat.Warmth) >= Priority.Need;
+    bool Cold => CorePriority(Body.CoreTempF, mind.Plan?.Goal == Goal.Warmth) >= Priority.Need;
 
     PlanRunner? runner;
     Dictionary<(PoolId, ForageFocus, int), IReadOnlyDictionary<Resource, double>>? expected;
-    StatPriorities? priorities;
-    StatPriorities PrioritiesNow => priorities ??= Priorities();
+    GoalPriorities? priorities;
+    GoalPriorities PrioritiesNow => priorities ??= Priorities();
 
 
     public PlanRunner Runner => runner ??= new(world, agent, View, this);
@@ -113,113 +118,114 @@ internal sealed partial class Deciding(World world, Agent agent, List<WorldEvent
     bool WhereItLies => Feeding.WhereItLies(agent);
     bool CanMove => Survival.Body.Speed(Body) > 0;
 
-    /// Its camp moves with the march, or to where it has kept to, but never from the camp a duty was set from: before anything
-    /// else is weighed.
+    /// Before anything else is weighed, its camp moves with the march, or to the leader's camp, never from a job's camp.
     void Settle()
     {
         if (settled) return;
         settled = true;
         if (march != null) mind.Camp = Here;
-        else if (mind.Duty == null && KeptCamp() is TileId keptCamp) mind.Camp = keptCamp;
+        else if (mind.Job == null && LeadersCamp() is TileId leadersCamp) mind.Camp = leadersCamp;
     }
 
     bool settled;
 
-    public Move? Flee()
+    /// Read before everything: a detour on the head goes on, else one that fires on the way breaks in.
+    public Move? Detour()
     {
         Settle();
         ranked = Ranking();
-        return FleeThreats() is { } flee ? AsMove(Chose(flee, null, "a threat close by")) : null;
-    }
-
-    public Move? KeepWith()
-    {
-        if (Follow() is not { } keepUp) return null;
-        ranked = Ranking();
-        return AsMove(Chose(keepUp, null, "keeping with its company"));
-    }
-
-    public Move? WalkOn() => OnTheWay() is { } along ? AsMove(along) : null;
-
-    public Move Pursue() => AsMove(Decide());
-
-    /// A stat at Need or Critical passed over is told (NeedDropped); no answer is a hole (NeedStuck), and it explores.
-    Next Decide()
-    {
-        ranked = Ranking();
-        if (PrioritiesNow[Stat.Health] == Priority.Critical && DressFromPack() is { } stanch) return Chose(stanch, Stat.Health, null);
-        Runner.Retier(PrioritiesNow);
-        if (Runner.Interrupt(PrioritiesNow, ActsOn) is { } ends)
+        decidedAt = PrioritiesNow;
+        if (Runner.Detour(atTheStep: false) is not var (by, move)) return null;
+        var next = new Next(move.Activity, move.Minutes, move.ForecastMinutes);
+        return AsMove(by.Verb switch
         {
-            if (ends.Fires != null && mind.Plan is { } ended) remake = (ended.Stat, ended.Priority);
+            StepVerb.Stanch => Chose(next, Goal.Health, by.Why),
+            StepVerb.InHand => Chose(next, (Goal)mind.Steps[0].Index, MetFirst[(Goal)mind.Steps[0].Index]),
+            StepVerb.MakeRoom when mind.Plan is { } plan => Chose(next, plan.Goal, HeldTo[plan.Goal]),
+            StepVerb.Flee or StepVerb.MakeRoom => Chose(next, null, by.Why),
+            StepVerb.Go or StepVerb.Pack or StepVerb.TopUp or StepVerb.Gather or StepVerb.PickUp or StepVerb.Butcher or StepVerb.Hunt
+                or StepVerb.Fire or StepVerb.Explore or StepVerb.Eat or StepVerb.Drink or StepVerb.Rest or StepVerb.Wait or StepVerb.Follow
+                => throw new ArgumentOutOfRangeException(nameof(by), by.Verb, "Only a detour's verb breaks in"),
+        });
+    }
+
+    /// Walked on PlanRunner.GoOn's quick checks alone; at its step, or once a check speaks, the interrupts are read, then its step
+    /// worked, its wait left to what else it does, or its next trip planned.
+    public Move? InForce()
+    {
+        if (mind.Plan == null) return null;
+        Runner.Retier(PrioritiesNow);
+        if (Runner.GoOn(Outranked(mind.Plan)) is { } walk) return walk;
+        ranked = Ranking();
+        if (Runner.Interrupt(PrioritiesNow, HasAStepFor) is { } ends)
+        {
+            if (ends.Fires != null && mind.Plan is { } ended) remake = (ended.Goal, ended.Priority);
             ClearPlan(ends);
             (priorities, bodyWants) = (null, null);
-            if (ends == KinLeaving && LeavingFar() is { } lead) only = Company.Headed(lead);
+            return null;
         }
+        heldAtItsStep = mind.Plan;
+        var plan = heldAtItsStep!;
+        var next = WorkSteps() is { } onward ? onward
+            : mind.Plan != null && mind.Steps is [{ Verb: StepVerb.Wait }, ..] ? NothingWanted()
+            : mind.Plan != null && PlanFor(plan.Goal, plan.Priority).Step is { } step ? Commit(step)
+            : (Next?)null;
+        if (next is not { } move)
+        {
+            if (mind.Plan != null) ClearPlan(PlanRunner.StepsDone);
+            return null;
+        }
+        Chose(move, plan.Goal, HeldTo[plan.Goal]);
+        NoteTheJob();
+        return AsMove(move);
+    }
+
+    bool Outranked(Plan plan) => plan.Priority < Priority.Critical && PrioritiesNow.Worst == Priority.Critical
+        || plan.Goal == Goal.Job && Survival.Priorities.Ladder.Any(s => Displaces(s, PrioritiesNow[s], plan) && !Skips(s));
+
+    Plan? heldAtItsStep;
+
+    public Move Ladder()
+    {
+        var next = Choose();
+        NoteTheJob();
+        return AsMove(next);
+    }
+
+    /// With no plan in force: a goal at Need or worse passed over is a NeedDropped, one with no answer a NeedStuck, and it explores.
+    Next Choose()
+    {
         ranked = Ranking();
-        if (Hands && GoOnSharpening() is { } goOn) return Chose(goOn, null, "a sharpen begun holds the blade");
-        foreach (var (stat, priority) in ranked.Where(x => x.Priority >= Priority.Need))
-            if (InHand(stat) is { } quick) return Chose(quick, stat, MetFirst[stat]);
-        if (AskFirst() is { } ask) return Chose(ask.Next, ask.Stat, null);
-        if (Hands && PrioritiesNow.Worst < Priority.Need && BladeToSharpen() is { } edge)
-            return Chose(edge, null, "nothing at Need");
-        if (MakeCamp() is { } make) return Chose(make, null, "nothing at Need");
-        if (March() is { } on)
+        foreach (var (goal, priority) in remake is { } again ? ranked.Where(r => r.Goal != again.Goal).Prepend(again) : ranked)
         {
-            ClearPlan(MarchingOn);
-            return Chose(on, null, "on toward the pass");
-        }
-        if (Serve() is { } duty)
-        {
-            ClearPlan(OnDuty);
-            return Chose(duty, null, "on its duty");
-        }
-        if (ComeForPeople() is { } come) return Chose(come.Steps != null ? WalkOfItsOwn(come) : come, Stat.Food, "someone to come for");
-        var kept = mind.Plan;
-        if (kept != null && FollowSteps() is { } onward) return Chose(onward, kept.Stat, HeldTo[kept.Stat]);
-        // A wait in force (WaitOn): what else it does, its plan kept.
-        if (kept != null && mind.Steps is [{ Verb: StepVerb.Wait }, ..]) return Chose(Idling(), kept.Stat, HeldTo[kept.Stat]);
-        if (mind.Plan is { } still && Pursue(still.Stat, still.Priority).Step is { } step)
-            return Chose(Commit(step), still.Stat, HeldTo[still.Stat]);
-        if (mind.Plan != null) ClearPlan(PlanRunner.StepsDone);
-        if (ranked is [(Stat.Food, >= Priority.Need), ..]) Disperse();
-        foreach (var (stat, priority) in remake is { } again ? ranked.Where(r => r.Stat != again.Stat).Prepend(again) : ranked)
-        {
-            var pursuit = Pursue(stat, priority);
+            var pursuit = PlanFor(goal, priority);
             if (pursuit.Step is { } next)
             {
-                Runner.Adopt(new Plan(stat, priority, world.Minute, TimeLimit(next.ForecastMinutes)));
-                var first = SetOut(Commit(next), stat, priority);
-                // A Need that found nothing (a wait in force) runs from the threats it held its ground against (FlightView).
-                flightView = null;
-                string? remade = remake?.Stat == stat ? "its plan remade on news of its own" : null;
-                if (mind.Steps is [{ Verb: StepVerb.Wait }, ..] && FleeThreats() is { } run) return Chose(run, stat, remade);
-                return Chose(first, stat, remade);
+                Runner.Adopt(new Plan(goal, priority, world.Minute, TimeLimit(next.ForecastMinutes)));
+                // The flee detour is read again: a Need that found nothing, a Wait, runs from threats it held its ground against.
+                var first = SetOut(Commit(next), goal, priority);
+                return Chose(first, goal, remake?.Goal == goal ? "its plan remade on news of its own" : null);
             }
             if (priority < Priority.Need) continue;
             if (pursuit.Reason is { } why)
             {
-                Drop(stat, priority, why);
+                Drop(goal, priority, why);
                 continue;
             }
-            events.Add(new NeedStuck(world.Minute, Id, Here, stat, priority, kept));
+            events.Add(new NeedStuck(world.Minute, Id, Here, goal, priority, heldAtItsStep));
             if (Explore() is { } look)
             {
-                Runner.Adopt(new Plan(stat, priority, world.Minute, TimeLimit(look.ForecastMinutes)));
-                return Chose(SetOut(Commit(look), stat, priority), stat, null);
+                Runner.Adopt(new Plan(goal, priority, world.Minute, TimeLimit(look.ForecastMinutes)));
+                return Chose(SetOut(Commit(look), goal, priority), goal, null);
             }
-            Drop(stat, priority, "stuck, with nowhere to explore");
+            Drop(goal, priority, "stuck, with nowhere to explore");
         }
-        return Chose(Idling(), null, "nothing else to do");
+        return Chose(NoPlan(), null, "nothing else to do");
     }
 
-    /// With no plan to act on: carrion, a walk of its own it is on, else what it keeps doing (Keep).
-    Next Idling() => Carrion() ?? (mind.Plan == null ? FollowSteps() : null) ?? Keep();
+    Next NoPlan() => (mind.Plan == null ? WorkSteps() : null) ?? NothingWanted();
 
-    /// Where its company has set out for (KinLeaving): the one tile a goal's planner weighs against staying.
-    TileId? only;
-
-    (Stat Stat, Priority Priority)? remake;
+    (Goal Goal, Priority Priority)? remake;
 
     static int TimeLimit(double forecastMinutes) => PlanRunner.TimeLimit(forecastMinutes);
 }

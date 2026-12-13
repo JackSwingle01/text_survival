@@ -11,7 +11,7 @@ namespace Survival.Web;
 /// actions in a fight) under ids, and the client posts an id back. The host keeps the exact activity
 /// behind each id, for that view only: an id from an older view is refused, never guessed at.
 ///
-/// Time is paced by the client. Posting a verb starts a job; posting {"advance":N} runs it for up to N
+/// Time is paced by the client. Posting a verb sets it under way; posting {"advance":N} runs it for up to N
 /// more game minutes, so a long action comes back as many views and the clock is seen to move. Waiting,
 /// resting, sleeping, walking and making run in those chunks, because Sim continues each of them
 /// across steps (a crossing resumes; a project in the pack is picked up where it was left). Work (foraging,
@@ -21,9 +21,9 @@ public sealed class GameHost
 {
     World? _world;
     SettlingPass? _settling;
-    Job? _job;
+    Underway? _underway;
     int _gen;
-    readonly Dictionary<string, Func<CellDto?, int?, int?, Job>> _verbs = [];
+    readonly Dictionary<string, Func<CellDto?, int?, int?, Underway>> _verbs = [];
     readonly List<LogDto> _log = [];
     // What the rounds of the fight under way told: the fight screen's own lines, apart from the walk before it.
     readonly List<LogDto> _encounterLog = [];
@@ -99,7 +99,7 @@ public sealed class GameHost
     static string Progress(SettlingPass pass) => JsonSerializer.Serialize(new SettlingDto(pass.DonePct, pass.Day, pass.DaysLong, pass.Done,
         pass.Crossed, pass.Dead, pass.InValley), HostJson.Default.SettlingDto);
 
-    /// One post from the client: {"verb":"12.3"} starts that verb; {"advance":15} runs the job under way
+    /// One post from the client: {"verb":"12.3"} starts that verb; {"advance":15} runs the activity under way
     /// for up to 15 game minutes; {"stop":true} drops it; {"wait":1}, with nothing under way, waits that many minutes
     /// at once, leaving nothing under way: the page's idle clock. Returns the view after.
     public string Act(string json)
@@ -107,24 +107,24 @@ public sealed class GameHost
         var a = JsonSerializer.Deserialize(json, HostJson.Default.ActDto) ?? throw new JsonException("No action");
         if (a.Verb != null)
         {
-            if (_job is { Finished: false }) throw new InvalidOperationException($"A job is under way ({_job.Label}): advance or stop it first");
+            if (_underway is { Finished: false }) throw new InvalidOperationException($"An activity is under way ({_underway.Label}): advance or stop it first");
             if (!_verbs.TryGetValue(a.Verb, out var start))
                 throw new ArgumentException($"No verb '{a.Verb}' in the current view (generation {_gen})");
-            _job = start(a.To, a.Minutes, a.Choice);
+            _underway = start(a.To, a.Minutes, a.Choice);
         }
         else if (a.Advance is int minutes)
         {
-            if (_job is not { Finished: false } job) throw new InvalidOperationException("No job under way to advance");
+            if (_underway is not { Finished: false } underway) throw new InvalidOperationException("Nothing under way to advance");
             if (minutes <= 0) throw new ArgumentOutOfRangeException(nameof(json), minutes, "Advance needs at least one minute");
-            Run(job, minutes);
+            Run(underway, minutes);
         }
         else if (a.Wait is int waited)
         {
-            if (_job is { Finished: false }) throw new InvalidOperationException($"A job is under way ({_job.Label}): advance or stop it first");
+            if (_underway is { Finished: false }) throw new InvalidOperationException($"An activity is under way ({_underway.Label}): advance or stop it first");
             if (waited <= 0) throw new ArgumentOutOfRangeException(nameof(json), waited, "A wait needs at least one minute");
             var wait = Survival.Verbs.At(W, AgentId.Player).Tile.Single(v => v.Activity is Wait);
-            _job = JobFor(wait with { Minutes = waited }, null, null);
-            if (!_job.Finished) Run(_job, waited);
+            _underway = UnderwayFor(wait with { Minutes = waited }, null, null);
+            if (!_underway.Finished) Run(_underway, waited);
         }
         else if (a.Look is { } look)
         {
@@ -134,14 +134,14 @@ public sealed class GameHost
         }
         else if (a.Stop == true)
         {
-            if (_job is { Finished: false } job)
+            if (_underway is { Finished: false } underway)
             {
-                if (job.Held) Took(job, new StepResult(Sim.Finish(W, AgentId.Player), 0, StepOutcome.Finished, null));
-                job.Finish("stopped", null);
+                if (underway.Held) Took(underway, new StepResult(Sim.Finish(W, AgentId.Player), 0, StepOutcome.Finished, null));
+                underway.Finish("stopped", null);
             }
         }
         else throw new ArgumentException("An act names a verb, an advance, a wait, a stop or a look");
-        if (_job is not { Finished: false } && BodyTakesOver() is { } asleep) _job = asleep;
+        if (_underway is not { Finished: false } && BodyTakesOver() is { } asleep) _underway = asleep;
         return View();
     }
 
@@ -149,7 +149,7 @@ public sealed class GameHost
 
     public byte[] Save()
     {
-        if (_job is { Finished: false }) throw new InvalidOperationException("Finish or stop the job under way before saving");
+        if (_underway is { Finished: false }) throw new InvalidOperationException("Finish or stop the activity under way before saving");
         return Encoding.UTF8.GetBytes(Survival.Save.ToJson(W));
     }
 
@@ -163,7 +163,7 @@ public sealed class GameHost
 
     void Reset()
     {
-        _job = null;
+        _underway = null;
         _receipt = null;
         _sleptUntil = null;
         _look = null;
@@ -172,10 +172,10 @@ public sealed class GameHost
         _verbs.Clear();
     }
 
-    // ---- jobs ----
+    // ---- the activity under way ----
 
     /// A verb under way. Budget: the minutes it runs for, or null for work that stops itself.
-    internal sealed class Job(string label, string kind, Activity activity, int? budget, bool chunked, TileId from, Direction? dir)
+    internal sealed class Underway(string label, string kind, Activity activity, int? budget, bool chunked, TileId from, Direction? dir)
     {
         public string Label { get; } = label;
         public string Kind { get; } = kind;
@@ -186,15 +186,15 @@ public sealed class GameHost
         public TileId From { get; } = from;
         public Direction? Dir { get; } = dir;
         public int Done { get; set; }
-        /// Work held in Sim between this job's chunks (Sim.Step with more): a stop must finish it.
+        /// Work held in Sim between its chunks (Sim.Step with more): a stop must finish it.
         public bool Held { get; set; }
-        /// The job's work session, ended or held: what the forage screen draws its finds and mood from.
+        /// Its work session, ended or held: what the forage screen draws its finds and mood from.
         public WorkSession? Session { get; set; }
         public bool Finished { get; private set; }
         /// How it ended (Sim's StepOutcome, or stopped by the client), once it has.
         public string? Outcome { get; private set; }
         public string? Reason { get; private set; }
-        /// How the fight ended, when a step of this job ended one: said in place of Sim's bare "fight over".
+        /// How the fight ended, when a step of it ended one: said in place of Sim's bare "fight over".
         public string? EncounterEnding { get; set; }
         public void Finish(string outcome, string? reason)
         {
@@ -206,7 +206,7 @@ public sealed class GameHost
 
     /// minutes: how long to run it, one of the verb's durations, where it offers a choice. choice: which of its
     /// variants (Verb.Variants), by index; the verb's own activity when none.
-    Job JobFor(Verb v, int? minutes, int? choice)
+    Underway UnderwayFor(Verb v, int? minutes, int? choice)
     {
         if (choice is int c)
         {
@@ -218,67 +218,67 @@ public sealed class GameHost
         if (minutes is int m && v.Durations?.Contains(m) != true)
             throw new ArgumentException($"'{v.Label}' does not run for {m} minutes");
         int? budget = minutes ?? (v.Minutes == Verbs.UntilDoneMinutes ? null : v.Minutes);
-        var job = new Job(v.Label, ViewBuilder.KindOf(v.Activity), v.Activity, budget, chunked, p.Tile, (v.Activity as Travel)?.Dir);
-        // A refused verb never starts: no time passes, and the refusal comes back as the job's reason.
-        if (v.Refused != null) job.Finish("refused", v.Refused.Reason);
-        return job;
+        var underway = new Underway(v.Label, ViewBuilder.KindOf(v.Activity), v.Activity, budget, chunked, p.Tile, (v.Activity as Travel)?.Dir);
+        // A refused verb never starts: no time passes, and the refusal comes back as its reason.
+        if (v.Refused != null) underway.Finish("refused", v.Refused.Reason);
+        return underway;
     }
 
     /// Dropped asleep from exhaustion (Body.IsAsleep), the player has nothing to choose until they wake:
-    /// the job under way is the body's own sleep, run in the client's chunks like any other, and no stop
-    /// ends it (a stop ends this job, and the next is the sleep again). Only while that sleep can run: a
+    /// the activity under way is the body's own sleep, run in the client's chunks like any other, and no stop
+    /// ends it (a stop ends it, and the next is the sleep again). Only while that sleep can run: a
     /// fight holds a sleeper to its rounds, and its view offers them.
-    Job? BodyTakesOver()
+    Underway? BodyTakesOver()
     {
         var p = W.Agent(AgentId.Player);
         if (!Sim.IsAlive(p) || !Body.IsAsleep(p.Body)) return null;
         var sleep = new Sleep(AgentId.Player);
         if (Sim.Refusal(W, sleep) != null) return null;
-        return new Job("Asleep", ViewBuilder.KindOf(sleep), sleep, Body.AsleepMinutesLeft(p.Body), chunked: true, p.Tile, null);
+        return new Underway("Asleep", ViewBuilder.KindOf(sleep), sleep, Body.AsleepMinutesLeft(p.Body), chunked: true, p.Tile, null);
     }
 
     /// Work that takes time, run in chunks and held between them: a search, a butchering, a walk about.
     static bool HeldWork(Activity a) => Activities.Of(a).Chunking == Chunking.HeldInChunks;
 
-    void Run(Job job, int chunk)
+    void Run(Underway underway, int chunk)
     {
         var w = W;
-        if (!job.Chunked)
+        if (!underway.Chunked)
         {
-            var whole = Sim.Step(w, job.Activity, job.Budget ?? Verbs.UntilDoneMinutes);
-            Took(job, whole);
-            job.Finish(whole);
+            var whole = Sim.Step(w, underway.Activity, underway.Budget ?? Verbs.UntilDoneMinutes);
+            Took(underway, whole);
+            underway.Finish(whole);
             return;
         }
-        int left = (job.Budget ?? Verbs.UntilDoneMinutes) - job.Done;
+        int left = (underway.Budget ?? Verbs.UntilDoneMinutes) - underway.Done;
         int minutes = Math.Min(chunk, left);
-        bool more = HeldWork(job.Activity) && minutes < left;
-        var r = Sim.Step(w, job.Activity, minutes, more);
-        job.Session = r.Work ?? job.Session;
-        job.Held = more && Sim.WorkUnderWay(w, AgentId.Player) != null;
-        Took(job, r);
+        bool more = HeldWork(underway.Activity) && minutes < left;
+        var r = Sim.Step(w, underway.Activity, minutes, more);
+        underway.Session = r.Work ?? underway.Session;
+        underway.Held = more && Sim.WorkUnderWay(w, AgentId.Player) != null;
+        Took(underway, r);
         // A chunk that ran all its minutes with no reason has only reached the client's chunk boundary;
-        // anything else (a stop with a reason: arrived, made, interrupted, refused) is the job's end.
-        if (r.Reason != null || r.MinutesElapsed < minutes || job.Done >= (job.Budget ?? Verbs.UntilDoneMinutes)) job.Finish(r);
+        // anything else (a stop with a reason: arrived, made, interrupted, refused) is its end.
+        if (r.Reason != null || r.MinutesElapsed < minutes || underway.Done >= (underway.Budget ?? Verbs.UntilDoneMinutes)) underway.Finish(r);
     }
 
-    void Took(Job job, StepResult r)
+    void Took(Underway underway, StepResult r)
     {
-        job.Done += r.MinutesElapsed;
-        foreach (var n in r.Events.OfType<Noticed>().Where(n => n.Who == AgentId.Player && Woke(job, n)))
+        underway.Done += r.MinutesElapsed;
+        foreach (var n in r.Events.OfType<Noticed>().Where(n => n.Who == AgentId.Player && Woke(underway, n)))
             _receipt = Morning(n.Receipt);
         foreach (var line in Narration.Heard(W, r.Events))
         {
             _log.Add(Words.Log(line));
-            if (job.Activity is Fight) _encounterLog.Add(Words.Log(line));
-            if (line.Event is EncounterEnded) job.EncounterEnding = line.Text;
+            if (underway.Activity is Fight) _encounterLog.Add(Words.Log(line));
+            if (line.Event is EncounterEnded) underway.EncounterEnding = line.Text;
         }
         if (_log.Count > MaxLog) _log.RemoveRange(0, _log.Count - MaxLog);
-        if (job.Activity is Sleep) _sleptUntil = W.Minute;
+        if (underway.Activity is Sleep) _sleptUntil = W.Minute;
     }
 
     /// Only waking tells what changed: coming back from a trip, the page shows the camp as it is.
-    bool Woke(Job job, Noticed n) => job.Activity is Sleep || n.Minute <= _sleptUntil + 1;
+    bool Woke(Underway underway, Noticed n) => underway.Activity is Sleep || n.Minute <= _sleptUntil + 1;
 
     ReceiptDto Morning(Receipt r)
     {
@@ -308,12 +308,12 @@ public sealed class GameHost
         if (Combat.EncounterOf(W, AgentId.Player) == null) _encounterLog.Clear();
         var b = new ViewBuilder(W, _gen);
         var player = W.Agent(AgentId.Player);
-        var view = b.Build(_job, _receipt, _log, _encounterLog) with
+        var view = b.Build(_underway, _receipt, _log, _encounterLog) with
         {
             Look = _look is { } t ? Look(player, t) : null,
         };
-        foreach (var (id, verb) in b.Verbs) _verbs[id] = (_, minutes, choice) => JobFor(verb, minutes, choice);
-        foreach (var (id, fight) in b.CombatVerbs) _verbs[id] = (to, _, _) => CombatJob(fight, to);
+        foreach (var (id, verb) in b.Verbs) _verbs[id] = (_, minutes, choice) => UnderwayFor(verb, minutes, choice);
+        foreach (var (id, fight) in b.CombatVerbs) _verbs[id] = (to, _, _) => CombatUnderway(fight, to);
         _receipt = null; // shown once
         return view;
     }
@@ -332,13 +332,13 @@ public sealed class GameHost
     }
 
     /// The move as the verbs offer it; a Move takes the cell clicked, refused as Step would refuse it.
-    Job CombatJob(Verb v, CellDto? to)
+    Underway CombatUnderway(Verb v, CellDto? to)
     {
         var p = W.Agent(AgentId.Player);
         var act = (Fight)v.Activity;
         if (act.Action == CombatAction.Move) act = act with { To = to is { } c ? new Cell(c.X, c.Y) : throw new ArgumentException("Move needs a cell (to)") };
-        var job = new Job(Names.Title(act.Action), "fight", act, 1, false, p.Tile, null);
-        if (Sim.Refusal(W, act) is { } refused) job.Finish("refused", refused.Reason);
-        return job;
+        var underway = new Underway(Names.Title(act.Action), "fight", act, 1, false, p.Tile, null);
+        if (Sim.Refusal(W, act) is { } refused) underway.Finish("refused", refused.Reason);
+        return underway;
     }
 }

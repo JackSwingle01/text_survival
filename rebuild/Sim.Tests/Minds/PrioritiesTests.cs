@@ -83,7 +83,7 @@ public class PrioritiesTests
     }
 
     /// One ladder: a player and a fresh NPC (no plan to see to) sharing a body read the same priorities. Warmth is
-    /// the NPC's own, the camp's fire forecast, so it is left out; its camp holds its water stock, so water is the body's.
+    /// the NPC's own, the camp's fire forecast, so it is left out; its camp holds its water and food stocks, so water and food are the body's.
     [Theory]
     [InlineData(0.95, 0.9, 2.0)]
     [InlineData(0.55, 0.2, 17.0)]
@@ -100,11 +100,12 @@ public class PrioritiesTests
         npc.Members[0] = b;
         (npc.Mind).TargetFatKg = b.FatKg;
         TestKit.Give(Items.PileAt(w, npc.Tile), Resource.Water, Npc.WaterStockL);
+        TestKit.Give(Items.PileAt(w, npc.Tile), Resource.Berries, Npc.FoodStockKcal / Items.Resources[Resource.Berries].KcalPerKg + 1);
         Minds.Decide(w, npc, []);
         var decided = (npc.Mind).LastDecision!.Ranked;
         var read = Priorities.Of(w, AgentId.Player);
-        foreach (var stat in Priorities.Ladder.Where(s => s != Stat.Warmth))
-            Assert.Equal((stat, read[stat]), (stat, decided.FirstOrDefault(x => x.Stat == stat).Priority));
+        foreach (var stat in Enum.GetValues<Stat>().Where(s => s != Stat.Warmth))
+            Assert.Equal((stat, read[stat]), (stat, decided.FirstOrDefault(x => x.Goal == Goals.Of(stat)).Priority));
     }
 
     /// A Want from a waking day of sleep debt (16 h), a Need once tiredness begins (18 h), Critical where a body may
@@ -148,6 +149,31 @@ public class PrioritiesTests
         b.CaloriesKcal = 0;
         Assert.True(Priorities.Starving(b, Species.Human));
         Assert.Equal(Priority.Critical, Priorities.FoodPriority(b, Species.Human, b.FatKg, false));
+    }
+
+    /// Sated, fat at its target and the stomach fed: food is None, as water is once it lasts the day. Either one short brings back the Want.
+    [Fact]
+    public void Food_FedAtItsTargetFat_IsNone_AndEitherShortIsAWant()
+    {
+        var b = BodyState.BaselineHuman();
+        double capacity = Body.CaloriesCapacityKcal(b);
+        b.CaloriesKcal = Priorities.FedPct * capacity;
+        Assert.Equal(Priority.None, Priorities.FoodPriority(b, Species.Human, b.FatKg, false));
+        Assert.Equal(Priority.None, Priorities.FoodPriority(b, Species.Human, b.FatKg - 0.5, false)); // over its target
+        Assert.Equal(Priority.Want, Priorities.FoodPriority(b, Species.Human, b.FatKg + 0.01, false)); // fat just short
+        b.CaloriesKcal = Priorities.FedPct * capacity - 1;
+        Assert.Equal(Priority.Want, Priorities.FoodPriority(b, Species.Human, b.FatKg, false)); // the stomach short of fed
+    }
+
+    /// A Need met gives way to None, not to a Want held: past the satisfied line and fed, a sated body has nothing to see to.
+    [Fact]
+    public void Food_ANeedSeenTo_HoldsToTheSatisfiedLine_ThenIsNoneWhenSated()
+    {
+        var b = BodyState.BaselineHuman();
+        b.CaloriesKcal = Body.CaloriesCapacityKcal(b);
+        double target = b.FatKg + 0.5 * Priorities.SatisfiedShortfallKcal / Body.KcalPerKgFat;
+        Assert.Equal(Priority.Want, Priorities.FoodPriority(b, Species.Human, target, seeingTo: true));
+        Assert.Equal(Priority.None, Priorities.FoodPriority(b, Species.Human, b.FatKg, seeingTo: true));
     }
 
     /// With fat at its target: Need exactly while the hunger pang is felt.

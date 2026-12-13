@@ -320,7 +320,7 @@ export function createMap(canvas, state, { onHover, onClick, onBody = () => {} }
     }
 
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0); // the light, the snow and the vignette cover the canvas, not the world
-    // the light, eased across the minutes a job plays
+    // the light, eased across the minutes a verb plays
     const light = sky.at(v.clock, v.minute, S.displayMinute);
     if (light.night > 0) {
       ctx.fillStyle = `rgba(14,22,40,${light.night})`;

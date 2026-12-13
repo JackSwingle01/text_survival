@@ -31,7 +31,7 @@ public class CampBuildsTests
     {
         var w = Builder(out var tile, out var pack);
         TestKit.GivePieces(pack, Resource.PineBranch, 5);
-        Assert.StartsWith("you need 6 pine branches", Sim.Step(w, new Make(P, "lean_to"), 60).InterruptedReason);
+        Assert.StartsWith("you need 6 pine branches", Sim.Step(w, new Make(P, "lean_to"), 60).Reason);
         TestKit.GivePieces(pack, Resource.PineBranch, 1);
         var r = Sim.Step(w, new Make(P, "lean_to"), 60);
         Assert.Equal((Shelters.BuiltReason, 30), (r.Stop, r.MinutesElapsed));
@@ -99,7 +99,7 @@ public class CampBuildsTests
         var w = Builder(out var tile, out var pack);
         TestKit.GivePieces(pack, Resource.BirchBranch, 12);
         TestKit.GivePieces(pack, Resource.Rope, 1);
-        Assert.StartsWith("you need 2 ", Sim.Step(w, new Make(P, "branch_hut"), 60).InterruptedReason);
+        Assert.StartsWith("you need 2 ", Sim.Step(w, new Make(P, "branch_hut"), 60).Reason);
         TestKit.GivePieces(pack, Resource.Rope, 1);
         var r = Sim.Step(w, new Make(P, "branch_hut"), 60);
         Assert.Equal((Shelters.BuiltReason, 45), (r.Stop, r.MinutesElapsed));
@@ -139,8 +139,8 @@ public class CampBuildsTests
         Assert.Single(w.Shelters, kv => kv.Key == tile);
         Assert.Contains(r.Events, e => e is ShelterTakenDown { Name: "Lean-to" });
         // A hut stands: neither shelter goes up over it.
-        Assert.Contains("already a shelter", Sim.Step(w, new Make(P, "lean_to"), 10).InterruptedReason);
-        Assert.Contains("already a shelter", Sim.Step(w, new Make(P, "branch_hut"), 10).InterruptedReason);
+        Assert.Contains("already a shelter", Sim.Step(w, new Make(P, "lean_to"), 10).Reason);
+        Assert.Contains("already a shelter", Sim.Step(w, new Make(P, "branch_hut"), 10).Reason);
     }
 
     /// While the hut goes up the lean-to still stands; a save in the middle changes nothing.
@@ -151,7 +151,7 @@ public class CampBuildsTests
         TestKit.GivePieces(pack, Resource.PineBranch, 18);
         TestKit.GivePieces(pack, Resource.Rope, 2);
         Sim.Step(w, new Make(P, "lean_to"), 60);
-        Assert.Null(Sim.Step(w, new Make(P, "branch_hut"), 20).InterruptedReason);
+        Assert.Null(Sim.Step(w, new Make(P, "branch_hut"), 20).Reason);
         Assert.Equal(ShelterKind.LeanTo, Shelters.At(w, tile)!.Kind);
         w = TestWorlds.Load(Save.ToJson(w));
         var r = Sim.Step(w, new Make(P, "branch_hut"), 60);
@@ -169,7 +169,7 @@ public class CampBuildsTests
         Shelters.Place(w, tile, new ShelterDef("Collapsed Lean-to", ShelterKind.LeanTo));
         TestKit.GivePieces(pack, Resource.PineBranch, 12);
         TestKit.GivePieces(pack, Resource.Rope, 2);
-        Assert.Contains("already a shelter", Sim.Step(w, new Make(P, "branch_hut"), 10).InterruptedReason);
+        Assert.Contains("already a shelter", Sim.Step(w, new Make(P, "branch_hut"), 10).Reason);
     }
 
     // ---- fire pits ----
@@ -180,7 +180,7 @@ public class CampBuildsTests
     public void MoundPit_NeedsDigging_TakesThreeHours_AndDigsAColdPit()
     {
         var w = Builder(out var tile, out var pack);
-        Assert.Equal("you need something for digging", Sim.Step(w, new Make(P, "mound_fire_pit"), 60).InterruptedReason);
+        Assert.Equal("you need something for digging", Sim.Step(w, new Make(P, "mound_fire_pit"), 60).Reason);
         pack.Gear.Add(Items.Make("bone_shovel"));
         var r = Sim.Step(w, new Make(P, "mound_fire_pit"), 240);
         Assert.Equal((Shelters.BuiltReason, 180), (r.Stop, r.MinutesElapsed));
@@ -188,7 +188,7 @@ public class CampBuildsTests
         Assert.Equal(PitType.Mound, pit.Pit);
         Assert.False(Fire.IsActive(pit));
         Assert.Equal(new Cause(P, "dug by the player"), pit.Cause);
-        Assert.Contains("already as good", Sim.Step(w, new Make(P, "mound_fire_pit"), 10).InterruptedReason);
+        Assert.Contains("already as good", Sim.Step(w, new Make(P, "mound_fire_pit"), 10).Reason);
     }
 
     /// The pit someone lit a fire in becomes a mound, once its fire is out.
@@ -199,7 +199,7 @@ public class CampBuildsTests
         pack.Gear.Add(Items.Make("bone_shovel"));
         var id = new FireId(w.NextFireId++);
         w.Fires[id] = new FireState { Tile = tile, Pit = PitType.Open, BurningKg = { [Resource.BirchFirewood] = 3 } };
-        Assert.Equal("put the fire out first", Sim.Step(w, new Make(P, "mound_fire_pit"), 10).InterruptedReason);
+        Assert.Equal("put the fire out first", Sim.Step(w, new Make(P, "mound_fire_pit"), 10).Reason);
         w.Fires[id].BurningKg.Clear();
         Assert.Equal(Shelters.BuiltReason, Sim.Step(w, new Make(P, "mound_fire_pit"), 240).Stop);
         Assert.Equal((id, PitType.Mound), (Fire.PitAt(w, tile), w.Fires[id].Pit));
@@ -212,10 +212,10 @@ public class CampBuildsTests
     {
         var w = Builder(out var tile, out var pack);
         pack.Gear.Add(Items.Make("bone_shovel"));
-        Assert.Null(Sim.Step(w, new Make(P, "mound_fire_pit"), 30).InterruptedReason);
+        Assert.Null(Sim.Step(w, new Make(P, "mound_fire_pit"), 30).Reason);
         w.Fires[new FireId(w.NextFireId++)] = new FireState { Tile = tile, Pit = PitType.Open, BurningKg = { [Resource.BirchFirewood] = 3 } };
         var r = Sim.Step(w, new Make(P, "mound_fire_pit"), 240);
-        Assert.Equal((0, "put the fire out first"), (r.MinutesElapsed, r.InterruptedReason));
+        Assert.Equal((0, "put the fire out first"), (r.MinutesElapsed, r.Reason));
         Assert.Equal(PitType.Open, PitHere(w, tile)!.Pit);
     }
 
@@ -224,20 +224,20 @@ public class CampBuildsTests
     {
         var w = Builder(out var tile, out var pack);
         TestKit.GivePieces(pack, Resource.Stone, 10);
-        Assert.Equal("you need a mound fire pit here", Sim.Step(w, new Make(P, "stone_ring"), 60).InterruptedReason);
+        Assert.Equal("you need a mound fire pit here", Sim.Step(w, new Make(P, "stone_ring"), 60).Reason);
         w.Fires[new FireId(w.NextFireId++)] = new FireState { Tile = tile, Pit = PitType.Open };
-        Assert.Equal("you need a mound fire pit here", Sim.Step(w, new Make(P, "stone_ring"), 60).InterruptedReason);
+        Assert.Equal("you need a mound fire pit here", Sim.Step(w, new Make(P, "stone_ring"), 60).Reason);
         PitHere(w, tile)!.Pit = PitType.Mound;
         TestKit.ClearResources(pack);
         TestKit.GivePieces(pack, Resource.Stone, 9);
-        Assert.StartsWith("you need 10 stones", Sim.Step(w, new Make(P, "stone_ring"), 60).InterruptedReason);
+        Assert.StartsWith("you need 10 stones", Sim.Step(w, new Make(P, "stone_ring"), 60).Reason);
         TestKit.GivePieces(pack, Resource.Stone, 1);
         var r = Sim.Step(w, new Make(P, "stone_ring"), 240);
         Assert.Equal((Shelters.BuiltReason, 100), (r.Stop, r.MinutesElapsed));
         Assert.Equal((PitType.Stone, 0), (PitHere(w, tile)!.Pit, Items.Count(pack, Resource.Stone)));
-        Assert.Contains("already as good", Sim.Step(w, new Make(P, "stone_ring"), 10).InterruptedReason);
+        Assert.Contains("already as good", Sim.Step(w, new Make(P, "stone_ring"), 10).Reason);
         pack.Gear.Add(Items.Make("bone_shovel"));
-        Assert.Contains("already as good", Sim.Step(w, new Make(P, "mound_fire_pit"), 10).InterruptedReason);
+        Assert.Contains("already as good", Sim.Step(w, new Make(P, "mound_fire_pit"), 10).Reason);
 
         // With a shovel the ring goes faster.
         var w2 = Builder(out var tile2, out var pack2);
@@ -294,7 +294,7 @@ public class CampBuildsTests
         TestKit.GivePieces(pack, Resource.Rope, 2);
         TestKit.GivePieces(pack, Resource.Sinew, 4);
         Branches4(pack);
-        Assert.Equal("you need something for sewing", Sim.Step(w, new Make(P, "hide_tent"), 60).InterruptedReason);
+        Assert.Equal("you need something for sewing", Sim.Step(w, new Make(P, "hide_tent"), 60).Reason);
         Sewing(pack);
         var made = MakeUntilMade(w, "hide_tent");
         Assert.Equal(180, made);
@@ -310,7 +310,7 @@ public class CampBuildsTests
         TestKit.GivePieces(pack, Resource.CuredMammothHide, 2);
         TestKit.GivePieces(pack, Resource.Sinew, 4);
         Branches4(pack);
-        Assert.Equal("you need something for sewing", Sim.Step(w, new Make(P, "mammoth_hide_tent"), 60).InterruptedReason);
+        Assert.Equal("you need something for sewing", Sim.Step(w, new Make(P, "mammoth_hide_tent"), 60).Reason);
         Sewing(pack);
         Assert.Equal(240, MakeUntilMade(w, "mammoth_hide_tent")); // #444: 241, the hands cooling by the new wind curve; 240 again, a working body warmer
         Assert.Contains(pack.Gear, g => g.Kind == "mammoth_hide_tent");
@@ -325,7 +325,7 @@ public class CampBuildsTests
             var r = Sim.Step(w, new Make(P, recipe), 60);
             minutes += r.MinutesElapsed;
             if (r.Events.OfType<Made>().Any(e => e.Succeeded)) return minutes;
-            Assert.True(r.Stop == StopReason.Done || r.Stop == Making.Failed, $"{recipe}: {r.InterruptedReason}");
+            Assert.True(r.Stop == StopReason.Done || r.Stop == Making.Failed, $"{recipe}: {r.Reason}");
             var body = w.Agent(P).Body;
             TestKit.TopUp(body);
         }
@@ -338,7 +338,7 @@ public class CampBuildsTests
         var w = Builder(out var tile, out var pack);
         TestKit.GivePieces(pack, Resource.CuredHide, 4);
         TestKit.GivePieces(pack, Resource.Sinew, 6);
-        Assert.Equal("you need something for sewing", Sim.Step(w, new Make(P, "sleeping_bag"), 60).InterruptedReason);
+        Assert.Equal("you need something for sewing", Sim.Step(w, new Make(P, "sleeping_bag"), 60).Reason);
         Sewing(pack);
         w.Minute = 15 * 60;
         Assert.Equal(Work.Dark.Reason, Sim.Refusal(w, new Make(P, "sleeping_bag"))?.Reason);
@@ -359,7 +359,7 @@ public class CampBuildsTests
         Items.Add(pack, Resource.SphagnumMoss, 1.2);
         Items.Add(pack, Resource.PineNeedles, 0.24);
         TestKit.GivePieces(pack, Resource.Hide, 1);
-        Assert.StartsWith("you need 1 cured hide", Sim.Step(w, new Make(P, recipe), 60).InterruptedReason);
+        Assert.StartsWith("you need 1 cured hide", Sim.Step(w, new Make(P, recipe), 60).Reason);
         TestKit.GivePieces(pack, Resource.CuredHide, 1);
         w.Minute = 15 * 60;
         Assert.Equal(Work.Dark.Reason, Sim.Refusal(w, new Make(P, recipe))?.Reason);

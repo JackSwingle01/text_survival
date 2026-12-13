@@ -12,14 +12,44 @@ if another one could be added by editing a content file alone, it is a member.
 ## Needs
 
 **Stat**:
-One of the things a body must keep up: warmth, water, food, rest. Every person has
-all four; an animal has water, food and rest. An NPC also ranks two that are not kept up but answered:
-Health, first, ranked by `Priorities.HealthPriority`, and Dirty, last and never above Want.
+One of the things a body must keep up or answer, in code `Stat`. Five are kept up: warmth, water, food, rest and
+company; every person has all five, an animal water, food, rest and company. Two are answered, not kept up: Health,
+ranked by `Priorities.HealthPriority`, and Dirty, last and never above Want. Each stat's priority is a goal on the
+ladder; the job and the kit are goals too, but no stat.
+
+**Company**:
+The stat for being with one's own kind. It drains apart from them, faster the higher the species'
+cohesion, so a caribou alone needs its herd within an hour and a half and a bear never does. Beside them it fills
+by the square root of what it thinks of each of its kind there, summed: in about an hour beside one it thinks of
+at the seeded opinion, faster in a bigger group, or in a quarter of an hour of two people talking. Its goal is
+planned as every stat's, the fill at each tile its source's rate, so a herd farther off beats a pair next door
+when its fill makes up for the walk. With none of its kind made out, it goes to where it last saw one it thinks well
+of, by its memory alone, and looks outward from there; remembering none, it skips, and the Need holds with no plan
+until it sees one of its kind. Never Critical for any kind. Its Want starts at half and is held short of full. Too little makes sleep lighter: it repays less and
+wakes the sleeper more often.
+_Avoid_: loneliness, morale, social need
+
+**Food**:
+The stat for what the body has eaten: its stomach and its fat, read against the fat it is used to, `Mind.FatUsedToKg`.
+Critical when starving, a Need when hungry or short of its fat, a Want until sated, and None once sated: the fat at its
+target, the stomach fed and, for hands by day, the camp's pile holding its food stock, as water is None once it lasts the
+day and the camp's water is stocked. Food carried is not yet stocked, so a stocking trip's Want lasts until the haul is home.
+_Avoid_: hunger, calories, nutrition
+
+**Kit**:
+The goal of keeping one's tools fit: a blade dull past `Deciding.SharpenAtPct` is sharpened. A goal that is no stat,
+like the job: it is of the tools, not the body. Never above Want, and first in the ladder, so it is seen to before
+every other Want and after every Need.
+_Avoid_: maintenance, upkeep
 
 **Priority**:
-How urgent a stat is right now: Critical, Need or Want. Priority decides first; within a priority the
-stats rank health, then warmth, then water, then rest, then food. An agent acts on its top-ranked stat.
+How urgent a goal is right now: Critical, Need or Want. Priority decides first; within a priority, goals
+rank in the ladder's order, `Priorities.Ladder`. An agent acts on its top-ranked goal.
 _Avoid_: tier, level, urgency score
+
+**Ladder**:
+The order the mind's goals rank in within a priority, `Priorities.Ladder`.
+_Avoid_: hierarchy
 
 **Critical**:
 The priority where a stat means imminent death: drop whatever you are doing.
@@ -30,7 +60,8 @@ The priority for what it takes to survive the day, or to bring a stat back up to
 _Avoid_: wanted, required
 
 **Want**:
-The priority for anything beyond the day's survival: stockpiling, a surplus, comfort.
+The priority for anything beyond the day's survival: stockpiling, a surplus, comfort. A stat with nothing to top up,
+its body sated and its camp's stock full, is at no priority at all, so the Wants below it on the ladder get their turn.
 _Avoid_: optional, luxury
 
 **Source**:
@@ -38,28 +69,54 @@ A place where a stat can be met right now, with what it offers there: grazing, o
 den, a carcass, a pile, a cache.
 _Avoid_: offer, patch, spot
 
+**No-source response**:
+What a goal's planner does when it knows no source, declared by that planner and never by the ladder: explore, as
+food, water and fuel do; search from where it last saw them, as company does for one it remembers; or skip, as
+company does remembering none. A skipped Need is held with no plan and counts as nothing the agent can act on: no
+gate that waits for nothing at Need waits on it.
+_Avoid_: fallback, default
+
 **Route**:
 The way an agent will walk to a source: the tiles in order, with the minutes and calories it costs.
 _Avoid_: path, trip
 
 **Goal**:
-What a plan is for: one stat at a priority, the top-ranked one with a step. Met when the stat falls below
-that priority, which is the plan's done test.
+What the ladder ranks and a plan is for: a stat at a priority, or the job, or the kit. In code `Goal`; a stat's
+goal has the stat's number. A plan's goal is the top-ranked one with a step, met when it falls below that priority,
+which is the plan's done test.
 _Avoid_: aim, purpose, need
 
 **Plan**:
 What an agent has decided to do about its goal: a checklist of steps, a done test and a
 time limit. Made when the agent sets out, and made again only
 on news: a step failing, an interrupt, the time limit. Out of steps but not done, it makes the next
-trip's steps under the same plan.
+trip's steps under the same plan. The plan in force is the one not yet ended; walking it is not deciding.
 _Avoid_: goal, errand, task
 
-**Duty**:
-The work a band's leader sets a person for the day: forage, trap, hunt, build, process or research, at
-a tile. It ranks under the person's own Critical and Need and over everything else, so a person on duty
-turns aside to drink or warm up and comes back to it. At dusk, or when it is done or cannot be done, it
-closes with a reason the dusk report reads. In code, `Duty`.
-_Avoid_: order, assignment
+**Job**:
+The work another sets a person: a band's leader for the day, or one who asked "would you...?" or "come with
+me": forage, trap, hunt, build, process, research or fetch water at a tile, **explore**, or **come along**. It is a goal
+on the ladder fixed at Need and last at every tie, so any Need of the person's own outranks it and every Want
+yields to it: a person on the job turns aside to drink or warm up and comes back to it. A job set by another
+works from the setter's camp and brings its takings there; the person's own camp stays where it was. Its steps are
+planned once and walked as one plan. At dusk, when it is done, when it cannot be done or when the one who
+set it releases it, it closes with a reason. The march of the settling pass is one, Critical while kin are
+ahead. In code, `Job`.
+_Avoid_: duty, order, assignment
+
+**Explore**:
+A job with no destination: the explorer goes for ground it has never seen, one leg at a time. Each leg is a walk to
+the nearest **frontier** tile from which it can still walk back to camp before dusk, and from which it would find its
+way home; on arrival it picks the next. When no frontier tile leaves that time, the leg is home, and the job closes at
+camp at dusk as every day job does. The dusk report says what each member found on ground new to them: kinds of
+ground new to the band's list, water, herds, and the sign of what hunts. In band play a leader sets it at dawn; in the
+game a person is asked it through "would you...?".
+_Avoid_: scout, survey, wander
+
+**Frontier**:
+The edge of what an agent has seen, by its own memory and never the world: a tile whose ground it knows, that it has
+not stood on, beside a tile it has never seen. In code, `Frontier`.
+_Avoid_: fog line, unexplored edge
 
 **Step**:
 One item on a plan: a target, the verb to do there, a done test and a time limit. Walked to and done
@@ -81,15 +138,20 @@ How long a step or a plan may run before it counts as failed: about twice its fo
 _Avoid_: budget, timeout
 
 **Detour**:
-A step pushed on the head of a plan by something that comes up on the way, after which the plan carries
-on: a flee, making room in the pack. Every other interrupt ends the plan instead.
+A step pushed on the head of a plan by a fact on the way, after which the plan carries on with the same
+steps: a flee, making room in the pack at a source, stanching a Critical bleed, and, at a step, a Need beside the
+plan's met from what is in hand, each listed in `IStepper.Detours`.
 _Avoid_: sub-plan
 
 **Interrupt**:
-An event that ends a step or a plan before its done test: a stat worse than the plan's goal, a
-Critical core, a failed step, the time limit, one it travels with setting out.
-The agent plans again.
+News that ends a plan before its done test: the runner's own, in `PlanRunner.Interrupt`, and the mind's,
+in `IStepper.Interrupts`. The agent plans again.
 _Avoid_: abort, cancel
+
+**Stop**:
+An activity ended before its minutes by a rule read each minute, in `Sim.Step` and the scheduler; the
+mind then decides again. Not an interrupt, which ends a plan. In code, `StopKind.Stopped`.
+_Avoid_: interrupt
 
 **Failed source**:
 A source a step failed at, marked with the minute; the planner passes it over for a while, so the plan
@@ -267,6 +329,14 @@ Spoiling can bring nausea; an animal's never does.
 Read as "40% spoiled".
 _Avoid_: spoilage, going off, decay
 
+**Stagnant**:
+The effect water holds when it was drawn from still water while that was not ice, 0 to 1 by the share of it that was,
+mixed by weight with the rest of a container's water. Which sources are still is content. Drinking Stagnant water,
+carried or straight from the source, can bring nausea, more the more of it; heat clears it. Running water, melted snow
+and melted ice are never Stagnant, and neither is the water standing on the ground.
+Read as "50% stagnant".
+_Avoid_: dirty water, foul, contaminated
+
 **Frozen**:
 The effect meat, fish and carcasses hold as they freeze, 0 thawed to 1 frozen through, on each piece and
 carcass. It rises every minute in air below 32 °F and falls above it, faster the further the air is from
@@ -323,14 +393,14 @@ _Avoid_: result, status
 **Project**:
 Work on a recipe that is not finished yet, keeping its progress: on the tile for something placed, as
 an unfinished item in the pack for something carried.
-_Avoid_: job, task, build in progress
+_Avoid_: task, build in progress
 
 **Transformation**:
 Inputs at a station being turned into a recipe's result by the station, with no person working: meat
 cooking at a fire, a hide curing on a rack. It makes a different thing and never goes back, which is
 what tells it from an effect. Its rate comes from the exposure at the station. Melting snow at a fire holds no input: set going, it takes the tile's snow while there
 is any and adds its result each unit of work until its cap waits there. In code, `Ongoing`.
-_Avoid_: job, project, process
+_Avoid_: project, process
 
 **Station**:
 A location feature that works transformations, with room for a set number at once: a fire, a curing
@@ -411,7 +481,7 @@ _Avoid_: action, combat action, option, command
 
 **Activity**:
 A verb an agent has chosen and is carrying out.
-_Avoid_: task, job, action
+_Avoid_: task, action
 
 **Refusal**:
 Why a verb can't start now, naming what is missing and how much where getting it would help.
@@ -461,28 +531,28 @@ _Avoid_: group, flock
 
 **Cohesion**:
 How strongly an animal sticks with its group, from a bear's none to a caribou's strong pull: going
-somewhere its kin aren't costs it more, and under attack it holds with them. Its kin are its company,
+somewhere its kin aren't costs it more, apart from them its company drains faster, and under attack it holds with them. Its kin are its company,
 of any species. People travelling together keep with each other by the same rules, at one
 cohesion for every person.
 _Avoid_: herding instinct, sociality
 
-**Travelling together**:
-An agreement between two people to keep together, held by both and saved: no leader. While it holds,
-one setting out from the other's tile interrupts the other, asleep or not, and is followed to where it
-is going; one alone with nothing at Need waits for the other coming, or goes to the nearest within sight;
-a trip to where none of them are costs more. A stat at Critical, or a plan at Need, is seen to
-first, and nothing stops a person eating, drinking or warming up. It ends when either thinks less than
+**Come along**:
+The job of travelling together, held by one person: asked "come with me" and agreed, it follows the one who asked
+until released. The job is at Need once the one it follows is on the move away from it, which interrupts
+it, asleep or not, and holds until it is beside them again; one standing still pulls it from nothing. Its
+company is the plain stat. Any Need of its own is seen to first. It ends when either thinks less than
 nothing of the other, when one dies or leaves the world, or when either ends it. Sharing a camp
 is not travelling together.
 _Avoid_: following, party, group
 
 **Proposal**:
 What one person puts to another on its tile: give it something, ask it for water or food, come with me,
-go your own way. A person at Need for water or food asks too, before going for its own: the player
+would you...?, go your own way. A person at Need for water or food asks too, before going for its own: the player
 is offered a give for ten minutes, and letting it lapse is the refusal. The other decides from its own needs and its opinion of the one proposing, at once, and
 its answer is a line in the log; when it says no, the line says why. A gift moves its opinion of the giver;
-asked, it hands over only what it holds beyond its camp's stock; it comes along
-only thinking well enough of the one asking and with nothing at Critical. Parting needs no consent.
+asked, it hands over only what it holds beyond its camp's stock; it comes along, or takes on
+a job, only thinking well enough of the one asking, with nothing at Critical and knowing how; a job's takings
+go to the asker's camp. Going its own way releases any job, and needs no consent.
 _Avoid_: command, order, request, invite
 
 **Camp**:
@@ -499,7 +569,7 @@ _Avoid_: beliefs, knowledge, explored
 **Opinion**:
 What one agent thinks of another particular agent, -1 to 1: zero a stranger, below zero one who has
 wronged it. Every agent may hold one of any other, people and animals alike, each side its own. It
-starts a little above zero for one of its own species and at zero otherwise; time on the same tile
+starts at 0.2 for one of its own species, so strangers of its kind keep it company, and at zero otherwise; time on the same tile
 raises it toward a cap, never from below zero, apart it fades back toward the start, and an attack
 leaves both sides below zero. What it witnesses on its tile while awake moves it too, by the rows of
 `OpinionWriters`: a kindness closes a share of the gap to its row's ceiling, a wrong subtracts, and the
@@ -507,6 +577,7 @@ last few causes are kept beside it for the telling. One counts as **company** wh
 its species' company line and the holder would not run from it: an animal's herd, its side in a fight
 and its cohesion are its company. A person keeps the camp of the person it thinks best of, above a
 threshold, among the player and those who came before it, and makes none of its own while that camp stands; a companion starts thinking well of the player.
+A death changes no one's opinion: seeing the body unlearns it.
 _Avoid_: familiarity, relationship, bond
 
 **Settling pass**:
@@ -515,7 +586,7 @@ out from the starting camp for the crossing and is simulated for as many days, a
 as large, as the new world was asked for. Whoever reaches the far side leaves the world; the rest live on as ordinary
 NPCs, and the player arrives when it ends, or when it is stopped part way. A marcher
 walks by day when nothing but hunger is at Need, halts before dusk, starts into the
-pass only warm and watered, and stops for nothing once in it. The march belongs to the pass and ends
+pass only warm and watered, and stops for nothing but its own Critical once in it. The march belongs to the pass and ends
 with it: nothing of it is in a save.
 _Avoid_: migration, pre-simulation
 
@@ -540,7 +611,7 @@ _Avoid_: debug mode, god mode, spectator, fog-of-war off
 
 **Band**:
 The people who start out together at the camp. In the settling pass they are the marchers; in band
-play they are the people the player leads from outside, setting each a duty at dawn and
+play they are the people the player leads from outside, setting each a job at dawn and
 reading the dusk report. The player is no agent in a band's world.
 _Avoid_: colony, clan
 
@@ -661,7 +732,8 @@ every infection is back below 0.5. It never kills by itself; heat and thirst do.
 _Avoid_: illness
 
 **Nauseous**:
-An effect a bad meal brings on: spoiled food, more the further gone, or now and then raw meat. When it
+An effect a bad meal or drink brings on: spoiled food, more the further gone, now and then raw meat, or Stagnant
+water. When it
 comes on the body loses part of its stomach and some water; it clouds the mind, refuses eating while
 severe, and fades in hours. Juniper, chewed, eases it.
 _Avoid_: food poisoning, sick, vomiting

@@ -11,6 +11,7 @@
 // felled. smallGame replaces its tile's small-game density and mix (terrain.json); only small game (species.json), never an
 // animal that lives as an agent. water, shelter, cache and event are carried for systems that do not exist yet.
 // chance: the odds generation puts the feature there. revealAtHours: 0 is in plain sight.
+// stagnant, on a water or a stock: its water is still and can make a drinker sick while it is open; effects.json's Stagnant.
 // atLeast: no map has fewer of this named place; MapGen adds what the weighted deal left short.
 {
  "locations": [
@@ -1588,6 +1589,7 @@
      "work": "Harvest",
      "name": "Beaver Pond",
      "verb": "Draw water",
+     "stagnant": true,
      "description": "Still water backed up behind the dam. Deep and clear.",
      "minutes": 2,
      "items": [
@@ -1615,7 +1617,7 @@
       { "animal": "Hare", "weight": 0.5 }
      ]
     },
-    { "kind": "water", "name": "Beaver Pond", "description": "Deep water. Ice forms at the edges first and stays thin in places.", "frozen": true, "ice": 0.4, "fish": 0.7 },
+    { "kind": "water", "name": "Beaver Pond", "description": "Deep water. Ice forms at the edges first and stays thin in places.", "frozen": true, "ice": 0.4, "fish": 0.7, "stagnant": true },
     { "kind": "event", "event": "beaver_activity", "revealAtHours": 1 }
    ]
   },
@@ -1805,13 +1807,14 @@
      "work": "Harvest",
      "name": "Open Water",
      "verb": "Draw water",
+     "stagnant": true,
      "description": "Dark water among the tussocks. Needs to be boiled.",
      "minutes": 3,
      "items": [
       { "resource": "Water", "units": 30, "kgPerUnit": 1, "respawnHoursPerUnit": 6 }
      ]
     },
-    { "kind": "water", "name": "Marsh Ice", "description": "The ice between the tussocks never gets thick. One wrong step and you're through.", "frozen": true, "ice": 0.3, "fish": 0.7 },
+    { "kind": "water", "name": "Marsh Ice", "description": "The ice between the tussocks never gets thick. One wrong step and you're through.", "frozen": true, "ice": 0.3, "fish": 0.7, "stagnant": true },
     {
      "kind": "smallGame",
      "density": 0.9,
@@ -1868,7 +1871,7 @@
       { "resource": "Peat", "units": 15, "kgPerUnit": 2, "respawnHoursPerUnit": 0 }
      ]
     },
-    { "kind": "water", "name": "Bog Pools", "description": "Dark water between the mounds. The ice never gets thick, and the depth is hard to judge.", "frozen": true, "ice": 0.15, "fish": 0.7 }
+    { "kind": "water", "name": "Bog Pools", "description": "Dark water between the mounds. The ice never gets thick, and the depth is hard to judge.", "frozen": true, "ice": 0.15, "fish": 0.7, "stagnant": true }
    ]
   },
   {
@@ -1912,7 +1915,7 @@
       { "animal": "Hare", "weight": 0.5 }
      ]
     },
-    { "kind": "water", "name": "Reed Shallows", "description": "Shallow water between the reed stalks. The ice here stays thin.", "frozen": true, "ice": 0.2, "fish": 0.7 }
+    { "kind": "water", "name": "Reed Shallows", "description": "Shallow water between the reed stalks. The ice here stays thin.", "frozen": true, "ice": 0.2, "fish": 0.7, "stagnant": true }
    ]
   },
   {
@@ -1960,7 +1963,7 @@
       { "animal": "Hare", "weight": 0.5 }
      ]
     },
-    { "kind": "water", "name": "Bog Pools", "description": "Dark water hidden under moss, and under thin ice in a frost.", "frozen": true, "ice": 0.3, "fish": 0.7 }
+    { "kind": "water", "name": "Bog Pools", "description": "Dark water hidden under moss, and under thin ice in a frost.", "frozen": true, "ice": 0.3, "fish": 0.7, "stagnant": true }
    ]
   },
   {
@@ -2483,7 +2486,7 @@
    "visibility": 0.5,
    "edges": "Climb",
    "features": [
-    { "kind": "water", "name": "Sinkhole", "description": "Deep, dark water. Never freezes. Rumored to have fish.", "frozen": false, "fish": 0.7 }
+    { "kind": "water", "name": "Sinkhole", "description": "Deep, dark water. Never freezes. Rumored to have fish.", "frozen": false, "fish": 0.7, "stagnant": true }
    ]
   },
   {

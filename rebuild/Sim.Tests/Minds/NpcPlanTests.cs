@@ -51,6 +51,27 @@ public class NpcPlanTests(ITestOutputHelper output)
         return decisions;
     }
 
+    /// Carrying food home with nothing at Need it can act on, it tops up at a pile on the way: company's Need, skipped as it knows none
+    /// of its kind, shuts no gate.
+    [Fact]
+    public void GoingHome_LonelyAndKnowingNoneOfItsKind_ItStillTopsUpOnTheWay()
+    {
+        var w = Strip();
+        var (camp, pile, at) = (new TileId(5, 2), new TileId(9, 2), new TileId(13, 2));
+        var npc = Person(w, at, camp);
+        Pile(w, npc, pile, Resource.Stick, 5);
+        npc.Body.CompanyPct = 0.1;
+        npc.Body.CaloriesKcal = Body.CaloriesCapacityKcal(npc.Body);
+        npc.Body.FatKg = MindOf(npc).TargetFatKg;
+        npc.Body.HydrationMl = Body.MaxHydrationMlOf(npc.Body);
+        Give(MindOf(npc).Pack, Resource.DriedMeat, 2);
+        Give(Items.PileAt(w, camp), Resource.Water, 20);
+        Memory.Of(npc).Places[camp].Pile = new(Items.KgByResource(Items.PileAt(w, camp)));
+        Minds.Decide(w, npc, []);
+        Assert.Equal(Priority.Need, MindOf(npc).DecidedPriorities!.Value[Goal.Company]);
+        Assert.True(MindOf(npc).Steps.Exists(s => s.Verb == StepVerb.TopUp && s.At == pile), $"{MindOf(npc).LastDecision}: {string.Join(", ", MindOf(npc).Steps)}");
+    }
+
     /// Hungry at camp, with berries on a pile eight tiles east: setting out is decided at camp, and no decision is made on
     /// the tiles between, only the quick checks.
     [Fact]
@@ -155,7 +176,7 @@ public class NpcPlanTests(ITestOutputHelper output)
         npc.Body.CaloriesKcal = 0;
         var mind = MindOf(npc);
         Give(mind.Pack, Resource.Stick, 0.5);
-        mind.Plan = new Plan(Stat.Food, Priority.Need, w.Minute, 600);
+        mind.Plan = new Plan(Goal.Food, Priority.Need, w.Minute, 600);
         mind.Steps.Add(new PlanStep(StepVerb.Gather, here, DueMinute: w.Minute + 600, Kg: 2, WorkMinutes: 0, CarryKg: 2, Fetches: [Resource.Stick]));
         Minds.Decide(w, npc, []);
         output.WriteLine($"{mind.Plan}; {string.Join(", ", mind.Steps)}; failed {string.Join(", ", mind.FailedSources)}");
@@ -173,12 +194,12 @@ public class NpcPlanTests(ITestOutputHelper output)
         Pile(w, npc, berries, Resource.Berries, 2);
         Live(w, npc, 6 * 60, until: () => npc.Tile.X >= 8);
         var mind = MindOf(npc);
-        Assert.Equal(Stat.Food, mind.Plan?.Stat);
+        Assert.Equal(Goal.Food, mind.Plan?.Goal);
         npc.Body.SleepDebtMinutes = SleepDebt.CollapseOnsetMinutes(SpeciesTable.Of(npc.Species)) + 60;
         var from = npc.Tile;
-        Live(w, npc, 60, until: () => mind.Plan?.Stat != Stat.Food);
+        Live(w, npc, 60, until: () => mind.Plan?.Goal != Goal.Food);
         output.WriteLine($"{mind.Plan}; at {npc.Tile} from {from}");
-        Assert.NotEqual(Stat.Food, mind.Plan?.Stat);
+        Assert.NotEqual(Goal.Food, mind.Plan?.Goal);
         Assert.True(MapGen.Manhattan(npc.Tile, from) <= 1, $"walked on from {from} to {npc.Tile}");
     }
 
@@ -195,11 +216,11 @@ public class NpcPlanTests(ITestOutputHelper output)
         Pile(w, npc, berries, Resource.Berries, 2);
         var mind = MindOf(npc);
         Live(w, npc, 6 * 60, until: () => npc.Tile.X >= 7);
-        Assert.Equal((Stat.Food, Priority.Critical), (mind.Plan?.Stat, mind.Plan?.Priority));
+        Assert.Equal((Goal.Food, Priority.Critical), (mind.Plan?.Goal, mind.Plan?.Priority));
         npc.Body.HydrationMl = (Priorities.WaterCriticalPct - 0.01) * Body.MaxHydrationMl;
         Live(w, npc, 6 * 60, until: () =>
         {
-            Assert.True(mind.Plan?.Stat == Stat.Food, $"{mind.LastDecision}; {mind.Plan}; at {npc.Tile}");
+            Assert.True(mind.Plan?.Goal == Goal.Food, $"{mind.LastDecision}; {mind.Plan}; at {npc.Tile}");
             return npc.Tile == berries;
         });
         Assert.Equal(berries, npc.Tile);
@@ -214,17 +235,17 @@ public class NpcPlanTests(ITestOutputHelper output)
         var npc = Person(w, camp, camp);
         Memory.Of(npc).Places[water] = new TileMemory { SeenMinute = w.Minute, VisitedMinute = w.Minute, Water = true };
         var mind = MindOf(npc);
-        mind.Plan = new Plan(Stat.Food, Priority.Want, w.Minute, 600);
+        mind.Plan = new Plan(Goal.Food, Priority.Want, w.Minute, 600);
         mind.Steps.Add(new PlanStep(StepVerb.Go, to, w.Minute + 600));
         npc.Body.HydrationMl = 0.4 * Body.MaxHydrationMl;
         Live(w, npc, 6 * 60, until: () =>
         {
-            if (npc.Tile != to && npc.Tile != camp) Assert.Equal(Stat.Food, mind.Plan?.Stat);
+            if (npc.Tile != to && npc.Tile != camp) Assert.Equal(Goal.Food, mind.Plan?.Goal);
             return npc.Tile == to;
         });
         Assert.Equal(to, npc.Tile);
         Live(w, npc, 2);
-        Assert.Equal(Stat.Water, mind.Plan?.Stat);
+        Assert.Equal(Goal.Water, mind.Plan?.Goal);
     }
 
     /// A step past its time limit fails: its source is marked and the plan is made again, with fresh time limits.
@@ -335,6 +356,41 @@ public class NpcPlanTests(ITestOutputHelper output)
         Assert.True(MapGen.Manhattan(flee.At, wolf) > 2, $"{flee.At} is in the wolf's reach");
         Assert.True(MapGen.Manhattan(flee.At, here) >= 2, $"{flee.At} is a tile away");
         Assert.True(MapGen.Manhattan(Map.Step(here, Assert.IsType<Travel>(act).Dir), wolf) > MapGen.Manhattan(here, wolf), $"{act} goes nearer the wolf");
+    }
+
+    /// The flee detour: walking to water, a wolf comes up behind it. It runs on the flee pushed over its plan, which waits under
+    /// it, and once out of the wolf's reach the flee is ticked off and it walks on to the same water by the same plan and steps.
+    [Fact]
+    public void AFlee_OnTheWay_ResumesThePlanWithItsSteps()
+    {
+        var water = new TileId(24, 2);
+        var w = Strip(water: [water]);
+        var (camp, here) = (new TileId(30, 2), new TileId(10, 2));
+        var npc = Person(w, here, camp);
+        npc.Body.HydrationMl = 0.4 * Body.MaxHydrationMl;
+        Memory.Of(npc).Places[water] = new TileMemory { SeenMinute = w.Minute, VisitedMinute = w.Minute, Water = true };
+        var mind = MindOf(npc);
+        Minds.Decide(w, npc, []);
+        var (plan, steps) = (mind.Plan, mind.Steps.ToList());
+        Assert.NotNull(plan);
+        Assert.True(steps.Count > 0 && steps.All(s => s.At.X > here.X), string.Join(", ", steps));
+
+        PlannerTests.Animal(w, Species.Wolf, new TileId(here.X - 1, here.Y));
+        TestKit.Observe(w, npc);
+        var (act, _) = Minds.Decide(w, npc, []);
+        output.WriteLine($"{act}; {string.Join(", ", mind.Steps)}");
+        Assert.Equal(Minds.Stage.Detour, mind.DecidedBy);
+        Assert.Equal(StepVerb.Flee, mind.Steps[0].Verb);
+        Assert.Equal(steps, mind.Steps.Skip(1));
+        Assert.Same(plan, mind.Plan);
+
+        npc.Tile = mind.Steps[0].At;
+        (act, _) = Minds.Decide(w, npc, []);
+        output.WriteLine($"{act}; {string.Join(", ", mind.Steps)}");
+        Assert.Equal(Direction.East, Assert.IsType<Travel>(act).Dir);
+        Assert.Equal(Minds.Stage.InForce, mind.DecidedBy);
+        Assert.Equal(steps, mind.Steps);
+        Assert.Same(plan, mind.Plan);
     }
 
     /// Thirsty with no water it knows of: it explores, and never walks back to explore from a tile it has stood on.

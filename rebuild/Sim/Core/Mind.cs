@@ -20,9 +20,9 @@ public sealed record Mind
     public Plan? Plan { get; set; }
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public Duty? Duty { get; set; }
-    /// Its last decision worked at its duty, or the duty is newly set: a duty held for a stat is told once, as it turns away.
-    [JsonIgnore] internal bool Serving { get; set; }
+    public Job? Job { get; set; }
+    /// Its last choice off the ladder served its job, or the job is newly set: a job held for a stat is told once, as it turns away.
+    [JsonIgnore] public bool OnTheJob { get; internal set; }
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public SortedSet<string>? Knows { get; set; }
@@ -41,8 +41,6 @@ public sealed record Mind
     public SortedDictionary<Skill, SkillProgress> Skills { get; init; } = [];
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public TileId? Camp { get; set; }
-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public SortedSet<AgentId>? TravellingWith { get; set; }
 
     /// The fat this body is used to (Npc.AdaptTargetFat); 0: its kind's build, never adapted.
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
@@ -62,11 +60,11 @@ public sealed record Mind
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public SortedDictionary<AgentId, Ask>? Asked { get; set; }
 
-    /// When it last chose and how its stats stood then: a stat worse since stops what it chose, and a look since is news to read.
+    /// When it last chose and how its goals stood then: a goal worse since stops what it chose, and a look since is news to read.
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public long? DecidedMinute { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public StatPriorities? DecidedPriorities { get; set; }
+    public GoalPriorities? DecidedPriorities { get; set; }
 
     [JsonIgnore] public Decision? LastDecision { get; internal set; }
     [JsonIgnore] public Minds.Stage? DecidedBy { get; internal set; }

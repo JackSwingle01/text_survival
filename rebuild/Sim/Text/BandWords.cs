@@ -2,18 +2,20 @@ using System.Globalization;
 
 namespace Survival;
 
-/// The band's words: what a duty is called, and the dusk report.
+/// The band's words: what a job is called, and the dusk report.
 public static class BandWords
 {
-    public static string Duty(World world, Duty d) => d.Kind switch
+    public static string Job(World world, Job d) => d.Kind switch
     {
-        DutyKind.Forage => $"forage for {Names.Of(d.Focus)} at {Where(world, d.At)}",
-        DutyKind.Trap => $"set snares at {Where(world, d.At)}",
-        DutyKind.Hunt => $"hunt small game at {Where(world, d.At)}",
-        DutyKind.Build => $"build {Names.A(Names.Lower(Recipes.Get(d.Recipe!).Name))}",
-        DutyKind.Process => "work the meat and fish at the fire and racks",
-        DutyKind.Research => $"study {Names.Lower(Technologies.Get(d.Technology!).Name)}",
-        DutyKind.Water => "fetch water for the camp",
+        JobKind.Forage => $"forage for {Names.Of(d.Focus)} at {Where(world, d.At)}",
+        JobKind.Trap => $"set snares at {Where(world, d.At)}",
+        JobKind.Hunt => $"hunt small game at {Where(world, d.At)}",
+        JobKind.Build => $"build {Names.A(Names.Lower(Recipes.Get(d.Recipe!).Name))}",
+        JobKind.Process => "work the meat and fish at the fire and racks",
+        JobKind.Research => $"study {Names.Lower(Technologies.Get(d.Technology!).Name)}",
+        JobKind.Water => "fetch water for the camp",
+        JobKind.Explore => "explore new ground",
+        JobKind.ComeAlong => $"come along with {Cause.Describe(world, d.AskedBy!.Value)}",
     };
 
     /// A ground not picked yet is the person's to pick.
@@ -40,6 +42,8 @@ public static class BandWords
         yield return $"  Camp pile: food {Kcal(day.Before.FoodKcal)} → {Kcal(day.After.FoodKcal)} kcal, fuel {Kg(day.Before.FuelKg)} → {Kg(day.After.FuelKg)} kg, water {Kg(day.Before.WaterL)} → {Kg(day.After.WaterL)} L";
         foreach (var p in day.Night ?? [])
             yield return $"  In the night, {Names.Person(world, p.Who)} {Died(p)}";
+        foreach (var who in day.SleptBadly ?? [])
+            yield return $"  In the night, {Names.Person(world, who)} slept badly, alone.";
     }
 
     public const string BackAtDusk = "back at camp at dusk";
@@ -47,11 +51,11 @@ public static class BandWords
     static string Line(World world, PersonDay p)
     {
         if (p.DiedOf != null) return Died(p);
-        string duty = p.Duty is { } d ? Duty(world, d) : "free for the day";
-        string outcome = p.Duty?.Closed is { } closed ? $": {closed}" : p.Duty != null ? ": still at it when night fell" : "";
-        string held = p.HeldFor is { } stat ? $"; turned aside for {Need(stat)}" : "";
-        string away = p.AtCamp ? "" : p.Duty?.Closed == BackAtDusk ? "; out again after dusk" : "; out of camp at nightfall";
-        return $"{duty}{outcome}{Brought(p)}{held}{away}.";
+        string job = p.Job is { } d ? Job(world, d) : "free for the day";
+        string outcome = p.Job?.Closed is { } closed ? $": {closed}" : p.Job != null ? ": still at it when night fell" : "";
+        string held = p.HeldFor is { } stat ? $"; turned aside for {Need(Goals.Of(stat))}" : "";
+        string away = p.AtCamp ? "" : p.Job?.Closed == BackAtDusk ? "; out again after dusk" : "; out of camp at nightfall";
+        return $"{job}{outcome}{Brought(p)}{Found(world, p)}{held}{away}.";
     }
 
     static string Died(PersonDay p) => $"died {(p.AtCamp ? "at camp" : "away from camp")}: {p.DiedOf}.";
@@ -63,17 +67,43 @@ public static class BandWords
         if (p.Brought.FuelKg >= 0.05) what.Add($"{Kg(p.Brought.FuelKg)} kg of fuel");
         if (p.Brought.WaterL >= 0.05) what.Add($"{Kg(p.Brought.WaterL)} L of water");
         if (what.Count > 0) return $"; brought {string.Join(" and ", what)}";
-        return p.Duty?.Kind is DutyKind.Forage or DutyKind.Hunt or DutyKind.Trap or DutyKind.Water ? "; brought nothing home" : "";
+        return p.Job?.Kind is JobKind.Forage or JobKind.Hunt or JobKind.Trap or JobKind.Water ? "; brought nothing home" : "";
     }
 
-    public static string Need(Stat stat) => stat switch
+    static string Found(World world, PersonDay p)
     {
-        Stat.Warmth => "warmth",
-        Stat.Water => "water",
-        Stat.Food => "food",
-        Stat.Rest => "sleep",
-        Stat.Dirty => "washing",
-        Stat.Health => "their hurts",
+        var what = new List<string>();
+        if (p.Found is { } f)
+        {
+            if (f.Grounds.Count > 0) what.Add($"new ground at {And(f.Grounds.Select(g => At(world, g.Tile)))}");
+            if (f.Water is TileId water) what.Add($"water at {water.X},{water.Y}");
+            if (f.Herds.Count > 0) what.Add($"herds of {And(f.Herds.Select(Animal))}");
+            var sign = f.Hunters.Select(Animal).Concat(f.Den ? ["a den"] : []).ToList();
+            if (sign.Count > 0) what.Add($"sign of {And(sign)}");
+        }
+        if (what.Count > 0) return $"; found {string.Join(", ", what)}";
+        return p.Job?.Kind == JobKind.Explore ? "; found nothing new" : "";
+    }
+
+    static string Animal(Species s) => Names.Lower(Names.Of(s));
+
+    static string And(IEnumerable<string> words)
+    {
+        var list = words.ToList();
+        return list.Count < 2 ? string.Concat(list) : $"{string.Join(", ", list.SkipLast(1))} and {list[^1]}";
+    }
+
+    public static string Need(Goal goal) => goal switch
+    {
+        Goal.Warmth => "warmth",
+        Goal.Water => "water",
+        Goal.Food => "food",
+        Goal.Rest => "sleep",
+        Goal.Dirty => "washing",
+        Goal.Health => "their hurts",
+        Goal.Company => "company",
+        Goal.Job => "their job",
+        Goal.Kit => "their kit",
     };
 
 
@@ -82,5 +112,5 @@ public static class BandWords
     /// Each stat at Want or above, the most pressing first: "needs food, badly", "needs water", "wants sleep".
     public static IReadOnlyList<string> Wants(StatPriorities priorities) =>
         [.. Enum.GetValues<Stat>().Where(s => priorities[s] >= Priority.Want).OrderByDescending(s => priorities[s]).ThenBy(s => s)
-            .Select(s => priorities[s] == Priority.Critical ? $"needs {Need(s)}, badly" : priorities[s] == Priority.Need ? $"needs {Need(s)}" : $"wants {Need(s)}")];
+            .Select(s => priorities[s] == Priority.Critical ? $"needs {Need(Goals.Of(s))}, badly" : priorities[s] == Priority.Need ? $"needs {Need(Goals.Of(s))}" : $"wants {Need(Goals.Of(s))}")];
 }

@@ -73,7 +73,7 @@ public static class LiveView
             if (h.LastFedMinute > Mind.Never) lines.Add($"Last fed: {Ago(w.Minute - h.LastFedMinute)} ago");
             if (h.Camp is { } den) lines.Add($"Den: {den.X},{den.Y}");
             // A roam: a food plan walking to a tile that pays nothing there (Needs.Roam).
-            if (h.Plan is { Stat: Stat.Food } && h.Steps is [{ Verb: StepVerb.Go, At: var f }, ..]) lines.Add($"Ranging to {f.X},{f.Y}");
+            if (h.Plan is { Goal: Goal.Food } && h.Steps is [{ Verb: StepVerb.Go, At: var f }, ..]) lines.Add($"Ranging to {f.X},{f.Y}");
             return lines;
         }
         var b = a.Body;
@@ -98,7 +98,7 @@ public static class LiveView
     static string PriorityOf(World w, Agent a, Stat stat)
     {
         if (a.Mind.FromInput) return Words.Of(Priorities.Of(w, a.Id)[stat]);
-        return a.Mind.LastDecision is { } d ? Words.Of(d.Ranked.FirstOrDefault(x => x.Stat == stat).Priority) : "undecided";
+        return a.Mind.LastDecision is { } d ? Words.Of(d.Ranked.FirstOrDefault(x => x.Goal == Goals.Of(stat)).Priority) : "undecided";
     }
 
     static string Ago(long minutes) => minutes < 60 ? $"{minutes} min" : minutes < 2880 ? $"{minutes / 60} h" : $"{minutes / 1440} d";

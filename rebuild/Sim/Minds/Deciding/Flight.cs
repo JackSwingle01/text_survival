@@ -2,18 +2,34 @@ namespace Survival;
 
 internal sealed partial class Deciding
 {
-    /// In reach of a threat it remembers, or where it just ran from: the flee detour (PlanRunner.Flee).
-    Next? FleeThreats()
+    /// In reach of a threat it remembers, or a walker keeping off a held kill (KeepsOffAHeldKill): the flee detour's step.
+    PlanStep? FleeStep()
     {
-        if (KeepOff() is { } off) return off;
-        if (CanMove) return ToNext(Runner.Flee(Camp, FlightView));
-        Runner.GiveUpFlight();
-        return null;
+        if (KeepsOffAHeldKill() && CanMove)
+        {
+            Fauna.Ran(world, agent, Fauna.PredatorsAt(world, Here, agent.Species));
+            (running, holdingGround) = (null, null);
+        }
+        var threats = ThreatsToRunFrom;
+        if (threats.ThreatTo(Here) == null || !CanMove || Runner.FleeStep(Camp, threats) is not { } step) return null;
+        firedOn = (step, threats);
+        return step;
     }
 
-    /// At Need, unless what it needs found nothing (a Wait), it holds its ground against a threat it outruns.
-    AgentView FlightView => flightView ??= new(this, world, remembered: PrioritiesNow.Worst < Priority.Need
-        || PrioritiesNow.Worst == Priority.Need && mind.Steps is [{ Verb: StepVerb.Wait }, ..]);
+    /// A flee goes on from the threats it fired on, though its step may have ended the plan whose Wait chose them.
+    Move? FleeOn(PlanStep fleeing) =>
+        CanMove ? Runner.FleeOn(fleeing, firedOn is var (step, threats) && step == fleeing ? threats : ThreatsToRunFrom) : null;
 
-    AgentView? flightView;
+    (PlanStep Step, AgentView Threats)? firedOn;
+
+    /// At Need as it began to decide, unless what it needs found nothing (a Wait), it holds its ground against a threat it outruns.
+    AgentView ThreatsToRunFrom => ActedOn(decidedAt ?? PrioritiesNow) is var then && (then < Priority.Need || then == Priority.Need && PlanHead is { Verb: StepVerb.Wait })
+        ? running ??= new(this, world, remembered: true)
+        : holdingGround ??= new(this, world, remembered: false);
+
+    AgentView? running, holdingGround;
+
+    GoalPriorities? decidedAt;
+
+    PlanStep? PlanHead => Runner.PlanHead();
 }

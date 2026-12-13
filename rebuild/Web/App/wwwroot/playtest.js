@@ -1,6 +1,6 @@
 // The playtest log, on only with ?log in the URL. It records every call the page makes to the game
 // (client.js's newGame, newSettledGame, act, view, save, load, scenario) with the wall-clock time it was made, what
-// came back in words (the minute, the place, the job's end, the new journal lines), the player's marks
+// came back in words (the minute, the place, the end of what was under way, the new journal lines), the player's marks
 // and the drawers they opened. Sim is deterministic from its seed, so the calls are the whole game:
 // replay() runs them again on a fresh client and reaches the same world. A save is kept every few game
 // hours as well, so a log is still readable after Sim has changed and the calls no longer replay.
@@ -8,7 +8,7 @@
 // The log lives in memory and downloads as one JSON file. ?log=<url> also posts it there in batches
 // as it grows ({ session, entries }); the memory copy stays whole either way.
 //
-// An entry: { t, op, arg?, minute, clock?, place?, job?, lines?, save?, error? }, where t is Date.now()
+// An entry: { t, op, arg?, minute, clock?, place?, underway?, lines?, save?, error? }, where t is Date.now()
 // at the call and clock is the game's ("Day 1 09:16"). A mark is { t, op: 'mark', minute, shown }, shown
 // being the wall-clock time the chip displayed ("22:31:05", the player's own clock), to read into a
 // voice memo; tools/playtest-align.mjs finds it again in the transcript. A drawer opened is
@@ -93,18 +93,18 @@ export function withLog(
     }
   }
 
-  /** What a view says happened, in words: its minute, place, the job's end and the journal lines not seen before. */
+  /** What a view says happened, in words: its minute, place, the end of what was under way and the journal lines not seen before. */
   function summary(v) {
     const lines = v.log.filter((l) => !shown.has(`${l.minute}|${l.text}`)).map((l) => l.text);
     shown = new Set(v.log.map((l) => `${l.minute}|${l.text}`));
     minute = v.minute;
-    const job = v.job && {
-      label: v.job.label,
-      kind: v.job.kind,
-      done: v.job.doneMinutes,
-      finished: v.job.finished,
-      ...(v.job.outcome && { outcome: v.job.outcome }),
-      ...(v.job.reason && { reason: v.job.reason }),
+    const underway = v.underway && {
+      label: v.underway.label,
+      kind: v.underway.kind,
+      done: v.underway.doneMinutes,
+      finished: v.underway.finished,
+      ...(v.underway.outcome && { outcome: v.underway.outcome }),
+      ...(v.underway.reason && { reason: v.underway.reason }),
     };
     return {
       minute: v.minute,
@@ -112,15 +112,15 @@ export function withLog(
         clock: `Day ${v.clock.day} ${two(Math.floor(v.clock.minuteOfDay / 60))}:${two(v.clock.minuteOfDay % 60)}`,
       }),
       place: v.place.name,
-      ...(job && { job }),
+      ...(underway && { underway }),
       ...(lines.length && { lines }),
       ...(v.outcome !== 'surviving' && { outcome: v.outcome }),
     }; // the end of the run: died or won
   }
 
-  /** A save now and then, while no job is under way (the host refuses to save during one). */
+  /** A save now and then, while nothing is under way (the host refuses to save during one). */
   async function snapshot(v, entry) {
-    if (v.job && !v.job.finished) return;
+    if (v.underway && !v.underway.finished) return;
     if (lastSnapshot != null && v.minute - lastSnapshot < SNAPSHOT_MINUTES) return;
     lastSnapshot = v.minute;
     entry.save = new TextDecoder().decode(await inner.save());

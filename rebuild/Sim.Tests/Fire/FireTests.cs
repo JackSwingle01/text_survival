@@ -265,7 +265,7 @@ public class FireTests
     {
         var world = LitCamp();
         var r = Sim.Step(world, new AddFuel(P, Resource.Stick, 2.0), 15);
-        Assert.Null(r.InterruptedReason);
+        Assert.Null(r.Reason);
         Assert.Contains(r.Events, e => e is FuelAdded { Fuel: Resource.Stick });
         Assert.True(TestKit.WarmthFor(world, P).PitHeatF > 0);
         Assert.True(Fire.HasLight(world, P));
@@ -277,9 +277,9 @@ public class FireTests
     public void AddFuel_RefusesBoneOnASmallFire_AndNoFireAtAll()
     {
         var world = LitCamp();
-        Assert.Equal("the fire is not hot enough for bone", Sim.Step(world, new AddFuel(P, Resource.Bone, 1), 1).InterruptedReason);
+        Assert.Equal("the fire is not hot enough for bone", Sim.Step(world, new AddFuel(P, Resource.Bone, 1), 1).Reason);
         var empty = TestWorlds.Bare(1);
-        Assert.Equal("no fire here", Sim.Step(empty, new AddFuel(P, Resource.Stick, 1), 1).InterruptedReason);
+        Assert.Equal("no fire here", Sim.Step(empty, new AddFuel(P, Resource.Stick, 1), 1).Reason);
     }
 
     [Fact]
@@ -319,7 +319,7 @@ public class FireTests
         var world = LitCamp();
         Sim.Step(world, new AddFuel(P, Resource.Stick, 2.0), 5);
         Assert.Equal(0.0, TestKit.WarmthFor(world, P).TorchHeatF);
-        Assert.Null(Sim.Step(world, new LightTorch(P), 1).InterruptedReason);
+        Assert.Null(Sim.Step(world, new LightTorch(P), 1).Reason);
         // A fresh torch adds 5°F to its carrier only, not to the tile. (One minute burned since lighting.)
         Assert.Equal(3.0 + 2.0 * 59 / 60, TestKit.WarmthFor(world, P).TorchHeatF, 6);
 
@@ -329,7 +329,7 @@ public class FireTests
         Assert.Contains(r.Events, e => e is FireDied);
         Assert.False(Fire.HasLight(world, P));
         Assert.DoesNotContain(world.Fires.Values, f => f.CarriedBy == P);
-        Assert.Equal("no flame to light a torch from", Sim.Step(world, new LightTorch(P), 1).InterruptedReason);
+        Assert.Equal("no flame to light a torch from", Sim.Step(world, new LightTorch(P), 1).Reason);
     }
 
     /// A resin torch is its own kind and burns about twice as long; it gives a torch's heat, fading over its last hour.
@@ -341,7 +341,7 @@ public class FireTests
         var pack = Items.Pack(world, P);
         pack.Gear.RemoveAll(g => g.Kind == "torch");
         pack.Gear.Add(Items.Make("resin_torch"));
-        Assert.Null(Sim.Step(world, new LightTorch(P), 1).InterruptedReason);
+        Assert.Null(Sim.Step(world, new LightTorch(P), 1).Reason);
         Assert.DoesNotContain(pack.Gear, g => g.Kind == "resin_torch");
         Assert.Equal(5.0, TestKit.WarmthFor(world, P).TorchHeatF, 6);
 

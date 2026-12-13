@@ -2569,10 +2569,12 @@ button {
 .panels .survival-stat .stat-icon .ms {
   font-size: 16px;
 }
-.panels .survival-stat .bar__fill.warning {
+.panels .survival-stat .bar__fill.warning,
+.tile-detail .survival-stat .bar__fill.warning {
   background: var(--warning-amber);
 }
-.panels .survival-stat .bar__fill.danger {
+.panels .survival-stat .bar__fill.danger,
+.tile-detail .survival-stat .bar__fill.danger {
   background: var(--vital-red);
   animation: pulse 1s steps(2) infinite;
 }
@@ -2943,7 +2945,7 @@ button {
   .vitals {
     width: auto;
     padding: 6px 10px;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-columns: repeat(6, minmax(0, 1fr));
     gap: 10px;
   }
   .vbar {

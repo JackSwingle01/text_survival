@@ -23,9 +23,9 @@ public class OpinionWriterTests
     }
 
     [Theory]
-    [InlineData(Witness.There, 0.13)] // 0.1 + (0.7 - 0.1) / 20
-    [InlineData(Witness.Away, 0.1)]
-    [InlineData(Witness.Asleep, 0.1)]
+    [InlineData(Witness.There, 0.225)] // 0.2 + (0.7 - 0.2) / 20
+    [InlineData(Witness.Away, 0.2)]
+    [InlineData(Witness.Asleep, 0.2)]
     public void FeedingTheCampFire_MovesTheCampsOpinionOfTheFeeder_ATwentiethOfTheWayTo07(Witness how, double after)
     {
         var w = PlannerTests.Strip();
@@ -39,9 +39,9 @@ public class OpinionWriterTests
     }
 
     [Theory]
-    [InlineData(Witness.There, 0.13)] // 0.1 + (0.7 - 0.1) / 20
-    [InlineData(Witness.Away, 0.1)]
-    [InlineData(Witness.Asleep, 0.1)]
+    [InlineData(Witness.There, 0.225)] // 0.2 + (0.7 - 0.2) / 20
+    [InlineData(Witness.Away, 0.2)]
+    [InlineData(Witness.Asleep, 0.2)]
     public void GivingToTheCampPile_MovesTheCampsOpinionOfTheGiver_ATwentiethOfTheWayTo07(Witness how, double after)
     {
         var w = PlannerTests.Strip();
@@ -55,9 +55,9 @@ public class OpinionWriterTests
     }
 
     [Theory]
-    [InlineData(Witness.There, 0.0)] // 0.1 - 0.1
-    [InlineData(Witness.Away, 0.1)]
-    [InlineData(Witness.Asleep, 0.1)]
+    [InlineData(Witness.There, 0.1)] // 0.2 - 0.1
+    [InlineData(Witness.Away, 0.2)]
+    [InlineData(Witness.Asleep, 0.2)]
     public void TakingFromTheCampPile_LowersTheCampsOpinionOfTheTaker_ByATenth(Witness how, double after)
     {
         var w = PlannerTests.Strip();
@@ -85,9 +85,9 @@ public class OpinionWriterTests
 
     /// The player and a companion beat off a wolf together: each thinks better of the other, a fifth of the way to 0.9.
     [Theory]
-    [InlineData(Witness.There, 0.26)] // 0.1 + (0.9 - 0.1) / 5
-    [InlineData(Witness.Away, 0.1)]
-    [InlineData(Witness.Asleep, 0.1)]
+    [InlineData(Witness.There, 0.34)] // 0.2 + (0.9 - 0.2) / 5
+    [InlineData(Witness.Away, 0.2)]
+    [InlineData(Witness.Asleep, 0.2)]
     public void FightingOnOneSide_MovesEachOfTheSideOfTheOthers_AFifthOfTheWayTo09(Witness how, double after)
     {
         var w = PlannerTests.Strip();
@@ -103,7 +103,7 @@ public class OpinionWriterTests
         Happen(w, [.. events]);
 
         Assert.Equal(after, Opinion.Of(ally, player), 9);
-        Assert.Equal(0.26, Opinion.Of(player, ally), 9);
+        Assert.Equal(0.34, Opinion.Of(player, ally), 9);
     }
 
     /// The same kindness, again and again: the opinion closes on its ceiling and never passes it.
@@ -134,7 +134,7 @@ public class OpinionWriterTests
 
         Happen(w, new PutOnPile(w.Minute, giver.Id, T(10), Resource.Stick, 0.5, 1), new PutOnPile(w.Minute, giver.Id, T(10), Resource.Tinder, 0.1, 1));
 
-        Assert.Equal(0.13, Opinion.Of(camper, giver), 9);
+        Assert.Equal(0.225, Opinion.Of(camper, giver), 9);
     }
 
     /// A gift, a theft and a gift again in one minute: each cause writes once.
@@ -148,7 +148,7 @@ public class OpinionWriterTests
 
         Happen(w, give, new PickedUp(w.Minute, visitor.Id, T(10), Resource.Stick, 0.5, Taken: true, 1), give);
 
-        Assert.Equal(0.03, Opinion.Of(camper, visitor), 9); // 0.1 + 0.6 / 20, less 0.1
+        Assert.Equal(0.125, Opinion.Of(camper, visitor), 9); // 0.2 + 0.5 / 20, less 0.1
         Assert.Equal(2, Opinion.CausesOf(camper, visitor).Count);
     }
 
@@ -166,7 +166,7 @@ public class OpinionWriterTests
         Happen(w, [.. events]);
 
         Assert.False(Assert.Single(events.OfType<PickedUp>()).Taken);
-        Assert.Equal(0.1, Opinion.Of(camper, companion), 9);
+        Assert.Equal(Opinion.SameKindOpinion, Opinion.Of(camper, companion), 9);
         Assert.Empty(Opinion.CausesOf(camper, companion));
     }
 
@@ -190,7 +190,7 @@ public class OpinionWriterTests
         Assert.Equal(expected.Skip(2), Opinion.CausesOf(camper, visitor));
     }
 
-    /// The causes go with the opinion: a pair forgotten keeps none.
+    /// The causes go with the opinion: a pair forgotten, its body found, keeps none.
     [Fact]
     public void ThePairsCauses_AreDroppedWithIt()
     {
@@ -200,7 +200,9 @@ public class OpinionWriterTests
         Happen(w, new PutOnPile(w.Minute, giver.Id, T(10), Resource.Stick, 0.5, 1));
         Assert.Single(Opinion.CausesOf(camper, giver));
 
-        Agents.Remove(w, giver.Id);
+        Body.MarkDead(giver.Body, w.Minute, new Cause(null, "a test"));
+        w.Minute++;
+        TestKit.Observe(w, camper);
 
         Assert.Null(camper.Mind.OpinionCauses);
         Assert.Null(camper.Mind.LearnedOpinions);

@@ -18,7 +18,7 @@ using Survival.Tune;
 // The worker must set its overrides before anything touches Content, so it goes first.
 if (args.Length == 3 && args[0] == "worker")
 {
-    File.WriteAllText(args[2], Specs.Write(Workers.RunInProcess(Specs.Read<Job>(File.ReadAllText(args[1])))));
+    File.WriteAllText(args[2], Specs.Write(Workers.RunInProcess(Specs.Read<TuneJob>(File.ReadAllText(args[1])))));
     return 0;
 }
 if (args.Length == 3 && args[0] == "replay")
@@ -60,7 +60,7 @@ if (args[0] == "eval")
     // One process per slice of scenarios, so every core fights.
     var names = scenarios.Keys.ToList();
     int slices = Math.Min(workers, names.Count);
-    var jobs = Enumerable.Range(0, slices).Select(k => new Job(overrides,
+    var jobs = Enumerable.Range(0, slices).Select(k => new TuneJob(overrides,
         names.Where((_, i) => i % slices == k).ToDictionary(n => n, n => scenarios[n]), fightsEach, Seeds.Mix(seed, Seeds.Of("report")),
         Math.Max(1, workers / slices))).ToList();
     var parts = Workers.Run(jobs, workers, scratch);

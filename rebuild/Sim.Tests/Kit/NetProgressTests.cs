@@ -29,7 +29,7 @@ public class NetProgressTests
 
     static void Eating(Agent wolf, TileId at)
     {
-        wolf.Mind.Plan = new Plan(Stat.Food, Priority.Need, 0, int.MaxValue / 2);
+        wolf.Mind.Plan = new Plan(Goal.Food, Priority.Need, 0, int.MaxValue / 2);
         wolf.Mind.Steps.Add(new PlanStep(StepVerb.Eat, at));
     }
 
