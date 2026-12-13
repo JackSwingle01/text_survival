@@ -95,6 +95,8 @@ public static class Signs
     static Sign Of(World world, LocationFeature t, Carcass c) =>
         new(t, Remains.StageOf(world, t.Tile, c) == RemainsStage.Flesh ? SignKind.Carcass : SignKind.Bones, c.DiedMinute, c.Cause) { Name = c.Animal };
 
+    public static Sign BodyOf(Agent dead) => OfBody(dead.Body, new(LocationFeatureKind.Body, dead.Tile, dead.Id.Value));
+
     static Sign OfBody(BodyState body, LocationFeature t) => new(t, SignKind.Body, body.DiedMinute, body.DeathCause);
 
     static Sign OfTrack(World world, LocationFeature t, IReadOnlyList<TrackSign> read)

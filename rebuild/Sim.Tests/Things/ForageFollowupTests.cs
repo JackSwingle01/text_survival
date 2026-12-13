@@ -83,13 +83,13 @@ public class ForageFollowupTests
 
     [Theory]
     [InlineData("KillSite"), InlineData("BearCache")]
-    public void AKillSiteOrABearsCache_IsMeatToSalvage_AsTheOldEventGaveIt(string find)
+    public void AKillSiteOrABearsCache_IsSalvage_WithNoMeat_SinceFoundMeatIsARealCarcass(string find)
     {
-        Assert.All(Rolled(find, 50), p =>
+        Assert.All(Rolled(find, 200), p =>
         {
             var s = Assert.IsType<StockPool>(p);
             Assert.Equal(StockKind.Salvage, s.Kind);
-            Assert.Contains(s.Items, i => i.Resource == Resource.RawMeat);
+            Assert.DoesNotContain(s.Items, i => i.Resource == Resource.RawMeat);
         });
     }
 }

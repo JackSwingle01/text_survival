@@ -12,9 +12,9 @@ internal sealed partial class Deciding
         var kit = KitGear(trip);
         bool InKit(Gear g) => kit.Any(k => ReferenceEquals(k, g));
         foreach (var g in pack.Gear.Where(g => !InKit(g) && !Carries(g)).OrderBy(g => g.Kind))
-            if (Allowed<PutDownGear>(p => p.Gear == g.Kind) is { } down) return new(down, 1, 1);
+            if (Allowed<PutDownGear>(p => p.Into == null && p.Gear == g.Kind) is { } down) return new(down, 1, 1);
         foreach (var g in kit.Where(g => !pack.Gear.Contains(g)))
-            if (Allowed<PickUpGear>(u => u.Gear == g.Kind) is { } take) return new(take, 1, 1);
+            if (Allowed<PickUpGear>(u => u.From == null && u.Gear == g.Kind) is { } take) return new(take, 1, 1);
         return null;
     }
 
@@ -90,4 +90,30 @@ internal sealed partial class Deciding
             .Select(r => (r, Kg: Items.WouldMoveKg(pack, r, SpareKg(r)))).OrderByDescending(x => x.Kg).ThenBy(x => x.r).FirstOrDefault();
         return kg > DustKg && Allowed<PutDown>(p => p.Resource == r && p.Into == null, p => p with { Kg = kg }) is { } put ? new(put, 1, 1) : null;
     }
+
+    const double SharpenAtPct = 0.5;
+
+    /// A Want, never more, and first in the ladder: seen to before every Want and after every Need. A blade at or below
+    /// SharpenAtPct, or a sharpen begun whose project holds the blade.
+    bool KitWanted() => (pack.Projects ?? []).Any(p => p.Recipe == Sharpening.Id) || DullBlades().Any();
+
+    /// The Kit goal: a sharpen begun goes on, else the dullest blade is sharpened.
+    Pursuit ForKit() => GoOnSharpening() ?? BladeToSharpen();
+
+    IEnumerable<string> DullBlades()
+    {
+        var kinds = Sharpening.Result.Repair!.Kinds;
+        return Making.Held(agent, pack).Where(g => kinds.Contains(g.Kind) && Items.ConditionPct(g) <= SharpenAtPct)
+            .OrderBy(Items.ConditionPct).Select(g => g.Kind).Distinct();
+    }
+
+    static Recipe Sharpening => Recipes.Get("sharpen");
+
+    Next? GoOnSharpening() => (pack.Projects ?? []).FirstOrDefault(p => p.Recipe == Sharpening.Id) is { Target: { } kind }
+        ? SharpenNext(kind) : null;
+
+    Next? BladeToSharpen() => DullBlades().Select(k => SharpenNext(k)).FirstOrDefault(n => n != null);
+
+    Next? SharpenNext(string kind) =>
+        Allowed<Make>(m => MakesIt(m, Sharpening.Id, kind)) is { } make ? new(make, Verbs.UntilDoneMinutes, Sharpening.Minutes) : null;
 }

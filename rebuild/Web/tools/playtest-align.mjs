@@ -166,19 +166,24 @@ const lastIndexWhere = (xs, f) => {
   return -1;
 };
 
-/** What the game did between two lines: jobs ended, journal lines, drawers opened, errors. */
+/** What the game did between two lines: verbs ended, journal lines, drawers opened, errors. */
 function happened(since) {
   const out = [],
     seen = new Set();
   for (const e of since) {
     if (e.op === 'newGame') out.push(`- New game, seed ${e.arg}`);
-    else if (e.op === 'newSettledGame') out.push(`- New game after a settling pass, seed ${e.arg}`);
+    else if (e.op === 'newSettledGame')
+      out.push(
+        `- New game after a settling pass, seed ${e.arg.seed}, ${e.arg.days} days, a band of ${e.arg.people}, entered on minute ${e.minute}`,
+      );
     else if (e.op === 'load') out.push('- Loaded a save');
     else if (e.error) out.push(`- Refused: ${e.error}`);
-    else if (e.job?.finished && !seen.has(`job|${e.job.label}|${e.minute}`)) {
+    else if (e.underway?.finished && !seen.has(`underway|${e.underway.label}|${e.minute}`)) {
       // a view after the end shows it again
-      seen.add(`job|${e.job.label}|${e.minute}`);
-      out.push(`- ${e.job.label}: ${e.job.outcome ?? 'finished'}${e.job.reason ? ` (${e.job.reason})` : ''}`);
+      seen.add(`underway|${e.underway.label}|${e.minute}`);
+      out.push(
+        `- ${e.underway.label}: ${e.underway.outcome ?? 'finished'}${e.underway.reason ? ` (${e.underway.reason})` : ''}`,
+      );
     }
     for (const l of e.lines ?? [])
       if (!seen.has(l)) {

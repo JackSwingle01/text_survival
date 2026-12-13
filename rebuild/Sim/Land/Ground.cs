@@ -286,7 +286,6 @@ public static class Ground
         SurfaceMaterial.Snow => 1 - SnowIceFraction(l.CompactionPct),
         SurfaceMaterial.Ground => sub.PoreCapacityPct * (1 - 0.35 * l.CompactionPct),
         SurfaceMaterial.Water => 1,
-        _ => 0,
     };
 
     static double PoreVolumeM(SurfaceLayer l, SubstrateProfile sub) => l.ThicknessM * PoreCapacityPct(l, sub);

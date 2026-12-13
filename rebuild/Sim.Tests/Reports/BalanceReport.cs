@@ -91,6 +91,7 @@ public class BalanceReportTests
         var lines = ReferenceBodies.Starvation().Split('\n');
         foreach (var title in ReferenceBodies.StarvationTitles) Assert.Single(lines, l => l == title);
         Assert.Equal(ReferenceBodies.StarvationTitles.Length, lines.Count(l => l.StartsWith("dead on day ", StringComparison.Ordinal)));
+        Assert.Equal(ReferenceBodies.StarvationTitles.Length, lines.Count(l => l.StartsWith("food Need after ", StringComparison.Ordinal) && l.Contains("Critical after ")));
     }
 }
 
@@ -207,6 +208,8 @@ public static class ReferenceBodies
             if (lines.Count > 0) lines.Add("");
             lines.AddRange([title, StarvationHeader]);
             var rng = Rng.ForSystem(1, "balance report");
+            double targetFatKg = body.FatKg;
+            int? needHour = null, criticalHour = null;
             for (int day = 0; ; day++)
             {
                 if (day > 200) throw new InvalidOperationException("the body never starved");
@@ -215,17 +218,26 @@ public static class ReferenceBodies
                 {
                     TopUp(body, new(Water: true, Food: false, Rest: false));
                     Step(body, awake: hour < 16, 60, rng);
+                    var food = Priorities.FoodPriority(body, Species.Human, targetFatKg, seeingTo: false);
+                    if (food >= Priority.Need) needHour ??= day * 24 + hour + 1;
+                    if (food == Priority.Critical) criticalHour ??= day * 24 + hour + 1;
                 }
                 if (!Body.IsAlive(body))
                 {
                     lines.Add(StarvationRow(day + 1, body));
                     lines.Add($"dead on day {day + 1}: {Body.CauseOfDeath(body)}");
+                    lines.Add(FoodLine(needHour, criticalHour));
                     break;
                 }
             }
         }
         return string.Join('\n', lines);
     }
+
+    /// Food's priority as the body starves, its fat target its own at the start: how long someone who cooks goes hungry before
+    /// it eats raw meat, at raw meat's eatenRawFrom.
+    static string FoodLine(int? needHour, int? criticalHour) =>
+        $"food Need after {needHour} h, Critical after {criticalHour / 24.0:0.0} days: {(criticalHour - needHour) / 24.0:0.0} days from Need to Critical";
 
     const string StarvationHeader = " day  fat kg  muscle kg  strength  speed  dexterity  perception  vision  fitness  hungry  alive";
 

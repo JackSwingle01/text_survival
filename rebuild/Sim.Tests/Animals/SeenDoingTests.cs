@@ -19,12 +19,12 @@ public class SeenDoingTests
     public void APackHoldingOffToHunt_ReadsWaitingForFood()
     {
         var (w, me, lead) = Herd(Species.Wolf);
-        lead.Mind.Plan = new Plan(Stat.Food, Priority.Need, w.Minute, 600);
+        lead.Mind.Plan = new Plan(Goal.Food, Priority.Need, w.Minute, 600);
         lead.Mind.Steps = [new PlanStep(StepVerb.Wait, lead.Tile, WorkMinutes: 45)];
         lead.Mind.Choice = new Wait(lead.Id);
         lead.Doing = null;
         var seen = SeenBy(w, me, lead);
-        Assert.Equal((Stat.Food, StepVerb.Wait, (string?)null), (seen.Stat, seen.Step, seen.Activity));
+        Assert.Equal((Goal.Food, StepVerb.Wait, (string?)null), (seen.Goal, seen.Step, seen.Activity));
         Assert.Equal("Waiting for food", Names.Doing(seen));
     }
 
@@ -40,7 +40,7 @@ public class SeenDoingTests
         {
             lead.Mind.Choice = idle;
             var seen = SeenBy(w, me, lead);
-            Assert.Equal(((Stat?)null, (StepVerb?)null), (seen.Stat, seen.Step));
+            Assert.Equal(((Goal?)null, (StepVerb?)null), (seen.Goal, seen.Step));
             Assert.Equal("Resting", Names.Doing(seen));
         }
     }
@@ -51,11 +51,11 @@ public class SeenDoingTests
     {
         var (w, me, lead) = Herd(Species.Caribou);
         var pasture = new TileId(lead.Tile.X, lead.Tile.Y - 3);
-        lead.Mind.Plan = new Plan(Stat.Food, Priority.Want, w.Minute, 600);
+        lead.Mind.Plan = new Plan(Goal.Food, Priority.Want, w.Minute, 600);
         lead.Mind.Steps = [new PlanStep(StepVerb.Eat, pasture)];
         lead.Doing = new Doing { Plain = new Travel(lead.Id, Direction.North), MinutesLeft = 20 };
         var seen = SeenBy(w, me, lead);
-        Assert.Equal((Stat.Food, StepVerb.Go), (seen.Stat, seen.Step));
+        Assert.Equal((Goal.Food, StepVerb.Go), (seen.Goal, seen.Step));
         Assert.Equal("Walking north for food", Names.Doing(seen));
     }
 
@@ -64,7 +64,7 @@ public class SeenDoingTests
     public void APackClosingOnPrey_ReadsHuntingForFood()
     {
         var (w, me, lead) = Herd(Species.Wolf);
-        lead.Mind.Plan = new Plan(Stat.Food, Priority.Need, w.Minute, 600);
+        lead.Mind.Plan = new Plan(Goal.Food, Priority.Need, w.Minute, 600);
         lead.Mind.Steps = [new PlanStep(StepVerb.Hunt, new TileId(lead.Tile.X + 3, lead.Tile.Y))];
         lead.Doing = new Doing { Plain = new Travel(lead.Id, Direction.East), MinutesLeft = 20 };
         Assert.Equal("Hunting east for food", Names.Doing(SeenBy(w, me, lead)));

@@ -44,7 +44,7 @@ public static class Technologies
     static StopReason? Minute(World world, Agent agent, Doing d)
     {
         var s = (Study)d.Activity;
-        if (Refusal(world, s) is { } refused) return StopReason.Interrupted(refused.Reason);
+        if (Refusal(world, s) is { } refused) return StopReason.Stopped(refused.Reason);
         int studied = StudiedMinutes(agent.Mind, s.Technology) + 1;
         if (studied < Get(s.Technology).StudyMinutes)
         {

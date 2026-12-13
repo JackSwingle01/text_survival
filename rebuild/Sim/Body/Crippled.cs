@@ -31,7 +31,7 @@ public static class Crippled
         Faculty.Dexterity => "you cannot use your hands: ",
         Faculty.Perception => "you cannot make anything out: ",
         Faculty.Vision => "you cannot see: ",
-        _ => throw new ArgumentOutOfRangeException(nameof(faculty), faculty, null),
+        Faculty.Strength => throw new ArgumentOutOfRangeException(nameof(faculty), faculty, null),
     };
 
     static string Phrase(Faculty faculty, CrippledBy why) => why switch

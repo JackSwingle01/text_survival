@@ -118,6 +118,7 @@
   "CuredMammothHide": "cured mammoth hide",
   "HideStrip": "hide strip",
   "Feather": "feather",
+  "Beeswax": "beeswax",
   "BirchPolypore": "birch polypore",
   "RoseHip": "rose hip",
   "JuniperBerry": "juniper berry",
@@ -237,7 +238,8 @@
   "Cough": "coughing",
   "Soothed": "soothed",
   "Spoiling": "spoiled",
-  "Frozen": "frozen"
+  "Frozen": "frozen",
+  "Stagnant": "stagnant"
  },
  "BodyFunction": {
   "Moving": "moving",
@@ -334,13 +336,16 @@
   "Ice": "ice",
   "Mud": "mud"
  },
- "Stat": {
+ "Goal": {
   "Warmth": "warmth",
   "Water": "water",
   "Food": "food",
   "Rest": "rest",
   "Dirty": "a wash",
-  "Health": "healing"
+  "Health": "healing",
+  "Company": "company",
+  "Job": "the job",
+  "Kit": "kit"
  },
  "StepVerb": {
   "Go": "walking",
@@ -357,7 +362,10 @@
   "Drink": "drinking",
   "Rest": "resting",
   "Wait": "waiting",
-  "Follow": "following"
+  "Follow": "following",
+  "MakeRoom": "making room",
+  "Stanch": "stanching a bleed",
+  "InHand": "taking what is to hand"
  },
  "Activity": {
   "wait": "resting",
@@ -381,7 +389,9 @@
   "repaircache": "mending a cache",
   "digout": "digging",
   "breakfree": "digging free",
+  "burybody": "burying the dead",
   "searchbody": "searching a body",
+  "raidden": "at a den",
   "wear": "dressing",
   "takeoff": "undressing",
   "putdowngear": "stowing gear",
@@ -404,7 +414,9 @@
   "give": "talking",
   "askfor": "talking",
   "comewithme": "talking",
-  "goyourownway": "talking"
+  "goyourownway": "talking",
+  "wouldyou": "talking",
+  "talk": "talking"
  },
  "Skill": {
   "Firecraft": "firecraft",

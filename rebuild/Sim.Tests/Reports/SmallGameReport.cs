@@ -34,6 +34,7 @@ public class SmallGameReport(ITestOutputHelper output)
     static World Valley(int seed)
     {
         var w = TestWorlds.Bare(seed);
+        w.ValleyClosed = false;
         w.FixedWeather = new(0, WeatherCondition.Cloudy, 15, 0.1, 0, 0.8, WindDirection.North);
         return w;
     }

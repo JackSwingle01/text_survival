@@ -12,10 +12,12 @@ public sealed record ForageItem(Resource Resource, double Abundance, double MinK
 public sealed record TreePool(string Name, Resource? Wood, double MinutesToFell, int? Trees = null, double RespawnHoursPerTree = 168) : PoolDef(Name);
 
 /// Each MinutesPerUnit cycle yields one unit of every item still there; salvage and details are one
-/// cycle holding everything.
+/// cycle holding everything. Stings and DormantInIceSeason: discoveries.json's header. Stagnant: the water it gives while its water is not ice is Stagnant.
 public sealed record StockPool(
     string Name, string Verb, StockKind Kind, int MinutesPerUnit, IReadOnlyList<StockItem> Items, double RevealAtHours,
-    double PlacementHeightM = 0.6, IReadOnlyList<Gear>? Gear = null, IReadOnlyList<string>? Found = null, StockLook? Frozen = null) : PoolDef(Name);
+    double PlacementHeightM = 0.6, IReadOnlyList<Gear>? Gear = null, IReadOnlyList<string>? Found = null, StockLook? Frozen = null,
+    Stings? Stings = null, bool DormantInIceSeason = false, bool Stagnant = false) : PoolDef(Name);
+public sealed record Stings(string By, IReadOnlyList<Accident> Hits);
 public sealed record StockLook(string Name, string Verb, IReadOnlyList<string>? Found);
 /// PieceKgs: a salvage's or a pile's pieces as rolled, one unit of them all; null for a harvest, whose unit is a piece.
 /// RequiresTool: only someone carrying it works this item; the rest come by hand.
@@ -44,6 +46,10 @@ public sealed record PileFind(string Name, IReadOnlyList<StockItem> Items, IRead
 public sealed record SmallGameFind(string Name, double DensityFactor, double RevealAtHours, IReadOnlyList<string>? Found = null,
     double PlacementHeightM = 0.2) : PoolDef(Name);
 
+/// A den, nothing to gather: SmallGameDens raids it for one of the tile's small game of the kinds in Animals.
+public sealed record SmallGameDen(string Name, IReadOnlyList<Species> Animals, double RevealAtHours, IReadOnlyList<string>? Found = null,
+    double PlacementHeightM = 0.3) : PoolDef(Name);
+
 /// How a stock is worked. A harvest takes no impairment check, bad legs slow a salvage, and a detail is a light look.
 public enum StockKind { Harvest, Salvage, Detail }
 
@@ -54,7 +60,9 @@ public sealed record FindDef(string Name, StockKind? Work = null, int Minutes = 
     ShelterKind? Shelter = null, double? Insulation = null, double InsulationSpread = 0, double? Overhead = null, double OverheadSpread = 0,
     double? Wind = null, double WindSpread = 0, double? InsulationCap = null, double? OverheadCap = null, double? WindCap = null,
     string? Loot = null, CarcassRow? Carcass = null, bool Pile = false, IReadOnlyList<string>? Found = null,
-    IReadOnlyList<FindOutcome>? Outcomes = null, double? SmallGameFactor = null, string? Verb = null, StockLook? Frozen = null);
+    IReadOnlyList<FindOutcome>? Outcomes = null, double? SmallGameFactor = null, string? Verb = null, StockLook? Frozen = null,
+    Stings? Stings = null, bool DormantInIceSeason = false, double? PlacementHeightM = null,
+    IReadOnlyList<Species>? Den = null, bool Stagnant = false);
 
 /// One way a find can turn out: its loot tables rolled together, none meaning nothing there, each scaled by Scale in
 /// kilos and in how many it picks, told by Line after the find's found line.
@@ -87,6 +95,7 @@ public sealed record DiscoveryTables(IReadOnlyDictionary<string, FindDef> Finds,
 [JsonDerivedType(typeof(TreeState), "trees")]
 [JsonDerivedType(typeof(StockState), "stock")]
 [JsonDerivedType(typeof(LaidState), "laid")]
+[JsonDerivedType(typeof(DenState), "den")]
 public abstract class PoolState;
 
 public sealed class ForageState : PoolState
@@ -245,13 +254,14 @@ public static class Pools
                     yield return new StockPool(s.Name, VerbOf(s.Name, s.Verb), s.Work, s.Minutes,
                         [.. s.Items!.Select(i => new StockItem(i.Resource, i.UnitsMax is int max ? Between(rng, i.Units, max + 1) : i.Units, i.KgPerUnit, i.RespawnHoursPerUnit,
                             RequiresTool: i.RequiresTool))],
-                        f.RevealAtHours);
+                        f.RevealAtHours, Stagnant: s.Stagnant);
                     break;
                 case SiteFind find:
                     yield return Make(Finds.Finds[find.Find], rng, f.RevealAtHours);
                     break;
                 case SiteWater { Frozen: false } w:
-                    yield return new StockPool(w.Name, "Draw water", StockKind.Harvest, 1, [new StockItem(Resource.Water, 100, 1.0, 0.1)], f.RevealAtHours);
+                    yield return new StockPool(w.Name, "Draw water", StockKind.Harvest, 1, [new StockItem(Resource.Water, 100, 1.0, 0.1)], f.RevealAtHours,
+                        Stagnant: w.Stagnant);
                     break;
             }
         }
@@ -361,6 +371,7 @@ public static class Pools
         CarcassFind find => find with { RevealAtHours = reveal },
         PileFind find => find with { RevealAtHours = reveal },
         SmallGameFind find => find with { RevealAtHours = reveal },
+        SmallGameDen den => den with { RevealAtHours = reveal },
         null => null,
         _ => throw new InvalidOperationException($"No reveal for a {made.GetType().Name}"),
     };
@@ -374,6 +385,7 @@ public static class Pools
     {
         if (d.Shelter is ShelterKind kind) return new ShelterFind(ShelterOf(d, kind, rng), revealAtHours, Found: d.Found);
         if (d.SmallGameFactor is double factor) return new SmallGameFind(d.Name, factor, revealAtHours, d.Found);
+        if (d.Den is { } denning) return new SmallGameDen(d.Name, denning, revealAtHours, d.Found);
         if (d.Carcass is { } c)
         {
             var animals = c.SmallGame
@@ -388,7 +400,7 @@ public static class Pools
         {
             var (held, kept, found) = RollOutcome(d, rng);
             return d.Pile ? new PileFind(d.Name, held, kept, revealAtHours, found)
-                : new StockPool(d.Name, VerbOf(d.Name, d.Verb), d.Work!.Value, d.Minutes, held, revealAtHours, PlacementHeightM(d.Work.Value), kept.Count > 0 ? kept : null, Found: found);
+                : new StockPool(d.Name, VerbOf(d.Name, d.Verb), d.Work!.Value, d.Minutes, held, revealAtHours, d.PlacementHeightM ?? PlacementHeightM(d.Work.Value), kept.Count > 0 ? kept : null, Found: found);
         }
         if (d.Pile)
         {
@@ -399,7 +411,7 @@ public static class Pools
         if (d.Loot != null)
         {
             var (loot, lootGear) = RollLoot(Content.Loot[d.Loot], rng);
-            return new StockPool(d.Name, VerbOf(d.Name, d.Verb), work, d.Minutes, loot, revealAtHours, PlacementHeightM(work), lootGear.Count > 0 ? lootGear : null, Found: d.Found);
+            return new StockPool(d.Name, VerbOf(d.Name, d.Verb), work, d.Minutes, loot, revealAtHours, d.PlacementHeightM ?? PlacementHeightM(work), lootGear.Count > 0 ? lootGear : null, Found: d.Found);
         }
         var items = new List<StockItem>();
         var gear = new List<Gear>();
@@ -427,8 +439,8 @@ public static class Pools
         foreach (var i in d.Items ?? []) Take(i);
         int wood = choices.Count > 0 ? rng.NextInt(choices[0].AnyOf.Count) : 0;
         foreach (var (index, anyOf) in choices) items[index] = items[index] with { Resource = anyOf[wood] };
-        return new StockPool(d.Name, VerbOf(d.Name, d.Verb), work, d.Minutes, items, revealAtHours, PlacementHeightM(work), gear.Count > 0 ? gear : null, Found: d.Found,
-            Frozen: d.Frozen);
+        return new StockPool(d.Name, VerbOf(d.Name, d.Verb), work, d.Minutes, items, revealAtHours, d.PlacementHeightM ?? PlacementHeightM(work), gear.Count > 0 ? gear : null,
+            Found: d.Found, Frozen: d.Frozen, Stings: d.Stings, DormantInIceSeason: d.DormantInIceSeason, Stagnant: d.Stagnant);
     }
 
     /// One of a find's outcomes, by weight, with its loot tables rolled and merged, and its line after each found line.
@@ -482,7 +494,7 @@ public static class Pools
     public static PoolState? StateOf(World world, PoolId id) =>
         world.Tiles.TryGetValue(id.Tile, out var t) && t.Pools?.TryGetValue(id.Index, out var s) == true ? s : null;
 
-    static T StateFor<T>(World world, PoolId id, Func<T> create) where T : PoolState
+    internal static T StateFor<T>(World world, PoolId id, Func<T> create) where T : PoolState
     {
         var tile = TileOf(world, id.Tile);
         tile.Pools ??= [];
@@ -589,6 +601,7 @@ public static class Pools
             CarcassFind f => f.Found,
             PileFind f => f.Found,
             SmallGameFind f => f.Found,
+            SmallGameDen f => f.Found,
             _ => null,
         };
         if (found is not { Count: > 0 }) return null;
@@ -845,11 +858,27 @@ public static class Pools
         for (int i = 0; i < units.Length; i++)
         {
             var item = def.Items[i];
-            int regrown = item.RespawnHoursPerUnit > 0 ? (int)Math.Floor((world.Minute - s.LastTakenMinute[i]) / RegrowMinutes(item.RespawnHoursPerUnit)) : 0;
-            units[i] = (int)Math.Min(item.Units, (long)s.Units[i] + regrown);
+            long regrown = item.RespawnHoursPerUnit > 0 ? Regrown(world, def, item, s.Units[i], s.LastTakenMinute[i]) : 0;
+            units[i] = (int)Math.Min(item.Units, s.Units[i] + regrown);
         }
         return units;
     }
+
+    /// A dormant stock's count stops once the item is full rather than walking every day since.
+    static long Regrown(World world, StockPool def, StockItem item, int units, long since)
+    {
+        double each = RegrowMinutes(item.RespawnHoursPerUnit);
+        if (!def.DormantInIceSeason) return (long)Math.Floor((world.Minute - since) / each);
+        if (units >= item.Units || GrownBy(def, since, (long)Math.Ceiling((item.Units - units) * each)) <= world.Minute) return item.Units - units;
+        return (long)Math.Floor(Weather.MinutesOnDays(since, world.Minute, IsGrowingDay) / each);
+    }
+
+    static bool IsGrowingDay(int dayOfYear) => !Map.IsIceDay(dayOfYear);
+
+    static long GrownBy(StockPool def, long since, long minutes) =>
+        def.DormantInIceSeason ? Weather.MinuteAfterDays(since, minutes, IsGrowingDay) : since + minutes;
+
+    public static bool IsDormant(World world, StockPool def) => def.DormantInIceSeason && Map.IsIceSeason(world.Minute);
 
     public static bool HasStock(World world, PoolId id) => UnitsNow(world, id).Any(u => u > 0);
 
@@ -892,7 +921,7 @@ public static class Pools
         {
             if (now[i] == s.Units[i]) continue;
             s.LastTakenMinute[i] = now[i] >= def.Items[i].Units ? world.Minute
-                : s.LastTakenMinute[i] + (long)Math.Round((now[i] - s.Units[i]) * RegrowMinutes(def.Items[i].RespawnHoursPerUnit));
+                : GrownBy(def, s.LastTakenMinute[i], (long)Math.Round((now[i] - s.Units[i]) * RegrowMinutes(def.Items[i].RespawnHoursPerUnit)));
             s.Units[i] = now[i];
         }
         var got = new Inventory();
@@ -916,12 +945,14 @@ public static class Pools
         }
         for (int i = 0; i < now.Length; i++) s.Units[i] = now[i];
         if (!Enumerable.Range(0, now.Length).Any(Workable)) s.MinutesWorked = 0;
+        if (def.Stagnant && Items.Have(got, Resource.Water) > 0 && !WaterIsIce(world, id.Tile))
+            Items.SetAmountEffects(got, Resource.Water, [new HeldEffect(EffectKind.Stagnant, 1, false)]);
         return got;
     }
 
     /// Discovery is the agent's memory, not the tile's. Forage, timber and a named site's stock in
     /// plain sight are not hidden; every other stock and every other find is.
-    public static bool IsHidden(PoolDef def) => def is StockPool { RevealAtHours: > 0 } or ShelterFind or CarcassFind or PileFind or SmallGameFind;
+    public static bool IsHidden(PoolDef def) => def is StockPool { RevealAtHours: > 0 } or ShelterFind or CarcassFind or PileFind or SmallGameFind or SmallGameDen;
 
     /// Whether finding this pool lays a feature on the tile in its place: once found, it is that location feature, not a pool.
     public static bool LaysItsOwnFeature(PoolDef def) => def is CarcassFind or PileFind;
@@ -933,6 +964,7 @@ public static class Pools
         CarcassFind f => (f.RevealAtHours, f.PlacementHeightM),
         PileFind f => (f.RevealAtHours, f.PlacementHeightM),
         SmallGameFind f => (f.RevealAtHours, f.PlacementHeightM),
+        SmallGameDen f => (f.RevealAtHours, f.PlacementHeightM),
         _ => throw new InvalidOperationException($"{def.Name} is not hidden"),
     };
 

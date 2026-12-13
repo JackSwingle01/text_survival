@@ -11,15 +11,11 @@ public enum StepOutcome { Finished, Refused, Interrupted }
 /// outcome: null only for a step that finished by running the minutes it was given.
 /// Work: the step's work session, ended or held, for a screen that shows what it turned up.
 /// Stop: why the activity stopped, when it ran; a refusal has none.
-public sealed record StepResult(List<WorldEvent> Events, int MinutesElapsed, StepOutcome Outcome, string? Reason, WorkSession? Work = null, StopReason? Stop = null)
-{
-    /// Alias of Reason, whatever the outcome. Read Outcome to tell an arrival from an interruption.
-    public string? InterruptedReason => Reason;
-}
+public sealed record StepResult(List<WorldEvent> Events, int MinutesElapsed, StepOutcome Outcome, string? Reason, WorkSession? Work = null, StopReason? Stop = null);
 
 /// An activity under way: what an NPC or animal is doing between its mind's decisions. Saved on the
 /// agent, so a load resumes it mid-way. The player's lives inside one Sim.Step, or across the steps of one
-/// job when it is held between them.
+/// activity when its work is held between them.
 public sealed class Doing
 {
     /// The activity, when it is not work: a work session carries its own, and one record held in
@@ -30,7 +26,7 @@ public sealed class Doing
     public required int MinutesLeft { get; set; }
     /// Why a fire activity's act stops the agent after its first minute, if it does.
     public StopReason? Acted { get; init; }
-    /// Work left between two steps of one job: the next step of the same activity carries it on.
+    /// Work left between two steps of one activity: the next step of the same activity carries it on.
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool Held { get; set; }
     /// The activity's declaration, looked up once: Live reads it every minute.
     [JsonIgnore] internal ActivityDef Def => _def ??= Activities.Of(Activity);
@@ -41,27 +37,27 @@ public sealed class Doing
 /// waits a minute and decides again.
 public sealed record PlanRefused(long Minute, AgentId Who, TileId Tile, string Activity, string Reason) : WorldEvent(Minute, Tile);
 
-/// An NPC's mind passed over a stat at Need or Critical, and why: what it lacks and cannot look for, what makes it
+/// An NPC's mind passed over a goal at Need or Critical, and why: what it lacks and cannot look for, what makes it
 /// impossible, or what it chose first. Not filed in tile journals, so never saved.
 public sealed record NeedDropped(long Minute, AgentId Who, TileId Tile,
-    [property: JsonConverter(typeof(JsonStringEnumConverter<Stat>))] Stat Stat,
+    [property: JsonConverter(typeof(JsonStringEnumConverter<Goal>))] Goal Goal,
     [property: JsonConverter(typeof(JsonStringEnumConverter<Priority>))] Priority Priority, string Reason) : WorldEvent(Minute, Tile);
 
-/// An NPC's pursuit of a stat at Need or Critical gave no step, named nothing it lacks, and gave no reason it is
+/// An NPC's pursuit of a goal at Need or Critical gave no step, named nothing it lacks, and gave no reason it is
 /// impossible: a hole in the mind. It explores instead. Plan is the plan it held. Not filed, so never saved.
 public sealed record NeedStuck(long Minute, AgentId Who, TileId Tile,
-    [property: JsonConverter(typeof(JsonStringEnumConverter<Stat>))] Stat Stat,
+    [property: JsonConverter(typeof(JsonStringEnumConverter<Goal>))] Goal Goal,
     [property: JsonConverter(typeof(JsonStringEnumConverter<Priority>))] Priority Priority, Plan? Plan) : WorldEvent(Minute, Tile);
 
-/// A person turned from its duty to a stat at Need or Critical of its own. Not filed, so never saved.
-public sealed record DutyHeld(long Minute, AgentId Who, TileId Tile,
-    [property: JsonConverter(typeof(JsonStringEnumConverter<DutyKind>))] DutyKind Kind,
+/// A person turned from its job to a stat at Need or Critical of its own. Not filed, so never saved.
+public sealed record JobHeld(long Minute, AgentId Who, TileId Tile,
+    [property: JsonConverter(typeof(JsonStringEnumConverter<JobKind>))] JobKind Kind,
     [property: JsonConverter(typeof(JsonStringEnumConverter<Stat>))] Stat Stat,
     [property: JsonConverter(typeof(JsonStringEnumConverter<Priority>))] Priority Priority) : WorldEvent(Minute, Tile);
 
-/// A person's duty is over for the day, and why: its work done, back at camp at dusk, or what stopped it. Not filed.
-public sealed record DutyClosed(long Minute, AgentId Who, TileId Tile,
-    [property: JsonConverter(typeof(JsonStringEnumConverter<DutyKind>))] DutyKind Kind, string Reason) : WorldEvent(Minute, Tile);
+/// A person's job is over for the day, and why: its work done, back at camp at dusk, or what stopped it. Not filed.
+public sealed record JobClosed(long Minute, AgentId Who, TileId Tile,
+    [property: JsonConverter(typeof(JsonStringEnumConverter<JobKind>))] JobKind Kind, string Reason) : WorldEvent(Minute, Tile);
 
 public static class Sim
 {
@@ -69,7 +65,7 @@ public static class Sim
     /// once: no time passes. Every minute it lives, every other agent with a mind of its own lives
     /// that minute too, so the world moves with the clock however the caller chunks its steps.
     /// more: the caller will step this same activity again, so work is held at the end of the minutes rather than
-    /// ended: one search, one luck roll and one tally however many steps the job is cut into. Finish ends it.
+    /// ended: one search, one luck roll and one tally however many steps the activity is cut into. Finish ends it.
     public static StepResult Step(World world, Activity activity, int minutes, bool more = false)
     {
         if (minutes <= 0) throw new ArgumentOutOfRangeException(nameof(minutes), minutes, "Step needs at least one minute");
@@ -94,7 +90,7 @@ public static class Sim
         if (!def.IsRound && Held(world, agent.Id))
             return new StepResult(events, 0, StepOutcome.Refused, InAnEncounter);
         Doing doing;
-        // The same work held from this job's last step, with nothing refusing it now, is carried on, not begun again.
+        // The same work held from this activity's last step, with nothing refusing it now, is carried on, not begun again.
         if (agent.Doing is { Held: true } held && held.Activity == activity && ActivityRefusal(world, activity) == null)
         {
             (doing, held.Held, held.MinutesLeft, agent.Doing) = (held, false, minutes, null); // the same work, carried on
@@ -170,7 +166,7 @@ public static class Sim
         if (person != null && world.Agents.ContainsKey(person.Id))
         {
             if (Looks(person, activity))
-                nearer = person.Mind.FromInput ? Memories.Witness(world, person, events, ref filed) : Memories.Watch(world, person);
+                nearer = person.Mind.FromInput ? Memories.Witness(world, person, events, ref filed) : Memories.Watch(world, person, events);
             else if (person.Mind.FromInput && IsAlive(person)) Memories.Hear(world, person, events, filed);
         }
         Journal.File(world, events, ref filed);
@@ -186,6 +182,8 @@ public static class Sim
     /// The full survival model runs on a human body; any other lives by Fauna.Tick.
     public static bool LivesTheFullBody(Species species) => SpeciesTable.Of(species).Body == BodyKind.Human;
 
+    static bool SleepsBy(Activity activity) => Activities.Of(activity).Holds is { Sleeping: true };
+
     /// Not sleeping, by its activity or its body: an agent is awake while any of its living is.
     static bool Awake(Agent agent, Activity? activity) =>
         (activity == null || Activities.Of(activity).Holds is not { Sleeping: true }) && agent.Members.Any(b => Body.IsAlive(b) && !Body.IsAsleep(b));
@@ -200,15 +198,13 @@ public static class Sim
     public static bool InTheWorld(World world, Agent agent) => IsAlive(agent) && !(agent.Id == AgentId.Player && Crossed(world));
 
     /// The long-action rule: a predator seen coming into sight or nearer stops anything but a fight round.
-    public static readonly StopReason PredatorInSight = StopReason.Interrupted("a predator in sight");
-    /// One the person travels with set out from its tile.
-    public static readonly StopReason CompanySettingOut = StopReason.Interrupted("company setting out");
-    /// A stat gone worse than when the mind chose.
-    public static readonly StopReason WorsePriority = StopReason.Interrupted("a worse priority");
+    public static readonly StopReason PredatorInSight = StopReason.Stopped("a predator in sight");
+    /// A goal gone worse than when the mind chose.
+    public static readonly StopReason WorsePriority = StopReason.Stopped("a worse priority");
     /// Its look turned up something it would set out for.
-    public static readonly StopReason SomethingToGoFor = StopReason.Interrupted("something to go for in sight");
+    public static readonly StopReason SomethingToGoFor = StopReason.Stopped("something to go for in sight");
     /// A fight took hold of the person this minute.
-    public static readonly StopReason SetUpon = StopReason.Interrupted("set upon");
+    public static readonly StopReason SetUpon = StopReason.Stopped("set upon");
 
     /// Ends what a person was doing, wherever they stood: what accrued is settled and a crossing under way is dropped.
     internal static void EndDoing(World world, Agent agent, List<WorldEvent> events)
@@ -222,7 +218,7 @@ public static class Sim
     static StepOutcome OutcomeOf(StopReason stop) => stop.Kind switch
     {
         StopKind.Done or StopKind.Finished => StepOutcome.Finished,
-        StopKind.Interrupted or StopKind.Died => StepOutcome.Interrupted,
+        StopKind.Stopped or StopKind.Died => StepOutcome.Interrupted,
     };
 
     /// Why a player who has crossed the pass can do nothing more.
@@ -243,7 +239,7 @@ public static class Sim
         if (minutes <= 0) throw new ArgumentOutOfRangeException(nameof(minutes), minutes, "Advance needs at least one minute");
         var events = new List<WorldEvent>();
         int filed = 0;
-        // Time the player spends on nothing ends any work held between the steps of a job: it is not carried on later.
+        // Time the player spends on nothing ends any work held between the steps of an activity: it is not carried on later.
         if (world.Agents.TryGetValue(AgentId.Player, out var holder) && holder.Doing is { Held: true }) EndDoing(world, holder, events);
         for (int i = 0; i < minutes; i++)
         {
@@ -258,7 +254,7 @@ public static class Sim
                     var round = Step(world, new Fight(player.Id, CombatAction.Wait), 1); // files its own
                     events.AddRange(round.Events);
                     filed = events.Count;
-                    if (round.MinutesElapsed != 1) throw new InvalidOperationException($"A waiting round was refused: {round.InterruptedReason}");
+                    if (round.MinutesElapsed != 1) throw new InvalidOperationException($"A waiting round was refused: {round.Reason}");
                     continue;
                 }
             }
@@ -391,7 +387,7 @@ public static class Sim
     internal static StopReason? LiveBodies(World world, Agent agent, Activity activity, List<WorldEvent> events)
     {
         agent.Mind.Fear = Math.Max(0, agent.Mind.Fear - Fauna.FearDecayPerMinute);
-        if (!LivesTheFullBody(agent.Species)) return Fauna.Tick(world, agent, events, activity);
+        if (!LivesTheFullBody(agent.Species)) return Fauna.Tick(world, agent, events, activity) ?? Company.Live(world, agent, SleepsBy(activity), events);
         int feltBefore = Deprivations.Felt(agent.Body);
         var interrupt = LivePersonsBody(world, agent, activity, events);
         TellDeprivations(world, agent, feltBefore, events);
@@ -402,6 +398,7 @@ public static class Sim
     {
         var body = agent.Body;
         var interrupt = Body.Tick(world, agent, Surroundings(world, agent, activity), events);
+        if (Body.IsAlive(body)) interrupt ??= Company.Live(world, agent, SleepsBy(activity) && !Body.IsAsleep(body), events);
         body.WoundsLivedThroughMinute = Math.Max(body.WoundsLivedThroughMinute, world.Minute);
         if (agent.Mind.TargetFatKg > 0 && Body.IsAlive(body)) Npc.AdaptTargetFat(agent.Mind, body);
         return interrupt;
@@ -599,9 +596,8 @@ public static class Scheduler
             var doing = agent.Doing!;
             var stop = Sim.Live(world, agent, doing, events);
             // It looks as it goes, whether or not the activity ended this minute: arriving on a tile is a look about.
-            bool looked = false, nearer = Sim.IsAlive(agent) && Sim.Looks(agent, doing.Activity) && Memories.Watch(world, agent, out looked);
+            bool looked = false, nearer = Sim.IsAlive(agent) && Sim.Looks(agent, doing.Activity) && Memories.Watch(world, agent, events, out looked);
             if (stop == null && nearer) stop = Sim.PredatorInSight;
-            if (stop == null && Sim.IsAlive(agent) && Npc.StopsForCompany(world, agent, doing.Activity)) stop = Sim.CompanySettingOut;
             if (stop == null && Sim.IsAlive(agent) && Minds.Worsened(world, agent)) stop = Sim.WorsePriority;
             if (stop == null && looked && Sim.IsAlive(agent) && Minds.SawSomethingToGoFor(world, agent)) stop = Sim.SomethingToGoFor;
             if (stop == null) continue;

@@ -104,7 +104,7 @@ public class PoolsTests
         Assert.InRange(s.WindLevel, wind.Item1, wind.Item2);
         var gather = Sim.Step(w, new Gather(P, Pools.At(w, tile).ToList().IndexOf(find)), 10);
         Assert.Equal(0, gather.MinutesElapsed); // underground it is too dark first; either way nothing to gather
-        Assert.Contains(gather.InterruptedReason, new[] { "the " + name + " is shelter, not something to gather", Work.TooDark });
+        Assert.Contains(gather.Reason, new[] { "the " + name + " is shelter, not something to gather", Work.TooDark });
         Assert.Equal(Save.ToJson(w), Save.ToJson(TestWorlds.Load(Save.ToJson(w))));
     }
 
@@ -417,13 +417,13 @@ public class PoolsTests
         var bush = Bush() with { RevealAtHours = 0.5 };
         var w = WithPools(new ForagePool("forage", 0.5, Pools.MixedForest), bush);
         var r = Sim.Step(w, new Gather(P, 1), 10);
-        Assert.Equal(("nothing like that here", 0), (r.InterruptedReason, r.MinutesElapsed));
+        Assert.Equal(("nothing like that here", 0), (r.Reason, r.MinutesElapsed));
         var found = Sim.Step(w, new Gather(P, 0), 60);
         var discovered = Assert.Single(found.Events.OfType<PoolDiscovered>());
         Assert.Equal(Camp(w, 1), discovered.Pool);
         Assert.InRange(discovered.Minute, 25, 40); // half an hour of perception-weighted search, roughly
         Assert.True(Pools.Knows(w, P, Camp(w, 1)));
-        Assert.Equal("the Bush is picked clean", Sim.Step(w, new Gather(P, 1), 60).InterruptedReason);
+        Assert.Equal("nothing is left to take from the Bush", Sim.Step(w, new Gather(P, 1), 60).Reason);
 
         var other = new Agent { Id = new AgentId(3), Tile = Map.Of(w).Camp, Mind = new Mind { FromInput = true, Memory = new Memory() } };
         w.Agents[other.Id] = other;

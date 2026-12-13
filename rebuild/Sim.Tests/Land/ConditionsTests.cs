@@ -41,20 +41,20 @@ public class ConditionsTests
         var menu = MenuOf(w, pool);
         Assert.Contains(menu.Conditions, c => c.Kind == ConditionKind.Buried && c.Blocking);
         var gather = menu.Menu.Single();
-        Assert.Equal(Conditions.BuriedReason, Sim.Step(w, gather.Activity, 30).InterruptedReason);
+        Assert.Equal(Conditions.BuriedReason, Sim.Step(w, gather.Activity, 30).Reason);
 
         Items.Pack(w, P).Gear.Add(Items.Make("bone_shovel"));
         var dig = MenuOf(w, pool).Action!;
         Assert.IsType<DigOut>(dig.Activity);
         Assert.Null(dig.Refused);
         var result = Sim.Step(w, dig.Activity, Verbs.UntilDoneMinutes);
-        Assert.Equal(Work.DugOut.Words, result.InterruptedReason);
+        Assert.Equal(Work.DugOut.Words, result.Reason);
         Assert.Equal(dig.Minutes, result.MinutesElapsed);
 
         Assert.False(Buried(w, pool));
         Assert.Empty(MenuOf(w, pool).Conditions);
         Assert.NotEqual(Conditions.BuriedReason, Sim.Refusal(w, gather.Activity)?.Reason);
-        Assert.NotEqual(Conditions.BuriedReason, Sim.Step(w, gather.Activity, 1).InterruptedReason);
+        Assert.NotEqual(Conditions.BuriedReason, Sim.Step(w, gather.Activity, 1).Reason);
 
         // New snow fills the hole as it falls: deep enough, and it is buried again.
         Snow(w, pool.Tile, HeightOf(w, pool) + 0.05);
@@ -215,13 +215,13 @@ public class ConditionsTests
         Assert.Contains(menu.Conditions, c => c.Kind == ConditionKind.FrozenIn && c.Blocking);
         var butcher = menu.Menu.First(v => v.Activity is Butcher);
         Assert.Equal(Conditions.FrozenInReason, butcher.Refused?.Reason);
-        Assert.Equal(Conditions.FrozenInReason, Sim.Step(w, butcher.Activity, 30).InterruptedReason);
+        Assert.Equal(Conditions.FrozenInReason, Sim.Step(w, butcher.Activity, 30).Reason);
 
         var free = MenuOf(w, carcass).Action!;
         Assert.IsType<BreakFree>(free.Activity);
         Assert.Null(free.Refused);
         var result = Sim.Step(w, free.Activity, Verbs.UntilDoneMinutes);
-        Assert.Equal(Work.BrokeFree.Words, result.InterruptedReason);
+        Assert.Equal(Work.BrokeFree.Words, result.Reason);
         Assert.Equal(free.Minutes, result.MinutesElapsed);
 
         Assert.False(FrozenIn(w, carcass));
@@ -300,7 +300,7 @@ public class ConditionsTests
         (npc.Mind).Plan = null;
         var (free, _) = Minds.Decide(w, npc, []);
         Assert.Equal(new BreakFree(npc.Id, carcass.Index), free);
-        Assert.Equal(Work.BrokeFree.Words, Sim.Step(w, free, Verbs.UntilDoneMinutes).InterruptedReason);
+        Assert.Equal(Work.BrokeFree.Words, Sim.Step(w, free, Verbs.UntilDoneMinutes).Reason);
         Assert.IsType<Butcher>(Minds.Decide(w, npc, []).Item1);
     }
 }

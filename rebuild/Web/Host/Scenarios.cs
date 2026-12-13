@@ -6,7 +6,7 @@ namespace Survival.Web;
 /// of the boundary a player's client uses; the page calls it only for ?scenario=.
 public static class Scenarios
 {
-    public static readonly IReadOnlyList<string> Names = ["supplied", "fight", "dead", "won", "winter", "trails", "bleeding", "frostbite", "fall", "nauseous", "teas", "sore", "cough", "cuts", "wet", "carcass", "frozen", "dusk", "nightfire", "buried", "frozenin", "occupied", "fed", "sheet", "remains", "found", "used", "used-winter", "opinion", "asked", "cold", "spent", "working", "prowler", "body"];
+    public static readonly IReadOnlyList<string> Names = ["supplied", "fight", "dead", "won", "winter", "trails", "bleeding", "frostbite", "fall", "nauseous", "teas", "sore", "cough", "cuts", "wet", "carcass", "frozen", "dusk", "nightfire", "buried", "frozenin", "occupied", "dead-body", "fed", "sheet", "remains", "found", "used", "used-winter", "opinion", "asked", "cold", "spent", "working", "prowler", "body", "den"];
 
     /// Prints laid for a scenario lie this near the player, where a few animals' fresh prints are noticed.
     const double PrintsNoticedTiles = 2;
@@ -157,6 +157,14 @@ public static class Scenarios
                     Items.AddPiece(pack, Resource.PineNeedleTea, 0.36);
                     Items.Add(pack, Resource.PineNeedles, 0.06);
                     Effects.Set(p.Body, EffectKind.Cough, 0.5);
+                    break;
+                }
+            // A person dead of the cold on the player's tile, their kit still on them: Bury is on offer.
+            case "dead-body":
+                {
+                    var dead = w.Agent(Npc.Spawn(w, p.Tile));
+                    dead.Body.BloodPct = 0;
+                    Body.MarkDead(dead.Body, w.Minute, Body.TheCold);
                     break;
                 }
             // A hare dead eight hours at a thaw on the player's tile: its line says how spoiled it is.
@@ -334,6 +342,20 @@ public static class Scenarios
                     Sim.Step(w, new Wait(AgentId.Player), 1);
                     break;
                 }
+            // The Deadfall Maze's den found, the player stood at it with a lit torch: both ways to raid it on offer.
+            case "den":
+                {
+                    var m = Map.Of(w);
+                    var den = Enumerable.Range(0, m.Width * m.Height).Select(i => new TileId(i % m.Width, i / m.Width))
+                        .SelectMany(t => Pools.At(w, t).Select((def, i) => (Id: new PoolId(t, i), Def: def)))
+                        .FirstOrDefault(x => x.Def is SmallGameDen);
+                    if (den.Def == null) throw new InvalidOperationException($"The den scenario needs a Deadfall Maze; seed {w.Seed} has none");
+                    (p.Tile, p.Crossing) = (den.Id.Tile, null);
+                    Memory.Of(p).Discovered.Add(den.Id);
+                    w.Fires[new FireId(w.NextFireId++)] = new FireState { Tile = p.Tile, CarriedBy = p.Id, TorchMinutesLeft = 240 };
+                    Sim.Step(w, new Wait(AgentId.Player), 1);
+                    break;
+                }
             // Used ground on forest, plain, marsh and hills; used-winter: the same in mid-January's snow.
             case "used":
             case "used-winter":
@@ -498,7 +520,7 @@ public static class Scenarios
                     var camp = p.Tile;
                     her.Tile = Map.Step(camp, Direction.West);
                     Items.AddPieces(Items.PackOf(her)!, Resource.PineFirewood, [2.4, 2.6]);
-                    her.Mind.Plan = new Plan(Stat.Warmth, Priority.Want, w.Minute, 600);
+                    her.Mind.Plan = new Plan(Goal.Warmth, Priority.Want, w.Minute, 600);
                     her.Mind.Steps = [new PlanStep(StepVerb.Fire, camp)];
                     var home = new Travel(her.Id, Direction.East);
                     Traversal.Begin(w, home);

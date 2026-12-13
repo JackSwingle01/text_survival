@@ -26,7 +26,6 @@ public static class Deprivations
         Deprivation.Hungry => Below(HungerOnsetPct, body.CaloriesKcal / Body.CaloriesCapacityKcal(body)),
         Deprivation.Thirsty => Below(ThirstOnsetPct, body.HydrationMl / Body.MaxHydrationMlOf(body)),
         Deprivation.Tired => SleepDebt.TiredSeverity(SpeciesTable.Of(Species.Human), body.SleepDebtMinutes),
-        _ => throw new ArgumentOutOfRangeException(nameof(d), d, "No store for this deprivation"),
     };
 
     public static IReadOnlyList<(Deprivation Kind, double Severity)> Of(BodyState body)

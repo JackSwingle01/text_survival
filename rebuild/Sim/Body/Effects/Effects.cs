@@ -11,6 +11,7 @@ public enum EffectKind
     Sore, Stiff,
     Cough, Soothed,
     Spoiling, Frozen,
+    Stagnant,
 }
 
 public enum EffectHolder { Body, Item }

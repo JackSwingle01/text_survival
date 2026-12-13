@@ -210,20 +210,20 @@ test('the breath turns hard and calm again with a margin, never flickering betwe
 });
 
 test('asleep, the world is muffled to its sleep level, through a chosen sleep or one the body fell into; awake, not', () => {
-  const sleeping = { ...view(), job: { kind: 'sleep', label: 'Asleep', finished: false } };
+  const sleeping = { ...view(), underway: { kind: 'sleep', label: 'Asleep', finished: false } };
   assert.ok(asleepIn(sleeping));
   assert.equal(feelOf(sleeping).muffle, SLEEP_MUFFLE_LEVEL);
   assert.equal(createListener().step(feelOf(sleeping), false, 0.016).muffle, SLEEP_MUFFLE_LEVEL);
   for (const awake of [
-    { ...sleeping, job: { ...sleeping.job, finished: true } },
-    { ...view(), job: { kind: 'wait', finished: false } },
+    { ...sleeping, underway: { ...sleeping.underway, finished: true } },
+    { ...view(), underway: { kind: 'wait', finished: false } },
     view(),
   ]) {
     assert.ok(!asleepIn(awake));
     assert.equal(feelOf(awake).muffle, 0);
   }
   // a body worse off than sleep's muffle is heard as it is
-  assert.equal(feelOf({ ...view({ core: 86 }), job: sleeping.job }).muffle, 1);
+  assert.equal(feelOf({ ...view({ core: 86 }), underway: sleeping.underway }).muffle, 1);
 });
 
 test('the sleep darkens the map nearly to black in a second or so, and waking clears it within a second or two', () => {

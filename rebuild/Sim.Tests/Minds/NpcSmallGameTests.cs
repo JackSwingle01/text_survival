@@ -46,7 +46,7 @@ public class NpcSmallGameTests
         var (w, npc, marsh) = HungryOnTheMarsh();
         var (act, _) = Minds.Decide(w, npc, []);
         var plan = MindOf(npc).Plan;
-        Assert.Equal(Stat.Food, plan?.Stat);
+        Assert.Equal(Goal.Food, plan?.Goal);
         Assert.True(TargetOf(npc) is TileId at && MapGen.Chebyshev(at, marsh) <= NoForageTiles, $"{plan}");
         Assert.True(TargetOf(npc) == marsh ? act == new HuntSmallGame(npc.Id) : act is Travel or PutDown, $"{act} for {plan}");
     }

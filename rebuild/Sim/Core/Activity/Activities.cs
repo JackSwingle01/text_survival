@@ -17,8 +17,8 @@ public static class Activities
     static readonly Lazy<(IReadOnlyList<ActivityDef> All, Dictionary<Type, ActivityDef> ByType)> Registry = new(() =>
     {
         ActivityDef[] all = [.. Idle, .. Fire.Activities, .. Work.Activities, .. Combat.Activities, .. Traversal.Activities,
-            .. Fauna.Activities, .. Shelters.Activities, .. Making.Activities, .. Stations.Activities, .. SmallGame.Activities, .. Snares.Activities,
-            .. Proposals.Activities, .. Technologies.Activities];
+            .. Fauna.Activities, .. Shelters.Activities, .. Making.Activities, .. Stations.Activities, .. SmallGame.Activities, .. Snares.Activities, .. SmallGameDens.Activities,
+            .. Proposals.Activities, .. Technologies.Activities, .. Talking.Activities];
         var byType = new Dictionary<Type, ActivityDef>();
         foreach (var d in all) byType.TryAdd(d.Type, d);
         return (all, byType);

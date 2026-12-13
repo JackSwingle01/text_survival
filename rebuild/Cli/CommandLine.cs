@@ -5,14 +5,14 @@ using Survival.Web;
 namespace Survival.Cli;
 
 /// The CLI's process: its options, then its commands, from args (each arg one command, e.g. "wait 60")
-/// or, failing that, input lines. `--seed N` picks the world seed; `--settle` runs the settling pass before
+/// or, failing that, input lines. `--seed N` picks the world seed; `--settle [days [band]]` runs the settling pass before
 /// the game begins; `--dev` adds the commands that read the world itself; `--log FILE` appends a JSON line for the session and one for each command (PlaytestLog).
 /// A bug report is a seed plus this command list.
 static class CommandLine
 {
-    public const string Options = """
-        Options, before the commands: --seed N (the world), --settle (a settling pass before the game: minutes of
-          waiting, its progress on stderr), --load FILE (start from a save instead),
+    public static readonly string Options = $"""
+        Options, before the commands: --seed N (the world), --settle [DAYS [BAND]] (a settling pass before the game,
+          {SettlingPass.Days} days and a band of {SettlingPass.People} unless given: minutes of waiting, its progress on stderr), --load FILE (start from a save instead),
           --save FILE (save when the session ends, however it ends: an error, a death, the win),
           --dev, --log FILE (appends a JSON line for the session and each command),
           --band (lead a band from outside instead: see `help` under it).
@@ -24,17 +24,22 @@ static class CommandLine
     public static int Run(string[] args, TextReader input, TextWriter output, bool inputRedirected, TextWriter? progress = null)
     {
         int seed = 1;
-        bool dev = false, settle = false, band = false;
+        bool dev = false, band = false;
+        SettleOptions? settle = null;
         string? logFile = null, loadPath = null, savePath = null;
         var commandArgs = args.ToList();
         while (commandArgs.Count > 0 && commandArgs[0].StartsWith("--", StringComparison.Ordinal))
         {
-            if (commandArgs[0] is "--dev" or "--settle" or "--band")
+            if (commandArgs[0] is "--dev" or "--band")
             {
                 if (commandArgs[0] == "--dev") dev = true;
-                else if (commandArgs[0] == "--band") band = true;
-                else settle = true;
+                else band = true;
                 commandArgs.RemoveAt(0);
+            }
+            else if (commandArgs[0] == "--settle")
+            {
+                commandArgs.RemoveAt(0);
+                settle = SettleOptions.Take(commandArgs);
             }
             else if (commandArgs[0] == "--seed" && commandArgs.Count >= 2)
             {
@@ -59,7 +64,12 @@ static class CommandLine
             output.WriteLine($"Error: no save at {loadPath}");
             return 1;
         }
-        if (loadPath != null && settle)
+        if (settle is { Days: < 1 } or { People: < 1 })
+        {
+            output.WriteLine("Error: --settle takes the days and the band size, each at least 1");
+            return 1;
+        }
+        if (loadPath != null && settle != null)
         {
             output.WriteLine("Error: --settle makes a new world; it does not go with --load");
             return 1;
@@ -67,7 +77,7 @@ static class CommandLine
         log?.Session(seed, dev, settle);
         var cli = new TextFrontEnd(new GameHost(), output, dev);
         if (loadPath != null) cli.Start(loadPath);
-        else if (settle) cli.StartSettled(seed, progress ?? TextWriter.Null);
+        else if (settle != null) cli.StartSettled(seed, settle, progress ?? TextWriter.Null);
         else cli.Start(seed);
         int exit = Play(cli, commandArgs.Count > 0 ? commandArgs : Lines(input, output, interactive), output, interactive, log);
         if (savePath != null) cli.SaveOnExit(savePath);

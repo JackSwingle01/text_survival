@@ -207,7 +207,9 @@ public static class Population
     const double ArrivalsPerDay = 0.05;
 
     /// A renewal row's chance a head, on the slow clock; null for a species with no renewal.
-    public static double? BirthsPerHeadPerGameDay(Species s) => RenewalOf(s) is { } row ? row.BirthsPerHeadPerDay * SlowClock.Factor : null;
+    public static double? BirthsPerHeadPerGameDay(Species s) => RenewalOf(s) is { } row ? BirthsPerHeadPerGameDay(row) : null;
+
+    static double BirthsPerHeadPerGameDay(RenewalRow row) => row.BirthsPerHeadPerDay * SlowClock.Factor;
 
     /// At midnight each animal rolls on its own stream against its species' capacity and count at midnight; one in a fight does not.
     public static void Renew(World world, List<WorldEvent> events)
@@ -226,11 +228,11 @@ public static class Population
             double current = counts.GetValueOrDefault(animal.Species);
             if (current > capacity && Thins(animal.Species))
             {
-                Thin(world, animal, row.BirthsPerHeadPerDay * SlowClock.Factor * (current - capacity) / current, rng, events);
+                Thin(world, animal, BirthsPerHeadPerGameDay(row) * (current - capacity) / current, rng, events);
                 continue;
             }
             if (day < row.SeasonStartDay || day > row.SeasonEndDay || capacity <= 0) continue;
-            double p = row.BirthsPerHeadPerDay * SlowClock.Factor * Deficit(capacity, current);
+            double p = BirthsPerHeadPerGameDay(row) * Deficit(capacity, current);
             if (capacity - current >= 1 && rng.NextDouble() < p) Born(world, animal);
         }
         Arrive(world);
@@ -267,6 +269,7 @@ public static class Population
     /// Species in order, each with chance ArrivalsPerDay x the valley's deficit; no more members than the valley has room for.
     static void Arrive(World world)
     {
+        if (world.ValleyClosed) return;
         var rng = world.Rng("arrivals");
         foreach (var species in Enum.GetValues<Species>())
         {

@@ -79,7 +79,7 @@ public class RemedyTests
         Assert.Equal((before, before * (1 - stanch), hours), (verb.Remedy!.BleedingLevelBefore, verb.Remedy.BleedingLevelAfter, verb.Remedy.DressedHours));
 
         // One minute: the use, then the minute's clotting, three times as fast if it is dressed.
-        Assert.Null(Sim.Step(w, verb.Activity, 1).InterruptedReason);
+        Assert.Null(Sim.Step(w, verb.Activity, 1).Reason);
         double clot = 0.1 / 60 * (hours > 0 ? 3 : 1);
         Assert.Equal(verb.Remedy.BleedingLevelAfter - clot, cut.BleedingLevel, 12);
         Assert.Equal(hours > 0 ? hours * 60 - 1 : null, cut.Dressed?.MinutesLeft);
@@ -135,7 +135,7 @@ public class RemedyTests
         Assert.Equal(2, Dressings(w).Count);
         double otherBefore = other.BleedingLevel;
 
-        Assert.Null(Sim.Step(w, new UseRemedy(P, Resource.MossBandage, "Left Arm", 0), 1).InterruptedReason);
+        Assert.Null(Sim.Step(w, new UseRemedy(P, Resource.MossBandage, "Left Arm", 0), 1).Reason);
         Assert.NotNull(cut.Dressed);
         Assert.Null(other.Dressed);
         Assert.Equal(otherBefore - 0.1 / 60, other.BleedingLevel, 12);
@@ -273,7 +273,7 @@ public class RemedyTests
         TestKit.GivePieces(pack, Resource.SealedBandage, 2);
         Body.Damage(body, new DamageInfo(0.4, DamageType.Sharp, BodyTarget.RightArm), Rng.ForSystem(1, "remedy"));
         var region = TestKit.RegionOf(body, "Right Arm");
-        Assert.Null(Sim.Step(w, new UseRemedy(P, Resource.SealedBandage, "Right Arm", region.Injuries.Count - 1), 1).InterruptedReason);
+        Assert.Null(Sim.Step(w, new UseRemedy(P, Resource.SealedBandage, "Right Arm", region.Injuries.Count - 1), 1).Reason);
         var dressing = region.Injuries[^1].Dressed;
         Assert.NotNull(dressing);
 

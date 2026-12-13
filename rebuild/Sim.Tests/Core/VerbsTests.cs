@@ -77,7 +77,7 @@ public class VerbsTests
     /// the same words; and listing them changes nothing. A walk that can start runs its whole trip,
     /// to check the minutes it lists; every other verb runs one minute. That is all the check reads:
     /// a refusal comes before any minute passes, and Step does not read the minutes it is given
-    /// until a job has lived its first.
+    /// until an activity has lived its first.
     internal static void AssertEveryVerbIsTrue(World w, AgentId who)
     {
         string before = Save.ToJson(w);
@@ -94,9 +94,9 @@ public class VerbsTests
             copy.GroundCache = w.GroundCache == null ? null : new(w.GroundCache); // never saved: a scene's ground (TestKit.EditGround)
             int minutes = v.Activity is Travel && v.Allowed ? v.Minutes : 1; // a walk to its end; anything else its first minute
             var result = Sim.Step(copy, v.Activity, minutes);
-            if (v.Refused?.Reason != null) Assert.True(result.MinutesElapsed == 0 && result.InterruptedReason == v.Refused?.Reason,
-                $"{v.Label}: listed refused '{v.Refused}', Step said '{result.InterruptedReason}' after {result.MinutesElapsed} min");
-            else Assert.True(result.MinutesElapsed > 0, $"{v.Label}: listed allowed, Step refused '{result.InterruptedReason}'");
+            if (v.Refused?.Reason != null) Assert.True(result.MinutesElapsed == 0 && result.Reason == v.Refused?.Reason,
+                $"{v.Label}: listed refused '{v.Refused}', Step said '{result.Reason}' after {result.MinutesElapsed} min");
+            else Assert.True(result.MinutesElapsed > 0, $"{v.Label}: listed allowed, Step refused '{result.Reason}'");
             // A walk that can start says how long it takes: exactly the crossing Step makes.
             if (v.Activity is Travel && v.Allowed)
                 Assert.True(result.Stop != Traversal.Arrived && result.Stop != Traversal.CrossedThePassReason || result.MinutesElapsed == v.Trip!.TotalMinutes,
@@ -471,6 +471,50 @@ public class VerbsTests
         Assert.Equal([sharp], pack.Gear.Where(g => g.Kind == "flint_knife"));
         TestKit.Give(pack, Resource.Stone, Items.PackRoomKg(pack));
         Assert.IsType<MissingState>(Sim.Refusal(w, new PickUpGear(P, "flint_knife"))?.Missing);
+    }
+
+    /// Gear goes into a cache as a resource does, and the cache offers it to take again, as a pile does.
+    [Fact]
+    public void Gear_PutInACache_IsTakenFromIt()
+    {
+        var w = Camp(out _);
+        var pack = Items.Pack(w, P);
+        var knife = Items.Make("flint_knife");
+        pack.Gear.Add(knife);
+        var id = Caches.Place(w, w.Agent(P).Tile, CacheKind.RockCleft);
+        var put = Assert.Single(Verbs.At(w, P).Pack, v => v.Activity is PutDownGear { Gear: "flint_knife", Into: not null });
+        Assert.Equal(("Put flint knife in the rock cleft", (Activity)new PutDownGear(P, "flint_knife", id)), (put.Label, put.Activity));
+        Assert.Equal(StepOutcome.Finished, Sim.Step(w, put.Activity, 1).Outcome);
+        Assert.Equal([knife], w.Caches[id].Contents.Gear);
+        Assert.DoesNotContain(knife, pack.Gear);
+        var take = Verbs.At(w, P).LocationFeatures.Single(f => f.LocationFeature.Kind == LocationFeatureKind.Cache).Menu.Single(v => v.Activity is PickUpGear);
+        Assert.Equal(("Take flint knife", (Activity)new PickUpGear(P, "flint_knife", id)), (take.Label, take.Activity));
+        AssertEveryVerbIsTrue(w, P);
+        Assert.Equal(StepOutcome.Finished, Sim.Step(w, take.Activity, 1).Outcome);
+        Assert.Contains(knife, pack.Gear);
+        Assert.Empty(w.Caches[id].Contents.Gear);
+        Assert.Equal("no flint knife in the rock cleft", Sim.Refusal(w, take.Activity)?.Reason);
+    }
+
+    /// A full waterskin goes into a cache with its water, and the cache must have room for both.
+    [Fact]
+    public void AFullWaterskin_GoesInACache_OnlyWithRoomForItsWater()
+    {
+        var w = Camp(out _);
+        var pack = Items.Pack(w, P);
+        pack.Gear.RemoveAll(g => Items.Def(g).WaterLiters > 0);
+        pack.Gear.Add(Items.Make("waterskin"));
+        Items.Take(pack, Resource.Water, Items.Have(pack, Resource.Water));
+        Items.Add(pack, Resource.Water, 4);
+        var id = Caches.Place(w, w.Agent(P).Tile, CacheKind.RockCleft);
+        var cleft = w.Caches[id].Contents;
+        TestKit.Give(cleft, Resource.Stone, Caches.RoomKg(w.Caches[id]) - 1);
+        var put = new PutDownGear(P, "waterskin", id);
+        Assert.Equal("no room in the rock cleft for waterskin", Sim.Refusal(w, put)?.Reason);
+        Items.Take(pack, Resource.Water, 3.5);
+        Assert.Equal(StepOutcome.Finished, Sim.Step(w, put, 1).Outcome);
+        Assert.Equal(0.5, Items.Have(cleft, Resource.Water), 9);
+        Assert.True(Caches.RoomKg(w.Caches[id]) >= 0);
     }
 
     /// Every camp recipe is offered to build, refused with what it lacks (no hidden recipes), as the rest are.

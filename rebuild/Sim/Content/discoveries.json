@@ -21,8 +21,15 @@
 //   - Three words, about 15 letters: a phone's dock shrinks a longer label, and past about 20 letters it is too small to read.
 // found: what the finder reads on finding it, one line of these picked for each place it lies
 //   (the old ForageStrategy discovery messages).
+// placementHeightM: how high a stock stands, for how far snow buries it, where its kind's height is wrong for
+//   it: a hive up a tree.
+// stings: a harvest's bees: each cycle worked without a flame in hand or burning on the tile, one of its hits
+//   lands, drawn by weight, told as dealt by "by". A hit is an accidents.json row with a weight.
+// dormantInIceSeason: a harvest that neither regrows nor stings while terrain.json's waterIce holds: the bees
+//   are clustered, and what is left is what there is.
 // frozen: a water detail's name, found lines and verb while its water is ice, as the map draws it (Pools.Look);
 //   the find's own are its open water's.
+// stagnant: its water is still: drawn while it is not ice, it carries effects.json's Stagnant, and can make a drinker sick.
 // An item, rolled in order: chance (default 1), then units [units, unitsMax], then each unit's kg in
 //   [kgPerUnit, kgPerUnitMax] when that is given. A harvest gives units of kgPerUnit, one a cycle,
 //   regrowing one per respawnHoursPerUnit (stated on every harvest item; 0 never). Salvage and details give everything at once, all
@@ -44,6 +51,14 @@
  "finds": {
   "BerryBush": { "name": "Wild Berry Bush", "found": ["You notice a wild berry bush growing in a sheltered spot.", "Berries! A wild berry bush with fruit still clinging to the branches.", "A wild berry bush you almost walked past. Worth remembering."], "verb": "Pick berries", "work": "Harvest", "minutes": 5, "items": [
    { "resource": "Berries", "units": 5, "kgPerUnit": 0.4, "respawnHoursPerUnit": 168 } ] },
+  "Beehive": { "name": "Beehive", "found": ["Bees in a hollow of an old tree, and honey somewhere inside. Smoke would calm them.", "A beehive, deep in a split old trunk. Without smoke, they will sting.", "Wax shows at a crack in an old tree: a beehive. A torch's smoke would quiet them."], "verb": "Rob the hive", "work": "Harvest", "minutes": 15, "placementHeightM": 2.0, "dormantInIceSeason": true,
+   "stings": { "by": "bee stings", "hits": [
+    { "target": "AnyArm", "type": "Pierce", "amount": 0.08, "weight": 0.5 },
+    { "target": "Head", "type": "Pierce", "amount": 0.12, "weight": 0.45 },
+    { "target": "Head", "type": "Pierce", "amount": 0.20, "effect": "Nauseous", "severity": 0.5, "weight": 0.05 } ] },
+   "items": [
+   { "resource": "Honey", "units": 4, "kgPerUnit": 0.4, "respawnHoursPerUnit": 900 },
+   { "resource": "Beeswax", "units": 2, "kgPerUnit": 0.1, "respawnHoursPerUnit": 1800 } ] },
   "Cattails": { "name": "Cattail Stand", "found": ["Cattails! Good for fiber and tinder both.", "A stand of cattails. Useful plants, if you know how.", "Cattail reeds - their fluff catches sparks easily."], "verb": "Cut cattails", "work": "Harvest", "minutes": 10, "items": [
    { "resource": "PlantFiber", "units": 10, "kgPerUnit": 0.1, "respawnHoursPerUnit": 168 },
    { "resource": "Tinder", "units": 6, "kgPerUnit": 0.03, "respawnHoursPerUnit": 168 } ] },
@@ -63,7 +78,7 @@
    { "resource": "Stick", "units": 4, "unitsMax": 8, "kgPerUnit": 0.3, "respawnHoursPerUnit": 0 } ] },
   "MeltwaterPool": { "name": "Glacial Pool", "found": ["You find glacial pool. Crystal-clear meltwater. Pure but painfully cold."], "verb": "Draw water", "work": "Harvest", "minutes": 3, "items": [
    { "resource": "Water", "units": 20, "kgPerUnit": 1.0, "respawnHoursPerUnit": 24 } ] },
-  "MarshWater": { "name": "Open Water", "found": ["You find open water. Dark water between ice sheets. Needs to be boiled."], "verb": "Draw water", "work": "Harvest", "minutes": 3, "items": [
+  "MarshWater": { "name": "Open Water", "stagnant": true, "found": ["You find open water. Dark water between ice sheets. Needs to be boiled."], "verb": "Draw water", "work": "Harvest", "minutes": 3, "items": [
    { "resource": "Water", "units": 30, "kgPerUnit": 1.0, "respawnHoursPerUnit": 6 } ] },
   "IceSource": { "name": "Creek Ice", "found": ["You find creek ice. Thick ice covers the creek. Can be broken and melted for water."], "verb": "Chip ice", "work": "Harvest", "minutes": 5, "items": [
    { "resource": "Water", "units": 20, "kgPerUnit": 1.0, "respawnHoursPerUnit": 48 } ] },
@@ -155,6 +170,7 @@
   // pools (loot.json), each outcome's own line read after the opening. Not ported, the outcomes' other parts:
   //   OldCampsite: fear (Unsettling 15%, Panicking 10%, Frightening 10%), the Disturbed tension, the human remains (10%).
   //   KillSite: "something growls, you back away" (20%, nothing taken) and the feeding wolf's fight (15%), left out of the odds.
+  //   KillSite, BearCache: the meat they gave. Found meat is a real carcass, so they hold bone and hide.
   //   BearCache: the ClaimedTerritory tension (80%) and the returning bear's fight (20%, left out of the odds).
   //   BoneScatter: the "look for signs" choice (wolf sign, the bear's ClaimedTerritory tension).
   //   WaterSource: thin ice at the edge (15%: cold and wet, no water) and bad water when drunk at once (nausea); the source is always there.
@@ -163,6 +179,10 @@
   // what could have killed it there (FoundCarcasses); eatenPct is what a killer ate.
   "FrozenSmallGame": { "name": "Frozen Carcass", "found": ["Something small lies frozen stiff in the snow."],
    "carcass": { "smallGame": true, "eatenPct": [0.3, 0.7], "frozen": true } },
+  // den: a den, no stock: the small game that dens in it, one of the tile's own of these kinds when raided (SmallGameDens),
+  // smoked out with a lit torch or reached for by hand. Placed only where a place's smallGame holds one of them.
+  "DeadfallDen": { "name": "Den in the Deadfall", "found": ["Under a root ball, a dark opening, and fresh tracks in the dirt. Something small lives in there.", "A hollow under the stacked logs, the earth at its mouth worn smooth. Something dens here. Smoke would drive it out."],
+   "den": ["Hare", "GroundSquirrel"] },
   // The old small-game territories found by searching (forest and clearing game trails, plain, hills, rocky): each makes
   // its tile's small game smallGameFactor times as dense (tuned by eye: the old territories added about 45% to
   // their terrain's density).
@@ -172,14 +192,14 @@
    "smallGameFactor": 1.45 },
   "RockBurrows": { "name": "Rock Burrows", "found": ["Among the boulders, holes and ledges marked with droppings and feathers. Small things shelter here."],
    "smallGameFactor": 1.45 },
-  "KillSite": { "name": "Kill Site", "found": ["The smell hits you first. Something died here recently - not fresh, but not ancient either. A carcass, picked over but not empty."],
-   "verb": "Scavenge meat", "work": "Salvage", "minutes": 15, "outcomes": [
-   { "weight": 0.40, "line": "No scavengers in sight. You claim the scraps.", "loot": ["BasicMeat"] },
-   { "weight": 0.25, "line": "A raven takes off as you approach. Nothing else watches.", "loot": ["BasicMeat", "BoneHarvest"] } ] },
-  "BearCache": { "name": "Bear's Cache", "found": ["Deep in the cave, a mound of dirt and debris. The smell of rotting meat. The bear has cached its kills here."],
+  "KillSite": { "name": "Kill Site", "found": ["The smell hits you first. Something died here recently - not fresh, but not ancient either. A carcass, picked over to the bone."],
+   "verb": "Gather bones", "work": "Salvage", "minutes": 15, "outcomes": [
+   { "weight": 0.40, "line": "No scavengers in sight. The meat is long gone, but the bones are sound.", "loot": ["BoneHarvest"] },
+   { "weight": 0.25, "line": "A raven takes off as you approach. It has left nothing but bone and a scrap of hide.", "loot": ["GnawedRemains"] } ] },
+  "BearCache": { "name": "Bear's Cache", "found": ["Deep in the cave, a mound of dirt and debris. The smell of old rot. The bear has cached its kills here."],
    "verb": "Dig into cache", "work": "Salvage", "minutes": 20, "outcomes": [
-   { "weight": 0.50, "line": "You uncover frozen carcasses. Partially eaten, but there's meat here.", "loot": ["BasicMeat"] },
-   { "weight": 0.30, "line": "The cache is fresh. The bear hasn't been gone long.", "loot": ["SmallGame"] } ] },
+   { "weight": 0.50, "line": "You uncover the bones of its kills, gnawed and cracked. The bear came back for the meat.", "loot": ["BoneHarvest"] },
+   { "weight": 0.30, "line": "Bone and torn hide. The bear hasn't been gone long.", "loot": ["GnawedRemains"] } ] },
   "HiddenCache": { "name": "Hidden Cache", "found": ["Something about this rock formation seems deliberate. You pry at the stones and find a hollow space behind them. Someone hid supplies here."],
    "pile": true, "outcomes": [
    { "weight": 0.50, "line": "A good haul. Whoever cached this had the right idea.", "loot": ["HiddenCache"] },
@@ -235,11 +255,11 @@
    { "resource": "PlantFiber", "units": 1, "unitsMax": 2, "kgPerUnit": 0.03, "kgPerUnitMax": 0.07 } ] },
   "dead_reeds": { "name": "Dead Reeds", "found": ["You notice something: dead reeds."], "verb": "Pull reeds", "work": "Detail", "minutes": 3, "items": [
    { "resource": "PlantFiber", "units": 2, "unitsMax": 3, "kgPerUnit": 0.02, "kgPerUnitMax": 0.05 } ] },
-  "puddle": { "name": "Puddle", "found": ["A small puddle of standing water.", "You find a puddle of rainwater.", "Water stands in a small pool. Drinkable, perhaps."], "verb": "Draw water",
+  "puddle": { "name": "Puddle", "stagnant": true, "found": ["A small puddle of standing water.", "You find a puddle of rainwater.", "Water stands in a small pool. Drinkable, perhaps."], "verb": "Draw water",
    "frozen": { "name": "Frozen Puddle", "found": ["A small frozen puddle. The ice looks thin.", "You find a puddle of water, frozen over.", "Ice covers a small pool. Drinkable water, perhaps."], "verb": "Break the ice" },
    "work": "Detail", "minutes": 5, "items": [
    { "resource": "Water", "kgPerUnit": 0.2, "kgPerUnitMax": 0.5 } ] },
-  "forest_puddle": { "name": "Forest Puddle", "found": ["A small puddle among the roots.", "You find a puddle of rainwater under the trees.", "Water stands in a small pool. Drinkable, perhaps."], "verb": "Draw water",
+  "forest_puddle": { "name": "Forest Puddle", "stagnant": true, "found": ["A small puddle among the roots.", "You find a puddle of rainwater under the trees.", "Water stands in a small pool. Drinkable, perhaps."], "verb": "Draw water",
    "frozen": { "name": "Frozen Forest Puddle", "found": ["A small frozen puddle. The ice looks thin.", "You find a puddle of water, frozen over.", "Ice covers a small pool. Drinkable water, perhaps."], "verb": "Break the ice" },
    "work": "Detail", "minutes": 3, "items": [
    { "resource": "Water", "kgPerUnit": 0.3, "kgPerUnitMax": 0.7 } ] },
@@ -272,7 +292,7 @@
    { "find": "HuntersBlind", "spawnChance": 0.02, "expectedHours": 3.0 },
    { "find": "OldCampsite", "spawnChance": 0.01, "expectedHours": 4.0 },
    { "find": "KillSite", "spawnChance": 0.02, "expectedHours": 3.0 },
-   { "waitsFor": "event: beehive", "spawnChance": 0.02, "expectedHours": 3.0 },
+   { "find": "Beehive", "spawnChance": 0.02, "expectedHours": 3.0 },
    { "find": "SquirrelCache", "spawnChance": 0.02, "expectedHours": 2.0 },
    { "find": "MushroomPatch", "spawnChance": 0.03, "expectedHours": 2.0 },
    { "find": "Deadfall", "spawnChance": 0.15, "expectedHours": 1.0 }
@@ -297,7 +317,6 @@
    { "find": "FrozenSmallGame", "spawnChance": 0.02, "expectedHours": 2.0 },
    { "find": "OldButcheringSite", "spawnChance": 0.02, "expectedHours": 2.5 },
    { "find": "HuntersBlind", "spawnChance": 0.02, "expectedHours": 3.0 },
-   { "waitsFor": "event: frozen_traveler", "spawnChance": 0.02, "expectedHours": 5.0 },
    { "find": "BoneScatter", "spawnChance": 0.02, "expectedHours": 3.0 }
   ],
   "Hills": [
@@ -313,7 +332,6 @@
    { "find": "PyriteSeam", "spawnChance": 0.02, "expectedHours": 4.0 },
    { "find": "HiddenSpring", "spawnChance": 0.02, "expectedHours": 3.5 },
    { "find": "HiddenCache", "spawnChance": 0.03, "expectedHours": 4.0 },
-   { "waitsFor": "event: frozen_traveler", "spawnChance": 0.02, "expectedHours": 5.0 },
    { "find": "WaterSource", "spawnChance": 0.02, "expectedHours": 3.5 }
   ],
   "Rock": [
@@ -340,9 +358,7 @@
   ],
   "Water": [
    { "find": "IceSource", "spawnChance": 0.08, "expectedHours": 1.0 },
-   { "waitsFor": "event: deep_hole", "spawnChance": 0.04, "expectedHours": 2.0 },
-   { "find": "HiddenSpring", "spawnChance": 0.02, "expectedHours": 4.0 },
-   { "waitsFor": "event: fish_run", "spawnChance": 0.02, "expectedHours": 3.0 }
+   { "find": "HiddenSpring", "spawnChance": 0.02, "expectedHours": 4.0 }
   ]
  },
 

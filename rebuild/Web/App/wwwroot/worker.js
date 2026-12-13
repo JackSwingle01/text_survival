@@ -11,8 +11,9 @@ const ready = (async () => {
 
 const ops = {
   newGame: (G, seed) => JSON.parse(G.NewGame(seed)),
-  newSettledGame: (G, seed) => JSON.parse(G.NewSettledGame(seed)),
+  newSettledGame: (G, { seed, days, people }) => JSON.parse(G.NewSettledGame(seed, days, people)),
   settle: (G, minutes) => JSON.parse(G.Settle(minutes)),
+  stopSettling: (G) => JSON.parse(G.StopSettling()),
   act: (G, action) => JSON.parse(G.Act(JSON.stringify(action))),
   view: (G) => JSON.parse(G.View()),
   save: (G) => G.Save(),
@@ -33,6 +34,7 @@ const ops = {
   bandWatch: (G, minutes) => JSON.parse(G.BandWatch(minutes)),
   bandMap: (G) => JSON.parse(G.BandMap()),
   bandInspect: (G, { x, y }) => JSON.parse(G.BandInspect(x, y)),
+  bandFollow: (G, id) => JSON.parse(G.BandFollow(id)),
 };
 
 self.onmessage = async ({ data: { id, op, arg } }) => {
