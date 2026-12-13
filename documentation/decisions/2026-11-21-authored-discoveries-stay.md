@@ -1,4 +1,4 @@
-Last modified: 2026-12-13
+Last modified: 2026-12-12
 
 # Authored discoveries stay until the world produces them
 
