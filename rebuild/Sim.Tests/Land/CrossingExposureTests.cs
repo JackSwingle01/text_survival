@@ -65,12 +65,10 @@ public class CrossingExposureTests
         int exit = wet.FindIndex(w => w > 0);
         string seen = string.Join(", ", wet.Select(w => w.ToString("F3")));
         Assert.True(exit > 0 && wet[exit + 1] > wet[exit], seen);
-        // Today's crossing lived every minute in the forest and arrived dry.
         Assert.True(wet[^1] > 0.25, $"arrived at {wet[^1]:F3} Wet: {seen}");
     }
 
-    /// Seed 17's open ground has no 3-minute exit beside an 8-minute entry; a 4-minute exit beside a 7-minute
-    /// entry is the nearest, with no ground to slow either and nothing rounded away.
+    /// A crossing whose minutes are its two segments' and nothing more: no ground slows either, and nothing is rounded away.
     [Fact]
     public void AFourMinuteExitAndASevenMinuteEntry_ReadTheOriginForFourMinutesAndTheDestinationForSeven()
     {
@@ -87,7 +85,7 @@ public class CrossingExposureTests
         var read = new List<TileId>();
         while (world.Agent(P).Tile == from)
         {
-            read.Add(Sim.ExposedTile(world, world.Agent(P), walk));
+            read.Add(Traversal.TileLivedIn(world, world.Agent(P), walk));
             Sim.Step(world, walk, 1);
         }
 
@@ -103,12 +101,12 @@ public class CrossingExposureTests
         var walk = new Travel(P, dir);
         int minutes = Trip.MinutesNow(world, agent, from, Map.Step(from, dir));
         Sim.Step(world, walk, minutes - 1);
-        Assert.Equal(Map.Step(from, dir), Sim.ExposedTile(world, agent, walk));
+        Assert.Equal(Map.Step(from, dir), Traversal.TileLivedIn(world, agent, walk));
 
         Sim.Step(world, new Wait(P), 1);
         Assert.Null(agent.Crossing);
         Assert.Equal(from, agent.Tile);
-        Assert.Equal(from, Sim.ExposedTile(world, agent, new Wait(P)));
+        Assert.Equal(from, Traversal.TileLivedIn(world, agent, new Wait(P)));
     }
 
 }

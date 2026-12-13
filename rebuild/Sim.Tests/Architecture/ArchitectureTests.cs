@@ -116,7 +116,7 @@ public class ArchitectureTests
              ("Trip.cs", "Time", "the same crossing previewed before it starts, against the same sky"),
              ("Trip.cs", "Risk", "the same crossing's injury risk previewed, against the sky Begin fixes it by"),
              ("Trip.cs", "StepMinutes", "the same crossing's minutes for a planner, kept for the minute"),
-             ("Trip.cs", "PricerNow", "each minute of a crossing priced, and split between its tiles, against that minute's sky (Traversal.Advance, Sim.ExposedTile)"),
+             ("Trip.cs", "PricerNow", "each minute of a crossing priced, and split between its tiles, against that minute's sky (Traversal.Advance, Traversal.TileLivedIn)"),
              ("Trip.cs", "Routes", "the same crossings' minutes for a route search, under the one sky of its minute"),
              ("Sight.cs", "BudgetTiles", "how far a person can see: the weather's visibility, nothing about warmth"),
              ("Noticing.cs", "WindNow", "which way scent carries: the wind's heading, nothing about warmth")]),

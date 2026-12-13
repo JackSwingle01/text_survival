@@ -123,11 +123,10 @@ public static class Trip
         }
 
         /// The share of the crossing walked on the tile left: its half's minutes with the ground, over the whole, from
-        /// the halves Minutes joins; an edge's minutes go with the entry. A body that cannot walk now is priced at a pace
-        /// of 1, since only the halves' ratio counts; a flyer, with no halves, crosses half of each.
+        /// the halves Minutes joins; an edge's minutes go with the entry. A body that cannot walk now covers nothing,
+        /// so its share only holds the switch where it was: it is priced at a pace of 1, whose ratio is near enough.
         public double ExitShare(TileId from, TileId to)
         {
-            if (flight != null) return 0.5;
             double pace = Speed > 0 ? Speed : 1;
             var (exit, entry) = Tracks.IsTrodden(world, from, to) ? TroddenHalves(world, from, to, pace, sky)
                 : (HalfOf(world, from, null, pace, sky), HalfOf(world, to, null, pace, sky));

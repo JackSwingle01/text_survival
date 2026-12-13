@@ -427,7 +427,7 @@ public static class Sim
     internal static SurvivalContext Surroundings(World world, Agent agent, Activity activity)
     {
         activity = AsLived(agent, activity);
-        var tile = ExposedTile(world, agent, activity);
+        var tile = Traversal.TileLivedIn(world, agent, activity);
         var hold = HoldOf(world, tile, activity);
         var cover = Shelters.CoverNow(world, tile, hold.Stationary);
         var bedding = Shelters.BeddingOn(world, tile);
@@ -458,14 +458,6 @@ public static class Sim
             BeddingQualityPct = bedding?.QualityPct ?? SurvivalContext.NoBeddingQualityPct,
         };
     }
-
-    /// The tile whose ground, air and shelter the body lives this minute in: the tile it stands on, but for a crossing
-    /// being walked past its exit share, the tile it is walking into. The agent stays on the tile left until it
-    /// arrives; one stopped mid-crossing, or asleep or set upon there, lives on that tile.
-    internal static TileId ExposedTile(World world, Agent agent, Activity activity) =>
-        Activities.Of(activity).Crosses && agent.Crossing is { } c && c.From == agent.Tile
-            && Traversal.CoveredPct(c) >= Trip.ExitShare(world, agent, c.From, Map.Step(c.From, c.Dir))
-            ? Map.Step(c.From, c.Dir) : agent.Tile;
 
     /// What the person feels doing this here, now: the air their body lives by this minute, as still air,
     /// split into its shares. The wind's share is this body's: its clothes and skin, not an index. Each

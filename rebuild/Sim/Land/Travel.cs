@@ -135,6 +135,11 @@ public static class Traversal
         return (int)Math.Max(0, (Crossing.Whole - c.Covered + perMinute - 1) / perMinute);
     }
 
+    /// The tile whose ground, air and shelter the body lives in: past a walked crossing's exit share, the one walked into.
+    internal static TileId TileLivedIn(World world, Agent agent, Activity activity) =>
+        Survival.Activities.Of(activity).Crosses && agent.Crossing is { } c && c.From == agent.Tile
+            && CoveredPct(c) >= Trip.ExitShare(world, agent, c.From, Map.Step(c.From, c.Dir)) ? Map.Step(c.From, c.Dir) : agent.Tile;
+
     public static double CoveredPct(Crossing c) => (double)c.Covered / Crossing.Whole;
 
     static long ShareNow(World world, Agent agent, Crossing c)
