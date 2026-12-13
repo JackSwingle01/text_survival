@@ -7,7 +7,8 @@ public static partial class Game
     static readonly GameHost Host = new();
 
     [JSExport] internal static string NewGame(int seed) => Host.NewGame(seed);
-    [JSExport] internal static string NewSettledGame(int seed) => Host.NewSettledGame(seed);
+    [JSExport] internal static string NewSettledGame(int seed, int days, int people) => Host.NewSettledGame(seed, days, people);
+    [JSExport] internal static string StopSettling() => Host.StopSettling();
     [JSExport] internal static string Settle(int minutes) => Host.Settle(minutes);
     [JSExport] internal static string Act(string json) => Host.Act(json);
     [JSExport] internal static string View() => Host.View();

@@ -59,7 +59,8 @@ public sealed class GameHost
 
     /// A new game with a settling pass before it (SettlingPass): off unless a front end asks, since the pass takes
     /// minutes. This only begins it; Settle runs it in the caller's slices, and until it is done there is no game to view.
-    public string NewSettledGame(int seed) => BeginSettling(SettlingPass.Begin(seed));
+    public string NewSettledGame(int seed, int days = SettlingPass.Days, int people = SettlingPass.People) =>
+        BeginSettling(SettlingPass.Begin(seed, days, people));
 
     internal string BeginSettling(SettlingPass pass)
     {
@@ -73,19 +74,30 @@ public sealed class GameHost
     {
         var pass = _settling ?? throw new InvalidOperationException("No settling pass under way: call NewSettledGame first");
         pass.Advance(minutes);
+        return Conclude(pass);
+    }
+
+    /// Ends the pass under way at the minute it has reached and begins the player's game there.
+    public string StopSettling()
+    {
+        var pass = _settling ?? throw new InvalidOperationException("No settling pass under way: call NewSettledGame first");
+        pass.Stop();
+        return Conclude(pass);
+    }
+
+    string Conclude(SettlingPass pass)
+    {
         if (pass.Done)
         {
             _settling = null;
             Begin(pass.Finish());
-            _log.Add(new LogDto(W.Minute, $"The tribe left this camp {(Days(pass) == 1 ? "a day" : $"{Days(pass)} days")} ago, for the pass.", "plain", "shelter"));
+            _log.Add(new LogDto(W.Minute, $"The tribe left this camp {(pass.DaysLong == 1 ? "a day" : $"{pass.DaysLong} days")} ago, for the pass.", "plain", "shelter"));
         }
         return Progress(pass);
     }
 
-    static int Days(SettlingPass pass) => (pass.LengthMinutes + 1439) / 1440;
-
-    static string Progress(SettlingPass pass) => JsonSerializer.Serialize(new SettlingDto(pass.ElapsedMinutes / (double)pass.LengthMinutes,
-        Math.Min(pass.ElapsedMinutes / 1440 + 1, Days(pass)), Days(pass), pass.Done, pass.Crossed, pass.Dead, pass.InValley), HostJson.Default.SettlingDto);
+    static string Progress(SettlingPass pass) => JsonSerializer.Serialize(new SettlingDto(pass.DonePct, pass.Day, pass.DaysLong, pass.Done,
+        pass.Crossed, pass.Dead, pass.InValley), HostJson.Default.SettlingDto);
 
     /// One post from the client: {"verb":"12.3"} starts that verb; {"advance":15} runs the activity under way
     /// for up to 15 game minutes; {"stop":true} drops it; {"wait":1}, with nothing under way, waits that many minutes

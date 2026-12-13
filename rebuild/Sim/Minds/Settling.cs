@@ -16,16 +16,24 @@ public sealed class SettlingPass
     readonly SortedSet<AgentId> band = [];
     (long At, RouteMap Routes)? toExit;
 
-    public int LengthMinutes { get; }
+    public int LengthMinutes { get; private set; }
     public int ElapsedMinutes { get; private set; }
     public int Crossed { get; private set; }
     public int Dead { get; private set; }
     public int InValley => band.Count;
     public bool Done => ElapsedMinutes >= LengthMinutes;
+    public double DonePct => Done ? 1 : ElapsedMinutes / (double)LengthMinutes;
+    /// A pass stopped in its first minute still began on a day.
+    public int DaysLong => Math.Max(1, (LengthMinutes + 1439) / 1440);
+    public int Day => Math.Min(ElapsedMinutes / 1440 + 1, DaysLong);
 
     SettlingPass(World world, int lengthMinutes) => (this.world, LengthMinutes) = (world, lengthMinutes);
 
-    public static SettlingPass Begin(int seed) => Begin(World.New(seed), People, Days * 1440);
+    public static SettlingPass Begin(int seed, int days = Days, int people = People)
+    {
+        if (days < 1) throw new ArgumentOutOfRangeException(nameof(days), days, "A settling pass lasts at least a day");
+        return Begin(World.New(seed), people, days * 1440);
+    }
 
     /// The player is taken out of the world until Finish: nothing eats, sees or starves someone who is not there yet.
     public static SettlingPass Begin(World world, int people, int lengthMinutes)
@@ -77,6 +85,14 @@ public sealed class SettlingPass
         Agents.Remove(world, id);
         band.Remove(id);
         Crossed++;
+    }
+
+    /// Ends the pass now, as if planned this long: the player arrives now, and after Finish nobody marches.
+    public void Stop()
+    {
+        if (world.Settling != this) throw new InvalidOperationException("This settling pass has finished");
+        LengthMinutes = ElapsedMinutes;
+        (world.PlayerBeganMinute, world.WeatherCache) = (world.Minute, null);
     }
 
     /// The player's game begins: they and their companion arrive at the camp as in any new game.

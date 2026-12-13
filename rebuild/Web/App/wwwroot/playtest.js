@@ -152,7 +152,8 @@ export function withLog(
   const client = {
     ...inner,
     newGame: logged('newGame', (seed) => inner.newGame(seed)),
-    newSettledGame: (seed, onProgress) => logged('newSettledGame', (s) => inner.newSettledGame(s, onProgress))(seed),
+    newSettledGame: (seed, options, onProgress, signal) =>
+      logged('newSettledGame', (a) => inner.newSettledGame(a.seed, a, onProgress, signal))({ seed, ...options }),
     act: logged('act', (action) => inner.act(action)),
     view: logged('view', () => inner.view()),
     save: logged('save', () => inner.save()),
@@ -190,6 +191,19 @@ export function withLog(
   return { client, log };
 }
 
+/** A settling pass as the log had it: stopped at the minute its first view began, if that came before its end. */
+function settleAgain(client, e) {
+  const stop = new AbortController();
+  return client.newSettledGame(
+    e.arg.seed,
+    e.arg,
+    (p) => {
+      if (Math.round(p.donePct * p.days * 1440) >= e.minute) stop.abort();
+    },
+    stop.signal,
+  );
+}
+
 /** Runs a log's calls again, in order, on a fresh client; resolves to the last view. Throws where a call
  *  that worked then fails now, or one that failed then works now: the game has changed under the log. */
 export async function replay(record, client) {
@@ -200,7 +214,7 @@ export async function replay(record, client) {
     let value,
       error = null;
     try {
-      value = await client[e.op](arg);
+      value = e.op === 'newSettledGame' ? await settleAgain(client, e) : await client[e.op](arg);
     } catch (err) {
       error = String(err?.message ?? err);
     }

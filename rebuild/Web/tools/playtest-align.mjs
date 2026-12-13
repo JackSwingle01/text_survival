@@ -172,7 +172,10 @@ function happened(since) {
     seen = new Set();
   for (const e of since) {
     if (e.op === 'newGame') out.push(`- New game, seed ${e.arg}`);
-    else if (e.op === 'newSettledGame') out.push(`- New game after a settling pass, seed ${e.arg}`);
+    else if (e.op === 'newSettledGame')
+      out.push(
+        `- New game after a settling pass, seed ${e.arg.seed}, ${e.arg.days} days, a band of ${e.arg.people}, entered on minute ${e.minute}`,
+      );
     else if (e.op === 'load') out.push('- Loaded a save');
     else if (e.error) out.push(`- Refused: ${e.error}`);
     else if (e.underway?.finished && !seen.has(`underway|${e.underway.label}|${e.minute}`)) {

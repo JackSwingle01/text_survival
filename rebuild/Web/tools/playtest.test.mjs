@@ -28,10 +28,16 @@ function fakeGame() {
       underway = null;
       return view();
     },
-    newSettledGame: async (seed, onProgress = () => {}) => {
-      w = { seed, minute: 14400, x: seed, log: [] };
+    // A pass of whole hours, an hour a slice, stopped where the signal finds it.
+    newSettledGame: async (seed, { days }, onProgress = () => {}, signal = null) => {
+      w = { seed, minute: 0, x: seed, log: [] };
       underway = null;
-      onProgress({ done: true });
+      for (;;) {
+        const done = w.minute >= days * 1440;
+        onProgress({ donePct: w.minute / (days * 1440), days, done });
+        if (done || signal?.aborted) break;
+        w.minute += 60;
+      }
       return view();
     },
     act: async (a) => {
@@ -98,12 +104,24 @@ test('each call is logged with its time, its minute and place, what is under way
 test('a game begun with a settling pass is logged as one call, hears its progress, and replays', async () => {
   const { client, log } = withLog(fakeGame(), { now: clock() });
   const heard = [];
-  await client.newSettledGame(7, (p) => heard.push(p));
+  await client.newSettledGame(7, { days: 10, people: 20 }, (p) => heard.push(p));
   await client.act({ verb: '1.2', minutes: 20 });
-  assert.deepEqual(heard, [{ done: true }]);
-  assert.deepEqual([log.entries[0].op, log.entries[0].arg, log.entries[0].minute], ['newSettledGame', 7, 14400]);
+  assert.equal(heard.at(-1).done, true);
+  assert.deepEqual(
+    [log.entries[0].op, log.entries[0].arg, log.entries[0].minute],
+    ['newSettledGame', { seed: 7, days: 10, people: 20 }, 14400],
+  );
   const again = await replay(JSON.parse(JSON.stringify(log)), fakeGame());
   assert.equal(again.minute, 14400);
+});
+
+test('a settling pass stopped part way replays to the same minute', async () => {
+  const { client, log } = withLog(fakeGame(), { now: clock() });
+  const stop = new AbortController();
+  await client.newSettledGame(7, { days: 2, people: 5 }, (p) => p.donePct >= 0.25 && stop.abort(), stop.signal);
+  assert.equal(log.entries[0].minute, 720);
+  const again = await replay(JSON.parse(JSON.stringify(log)), fakeGame());
+  assert.equal(again.minute, 720);
 });
 
 test('a failed call is logged with its error, and still throws', async () => {
