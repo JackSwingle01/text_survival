@@ -13,18 +13,14 @@ public static class Frontier
         return false;
     }
 
-    /// The next leg: of the frontier tiles reached from here, the nearest by the walk whose walk there and on into camp takes no
-    /// more than minutesLeft; ties to the lower tile. None such, null.
-    public static TileId? Next(World world, IMemory memory, TileId here, RouteMap fromHere, RouteMap toCamp, double minutesLeft)
+    /// The nearest reached from here whose walk there and on into camp fits minutesLeft, and from which wayHome finds a way back.
+    public static TileId? Next(World world, IMemory memory, TileId here, RouteMap fromHere, RouteMap toCamp, double minutesLeft,
+        Func<TileId, bool>? wayHome = null)
     {
-        TileId? best = null;
-        int bestMinutes = int.MaxValue;
-        foreach (var (t, minutes) in fromHere.Minutes)
-        {
-            if (t == here || minutes > bestMinutes || minutes == bestMinutes && best is TileId b && b.CompareTo(t) < 0) continue;
-            if (minutes + toCamp.MinutesTo(t) > minutesLeft || !Is(world, memory, t)) continue;
-            (best, bestMinutes) = (t, minutes);
-        }
-        return best;
+        var legs = fromHere.Minutes.Where(x => x.Key != here && x.Value + toCamp.MinutesTo(x.Key) <= minutesLeft && Is(world, memory, x.Key))
+            .OrderBy(x => x.Value).ThenBy(x => x.Key).Select(x => x.Key);
+        foreach (var t in legs)
+            if (wayHome?.Invoke(t) != false) return t;
+        return null;
     }
 }

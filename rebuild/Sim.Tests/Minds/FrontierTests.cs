@@ -65,4 +65,19 @@ public class FrontierTests
         Assert.False(Frontier.Is(w, MindOf(person).Memory, near));
         Assert.NotEqual(near, Next(w, person, camp, double.PositiveInfinity));
     }
+
+    /// A leg's end it could not plan its way home from is passed over for the next nearest.
+    [Fact]
+    public void AFrontierTile_WithNoWayHomeFromIt_IsPassedOver()
+    {
+        var (w, person, camp) = KnowingAroundCamp(standingEast: 5);
+        var near = Off(camp, 5, 2);
+        var routes = Trip.Routes(w, person.Id);
+        var next = Frontier.Next(w, MindOf(person).Memory, person.Tile, routes, Trip.Routes(w, person.Id, into: camp), double.PositiveInfinity,
+            wayHome: t => t != near);
+
+        Assert.NotNull(next);
+        Assert.NotEqual(near, next);
+        Assert.True(routes.MinutesTo(near) <= routes.MinutesTo(next!.Value));
+    }
 }

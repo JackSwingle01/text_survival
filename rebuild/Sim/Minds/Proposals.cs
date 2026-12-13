@@ -18,7 +18,7 @@ public static class Proposals
     static readonly Job[] Asked =
     [
         new(JobKind.Forage, null, ForageFocus.Fuel), new(JobKind.Forage, null, ForageFocus.Food), new(JobKind.Forage, null, ForageFocus.Materials),
-        new(JobKind.Hunt, null), new(JobKind.Trap, null), new(JobKind.Water, null), new(JobKind.Process, null),
+        new(JobKind.Hunt, null), new(JobKind.Trap, null), new(JobKind.Water, null), new(JobKind.Process, null), new(JobKind.Explore, null),
     ];
     /// What may be asked for at once: water in litres, food in kcal.
     public static readonly double[] WaterAsks = [0.5, 1, 2], FoodAsks = [250, 500, 1000];
@@ -188,7 +188,7 @@ public static class Proposals
         JobKind.Build => Technologies.Refusal(person.Mind, Recipes.Get(job.Recipe!)) == null,
         JobKind.Trap => person.Mind.Pack.Gear.Any(g => Items.Def(g).Tool == ToolType.Snare)
             || Recipes.All.Any(r => r.Result.Gear is string kind && Items.GearKinds[kind].Tool == ToolType.Snare && Technologies.Refusal(person.Mind, r) == null),
-        JobKind.Forage or JobKind.Hunt or JobKind.Process or JobKind.Research or JobKind.Water or JobKind.ComeAlong => true,
+        JobKind.Forage or JobKind.Hunt or JobKind.Process or JobKind.Research or JobKind.Water or JobKind.ComeAlong or JobKind.Explore => true,
     };
 
     /// Set to a job asked of it, its takings for the job's drop-off: the person keeps its own camp.

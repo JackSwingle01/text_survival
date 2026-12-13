@@ -261,7 +261,7 @@ static class ActionGen
             case Act.ComeWithMe: return new ComeWithMe(P, PersonHere(w, pick));
             case Act.GoYourOwnWay: return new GoYourOwnWay(P, PersonHere(w, pick));
             case Act.Talk: return new Talk(P, PersonHere(w, pick));
-            case Act.WouldYou: return new WouldYou(P, PersonHere(w, pick), new Job(new[] { JobKind.Forage, JobKind.Hunt, JobKind.Trap, JobKind.Water, JobKind.Process }[pick % 5], null, ForageFocus.Fuel));
+            case Act.WouldYou: return new WouldYou(P, PersonHere(w, pick), new Job(new[] { JobKind.Forage, JobKind.Hunt, JobKind.Trap, JobKind.Water, JobKind.Process, JobKind.Explore }[pick % 6], null, ForageFocus.Fuel));
             case Act.Study: return new Study(P, PickOf([.. Technologies.All.Select(t => t.Id)], pick, "smoking")!);
             default: throw new NotSupportedException(i.Act.ToString());
         }

@@ -23,6 +23,7 @@ const KINDS = [
   { id: 'process', label: 'Process food at camp', kind: 'Process' },
   { id: 'research', label: 'Study', kind: 'Research', from: 'technologies' },
   { id: 'water', label: 'Fetch water', kind: 'Water' },
+  { id: 'explore', label: 'Explore new ground', kind: 'Explore' },
 ];
 
 /** The fog follows each moment's sight; the valley's map is fetched again when the band has seen new ground, at most this
