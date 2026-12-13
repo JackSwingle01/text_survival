@@ -18,7 +18,7 @@ then those two describe the code as it is, and this spec is the only place the p
 | Section | Issue | Status |
 |---|---|---|
 | [Every plan has at least one step](#every-plan-has-at-least-one-step) | #1035 | planned |
-| [A job is a goal](#a-job-is-a-goal), with [the Want pick](#the-want-pick) and [two-line camp stores](#two-line-camp-stores) | #1036 | planned, blocked by #1035 |
+| [A job is a goal](#a-job-is-a-goal), with [the Want pick](#the-want-pick) and [two-line camp stores](#two-line-camp-stores) | #1036 | the Want pick: built in 693f81f6; the rest planned, blocked by #1035 |
 | [The idle tier](#the-idle-tier) | #1037 | planned, blocked by #1036 |
 | [Camp moves](#camp-moves), with [the radius removed](#the-radius-is-removed) | #1038 | the radius removed: built in bb749034; camp moves planned, blocked by #1037 |
 
