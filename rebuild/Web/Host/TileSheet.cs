@@ -73,6 +73,7 @@ static class TileSheet
         var discovered = Memory.Of(person).Discovered.Where(id => id.Tile == t).Select(id => Pools.Def(world, id)).ToList();
         if (discovered.Any(d => d is StockPool)) entries.Add(One("ui/inspect", "Something you discovered"));
         foreach (var hotspot in discovered.OfType<SmallGameFind>()) entries.Add(One("ui/inspect", hotspot.Name));
+        foreach (var den in discovered.OfType<SmallGameDen>()) entries.Add(One("ui/target", den.Name));
         if (glimpse.Den) entries.Add(One("danger", "Den"));
         if (mem?.Danger.HasFlag(Danger.Hurt) == true) entries.Add(One("ui/blood", "You were hurt here"));
         if (glimpse.Trees) entries.Add(One("forest", "Standing trees"));

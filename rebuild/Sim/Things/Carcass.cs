@@ -197,8 +197,6 @@ public static class Carcasses
 
     public static double LyingKg(Carcass c) => TotalRemainingKg(c) + c.Pending.Values.Sum();
 
-    public const int FrozenThroughHours = 24;
-
     public static void FreezeThrough(Carcass c) =>
         c.Effects = [.. c.Effects.Where(e => e.Kind != EffectKind.Frozen).Append(new HeldEffect(EffectKind.Frozen, 1, false)).OrderBy(e => e.Kind)];
 

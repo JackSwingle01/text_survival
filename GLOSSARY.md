@@ -434,7 +434,7 @@ _Avoid_: pool, patch, resource node
 
 **Small game**:
 Prey too small to live as agents: ambient on every land tile, read from the ground's
-density and how far it has been taken down, and made into a carcass only when a snare or a hunt takes
+density and how far it has been taken down, and made into a carcass only when a snare, a hunt or a raid on a den takes
 one. Every taker draws from the same stock, which regrows over weeks. Small animals that behave
 are agents, not small game.
 _Avoid_: small animals, critters
@@ -582,8 +582,9 @@ _Avoid_: familiarity, relationship, bond
 
 **Settling pass**:
 A step of making the world, run before the player's game begins and only when asked for: a band sets
-out from the starting camp for the crossing and is simulated for ten days. Whoever reaches the far side
-leaves the world; the rest live on as ordinary NPCs, and the player arrives when it ends. A marcher
+out from the starting camp for the crossing and is simulated for as many days, and with a band
+as large, as the new world was asked for. Whoever reaches the far side leaves the world; the rest live on as ordinary
+NPCs, and the player arrives when it ends, or when it is stopped part way. A marcher
 walks by day when nothing but hunger is at Need, halts before dusk, starts into the
 pass only warm and watered, and stops for nothing but its own Critical once in it. The march belongs to the pass and ends
 with it: nothing of it is in a save.

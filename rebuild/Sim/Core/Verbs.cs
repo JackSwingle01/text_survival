@@ -441,6 +441,7 @@ public static class Verbs
         var who = agent.Id;
         var def = Pools.Def(world, new PoolId(t.Tile, t.Index));
         if (def is ForagePool forage) return [.. ForageVerbs(world, who, t, forage), ("Graze", EatAt(agent, t, Grazed(agent, forage)), 1)];
+        if (def is SmallGameDen) return [.. SmallGameDens.Verbs(who, t.Index)];
         (string, Activity, int)? verb = def switch
         {
             TreePool => ("Chop", new Gather(who, t.Index), WorkMinutes),
