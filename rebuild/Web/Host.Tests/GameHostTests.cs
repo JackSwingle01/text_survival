@@ -22,12 +22,12 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
     {
         var v = Parse(Act(h, verb.Id));
         if (v.Receipt != null) receipts?.Add(v.Receipt);
-        for (int i = 0; v.Job is { Finished: false } && i < 10_000; i++)
+        for (int i = 0; v.Underway is { Finished: false } && i < 10_000; i++)
         {
             v = Parse(h.Act($$"""{"advance":{{chunk}}}"""));
             if (v.Receipt != null) receipts?.Add(v.Receipt);
         }
-        Assert.True(v.Job!.Finished, $"{verb.Label} never finished");
+        Assert.True(v.Underway!.Finished, $"{verb.Label} never finished");
         return v;
     }
 
@@ -253,7 +253,22 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         Assert.Equal(["north", "east", "south", "west"], v.Walk.Select(w => w.Dir!));
         Assert.Equal(AllVerbs(v).Count(), AllVerbs(v).Select(x => x.Id).Distinct().Count());
         Assert.True(v.Place.Camp);
-        Assert.Equal(["warmth", "food", "water", "rest", "vitality"], v.Vitals.Select(x => x.Stat));
+        Assert.Equal(["warmth", "food", "water", "rest", "company", "vitality"], v.Vitals.Select(x => x.Stat));
+    }
+
+    /// Company is a bar like the others, read off the body, and turns low and critical at its own Want and Need lines, which
+    /// only it carries.
+    [Fact]
+    public void The_company_bar_reads_the_body_and_carries_its_want_and_need_lines()
+    {
+        var h = new GameHost();
+        h.NewGame(Seed);
+        h.World.Agent(AgentId.Player).Body.CompanyPct = 0.4;
+        var v = Parse(h.View());
+        var company = Assert.Single(v.Vitals, x => x.Stat == "company");
+        Assert.Equal(0.4, company.Pct, 3);
+        Assert.Equal((Priorities.CompanyWantPct, Priorities.CompanyNeedPct), (company.WantPct, company.NeedPct));
+        Assert.All(v.Vitals.Where(x => x.Stat != "company"), x => Assert.Null(x.WantPct));
     }
 
     /// The food bar's tooltip shows the muscle beside the fat, and an impaired chip names what holds it down, each
@@ -287,7 +302,7 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         var stack = v.Pack.Stacks.Single(s => s.Resource == put.Resource);
         Assert.Throws<ArgumentException>(() => h.Act($$"""{"verb":"{{put.Id}}","choice":99}"""));
         var after = Parse(h.Act($$"""{"verb":"{{put.Id}}","choice":0}"""));
-        for (int i = 0; after.Job is { Finished: false } && i < 50; i++) after = Parse(h.Act("""{"advance":5}"""));
+        for (int i = 0; after.Underway is { Finished: false } && i < 50; i++) after = Parse(h.Act("""{"advance":5}"""));
         var left = after.Pack.Stacks.SingleOrDefault(s => s.Resource == stack.Resource);
         Assert.NotNull(left);
         Assert.True(left.Kg < stack.Kg);
@@ -311,8 +326,8 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         var v = Parse(h.NewGame(Seed));
         var refused = AllVerbs(v).First(x => x.Refused != null);
         var after = Parse(Act(h, refused.Id));
-        Assert.True(after.Job!.Finished);
-        Assert.Equal(("refused", refused.Refused), (after.Job.Outcome, after.Job.Reason));
+        Assert.True(after.Underway!.Finished);
+        Assert.Equal(("refused", refused.Refused), (after.Underway.Outcome, after.Underway.Reason));
         Assert.Equal(v.Minute, after.Minute);
     }
 
@@ -325,8 +340,8 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
             Assert.Equal(w.Trip!.TotalMinutes, w.Trip.Terms.Sum(t => t.Minutes));
         var go = v.Walk.First(w => w.Refused == null);
         var after = Run(h, go, chunk: 3);
-        Assert.Equal(go.Trip!.TotalMinutes, after.Job!.DoneMinutes);
-        Assert.Equal(("finished", Traversal.Arrived.Words), (after.Job.Outcome, after.Job.Reason)); // an arrival is not an interruption
+        Assert.Equal(go.Trip!.TotalMinutes, after.Underway!.DoneMinutes);
+        Assert.Equal(("finished", Traversal.Arrived.Words), (after.Underway.Outcome, after.Underway.Reason)); // an arrival is not an interruption
         Assert.Equal(v.Minute + go.Trip.TotalMinutes, after.Minute);
         Assert.False(after.Place.Camp);
     }
@@ -363,7 +378,7 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         Assert.Equal(Math.Round(Items.WeightKg(pack) - 1.5, 2), v.Pack.PackKg, 2);
         var sleep = v.Tile.Single(x => x.Kind == "sleep");
         Assert.Equal(Verbs.SleepDurations, sleep.Durations);
-        Assert.Equal(60, Parse(h.Act($$"""{"verb":"{{sleep.Id}}","minutes":60}""")).Job!.TotalMinutes);
+        Assert.Equal(60, Parse(h.Act($$"""{"verb":"{{sleep.Id}}","minutes":60}""")).Underway!.TotalMinutes);
     }
 
     /// Each sleep length forecasts the core after it, as Sim.CoreAfterF does for a sleep on the tile: on a winter
@@ -618,7 +633,7 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         Assert.Null(staff.Refused);
         Assert.Equal(1, staff.Make!.PlainPct + staff.Make.Outcomes.Sum(o => o.Odds.TotalPct), 9);
         var after = Run(h, staff, chunk: 1);
-        Assert.True(after.Job!.DoneMinutes > 1, "it ran in more than one chunk");
+        Assert.True(after.Underway!.DoneMinutes > 1, "it ran in more than one chunk");
         Assert.Empty(after.Pack.Projects);
         // It either made the staff or failed: never a second project.
         bool made = after.Pack.Gear.Count(g => g.Kind == "staff") == 1;
@@ -746,7 +761,7 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         h.World.Agent(AgentId.Player).Body.SleepDebtMinutes = 48 * 60; // a night long enough for the fire to die
         var receipts = new List<ReceiptDto>();
         var sleep = Parse(Act(h, Find(v, x => x.Kind == "sleep", "sleep").Id));
-        for (int i = 0; sleep.Job is { Finished: false } && i < 10_000; i++)
+        for (int i = 0; sleep.Underway is { Finished: false } && i < 10_000; i++)
         {
             if (sleep.Receipt != null) receipts.Add(sleep.Receipt);
             sleep = Parse(h.Act("""{"advance":60}"""));
@@ -757,7 +772,7 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         for (int i = 0; ; i++)
         {
             if (after.Receipt != null) receipts.Add(after.Receipt);
-            if (after.Job is not { Finished: false } || i > 100) break;
+            if (after.Underway is not { Finished: false } || i > 100) break;
             after = Parse(h.Act("""{"advance":10}"""));
         }
         Assert.True(after.Log.Count < GameHost.MaxLog, "the log let go of lines: the count below would miss some");
@@ -871,7 +886,7 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
     }
 
     /// The fight's "just now" is the fight's own lines, never the walk that came before it; and the
-    /// round that ends the fight says how it ended, where the page shows a job's end.
+    /// round that ends the fight says how it ended, where the page shows the end of what was under way.
     [Fact]
     public void A_fight_tells_its_own_rounds_and_its_last_round_says_how_it_ended()
     {
@@ -895,7 +910,7 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         }
         Assert.NotEmpty(told); // blows were struck, one way or the other
         Assert.All(told, l => Assert.DoesNotMatch("Someone|pack", l.Text)); // each blow names the one it hurt
-        Assert.StartsWith("The fight is over", v.Job!.Reason);
+        Assert.StartsWith("The fight is over", v.Underway!.Reason);
     }
 
     /// A herd standing where the player is can be hunted from the page: its verb is a hunt, and
@@ -922,7 +937,7 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
     }
 
     /// Dropped asleep from exhaustion, the player has nothing to choose until they wake: the sleep is
-    /// what is under way, run in the page's chunks like any job, and the page is never handed a view
+    /// what is under way, run in the page's chunks like any verb, and the page is never handed a view
     /// with nothing under way while every verb but waiting is refused. Awake again, the verbs are back.
     [Fact]
     public void Dropping_asleep_from_exhaustion_runs_the_sleep_out_and_gives_the_verbs_back()
@@ -933,14 +948,14 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         {
             Assert.True(tries < 30, "never dropped asleep at zero energy");
             v = Parse(Act(h, Find(v, x => x.Kind == "gather" && x.Refused == null, "forage").Id));
-            for (int i = 0; v.Job is { Finished: false } && i < 10_000; i++)
+            for (int i = 0; v.Underway is { Finished: false } && i < 10_000; i++)
             {
                 if (Body.IsAsleep(h.World.Agent(AgentId.Player).Body)) dropped = true;
                 v = Parse(h.Act("""{"advance":10}"""));
             }
             dropped |= v.Log.Any(l => l.Text == "You are asleep.");
-            Assert.True(v.Job!.Finished);
-            Assert.False(Body.IsAsleep(h.World.Agent(AgentId.Player).Body), "the page was handed a finished job while the player sleeps on");
+            Assert.True(v.Underway!.Finished);
+            Assert.False(Body.IsAsleep(h.World.Agent(AgentId.Player).Body), "the page was handed a finished verb while the player sleeps on");
         }
         Assert.Contains(v.Log, l => l.Text == "You are no longer asleep.");
         Assert.Contains(AllVerbs(v), x => x.Kind == "gather" && x.Refused == null);
@@ -955,7 +970,7 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         var before = Parse(h.NewGame(Seed));
         var v = Parse(h.Act("""{"wait":1}"""));
         Assert.Equal(before.Minute + 1, v.Minute);
-        Assert.Equal(("wait", "finished"), (v.Job!.Kind, v.Job.Outcome));
+        Assert.Equal(("wait", "finished"), (v.Underway!.Kind, v.Underway.Outcome));
         var twin = new GameHost();
         twin.NewGame(Seed);
         Act(twin, Find(Parse(twin.View()), x => x.Kind == "wait", "wait").Id);
@@ -963,7 +978,7 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         Assert.Equal(waitedTwin.Log.Select(l => l.Text), v.Log.Select(l => l.Text)); // it says no more than a Wait's minute
         h.Save();
         v = Parse(Act(h, Find(v, x => x.Kind == "wait", "wait").Id));
-        Assert.False(v.Job!.Finished);
+        Assert.False(v.Underway!.Finished);
         Assert.Throws<InvalidOperationException>(() => h.Act("""{"wait":1}""")); // only with nothing under way
     }
 
@@ -974,8 +989,8 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         var h = new GameHost();
         h.NewGame(Seed);
         var v = Parse(Scenarios.Apply(h, "prowler"));
-        for (int i = 0; i < 20 && v.Job?.Outcome != "interrupted"; i++) v = Parse(h.Act("""{"wait":1}"""));
-        Assert.Equal(("interrupted", "a predator in sight"), (v.Job!.Outcome, v.Job.Reason));
+        for (int i = 0; i < 20 && v.Underway?.Outcome != "interrupted"; i++) v = Parse(h.Act("""{"wait":1}"""));
+        Assert.Equal(("interrupted", "a predator in sight"), (v.Underway!.Outcome, v.Underway.Reason));
     }
 
     /// The body's own sleep is not the player's to stop: a stop while asleep leaves it under way.
@@ -988,11 +1003,11 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         {
             Assert.True(tries < 30, "never dropped asleep at zero energy");
             v = Parse(Act(h, Find(v, x => x.Kind == "gather" && x.Refused == null, "forage").Id));
-            for (int i = 0; v.Job is { Finished: false } && !Asleep() && i < 10_000; i++) v = Parse(h.Act("""{"advance":1}"""));
+            for (int i = 0; v.Underway is { Finished: false } && !Asleep() && i < 10_000; i++) v = Parse(h.Act("""{"advance":1}"""));
         }
         var stopped = Parse(h.Act("""{"stop":true}"""));
         Assert.True(Asleep());
-        Assert.False(stopped.Job!.Finished);
+        Assert.False(stopped.Underway!.Finished);
     }
 
     [Fact]
@@ -1568,7 +1583,7 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         Assert.All(january.Map.FrozenWater, i => Assert.Contains(january.Map.Known[i], "WD"));
     }
 
-    // ---- the forage screen, and every timed job run in chunks ----
+    // ---- the forage screen, and every timed verb run in chunks ----
 
     /// The companion in sight reads as seen this minute in every view, not as of the last look: the map drew it
     /// "here now" and "Xm ago" by turns while it stood in plain view.
@@ -1613,12 +1628,12 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         long start = v.Minute;
         v = Parse(h.Act($$"""{"verb":"{{ForageVerb(v).Id}}","minutes":60}"""));
         int views = 0;
-        for (; v.Job is { Finished: false }; views++) v = Parse(h.Act("""{"advance":5}"""));
+        for (; v.Underway is { Finished: false }; views++) v = Parse(h.Act("""{"advance":5}"""));
         Assert.True(views > 5, "a forage should come back as many views");
         Assert.Equal(start + 60, v.Minute);
         Assert.Single(v.Log, l => l.Icon == "ui/foraging" && l.Minute > start);
-        Assert.NotNull(v.Job!.Finds);
-        Assert.All(v.Job.Finds!, x => Assert.Matches(@"^(×\d+|<?[\d.]+ (g|kg|L))$", x.Quantity)); // each find's own count or measure, not one summed kg
+        Assert.NotNull(v.Underway!.Finds);
+        Assert.All(v.Underway.Finds!, x => Assert.Matches(@"^(×\d+|<?[\d.]+ (g|kg|L))$", x.Quantity)); // each find's own count or measure, not one summed kg
         Assert.NotNull(v.Forage!.Quality); // foraged here now: the ground has its word
     }
 
@@ -1643,8 +1658,8 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         v = Parse(h.Act("""{"stop":true}"""));
         Assert.Equal(pressed, v.Minute);
         Assert.Equal(13, pressed - start);
-        Assert.True(v.Job!.Finished);
-        Assert.Equal("stopped", v.Job.Outcome);
+        Assert.True(v.Underway!.Finished);
+        Assert.Equal("stopped", v.Underway.Outcome);
         Assert.Single(v.Log, l => l.Icon == "ui/foraging" && l.Minute > start);
         h.Save(); // nothing held over: the search has ended
     }

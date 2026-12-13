@@ -96,7 +96,7 @@ const find = (resource, count) => ({
   kg: count,
   quantity: `×${count}`,
 });
-const job = (...finds) => ({ kind: 'gather', finds });
+const underway = (...finds) => ({ kind: 'gather', finds });
 
 /** Plays a chunk's finds as the page does when the chunk shows, at the context's time now; returns the starts it made. */
 function chunk(before, after, now) {
@@ -107,29 +107,29 @@ function chunk(before, after, now) {
 }
 
 test('a find counts once, whether a new resource or one more of a resource already found', () => {
-  assert.equal(findsAdded(job(), job(find('berries', 1))), 1);
-  assert.equal(findsAdded(job(find('berries', 1)), job(find('berries', 3), find('sticks', 1))), 3);
-  assert.equal(findsAdded(null, job(find('berries', 2))), 2);
-  assert.equal(findsAdded(job(find('berries', 2)), job(find('berries', 2))), 0);
+  assert.equal(findsAdded(underway(), underway(find('berries', 1))), 1);
+  assert.equal(findsAdded(underway(find('berries', 1)), underway(find('berries', 3), find('sticks', 1))), 3);
+  assert.equal(findsAdded(null, underway(find('berries', 2))), 2);
+  assert.equal(findsAdded(underway(find('berries', 2)), underway(find('berries', 2))), 0);
   assert.equal(findsAdded({ kind: 'gather', finds: null }, { kind: 'gather', finds: null }), 0);
 });
 
 test('one find sounds one cue, the moment its chunk shows', () => {
-  const starts = chunk(job(), job(find('berries', 1)), 5);
+  const starts = chunk(underway(), underway(find('berries', 1)), 5);
   assert.equal(starts.length, 1);
   assert.equal(starts[0], 5);
 });
 
 test('each find in a chunk sounds its own cue, the first at once and the rest just after', () => {
-  const starts = chunk(job(find('berries', 1)), job(find('berries', 2), find('sticks', 2)), 9);
+  const starts = chunk(underway(find('berries', 1)), underway(find('berries', 2), find('sticks', 2)), 9);
   assert.equal(starts.length, 3);
   assert.equal(starts[0], 9);
   for (let i = 1; i < starts.length; i++) assert.ok(starts[i] > starts[i - 1] && starts[i] < 10, `${starts}`);
 });
 
 test('a chunk that finds nothing plays nothing', () => {
-  assert.deepEqual(chunk(job(find('berries', 2)), job(find('berries', 2)), 12), []);
-  assert.deepEqual(chunk(job(), job(), 13), []);
+  assert.deepEqual(chunk(underway(find('berries', 2)), underway(find('berries', 2)), 12), []);
+  assert.deepEqual(chunk(underway(), underway(), 13), []);
 });
 
 test("only a forage's finds are heard", () => {

@@ -147,7 +147,7 @@ public class TravelTests
     {
         var world = At(2, 33);
         var r = Sim.Step(world, new Travel(P, Direction.South), 4);
-        Assert.Equal((null, 4), (r.InterruptedReason, r.MinutesElapsed));
+        Assert.Equal((null, 4), (r.Reason, r.MinutesElapsed));
         Assert.Equal(new TileId(2, 33), world.Agent(P).Tile);
         Assert.Equal(4, world.Agent(P).Crossing!.ElapsedMinutes);
 
@@ -285,7 +285,7 @@ public class TravelTests
         var world = At(tile.X, tile.Y);
         string before = Save.ToJson(world);
         var r = Sim.Step(world, new Travel(P, dir), 60);
-        Assert.Equal(("mountains block the way", 0), (r.InterruptedReason, r.MinutesElapsed));
+        Assert.Equal(("mountains block the way", 0), (r.Reason, r.MinutesElapsed));
         Assert.Empty(r.Events);
         Assert.Equal(before, Save.ToJson(world));
     }
@@ -300,7 +300,7 @@ public class TravelTests
         Assert.Equal(0, Body.Speed(body));
         Assert.True(Body.IsAlive(body));
         var r = Sim.Step(world, new Travel(P, Direction.South), 60);
-        Assert.Equal((Traversal.CannotWalkPrefix + "no working leg", 0), (r.InterruptedReason, r.MinutesElapsed));
+        Assert.Equal((Traversal.CannotWalkPrefix + "no working leg", 0), (r.Reason, r.MinutesElapsed));
     }
 
     /// A walker bled nearly white and still bleeding, setting out on the 22-minute crossing onto The Pass Proper.

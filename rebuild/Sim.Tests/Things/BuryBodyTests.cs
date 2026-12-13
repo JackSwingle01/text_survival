@@ -59,7 +59,7 @@ public class BuryBodyTests
 
         var result = Sim.Step(w, bury.Activity, Verbs.UntilDoneMinutes);
 
-        Assert.Equal(Work.BuriedBody.Words, result.InterruptedReason);
+        Assert.Equal(Work.BuriedBody.Words, result.Reason);
         Assert.Equal(bury.Minutes, result.MinutesElapsed);
         Assert.False(w.Agents.ContainsKey(dead));
         Assert.Null(w.Tiles.GetValueOrDefault(camp)?.Pile); // nothing they had is left lying about
@@ -82,7 +82,7 @@ public class BuryBodyTests
         var bury = BuryOffered(w, new LocationFeature(LocationFeatureKind.Carcass, camp, bones.Id));
         Assert.Equal(30, bury.Minutes);
 
-        Assert.Equal(Work.BuriedBody.Words, Sim.Step(w, bury.Activity, Verbs.UntilDoneMinutes).InterruptedReason);
+        Assert.Equal(Work.BuriedBody.Words, Sim.Step(w, bury.Activity, Verbs.UntilDoneMinutes).Reason);
 
         Assert.DoesNotContain(w.Tiles[camp].Carcasses ?? [], c => c.Animal == Remains.Human);
         Assert.Equal(gearOnThePile, w.Tiles[camp].Pile!.Gear.Count);
@@ -105,7 +105,7 @@ public class BuryBodyTests
         var bury = BuryOffered(w, LocationFeatures.OfAgent(w, dead));
         Sim.Step(w, bury.Activity, 10);
         Agents.Remove(w, dead);
-        Assert.Equal(Work.NothingToBury, Sim.Step(w, bury.Activity, Verbs.UntilDoneMinutes).InterruptedReason);
+        Assert.Equal(Work.NothingToBury, Sim.Step(w, bury.Activity, Verbs.UntilDoneMinutes).Reason);
     }
 
     [Fact]

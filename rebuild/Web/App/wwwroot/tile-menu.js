@@ -1,6 +1,6 @@
 // A clicked tile's menu, TileMenuDto from the host's TileMenu: the main game's drawer and the band's page both show it. The tile's
 // sheet first, its empty groups left off, then who is there, the one selected opening its side panels beneath its row.
-import { deg, esc, img, opinionHtml, pct, sheetHtml, sym } from './util.js';
+import { deg, esc, img, opinionHtml, pct, sheetHtml, sym, vitalLevel } from './util.js';
 
 /** The bar colours and glyphs of the player's survival panel, by vital. */
 const VITALS = {
@@ -9,8 +9,9 @@ const VITALS = {
   food: ['food', 'restaurant', 'Food'],
   water: ['water', 'water_drop', 'Water'],
   rest: ['energy', 'bolt', 'Rest'],
+  company: ['company', 'groups', 'Company'],
 };
-const LOW = (p) => (p < 0.15 ? 'danger' : p < 0.35 ? 'warning' : '');
+const LEVEL = { crit: 'danger', low: 'warning' };
 const panel = (glyph, title, body) =>
   `<div class="panel"><div class="panel__header">${sym(glyph)}${esc(title)}</div>${body}</div>`;
 const row = (label, value) =>
@@ -26,7 +27,7 @@ function actorDetail(a, now) {
     .map((v) => {
       const [kind, glyph, name] = VITALS[v.stat];
       return `<div class="survival-stat" title="${esc(v.details.join('\n'))}"><span class="stat-icon">${sym(glyph, '')}</span>
-        <span class="tile-vital">${name}</span><div class="bar bar--${kind}"><div class="bar__fill ${LOW(v.pct)}" style="width:${Math.round(v.pct * 100)}%"></div></div>
+        <span class="tile-vital">${name}</span><div class="bar bar--${kind}"><div class="bar__fill ${LEVEL[vitalLevel(v)] ?? ''}" style="width:${Math.round(v.pct * 100)}%"></div></div>
         <span class="num tile-vital-v">${pct(v.pct)}</span></div>`;
     })
     .join('');
@@ -82,12 +83,23 @@ export const tileMenuChips = (d) =>
   `${d.terrain && d.place !== d.terrain ? `<span class="terrain-chip">${esc(d.terrain)}</span>` : ''}<span class="num muted">${d.x},${d.y}</span>`;
 
 /** The menu's body. now: the view's minute, for how long ago a fact was so; picked: the actor opened, by id; unseen: what ground
- *  never seen says. */
-export function tileMenuBody(d, { now, picked, unseen }) {
+ *  never seen says; lead: who heads it, by id, above the tile's sheet: the band's page puts the one it follows there, so the
+ *  sheet, which differs from tile to tile, never moves them as they go: nothing on the page moves on its own. */
+export function tileMenuBody(d, { now, picked, unseen, lead: first }) {
   if (!d.sheet) return `<div class="tile-menu"><p class="note">${esc(unseen)}</p></div>`;
   const sheet = { ...d.sheet, groups: d.sheet.groups.filter((g) => g.entries.length) };
-  const list = d.actors.length
-    ? `<div class="sec"><div class="sec-h"><span class="label">Who is here</span></div><div class="menu">${d.actors.map((a) => actorRow(a, a.id === picked) + (a.id === picked ? actorDetail(a, now) : '')).join('')}</div></div>`
+  const lead = d.actors.filter((a) => a.id === first);
+  const actors = [...lead, ...d.actors.filter((a) => a.id !== first)];
+  const list = actors.length
+    ? `<div class="sec"><div class="sec-h"><span class="label">Who is here</span></div><div class="menu">${actors.map((a) => actorRow(a, a.id === picked) + (a.id === picked ? actorDetail(a, now) : '')).join('')}</div></div>`
     : '';
-  return `<div class="tile-menu">${sheet.groups.length || sheet.seenMinute != null ? sheetHtml(sheet, now) : ''}${list}</div>`;
+  const facts = sheet.groups.length || sheet.seenMinute != null ? sheetHtml(sheet, now) : '';
+  return `<div class="tile-menu">${lead.length ? list + facts : facts + list}</div>`;
 }
+
+/** Whom the menu follows, above its header: their name and the way to stop; or, once they can be followed no longer, why in the
+ *  host's words, and that the menu has stopped. f: { name, lost? }. */
+export const followBar = (f) =>
+  f.lost
+    ? `<div class="follow-bar lost" role="status">${sym('location_disabled')}<div><b>${esc(f.name)}</b><div>${esc(f.lost)}</div><div class="muted">No longer following.</div></div></div>`
+    : `<div class="follow-bar">${sym('my_location')}<div>Following <b>${esc(f.name)}</b></div><button class="band-btn" id="unfollow">Stop following</button></div>`;

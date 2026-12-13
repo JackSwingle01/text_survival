@@ -19,6 +19,7 @@ public sealed class BodyState
     public double CaloriesKcal { get; set; } = 1500;
     public double SleepDebtMinutes { get; set; } = 60;
     public double HydrationMl { get; set; } = 3000;
+    public double CompanyPct { get; set; } = 1;
     /// Body.Update sees no world clock, so Well fed counts its hungerless minutes here.
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public int MinutesWithoutHunger { get; set; }

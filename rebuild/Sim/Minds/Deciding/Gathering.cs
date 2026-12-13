@@ -247,11 +247,38 @@ internal sealed partial class Deciding
     Next? Take(Resource r, double kg, IEnumerable<Resource> wanted)
     {
         if (Pick<PickUp>(p => p.Resource == r && p.From == null, p => p with { Kg = kg }) is not var (take, refused)) return null;
-        // Putting things down makes no room in the water containers.
-        if (refused?.Missing is MissingState { Lack: Lack.WaterRoomKg } || Items.InContainers(r) && RoomFor(r) <= DustKg) return null;
-        if (refused?.Missing is MissingState { Lack: Lack.PackRoomKg } || RoomFor(r) <= DustKg) return MakeRoom(wanted.Append(r).ToHashSet());
-        return refused == null ? new(take, 1, 1) : null;
+        return WantsRoom(r, refused) switch
+        {
+            true => MakeRoom(wanted.Append(r).ToHashSet()),
+            false when refused == null => new(take, 1, 1),
+            _ => null,
+        };
     }
+
+    /// Taking r: true when room is to be made first, false when there is room, null when the water containers are full.
+    bool? WantsRoom(Resource r, Refusal? refused)
+    {
+        if (refused?.Missing is MissingState { Lack: Lack.WaterRoomKg } || Items.InContainers(r) && RoomFor(r) <= DustKg) return null;
+        return refused?.Missing is MissingState { Lack: Lack.PackRoomKg } || RoomFor(r) <= DustKg;
+    }
+
+    /// What the pack keeps while it makes room for this leaf here; null when it has room, or putting down makes none.
+    ISet<Resource>? RoomWanted(Leaf leaf, IEnumerable<Resource> keep)
+    {
+        if (leaf.Via == Via.PickUp)
+            return (Resource)leaf.Index is var r && PileHere is { } s && Items.Have(s, r) > DustKg
+                && Pick<PickUp>(p => p.Resource == r && p.From == null, p => p with { Kg = Math.Min(leaf.Kg, Items.Have(s, r)) }) is var (_, refused)
+                && WantsRoom(r, refused) == true ? keep.Append(r).ToHashSet() : null;
+        return OfferFor(leaf) is { } offer && FreeFirst(offer) == null && offer.Refused?.Missing is MissingState { Lack: Lack.PackRoomKg } ? keep.ToHashSet() : null;
+    }
+
+    /// The make-room detour: at its source step's tile, in time, with no room for what it fetches, it puts down what the plan
+    /// does not want before the step is worked; once there is room, or nothing more to put down, the step goes on.
+    PlanStep? RoomStep() => PlanHead is { } head && world.Minute <= head.DueMinute && RoomWantedHere() != null ? new PlanStep(StepVerb.MakeRoom, Here) : null;
+
+    Move? RoomMade() => RoomWantedHere() is { } keep && MakeRoom(keep) is { } down ? AsMove(down) : null;
+
+    ISet<Resource>? RoomWantedHere() => PlanHead is { } head && IsSource(head) && head.At == Here ? RoomWanted(LeafOf(head), head.Keeps ?? []) : null;
 
     Next? MakeRoom(ISet<Resource> keep)
     {
@@ -275,12 +302,15 @@ internal sealed partial class Deciding
         if (leaf.Via == Via.PickUp)
             return PileHere is { } s && Items.Have(s, (Resource)leaf.Index) > DustKg ? Take((Resource)leaf.Index, Math.Min(leaf.Kg, Items.Have(s, (Resource)leaf.Index)), keep) : null;
         if (OfferFor(leaf) is not { } offer) return null;
-        if (offer.Activity is Butcher b && !offer.Allowed && Offer<BreakFree>(f => f.Carcass == b.Carcass) is { Allowed: true } free)
-            return new(free.Activity, Verbs.UntilDoneMinutes, free.Minutes);
+        if (FreeFirst(offer) is { } free) return new(free.Activity, Verbs.UntilDoneMinutes, free.Minutes);
         if (offer.Refused is { } refused) return refused.Missing is MissingState { Lack: Lack.PackRoomKg } ? MakeRoom(keep.ToHashSet()) : null;
         int minutes = offer.Activity is Butcher ? Verbs.UntilDoneMinutes : Math.Clamp(leaf.WorkMinutes, 1, StintMinutes);
         return new(offer.Activity, minutes, minutes);
     }
+
+    /// A carcass frozen to the ground is broken free before it is butchered.
+    Verb? FreeFirst(Verb offer) =>
+        offer.Activity is Butcher b && !offer.Allowed && Offer<BreakFree>(f => f.Carcass == b.Carcass) is { Allowed: true } free ? free : null;
 
     /// Foci offers only what grows, and focus counts only in forage: else the pool's own gather. A begun carcass keeps its mode.
     Verb? OfferFor(Leaf leaf) => leaf.Via switch
@@ -291,35 +321,14 @@ internal sealed partial class Deciding
         _ => throw new ArgumentOutOfRangeException(nameof(leaf), leaf.Via, "A pick-up is taken off the pile (Take)"),
     };
 
-    static Recipe Sharpening => Recipes.Get("sharpen");
-
-    Next? GoOnSharpening() => (pack.Projects ?? []).FirstOrDefault(p => p.Recipe == Sharpening.Id) is { Target: { } kind }
-        ? SharpenNext(kind) : null;
-
-    Next? BladeToSharpen()
-    {
-        var kinds = Sharpening.Result.Repair!.Kinds;
-        return Making.Held(agent, pack).Where(g => kinds.Contains(g.Kind) && Items.ConditionPct(g) <= SharpenAtPct)
-            .OrderBy(Items.ConditionPct).Select(g => g.Kind).Distinct().Select(k => SharpenNext(k)).FirstOrDefault(n => n != null);
-    }
-
-    Next? SharpenNext(string kind)
-    {
-        return Allowed<Make>(m => MakesIt(m, Sharpening.Id, kind)) is { } make ? new(make, Verbs.UntilDoneMinutes, Sharpening.Minutes) : null;
-    }
-
     /// Hunger above which a mouth eats what lies on its tile with nothing due.
     const double SatedHunger = 0.1;
 
     /// What it does when nothing is wanted: a mouth eats what lies here while it has room; hands keep the camp going through
     /// the night, washing before they sleep; else it idles.
-    Next Keep()
-    {
-        if (WhereItLies && Fauna.Hunger(agent) > SatedHunger && FeedHere() is { } feed) return feed;
-        return (Hands ? KeepCamp() : null) ?? Idle();
-    }
+    Next NothingWanted() => EatenHere() ?? (Hands ? KeepCampGoing() : null) ?? LieUpOrWait();
 
-    Next? KeepCamp()
+    Next? KeepCampGoing()
     {
         if (!AtFireSite) return (AtCamp ? null : TopUp()) ?? Home() ?? WashBeforeIdling();
         if (AtCamp && StopMelting() is { } stop) return stop;
@@ -335,5 +344,5 @@ internal sealed partial class Deciding
 
     /// Up in its hours; out of them asleep where it is warm enough, else lying up (Fauna.ActiveNow). A body that cannot move
     /// (knocked out, its legs gone) lies still.
-    Next Idle() => !CanMove ? RestHere() : Fauna.ActiveNow(world, agent.Species) ? new(WaitHere, StintMinutes, StintMinutes) : SleepHere() ?? RestHere();
+    Next LieUpOrWait() => !CanMove ? RestHere() : Fauna.ActiveNow(world, agent.Species) ? new(WaitHere, StintMinutes, StintMinutes) : SleepHere() ?? RestHere();
 }

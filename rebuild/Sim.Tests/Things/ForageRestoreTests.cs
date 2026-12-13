@@ -147,7 +147,7 @@ public class ForageRestoreTests(ITestOutputHelper output)
         Memory.Of(w.Agent(P)).Discovered.Add(id);
 
         var r = Sim.Step(w, new Gather(P, 1), 2 * 60);
-        Assert.NotNull(r.InterruptedReason); // picked clean
+        Assert.NotNull(r.Reason); // picked clean
         Assert.All(fungi, f => Assert.True(Items.Have(Items.Pack(w, P), f) > 0, $"no {f}"));
         Assert.False(Pools.HasStock(w, id));
 

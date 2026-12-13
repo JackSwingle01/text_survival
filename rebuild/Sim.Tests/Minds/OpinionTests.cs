@@ -163,4 +163,48 @@ public class OpinionTests(ITestOutputHelper output)
         Assert.Equal([wolf], Fauna.Hunters(w, wolf));
         Fauna.PackHunt(w, wolf, caribou, []);
     }
+
+    // ---- death and what others hold of the dead: decision 2026-12-13-death-is-found ----
+
+    /// A friend dies out of sight: the player's opinion of them and where they last saw them stand. Standing over the body ends
+    /// both, and the player is told.
+    [Fact]
+    public void ADeath_ChangesNoOpinion_TheBodyFound_EndsIt_AndThePlayerIsTold()
+    {
+        var w = PlannerTests.Strip();
+        w.Minute = 9 * 60;
+        var player = TestKit.PlayerAt(w, T(5));
+        var friend = w.Agent(Npc.Spawn(w, T(6), T(6)));
+        Opinion.Set(player, friend, 0.5);
+        TestKit.Observe(w, player);
+        Assert.Equal(T(6), Memories.Of(player).LastSeen![friend.Id].Tile);
+
+        friend.Tile = T(38);
+        Body.MarkDead(friend.Body, w.Minute, new Cause(null, "a test"));
+        Sim.Advance(w, 20);
+        Assert.InRange(Opinion.Of(player, friend), 0.49, 0.5);
+        Assert.Equal(T(6), Memories.Of(player).LastSeen![friend.Id].Tile);
+
+        player.Tile = T(37);
+        var lines = Sim.Step(w, new Wait(player.Id), 1).Events.Select(e => Narration.ForPlayer(w, e)?.Text).OfType<string>().ToList();
+        output.WriteLine(string.Join("\n", lines));
+        Assert.Contains($"You find {Names.Person(w, friend.Id)}'s body.", lines);
+        Assert.False(Opinion.Holds(player, friend.Id));
+        Assert.Equal(Opinion.SameKindOpinion, Opinion.Of(player, friend));
+        Assert.False(Memories.Of(player).LastSeen?.ContainsKey(friend.Id) == true);
+    }
+
+    /// Its id never comes again, so what others held of one taken out of the world stays, and fades apart as any opinion does.
+    [Fact]
+    public void OneRemovedFromTheWorld_LeavesWhatOthersHeldOfIt_ToFade()
+    {
+        var w = PlannerTests.Strip();
+        var caribou = w.Agent(Agents.Spawn(w, Species.Caribou, T(10)));
+        var gone = w.Agent(Agents.Spawn(w, Species.Caribou, T(10)));
+        Opinion.Set(caribou, gone, 0.5);
+        Agents.Remove(w, gone.Id);
+        Looks(w, LooksADay);
+        Assert.True(Opinion.Holds(caribou, gone.Id));
+        Assert.InRange(Opinion.Of(caribou, gone.Id, Species.Caribou), 0.45, 0.5 - 1e-9);
+    }
 }
