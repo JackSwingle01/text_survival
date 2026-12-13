@@ -249,8 +249,8 @@ public static class Narration
     public static string Place(World world, TileId t)
     {
         var m = Map.Of(world);
-        if (IsNamed(m, t)) return Map.Describe(m, t);
-        return $"the {Names.Of(m.TerrainAt(t))}{(m.BesideRiver(t) ? " by the river" : "")}";
+        if (IsNamed(m, t)) return Map.Describe(m, t, world.Minute);
+        return $"the {Names.TerrainOf(m, t, world.Minute)}{(m.BesideRiver(t) ? " by the river" : "")}";
     }
 
     static bool IsNamed(GeneratedMap m, TileId t) => m.SiteAt(t) != null || t == m.Camp || m.CaveAt(t) != Cave.None;

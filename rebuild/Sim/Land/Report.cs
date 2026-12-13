@@ -225,7 +225,7 @@ public static class Report
     {
         var p = w.Agent(who);
         var m = Map.Of(w);
-        var lines = new List<string> { Map.Describe(m, p.Tile) + (Map.DiscoveryText(w, p.Tile) is { } text ? $": {text}" : "") };
+        var lines = new List<string> { Map.Describe(m, p.Tile, w.Minute) + (Map.DiscoveryText(w, p.Tile) is { } text ? $": {text}" : "") };
         foreach (var f in Map.SiteFeatures(w.Seed, m, p.Tile))
             if (f.RevealAtHours == 0 && f is SiteWater { Frozen: true } or SiteSmallGame or SiteCache) // open water is a pool, below
                 lines.Add(f switch

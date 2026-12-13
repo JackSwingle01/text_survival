@@ -444,7 +444,7 @@ public static class Verbs
         {
             TreePool => ("Chop", new Gather(who, t.Index), WorkMinutes),
             // Emptied for good, it has nothing more to offer: no verb, rather than one refused forever.
-            StockPool when Pools.Spent(world, new PoolId(t.Tile, t.Index)) => null,
+            StockPool when Pools.Spent(world, new PoolId(t.Tile, t.Index)) || Pools.IsShut(world, new PoolId(t.Tile, t.Index)) => null,
             StockPool => (Pools.Look(world, new PoolId(t.Tile, t.Index)).Verb, new Gather(who, t.Index), StockPressMinutes(world, who, t.Index)),
             ShelterFind => null, // once found it stands as a shelter, its own location feature
             CarcassFind or PileFind => null,

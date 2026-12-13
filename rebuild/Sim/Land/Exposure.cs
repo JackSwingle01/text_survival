@@ -83,7 +83,7 @@ public sealed record Exposure(
             ShelterInsulationLevel: insulation,
             OverheadCoverLevel: Math.Max(overhead, cover.Shelter.OverheadLevel),
             SunlightLevel: sky.SunlightLevel * (1 - overhead),
-            GroundWettingPctPerMinute: bodyOnTheGroundWetPct is double wet && cover.Kind != CoverKind.Packed ? Ground.Within(world, tile).ContactWettingRate(wet) : 0);
+            GroundWettingPctPerMinute: bodyOnTheGroundWetPct is double wet && cover.Kind != CoverKind.Packed ? Ground.Ashore(world, tile).ContactWettingRate(wet) : 0);
     }
 
     /// 1 is a 45 mph gale; a funnelled tile can exceed it.
@@ -141,7 +141,7 @@ public sealed record Exposure(
             WindAt(sky, Map.WindFactor(m, tile), fires.WallsLevel, shelter.WindLevel),
             falls ? sky.Precipitation : Precipitation.None, warmth.AirHeatF,
             FallingPct: falls ? sky.PrecipitationPct * (1 - Map.OverheadCover(m, tile)) : 0,
-            SoakPerMinute: onGround ? Ground.Within(world, tile).LyingWettingRate : 0,
+            SoakPerMinute: onGround ? Ground.Ashore(world, tile).LyingWettingRate : 0,
             InsulationLevel: shelter.InsulationLevel);
     }
 
