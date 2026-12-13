@@ -104,9 +104,10 @@ public static class ItemEffects
         return next;
     }
 
-    /// Frozen is kept only if the made thing freezes too and no heat made it.
+    /// Frozen is kept only if the made thing freezes too and no heat made it; heat clears Stagnant, as boiling would.
     public static HeldEffect[]? MadeFrom(HeldEffect[]? input, Resource made, bool heated) =>
-        input == null || (Items.Resources[made].Freezes && !heated) ? input : EffectsOrNull(input.Where(e => e.Kind != EffectKind.Frozen));
+        input == null || (Items.Resources[made].Freezes && !heated) ? input
+        : EffectsOrNull(input.Where(e => e.Kind != EffectKind.Frozen && !(heated && e.Kind == EffectKind.Stagnant)));
 
     public static HeldEffect[] CutFrom(HeldEffect[] carcass, Resource r)
     {

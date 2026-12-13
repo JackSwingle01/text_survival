@@ -23,6 +23,8 @@
 //   (the old ForageStrategy discovery messages).
 // frozen: a water detail's name, found lines and verb while its water is ice, as the map draws it (Pools.Look);
 //   the find's own are its open water's.
+// stagnant: its water is still (a puddle, a marsh's open water): drawn while it is not ice, it is Stagnant, and can make a
+//   drinker sick (effects.json Stagnant). Running water, a spring and ice are not.
 // An item, rolled in order: chance (default 1), then units [units, unitsMax], then each unit's kg in
 //   [kgPerUnit, kgPerUnitMax] when that is given. A harvest gives units of kgPerUnit, one a cycle,
 //   regrowing one per respawnHoursPerUnit (stated on every harvest item; 0 never). Salvage and details give everything at once, all
@@ -63,7 +65,7 @@
    { "resource": "Stick", "units": 4, "unitsMax": 8, "kgPerUnit": 0.3, "respawnHoursPerUnit": 0 } ] },
   "MeltwaterPool": { "name": "Glacial Pool", "found": ["You find glacial pool. Crystal-clear meltwater. Pure but painfully cold."], "verb": "Draw water", "work": "Harvest", "minutes": 3, "items": [
    { "resource": "Water", "units": 20, "kgPerUnit": 1.0, "respawnHoursPerUnit": 24 } ] },
-  "MarshWater": { "name": "Open Water", "found": ["You find open water. Dark water between ice sheets. Needs to be boiled."], "verb": "Draw water", "work": "Harvest", "minutes": 3, "items": [
+  "MarshWater": { "name": "Open Water", "stagnant": true, "found": ["You find open water. Dark water between ice sheets. Needs to be boiled."], "verb": "Draw water", "work": "Harvest", "minutes": 3, "items": [
    { "resource": "Water", "units": 30, "kgPerUnit": 1.0, "respawnHoursPerUnit": 6 } ] },
   "IceSource": { "name": "Creek Ice", "found": ["You find creek ice. Thick ice covers the creek. Can be broken and melted for water."], "verb": "Chip ice", "work": "Harvest", "minutes": 5, "items": [
    { "resource": "Water", "units": 20, "kgPerUnit": 1.0, "respawnHoursPerUnit": 48 } ] },
@@ -235,11 +237,11 @@
    { "resource": "PlantFiber", "units": 1, "unitsMax": 2, "kgPerUnit": 0.03, "kgPerUnitMax": 0.07 } ] },
   "dead_reeds": { "name": "Dead Reeds", "found": ["You notice something: dead reeds."], "verb": "Pull reeds", "work": "Detail", "minutes": 3, "items": [
    { "resource": "PlantFiber", "units": 2, "unitsMax": 3, "kgPerUnit": 0.02, "kgPerUnitMax": 0.05 } ] },
-  "puddle": { "name": "Puddle", "found": ["A small puddle of standing water.", "You find a puddle of rainwater.", "Water stands in a small pool. Drinkable, perhaps."], "verb": "Draw water",
+  "puddle": { "name": "Puddle", "stagnant": true, "found": ["A small puddle of standing water.", "You find a puddle of rainwater.", "Water stands in a small pool. Drinkable, perhaps."], "verb": "Draw water",
    "frozen": { "name": "Frozen Puddle", "found": ["A small frozen puddle. The ice looks thin.", "You find a puddle of water, frozen over.", "Ice covers a small pool. Drinkable water, perhaps."], "verb": "Break the ice" },
    "work": "Detail", "minutes": 5, "items": [
    { "resource": "Water", "kgPerUnit": 0.2, "kgPerUnitMax": 0.5 } ] },
-  "forest_puddle": { "name": "Forest Puddle", "found": ["A small puddle among the roots.", "You find a puddle of rainwater under the trees.", "Water stands in a small pool. Drinkable, perhaps."], "verb": "Draw water",
+  "forest_puddle": { "name": "Forest Puddle", "stagnant": true, "found": ["A small puddle among the roots.", "You find a puddle of rainwater under the trees.", "Water stands in a small pool. Drinkable, perhaps."], "verb": "Draw water",
    "frozen": { "name": "Frozen Forest Puddle", "found": ["A small frozen puddle. The ice looks thin.", "You find a puddle of water, frozen over.", "Ice covers a small pool. Drinkable water, perhaps."], "verb": "Break the ice" },
    "work": "Detail", "minutes": 3, "items": [
    { "resource": "Water", "kgPerUnit": 0.3, "kgPerUnitMax": 0.7 } ] },

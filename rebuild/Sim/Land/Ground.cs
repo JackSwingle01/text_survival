@@ -40,6 +40,7 @@ public sealed record SnowTaken(double WaterM, double SnowFallenM);
 internal readonly record struct GroundClass(SubstrateProfile Substrate, double CoverLevel, double TemperatureDeltaF, double WindFactor);
 
 /// The ground under a tile before anything falls on it (Content/terrain.json substrates). Derived from terrain, never saved.
+/// Stagnant: water standing on it, a puddle or a marsh's pools, is still.
 public sealed record SubstrateProfile(
     double ThicknessM,
     double PoreCapacityPct,
@@ -49,7 +50,8 @@ public sealed record SubstrateProfile(
     double RunoffPerMinute,
     double InitialSaturationPct,
     double SoftnessLevel,
-    bool HoldsStandingWater)
+    bool HoldsStandingWater,
+    bool Stagnant)
 {
     public double PoreVolumeM => ThicknessM * PoreCapacityPct;
 
