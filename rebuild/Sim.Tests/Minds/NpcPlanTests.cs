@@ -51,6 +51,27 @@ public class NpcPlanTests(ITestOutputHelper output)
         return decisions;
     }
 
+    /// Carrying food home with nothing at Need it can act on, it tops up at a pile on the way: company's Need, skipped as it knows none
+    /// of its kind, shuts no gate.
+    [Fact]
+    public void GoingHome_LonelyAndKnowingNoneOfItsKind_ItStillTopsUpOnTheWay()
+    {
+        var w = Strip();
+        var (camp, pile, at) = (new TileId(5, 2), new TileId(9, 2), new TileId(13, 2));
+        var npc = Person(w, at, camp);
+        Pile(w, npc, pile, Resource.Stick, 5);
+        npc.Body.CompanyPct = 0.1;
+        npc.Body.CaloriesKcal = Body.CaloriesCapacityKcal(npc.Body);
+        npc.Body.FatKg = MindOf(npc).TargetFatKg;
+        npc.Body.HydrationMl = Body.MaxHydrationMlOf(npc.Body);
+        Give(MindOf(npc).Pack, Resource.DriedMeat, 2);
+        Give(Items.PileAt(w, camp), Resource.Water, 20);
+        Memory.Of(npc).Places[camp].Pile = new(Items.KgByResource(Items.PileAt(w, camp)));
+        Minds.Decide(w, npc, []);
+        Assert.Equal(Priority.Need, MindOf(npc).DecidedPriorities!.Value[Goal.Company]);
+        Assert.True(MindOf(npc).Steps.Exists(s => s.Verb == StepVerb.TopUp && s.At == pile), $"{MindOf(npc).LastDecision}: {string.Join(", ", MindOf(npc).Steps)}");
+    }
+
     /// Hungry at camp, with berries on a pile eight tiles east: setting out is decided at camp, and no decision is made on
     /// the tiles between, only the quick checks.
     [Fact]

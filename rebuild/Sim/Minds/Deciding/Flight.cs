@@ -23,7 +23,7 @@ internal sealed partial class Deciding
     (PlanStep Step, AgentView Threats)? firedOn;
 
     /// At Need as it began to decide, unless what it needs found nothing (a Wait), it holds its ground against a threat it outruns.
-    AgentView ThreatsToRunFrom => (decidedAt ?? PrioritiesNow) is var then && (then.Worst < Priority.Need || then.Worst == Priority.Need && PlanHead is { Verb: StepVerb.Wait })
+    AgentView ThreatsToRunFrom => ActedOn(decidedAt ?? PrioritiesNow) is var then && (then < Priority.Need || then == Priority.Need && PlanHead is { Verb: StepVerb.Wait })
         ? running ??= new(this, world, remembered: true)
         : holdingGround ??= new(this, world, remembered: false);
 

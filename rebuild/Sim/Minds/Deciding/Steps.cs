@@ -19,7 +19,7 @@ internal sealed partial class Deciding
         if (steps.Count == 0) return step;
         // A marcher's camp is wherever it stands (Settle): it never packs to leave it.
         if (Hands && AtCamp && march == null && steps[0].At != Camp) steps.Insert(0, new PlanStep(StepVerb.Pack, Camp));
-        if (Hands && steps is [{ Verb: StepVerb.Go } home] && home.At == Camp && PrioritiesNow.Worst < Priority.Need)
+        if (Hands && steps is [{ Verb: StepVerb.Go } home] && home.At == Camp && ActedOn(PrioritiesNow) < Priority.Need)
             steps.InsertRange(0, FromHere().RouteTo(Camp).Prepend(Here)
                 .Where(t => t != Camp && (t == Here ? PileHere != null : memory.Place(world, t)?.Pile is { Count: > 0 }))
                 .Select(t => new PlanStep(StepVerb.TopUp, t)));
@@ -154,7 +154,7 @@ internal sealed partial class Deciding
         {
             if (goal == serves) break;
             if (priority >= Priority.Need && dropped?.ContainsKey(goal) != true)
-                Drop(goal, priority, reason ?? throw new InvalidOperationException($"{Id} passes over {goal} at {priority} with no reason"));
+                Drop(goal, priority, Skips(goal) ? Pursuit.Skip(KnowsNone).Reason! : reason ?? throw new InvalidOperationException($"{Id} passes over {goal} at {priority} with no reason"));
         }
         mind.LastDecision = new Decision(world.Minute, serves, ranked, dropped ?? NoneDropped);
         return next;
@@ -255,10 +255,22 @@ internal sealed partial class Deciding
             : Allowed<Drink>() is { } drink ? new(drink, Work.DrinkMinutes, Work.DrinkMinutes)
             : PileHere is { } s && Items.Have(s, Resource.Water) > DustKg ? Take(Resource.Water, Math.Min(KitWaterL, Items.Have(s, Resource.Water)), [])
             : MeltHere(),
-        Goal.Health => PrioritiesNow.Worst <= PrioritiesNow[Goal.Health] ? TreatFromPack() : null,
+        Goal.Health => ActedOn(PrioritiesNow) <= PrioritiesNow[Goal.Health] ? TreatFromPack() : null,
         Goal.Job => JobInHand(),
         _ => null,
     };
+
+    /// Whether its planner's answer to no known source is to skip it: only company's, knowing none of its kind.
+    bool Skips(Goal goal) => goal == Goal.Company && KnowsNoneOfItsKind;
+
+    /// The worst of the stats it can act on: a Need its planner skips is held with no plan, and shuts no gate "nothing at Need".
+    Priority ActedOn(GoalPriorities p)
+    {
+        var worst = Priority.None;
+        foreach (var goal in Survival.Priorities.Ladder)
+            if (Goals.StatOf(goal) != null && p[goal] > worst && !Skips(goal)) worst = p[goal];
+        return worst;
+    }
 
     Pursuit PlanFor(Goal goal, Priority priority) => goal switch
     {

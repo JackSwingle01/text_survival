@@ -12,6 +12,7 @@ public sealed class NativeMemory : IMemory
 
     /// Its threats and quarry, under each herd's first member's id, without the rest of the herd's ids.
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public SortedDictionary<AgentId, Sighting>? Sightings { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public SortedDictionary<AgentId, SeenLast>? LastSeen { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public List<SeenFood>? Food { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public SortedDictionary<TileId, long>? Visits { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public TileId? LookedFrom { get; set; }

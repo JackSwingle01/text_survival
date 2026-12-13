@@ -67,6 +67,7 @@ namespace Survival;
 [JsonDerivedType(typeof(Asked), "asked")]
 [JsonDerivedType(typeof(GoesFor), "goesfor")]
 [JsonDerivedType(typeof(SleptBadly), "sleptbadly")]
+[JsonDerivedType(typeof(FoundBody), "foundbody")]
 public abstract record WorldEvent(long Minute, TileId Tile);
 
 public sealed record EffectStarted(long Minute, AgentId Who, TileId Tile, EffectKind Kind) : WorldEvent(Minute, Tile);
@@ -82,6 +83,8 @@ public sealed record Exhausted(long Minute, AgentId Who, TileId Tile) : WorldEve
 public sealed record FullyRested(long Minute, AgentId Who, TileId Tile) : WorldEvent(Minute, Tile);
 /// Woken by too little company.
 public sealed record SleptBadly(long Minute, AgentId Who, TileId Tile) : WorldEvent(Minute, Tile);
+/// Who saw the body of one it had learned what to think of, lying on Tile.
+public sealed record FoundBody(long Minute, AgentId Who, AgentId Dead, TileId Tile) : WorldEvent(Minute, Tile);
 
 public sealed record FireLit(long Minute, FireId Fire, TileId Tile, AgentId By) : WorldEvent(Minute, Tile);
 public sealed record FireStartFailed(long Minute, AgentId Who, TileId Tile, double ChancePct) : WorldEvent(Minute, Tile);

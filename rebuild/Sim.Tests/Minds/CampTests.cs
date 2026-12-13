@@ -250,6 +250,22 @@ public class CampTests
         Assert.Equal(tile, MindOf(npc).Camp);
     }
 
+    /// The same, lonely and knowing none of its kind: company's Need, skipped, shuts no gate, and it still makes camp.
+    [Fact]
+    public void WithNoCamp_LonelyAndKnowingNoneOfItsKind_ItStillMakesCamp()
+    {
+        var w0 = ConservationWorlds.Bare(5);
+        var tile = East(w0, Map.Of(w0).Camp, 2);
+        var (w, npc) = Alone(5, tile, tile);
+        w.Minute = Noon;
+        Firewood(Items.PileAt(w, tile));
+        MindOf(npc).Camp = null;
+        npc.Body.CompanyPct = 0.1;
+        var (a, _) = Minds.Decide(w, npc, []);
+        Assert.Equal(Priority.Need, MindOf(npc).DecidedPriorities!.Value[Goal.Company]);
+        Assert.True(RecipeOf(a) == Recipes.MakeCamp.Id, Why(npc, a));
+    }
+
     /// Warm by day but with nothing on, far out on a pile of firewood, with dark coming before it could walk home, and the
     /// walk in that cold would chill it past the line: it makes camp where it stands.
     [Fact]

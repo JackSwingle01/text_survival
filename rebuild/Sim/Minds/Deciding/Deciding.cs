@@ -30,13 +30,14 @@ internal sealed partial class Deciding(World world, Agent agent, List<WorldEvent
     readonly record struct Next(Activity Activity, int Minutes, double ForecastMinutes, TileId? At = null, IReadOnlyList<Leaf>? Trip = null,
         IReadOnlyList<PlanStep>? Steps = null, IReadOnlyList<TileId>? Route = null, double RouteMinutes = 0);
 
-    /// A step, or what it lacks with nowhere to look, or why it is impossible. None of the three is a hole (NeedStuck).
-    readonly record struct Pursuit(Next? Step, string? Lacks = null, string? Impossible = null)
+    /// A step, or what it lacks with nowhere to look, why it is impossible, or why its planner skips it. None is a hole, a NeedStuck.
+    readonly record struct Pursuit(Next? Step, string? Lacks = null, string? Impossible = null, string? Skipped = null)
     {
         public static implicit operator Pursuit(Next? step) => new(step);
         public static Pursuit Lacking(string what) => new(null, Lacks: what);
         public static Pursuit Cannot(string why) => new(null, Impossible: why);
-        public string? Reason => Lacks is { } l ? $"lacks {l}" : Impossible is { } i ? $"impossible: {i}" : null;
+        public static Pursuit Skip(string why) => new(null, Skipped: why);
+        public string? Reason => Lacks is { } l ? $"lacks {l}" : Impossible is { } i ? $"impossible: {i}" : Skipped is { } s ? $"skips: {s}" : null;
     }
 
     /// An "all of" child: an amount of any of these resources, each kilo worth PerKg units. Counted: what is to hand is in the
@@ -175,7 +176,7 @@ internal sealed partial class Deciding(World world, Agent agent, List<WorldEvent
     }
 
     bool Outranked(Plan plan) => plan.Priority < Priority.Critical && PrioritiesNow.Worst == Priority.Critical
-        || plan.Goal == Goal.Job && Survival.Priorities.Ladder.Any(s => Displaces(s, PrioritiesNow[s], plan));
+        || plan.Goal == Goal.Job && Survival.Priorities.Ladder.Any(s => Displaces(s, PrioritiesNow[s], plan) && !Skips(s));
 
     Plan? heldAtItsStep;
 

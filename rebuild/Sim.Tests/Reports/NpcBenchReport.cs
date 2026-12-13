@@ -7,7 +7,7 @@ using Xunit.Abstractions;
 /// run; NPC_BENCH_OUT appends each seed's line to a file as that seed finishes (finish order, so sort it), so
 /// seeds can be split across processes and a seed that never ends hides no other. It runs only with
 /// NPC_BENCH set: NPC_BENCH=1 dotnet test rebuild/Sim.Tests -c Release --filter NpcBenchReport
-/// Kills: Killed by it. Dirty: its Dirty at the end, death or the last day.
+/// Kills: Killed by it. Dirty: its Dirty at the end, death or the last day. Farthest camp: in tiles from the start camp.
 /// The nightly run keeps main's on the `baselines` branch (.github/workflows/nightly.yml).
 public class NpcBenchReport(ITestOutputHelper output)
 {
@@ -43,6 +43,8 @@ public class NpcBenchReport(ITestOutputHelper output)
         double kcal = 0, forageMinutes = 0, huntMinutes = 0, lowestCoreF = agent.Body.CoreTempF;
         var reversals = new Reversals(npc);
         var camp = Memories.CampOf(w, agent);
+        var home = camp ?? agent.Tile;
+        int farthestCamp = 0;
         long until = days * 1440L;
         var trace = Environment.GetEnvironmentVariable("NPC_BENCH_TRACE") is { Length: > 0 } dir ? new StreamWriter(Path.Combine(dir, $"trace-{seed}.txt")) : null;
         Activity? last = null;
@@ -84,7 +86,11 @@ public class NpcBenchReport(ITestOutputHelper output)
             lowestCoreF = Math.Min(lowestCoreF, agent.Body.CoreTempF);
             if (Weather.MinuteOfDay(w.Minute) == 2 * 60 && !Fire.FlamesOn(w, agent.Tile).Any()) coldNights++;
             var nowCamp = Memories.CampOf(w, agent);
-            if (nowCamp != camp) { campMoves++; camp = nowCamp; }
+            if (nowCamp != camp)
+            {
+                (campMoves, camp) = (campMoves + 1, nowCamp);
+                if (nowCamp is TileId c) farthestCamp = Math.Max(farthestCamp, MapGen.Chebyshev(c, home));
+            }
         }
         trace?.Dispose();
         bool alive = Sim.IsAlive(agent);
@@ -93,6 +99,6 @@ public class NpcBenchReport(ITestOutputHelper output)
                $"fat {agent.Body.FatKg,4:0.0} kg, lowest core {lowestCoreF:0.0}F, {kcal / Math.Max(1, lived),5:0} kcal/day, forage {forageMinutes / 60 / Math.Max(1, lived):0.0} h/day, " +
                $"small game {smallGame} in {huntMinutes / 60 / Math.Max(1, lived):0.0} h/day, " +
                $"fires {fires}, felled {felled}, fights {hunts}, injuries {injuries}, nights without a flame {coldNights}, " +
-               $"camp moves {campMoves}, reversals {reversals.Count}, decisions {decisions}, refused {refused}, stuck {stuck}, dropped {dropped}, kills {kills}, washes {washes}, dirty {Effects.Severity(agent.Body, EffectKind.Dirty):0.00}";
+               $"camp moves {campMoves}, reversals {reversals.Count}, decisions {decisions}, refused {refused}, stuck {stuck}, dropped {dropped}, kills {kills}, washes {washes}, dirty {Effects.Severity(agent.Body, EffectKind.Dirty):0.00}, farthest camp {farthestCamp} tiles";
     }
 }

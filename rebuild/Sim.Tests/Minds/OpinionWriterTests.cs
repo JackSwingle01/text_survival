@@ -190,7 +190,7 @@ public class OpinionWriterTests
         Assert.Equal(expected.Skip(2), Opinion.CausesOf(camper, visitor));
     }
 
-    /// The causes go with the opinion: a pair forgotten keeps none.
+    /// The causes go with the opinion: a pair forgotten, its body found, keeps none.
     [Fact]
     public void ThePairsCauses_AreDroppedWithIt()
     {
@@ -200,7 +200,9 @@ public class OpinionWriterTests
         Happen(w, new PutOnPile(w.Minute, giver.Id, T(10), Resource.Stick, 0.5, 1));
         Assert.Single(Opinion.CausesOf(camper, giver));
 
-        Agents.Remove(w, giver.Id);
+        Body.MarkDead(giver.Body, w.Minute, new Cause(null, "a test"));
+        w.Minute++;
+        TestKit.Observe(w, camper);
 
         Assert.Null(camper.Mind.OpinionCauses);
         Assert.Null(camper.Mind.LearnedOpinions);

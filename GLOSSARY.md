@@ -23,8 +23,9 @@ cohesion, so a caribou alone needs its herd within an hour and a half and a bear
 by the square root of what it thinks of each of its kind there, summed: in about an hour beside one it thinks of
 at the seeded opinion, faster in a bigger group, or in a quarter of an hour of two people talking. Its goal is
 planned as every stat's, the fill at each tile its source's rate, so a herd farther off beats a pair next door
-when its fill makes up for the walk; with none of its kind in sight it looks for them. Never Critical for any
-kind. Its Want starts at half and is held short of full. Too little makes sleep lighter: it repays less and
+when its fill makes up for the walk. With none of its kind made out, it goes to where it last saw one it thinks well
+of, by its memory alone, and looks outward from there; remembering none, it skips, and the Need holds with no plan
+until it sees one of its kind. Never Critical for any kind. Its Want starts at half and is held short of full. Too little makes sleep lighter: it repays less and
 wakes the sleeper more often.
 _Avoid_: loneliness, morale, social need
 
@@ -59,6 +60,13 @@ _Avoid_: optional, luxury
 A place where a stat can be met right now, with what it offers there: grazing, open water, snow, a
 den, a carcass, a pile, a cache.
 _Avoid_: offer, patch, spot
+
+**No-source response**:
+What a goal's planner does when it knows no source, declared by that planner and never by the ladder: explore, as
+food, water and fuel do; search from where it last saw them, as company does for one it remembers; or skip, as
+company does remembering none. A skipped Need is held with no plan and counts as nothing the agent can act on: no
+gate that waits for nothing at Need waits on it.
+_Avoid_: fallback, default
 
 **Route**:
 The way an agent will walk to a source: the tiles in order, with the minutes and calories it costs.
@@ -539,6 +547,7 @@ last few causes are kept beside it for the telling. One counts as **company** wh
 its species' company line and the holder would not run from it: an animal's herd, its side in a fight
 and its cohesion are its company. A person keeps the camp of the person it thinks best of, above a
 threshold, among the player and those who came before it, and makes none of its own while that camp stands; a companion starts thinking well of the player.
+A death changes no one's opinion: seeing the body unlearns it.
 _Avoid_: familiarity, relationship, bond
 
 **Settling pass**:

@@ -102,7 +102,7 @@ static class Words
     static string Icon(WorldEvent e) => e switch
     {
         EffectStarted or EffectEnded or BleedingStarted or BleedingStopped or DeprivationStarted or DeprivationEnded => "ui/effects",
-        Died => "body",
+        Died or FoundBody => "body",
         Exhausted or FullyRested or SleptBadly => "ui/energy",
         FireLit => "fire",
         FireStartFailed => "ui/fire",

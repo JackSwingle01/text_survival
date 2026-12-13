@@ -166,7 +166,7 @@ public static class Sim
         if (person != null && world.Agents.ContainsKey(person.Id))
         {
             if (Looks(person, activity))
-                nearer = person.Mind.FromInput ? Memories.Witness(world, person, events, ref filed) : Memories.Watch(world, person);
+                nearer = person.Mind.FromInput ? Memories.Witness(world, person, events, ref filed) : Memories.Watch(world, person, events);
             else if (person.Mind.FromInput && IsAlive(person)) Memories.Hear(world, person, events, filed);
         }
         Journal.File(world, events, ref filed);
@@ -596,7 +596,7 @@ public static class Scheduler
             var doing = agent.Doing!;
             var stop = Sim.Live(world, agent, doing, events);
             // It looks as it goes, whether or not the activity ended this minute: arriving on a tile is a look about.
-            bool looked = false, nearer = Sim.IsAlive(agent) && Sim.Looks(agent, doing.Activity) && Memories.Watch(world, agent, out looked);
+            bool looked = false, nearer = Sim.IsAlive(agent) && Sim.Looks(agent, doing.Activity) && Memories.Watch(world, agent, events, out looked);
             if (stop == null && nearer) stop = Sim.PredatorInSight;
             if (stop == null && Sim.IsAlive(agent) && Minds.Worsened(world, agent)) stop = Sim.WorsePriority;
             if (stop == null && looked && Sim.IsAlive(agent) && Minds.SawSomethingToGoFor(world, agent)) stop = Sim.SomethingToGoFor;

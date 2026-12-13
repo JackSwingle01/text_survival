@@ -41,6 +41,8 @@ public static class BandWords
         yield return $"  Camp pile: food {Kcal(day.Before.FoodKcal)} → {Kcal(day.After.FoodKcal)} kcal, fuel {Kg(day.Before.FuelKg)} → {Kg(day.After.FuelKg)} kg, water {Kg(day.Before.WaterL)} → {Kg(day.After.WaterL)} L";
         foreach (var p in day.Night ?? [])
             yield return $"  In the night, {Names.Person(world, p.Who)} {Died(p)}";
+        foreach (var who in day.SleptBadly ?? [])
+            yield return $"  In the night, {Names.Person(world, who)} slept badly, alone.";
     }
 
     public const string BackAtDusk = "back at camp at dusk";
