@@ -301,7 +301,7 @@ sealed class ViewBuilder(World world, int gen, AgentId? who = null)
 
     static IEnumerable<EffectDto> EffectsOf(BodyState b) =>
     [
-        .. b.Effects.Where(e => e.Severity > 0.01).Select(e => new EffectDto(Names.Title(e.Kind), Math.Round(e.Severity, 2), EffectLines(b, e))),
+        .. b.Effects.Where(e => e.Severity > 0.01 && (e.Kind != EffectKind.Wet || e.Severity >= Body.WetOver)).Select(e => new EffectDto(Names.Title(e.Kind), Math.Round(e.Severity, 2), EffectLines(b, e))),
         .. Bleeding.Level(b) is var bleeding and > 0.01 ? [new EffectDto("Bleeding", Math.Round(bleeding, 2), [$"Blood {Names.Pct(b.BloodPct)}"])] : Array.Empty<EffectDto>(),
     ];
 
