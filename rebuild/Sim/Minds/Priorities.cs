@@ -71,6 +71,12 @@ public static class Priorities
         : debtMinutes >= SleepDebt.OnsetMinutes(species) || seeingTo && debtMinutes > SleepDebt.SeenToFloorMinutes(species) ? Priority.Need
         : debtMinutes >= SleepDebt.WakingDayMinutes(species) || seeingTo && debtMinutes > 0 ? Priority.Want : Priority.None;
 
+    public const double StockWantedPct = 0.5;
+
+    /// A camp's store is a Want below its lower line, StockWantedPct of its top-up line; seen to, until full.
+    public static Priority StockPriority(double heldUnits, double topUpUnits, bool seeingTo) =>
+        heldUnits < StockWantedPct * topUpUnits || seeingTo && heldUnits < topUpUnits - 1e-6 ? Priority.Want : Priority.None;
+
     public const double WashWantedDirtyPct = 0.5;
 
     /// A Want above half Dirty, and never more: washing waits on every other stat.

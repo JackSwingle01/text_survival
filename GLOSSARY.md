@@ -32,8 +32,10 @@ _Avoid_: loneliness, morale, social need
 **Food**:
 The stat for what the body has eaten: its stomach and its fat, read against the fat it is used to, `Mind.FatUsedToKg`.
 Critical when starving, a Need when hungry or short of its fat, a Want until sated, and None once sated: the fat at its
-target, the stomach fed and, for hands by day, the camp's pile holding its food stock, as water is None once it lasts the
-day and the camp's water is stocked. Food carried is not yet stocked, so a stocking trip's Want lasts until the haul is home.
+target, the stomach fed and, for hands by day, the camp's pile over its lower line, as water is None once it lasts the
+day and the camp's water is over its own. A camp's store has two lines, as a Need has: it is wanted once below the lower,
+`Priorities.StockWantedPct` of its stock, and a plan seeing to it holds the Want until the store is full. Food carried
+is not yet stocked, so a stocking trip's Want lasts until the haul is home.
 _Avoid_: hunger, calories, nutrition
 
 **Kit**:
@@ -62,7 +64,7 @@ _Avoid_: wanted, required
 
 **Want**:
 The priority for anything beyond the day's survival: stockpiling, a surplus, comfort. A stat with nothing to top up,
-its body sated and its camp's stock full, is at no priority at all, so the other Wants get their turn.
+its body sated and its camp's store over its lower line, is at no priority at all, so the other Wants get their turn.
 _Avoid_: optional, luxury
 
 **Want pick**:
