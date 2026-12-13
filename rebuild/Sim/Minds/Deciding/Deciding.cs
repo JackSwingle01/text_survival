@@ -191,16 +191,18 @@ internal sealed partial class Deciding(World world, Agent agent, List<WorldEvent
     Next Choose()
     {
         ranked = Ranking();
-        foreach (var (goal, priority) in remake is { } again ? ranked.Where(r => r.Goal != again.Goal).Prepend(again) : ranked)
+        var order = (remake is { } again ? ranked.Where(r => r.Goal != again.Goal).Prepend(again) : ranked).ToList();
+        for (int i = 0; i < order.Count; i++)
         {
-            var pursuit = PlanFor(goal, priority);
-            if (pursuit.Step is { } next)
+            var (goal, priority) = order[i];
+            if (priority == Priority.Want && Lottery != WantLottery.Ladder && goal != remake?.Goal)
             {
-                Runner.Adopt(new Plan(goal, priority, world.Minute, TimeLimit(next.ForecastMinutes)));
-                // The flee detour is read again: a Need that found nothing, a Wait, runs from threats it held its ground against.
-                var first = SetOut(Commit(next), goal, priority);
-                return Chose(first, goal, remake?.Goal == goal ? "its plan remade on news of its own" : null);
+                if (DrawAWant(order.Skip(i).Where(o => o.Priority == Priority.Want && o.Goal != remake?.Goal)) is { } won)
+                    return Adopted(won.Goal, won.Priority, won.Step);
+                break;
             }
+            var pursuit = PlanFor(goal, priority);
+            if (pursuit.Step is { } next) return Adopted(goal, priority, next);
             if (priority < Priority.Need) continue;
             if (pursuit.Reason is { } why)
             {
@@ -216,6 +218,14 @@ internal sealed partial class Deciding(World world, Agent agent, List<WorldEvent
             Drop(goal, priority, "stuck, with nowhere to explore");
         }
         return Chose(NoPlan(), null, "nothing else to do");
+    }
+
+    Next Adopted(Goal goal, Priority priority, Next next)
+    {
+        Runner.Adopt(new Plan(goal, priority, world.Minute, TimeLimit(next.ForecastMinutes)));
+        // The flee detour is read again: a Need that found nothing, a Wait, runs from threats it held its ground against.
+        var first = SetOut(Commit(next), goal, priority);
+        return Chose(first, goal, remake?.Goal == goal ? "its plan remade on news of its own" : null);
     }
 
     Next NoPlan() => (mind.Plan == null ? WorkSteps() : null) ?? NothingWanted();

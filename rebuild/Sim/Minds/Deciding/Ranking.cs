@@ -32,9 +32,15 @@ internal sealed partial class Deciding
             Rest = OffHoursRest(Hands ? BodyWants.Stats.Rest : NoWant(BodyWants.Stats.Rest)),
             Health = Hands ? BodyWants.Stats.Health : Priority.None,
             Dirty = Hands ? BodyWants.Stats.Dirty : Priority.None,
+            Food = FoodSatedNone && BodyWants.Stats.Food == Priority.Want && Sated() ? Priority.None : BodyWants.Stats.Food,
         },
         Kit = Hands && KitWanted() ? Priority.Want : Priority.None,
     };
+
+    /// EXPERIMENT, never to merge: FOOD_SATED=1 drops food's Want to None at its fat target and fed, with hands its camp stock full too.
+    internal static readonly bool FoodSatedNone = Environment.GetEnvironmentVariable("FOOD_SATED") is { Length: > 0 } v && v != "0";
+
+    bool Sated() => Body.FatKg >= mind.FatUsedToKg(Body, Kind) && Body.CaloriesPct >= FedPct && (!Hands || StockShort(FoodStock) <= 1e-6);
 
     static Priority NoWant(Priority p) => p == Priority.Want ? Priority.None : p;
 

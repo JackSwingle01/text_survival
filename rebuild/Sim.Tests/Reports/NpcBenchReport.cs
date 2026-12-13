@@ -49,6 +49,9 @@ public class NpcBenchReport(ITestOutputHelper output)
         var trace = Environment.GetEnvironmentVariable("NPC_BENCH_TRACE") is { Length: > 0 } dir ? new StreamWriter(Path.Combine(dir, $"trace-{seed}.txt")) : null;
         Activity? last = null;
         Decision? decided = null;
+        Plan? lastPlan = null;
+        var wantMix = new SortedDictionary<Goal, int>();
+        long companyWantMinutes = 0;
         while (w.Minute < until && Sim.IsAlive(agent))
         {
             if (trace != null && Sim.ActivityOf(agent) is { } now && !ReferenceEquals(now, last))
@@ -82,6 +85,9 @@ public class NpcBenchReport(ITestOutputHelper output)
                     case SmallGameTaken g when g.Who == npc: smallGame++; break;
                 }
             }
+            if (agent.Mind.Plan is { } p && !ReferenceEquals(p, lastPlan) && p.Priority == Priority.Want) wantMix[p.Goal] = wantMix.GetValueOrDefault(p.Goal) + 1;
+            lastPlan = agent.Mind.Plan;
+            if (Priorities.CompanyPriority(agent.Body.CompanyPct, false) >= Priority.Want) companyWantMinutes++;
             if ((agent.Mind).LastDecision is { } d && !ReferenceEquals(d, decided)) (decided, decisions) = (d, decisions + 1);
             lowestCoreF = Math.Min(lowestCoreF, agent.Body.CoreTempF);
             if (Weather.MinuteOfDay(w.Minute) == 2 * 60 && !Fire.FlamesOn(w, agent.Tile).Any()) coldNights++;
@@ -99,6 +105,7 @@ public class NpcBenchReport(ITestOutputHelper output)
                $"fat {agent.Body.FatKg,4:0.0} kg, lowest core {lowestCoreF:0.0}F, {kcal / Math.Max(1, lived),5:0} kcal/day, forage {forageMinutes / 60 / Math.Max(1, lived):0.0} h/day, " +
                $"small game {smallGame} in {huntMinutes / 60 / Math.Max(1, lived):0.0} h/day, " +
                $"fires {fires}, felled {felled}, fights {hunts}, injuries {injuries}, nights without a flame {coldNights}, " +
-               $"camp moves {campMoves}, reversals {reversals.Count}, decisions {decisions}, refused {refused}, stuck {stuck}, dropped {dropped}, kills {kills}, washes {washes}, dirty {Effects.Severity(agent.Body, EffectKind.Dirty):0.00}, farthest camp {farthestCamp} tiles";
+               $"camp moves {campMoves}, reversals {reversals.Count}, decisions {decisions}, refused {refused}, stuck {stuck}, dropped {dropped}, kills {kills}, washes {washes}, dirty {Effects.Severity(agent.Body, EffectKind.Dirty):0.00}, farthest camp {farthestCamp} tiles, " +
+               $"company want+ {companyWantMinutes / 60.0 / Math.Max(1, lived):0.0} h/day, want plans [{string.Join(" ", wantMix.Select(x => $"{x.Key}={x.Value}"))}]";
     }
 }
