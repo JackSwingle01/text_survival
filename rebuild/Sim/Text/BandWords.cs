@@ -6,33 +6,31 @@ namespace Survival;
 public static class BandWords
 {
     /// What a job asks, in the leader's words: "fetch water for the camp", "build a lean-to".
-    public static string Job(World world, Goal d) => d.Kind switch
+    public static string Job(World world, Goal job) => job.Kind switch
     {
-        GoalKind.Store => (d.Store, d.How) switch
+        GoalKind.Store => (job.Store, job.How) switch
         {
             (_, How.Hunting) => "hunt small game",
             (_, How.Snares) => "set snares",
             (StoreKind.Water, _) => "fetch water for the camp",
-            (StoreKind.Food, _) => "forage for food",
-            (StoreKind.Fuel, _) => "forage for fuel",
-            (StoreKind.Materials or null, _) => "forage for materials",
+            (StoreKind.Food or StoreKind.Fuel or StoreKind.Materials or null, _) => $"forage for {StoreName(job.Store)}",
         },
-        GoalKind.Make => d.Recipe is { } recipe ? $"build {Names.A(Names.Lower(Recipes.Get(recipe).Name))}" : "work the meat and fish at the fire and racks",
+        GoalKind.Make => job.Recipe is { } recipe ? $"build {Names.A(Names.Lower(Recipes.Get(recipe).Name))}" : "work the meat and fish at the fire and racks",
         GoalKind.Explore => "explore new ground",
-        GoalKind.Company => $"come along with {Cause.Describe(world, d.By!.Value)}",
+        GoalKind.Company => $"come along with {Cause.Describe(world, job.By!.Value)}",
         GoalKind.Warmth or GoalKind.Water or GoalKind.Food or GoalKind.Rest or GoalKind.Dirty or GoalKind.Health or GoalKind.Kit or GoalKind.March
-            => throw new ArgumentOutOfRangeException(nameof(d), d.Kind, "Not a job anyone is asked"),
+            => throw new ArgumentOutOfRangeException(nameof(job), job.Kind, "Not a job anyone is asked"),
     };
 
     /// How far a job has come against its line: "2 of 5 kg of fuel at camp", "18 of 30 new tiles", "0 of 1 built".
-    public static string Progress(Goal d, double done, double of)
+    public static string Progress(Goal job, double done, double of)
     {
-        string Number(double x) => Math.Max(0, x).ToString(x == Math.Floor(x) || d.Store == StoreKind.Food ? "0" : "0.0", CultureInfo.InvariantCulture);
+        string Number(double x) => Math.Max(0, x).ToString(x == Math.Floor(x) || job.Store == StoreKind.Food ? "0" : "0.0", CultureInfo.InvariantCulture);
         string line = $"{Number(done)} of {Number(of)}";
-        return d.Kind switch
+        return job.Kind switch
         {
-            GoalKind.Store when d.How == How.Hunting => $"{line} {(of == 1 ? "kill" : "kills")}",
-            GoalKind.Store => $"{line} {StoreUnit(d.Store)} at camp",
+            GoalKind.Store when job.How == How.Hunting => $"{line} {(of == 1 ? "kill" : "kills")}",
+            GoalKind.Store => $"{line} {StoreUnit(job.Store)} at camp",
             GoalKind.Explore => $"{line} new tiles",
             GoalKind.Make or GoalKind.Company or GoalKind.Warmth or GoalKind.Water or GoalKind.Food or GoalKind.Rest or GoalKind.Dirty or GoalKind.Health
                 or GoalKind.Kit or GoalKind.March => $"{line} built",
@@ -41,10 +39,17 @@ public static class BandWords
 
     static string StoreUnit(StoreKind? store) => store switch
     {
-        StoreKind.Water => "L of water",
-        StoreKind.Food => "kcal of food",
-        StoreKind.Fuel => "kg of fuel",
-        StoreKind.Materials or null => "kg of materials",
+        StoreKind.Water => "L",
+        StoreKind.Food => "kcal",
+        StoreKind.Fuel or StoreKind.Materials or null => "kg",
+    } + $" of {StoreName(store)}";
+
+    static string StoreName(StoreKind? store) => store switch
+    {
+        StoreKind.Water => "water",
+        StoreKind.Food => "food",
+        StoreKind.Fuel => "fuel",
+        StoreKind.Materials or null => "materials",
     };
 
     public static string At(World world, TileId t) =>
@@ -119,7 +124,7 @@ public static class BandWords
     /// What a plan is for: "water", "the camp's food", "fetch water for the camp".
     public static string For(World world, Goal goal) => goal.Asked ? Job(world, goal) : Goals.StatOf(goal) is Stat stat ? Need(stat) : goal.Kind switch
     {
-        GoalKind.Store => $"the camp's {StoreUnit(goal.Store)[(StoreUnit(goal.Store).IndexOf(" of ", StringComparison.Ordinal) + 4)..]}",
+        GoalKind.Store => $"the camp's {StoreName(goal.Store)}",
         GoalKind.Kit => "their kit",
         GoalKind.March => "the march",
         GoalKind.Make or GoalKind.Explore or GoalKind.Warmth or GoalKind.Water or GoalKind.Food or GoalKind.Rest or GoalKind.Dirty or GoalKind.Health

@@ -32,7 +32,7 @@ internal sealed partial class Deciding
     /// At its satisfied line, as this person knows it.
     bool AskedMet(Goal goal) => goal.Kind switch
     {
-        GoalKind.Store when goal.How == How.Hunting => mind.AskedDone >= goal.Amount && Here == goal.For && !CarriesCatch(),
+        GoalKind.Store when goal.How == How.Hunting => mind.AskedDone >= goal.Amount && Here == (goal.For ?? Camp) && !CarriesCatch(),
         GoalKind.Store => Units(StoreReq(goal), PileAt(goal.For ?? Camp)) >= goal.Amount - 1e-6,
         GoalKind.Make => goal.Recipe == null ? NothingToProcess(goal.For ?? Camp) : mind.AskedDone >= goal.Amount,
         GoalKind.Explore => Explored() - goal.Base >= goal.Amount,

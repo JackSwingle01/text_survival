@@ -190,6 +190,16 @@ public class NpcStockTests(ITestOutputHelper output)
         Assert.Equal(wanted, Ranked(w, npc, Goal.FoodStore));
     }
 
+    /// Water in the pack is not the camp's: the store reads the pile alone, so a full skin at camp leaves its Want standing.
+    [Fact]
+    public void Sated_WaterInThePackAtCamp_TheWaterStoreReadsThePileAlone()
+    {
+        var (w, npc) = Sated();
+        CampHolds(w, npc, Resource.Water, 0.4 * Npc.WaterStockL);
+        TestKit.Give(MindOf(npc).Pack, Resource.Water, Npc.WaterStockL);
+        Assert.Equal(Priority.Want, Ranked(w, npc, Goal.WaterStore));
+    }
+
     /// A stocking plan taken below the lower line holds while the store fills past it, and ends once the store is full.
     [Fact]
     public void Sated_AStoreSeenTo_HoldsItsWantUntilFull()

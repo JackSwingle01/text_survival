@@ -90,6 +90,20 @@ public class WantPickTests(ITestOutputHelper output)
         }
     }
 
+    /// A Need displaces the Want plan in force, where a Want never does.
+    [Fact]
+    public void APlanAtWant_IsDisplacedByANeed()
+    {
+        var (w, npc) = DirtyAndThirsty();
+        npc.Body.HydrationMl = Body.MaxHydrationMl;
+        Draws(w, npc, 1);
+        var plan = MindOf(npc).Plan;
+        Assert.Equal((Goal.Dirty, Priority.Want), (plan?.Goal, plan?.Priority));
+        npc.Body.HydrationMl = 0.2 * Body.MaxHydrationMl;
+        Minds.Decide(w, npc, []);
+        Assert.Equal((Goal.Water, Priority.Need), (MindOf(npc).Plan?.Goal, MindOf(npc).Plan?.Priority));
+    }
+
     /// At Need the ladder's order holds: water before food, both Needs with a step and food of the same weight, every time.
     [Fact]
     public void AtNeed_TheLadderGoesByItsOrder()
