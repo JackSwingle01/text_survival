@@ -118,6 +118,7 @@
   "CuredMammothHide": "cured mammoth hide",
   "HideStrip": "hide strip",
   "Feather": "feather",
+  "Beeswax": "beeswax",
   "BirchPolypore": "birch polypore",
   "RoseHip": "rose hip",
   "JuniperBerry": "juniper berry",
@@ -279,6 +280,10 @@
   "ThrowStone": "throw stone", "Shove": "shove", "Intimidate": "intimidate", "Flee": "flee", "CallHelp": "call help",
   "CallRetreat": "call retreat", "PickUp": "pick up", "Turn": "turn", "Chase": "chase"
  },
+ "StationStage": {
+  "Working": "working",
+  "Ready": "ready"
+ },
  "FirePhase": {
   "Cold": "cold",
   "Igniting": "igniting",
@@ -390,6 +395,7 @@
   "breakfree": "digging free",
   "burybody": "burying the dead",
   "searchbody": "searching a body",
+  "raidden": "at a den",
   "wear": "dressing",
   "takeoff": "undressing",
   "putdowngear": "stowing gear",

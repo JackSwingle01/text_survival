@@ -7,7 +7,7 @@
 // ones only far from camp); Cave sites onto cave floors; Pass stages along the eastern corridor in order.
 // hazard/wind/cover/visibility/temperatureDeltaF/traversal replace the terrain's own values on that tile.
 // features: forage, trees and stock become the tile's pools (forage always first: pool 0 is a tile's
-// forage). water, smallGame, shelter, cache and event are carried for systems that do not exist yet.
+// forage). water, smallGame, shelter and cache are carried for systems that do not exist yet.
 // chance: the odds generation puts the feature there. revealAtHours: 0 is in plain sight.
 {
  "locations": [
@@ -140,7 +140,6 @@
    "elite": true,
    "traits": "[Forest] [Fuel] [Quiet]",
    "discoveryText": "Old growth. Massive trunks, cathedral spacing, deep silence. The canopy blocks snow and light alike.",
-   "firstVisitEvent": "FirstVisitAncientGrove",
    "hazard": 0.1,
    "wind": 0.3,
    "cover": 0.9,
@@ -175,8 +174,7 @@
      ]
     },
     { "kind": "stock", "work": "Salvage", "name": "Sacred Center", "verb": "Search the center", "description": "The grove's heart. Old offerings remain.", "minutes": 40, "loot": "MedicinalForage" },
-    { "kind": "stock", "work": "Salvage", "name": "Offering Stones", "verb": "Search the stones", "description": "Stacked stones mark ritual sites.", "minutes": 20, "loot": "CraftingMaterials" },
-    { "kind": "event", "event": "need_an_axe", "revealAtHours": 2 }
+    { "kind": "stock", "work": "Salvage", "name": "Offering Stones", "verb": "Search the stones", "description": "Stacked stones mark ritual sites.", "minutes": 20, "loot": "CraftingMaterials" }
    ]
   },
   {
@@ -631,8 +629,7 @@
      "animals": [
       { "animal": "Hare", "weight": 1 }
      ]
-    },
-    { "kind": "event", "event": "fresh_tracks", "revealAtHours": 1 }
+    }
    ]
   },
   {
@@ -689,7 +686,6 @@
    "terrain": [ "Plain", "Clearing" ],
    "traits": "[Trapping] [Open] [Snow]",
    "discoveryText": "A shallow bowl in the plain, ringed by low rises. When snow comes, it drifts against the windward side and leaves the channels between bare. Low ways run between the rises, the easy path from one sheltered spot to the next.",
-   "firstVisitEvent": "FirstVisitSnowfieldHollow",
    "hazard": 0.15,
    "wind": 0.9,
    "cover": 0,
@@ -749,7 +745,6 @@
    "elite": true,
    "traits": "[Salvage] [Shelter]",
    "discoveryText": "A clearing, the ground trampled flat. Charcoal scattered. A collapsed lean-to. Someone was here.",
-   "firstVisitEvent": "FirstVisitOldCampsite",
    "hazard": 0.15,
    "wind": 0.5,
    "cover": 0.3,
@@ -1000,8 +995,7 @@
       { "resource": "Tinder", "abundance": 0.2, "minKg": 0.01, "maxKg": 0.04 }
      ]
     },
-    { "kind": "shelter", "name": "Rock Overhang", "type": "RockOverhang", "insulation": 0.1, "overhead": 0.7, "wind": 0.3, "insulationCap": 0.4, "overheadCap": 0.8, "windCap": 0.4 },
-    { "kind": "event", "event": "previous_use", "revealAtHours": 0.5 }
+    { "kind": "shelter", "name": "Rock Overhang", "type": "RockOverhang", "insulation": 0.1, "overhead": 0.7, "wind": 0.3, "insulationCap": 0.4, "overheadCap": 0.8, "windCap": 0.4 }
    ]
   },
   {
@@ -1025,8 +1019,7 @@
       { "resource": "Tinder", "abundance": 0.2, "minKg": 0.01, "maxKg": 0.04 },
       { "resource": "Flint", "abundance": 0.2, "minKg": 0.1, "maxKg": 0.25 }
      ]
-    },
-    { "kind": "event", "event": "spot_movement", "revealAtHours": 1.5 }
+    }
    ]
   },
   {
@@ -1049,8 +1042,7 @@
       { "resource": "Flint", "abundance": 1.5, "minKg": 0.15, "maxKg": 0.4 },
       { "resource": "Stone", "abundance": 0.5, "minKg": 0.2, "maxKg": 0.4 }
      ]
-    },
-    { "kind": "event", "event": "sharp_edges", "revealAtHours": 0.5 }
+    }
    ]
   },
   {
@@ -1088,7 +1080,6 @@
    "terrain": [ "Hills", "Rock" ],
    "traits": "[Stone] [Exposed] [Vantage]",
    "discoveryText": "Spine of broken stone above the treeline. The wind seldom lets up. You can see for miles — both valley sides visible.",
-   "firstVisitEvent": "FirstVisitRockyRidge",
    "hazard": 0.35,
    "wind": 1.2,
    "cover": 0,
@@ -1104,8 +1095,7 @@
       { "resource": "Tinder", "abundance": 0.2, "minKg": 0.01, "maxKg": 0.04 },
       { "resource": "Flint", "abundance": 0.2, "minKg": 0.1, "maxKg": 0.25 }
      ]
-    },
-    { "kind": "event", "event": "see_for_miles", "revealAtHours": 1.5 }
+    }
    ]
   },
   {
@@ -1117,7 +1107,6 @@
    "elite": true,
    "traits": "[Sheltered] [Dark] [Dangerous] [Bones]",
    "discoveryText": "A deep cave mouth. Dry floor, wind-sheltered depths. Gnawed bones lie in the dark. Something has denned here.",
-   "firstVisitEvent": "FirstVisitBearCave",
    "hazard": 0.15,
    "wind": 0.1,
    "cover": 1,
@@ -1146,7 +1135,6 @@
    "elite": true,
    "traits": "[Vantage] [Climb] [Landmark]",
    "discoveryText": "A massive lone pine stands on a rise. Its branches form a natural ladder. From up there, you could see everything — including the mountain pass.",
-   "firstVisitEvent": "FirstVisitLookout",
    "hazard": 0.3,
    "wind": 0.8,
    "cover": 0.4,
@@ -1207,7 +1195,6 @@
    "terrain": [ "Rock", "Hills" ],
    "traits": "[Bones] [Sheltered] [Ancient]",
    "discoveryText": "The ravine narrows, then opens into a hollow. Bones everywhere — tusks, ribs, skulls larger than your torso. Mammoths. A dozen of them, maybe more. They came here to die.",
-   "firstVisitEvent": "FirstVisitBoneHollow",
    "hazard": 0.25,
    "wind": 0.3,
    "cover": 0.2,
@@ -1244,7 +1231,6 @@
    "terrain": [ "Hills" ],
    "traits": "[Mountain] [Exposed] [Shortcut]",
    "discoveryText": "A notch in the ridge the wind funnels through, hard enough to knock you down. Snow never lies long on the bare rock. But beyond — a whole section of the valley you couldn't reach otherwise.",
-   "firstVisitEvent": "FirstVisitWindGap",
    "hazard": 0.7,
    "wind": 2.5,
    "cover": 0,
@@ -1270,7 +1256,6 @@
    "terrain": [ "Rock", "Hills" ],
    "traits": "[Stone] [Warm] [Exposed]",
    "discoveryText": "South-facing stone, dark and bare. The rock drinks sunlight and holds it. On a clear day, by midday, you can feel its warmth from ten paces.",
-   "firstVisitEvent": "FirstVisitSunWarmedCliff",
    "hazard": 0.3,
    "wind": 0.5,
    "cover": 0,
@@ -1604,8 +1589,7 @@
       { "animal": "Hare", "weight": 0.5 }
      ]
     },
-    { "kind": "water", "name": "Beaver Pond", "description": "Deep water. Ice forms at the edges first and stays thin in places.", "frozen": true, "ice": 0.4, "fish": 0.7 },
-    { "kind": "event", "event": "beaver_activity", "revealAtHours": 1 }
+    { "kind": "water", "name": "Beaver Pond", "description": "Deep water. Ice forms at the edges first and stays thin in places.", "frozen": true, "ice": 0.4, "fish": 0.7 }
    ]
   },
   {
@@ -1616,7 +1600,6 @@
    "terrain": [ "Water" ],
    "traits": "[Ice] [Vantage] [Exposed]",
    "discoveryText": "A massive tongue of ice projects from the hillside — a waterfall the cold builds up, layer on layer. The top is flat, wind-scoured. Nothing can approach unseen from below.",
-   "firstVisitEvent": "FirstVisitIceShelf",
    "hazard": 0.4,
    "wind": 1.4,
    "cover": 0,
@@ -1644,7 +1627,6 @@
    "terrain": [ "Water", "Rock" ],
    "traits": "[Warm] [Water]",
    "discoveryText": "A pool of warm water that steams in cold air. The air near it is warmer.",
-   "firstVisitEvent": "FirstVisitHotSpring",
    "hazard": 0.3,
    "wind": 0.4,
    "cover": 0.1,
@@ -1819,7 +1801,6 @@
    "terrain": [ "Marsh" ],
    "traits": "[Marsh] [Fuel] [Treacherous]",
    "discoveryText": "Dark water glints between mounds of spongy earth. The smell is old — ancient rot preserved in cold. Beneath the surface, centuries of compressed plant matter.",
-   "firstVisitEvent": "FirstVisitPeatBog",
    "hazard": 0.55,
    "wind": 0.5,
    "cover": 0.1,
@@ -2808,7 +2789,7 @@
       { "animal": "Ptarmigan", "weight": 1 }
      ]
     },
-    { "kind": "event", "event": "deadfall_den", "revealAtHours": 1 }
+    { "kind": "find", "find": "DeadfallDen", "revealAtHours": 1 }
    ]
   },
   {

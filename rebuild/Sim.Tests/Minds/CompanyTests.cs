@@ -194,13 +194,18 @@ public class CompanyTests(ITestOutputHelper output)
         Assert.True(player.Body.CompanyPct >= 0.99 && person.Body.CompanyPct >= 0.99, $"{player.Body.CompanyPct:0.00}, {person.Body.CompanyPct:0.00}");
     }
 
-    /// A person short of company, with the player beside it whom it thinks well of, talks with the player.
+    /// A person short of company, with the player beside it whom it thinks well of, talks with the player. Tonight's wood is
+    /// at its camp, so warmth, which outranks company at Need, is not short.
     [Fact]
     public void APersonShortOfCompany_TalksWithOneBesideIt()
     {
         var w = Strip();
         var player = PlayerAt(w, T(5));
         var person = w.Agent(Npc.Spawn(w, T(5)));
+        Give(MindOf(person).Pack, Resource.Tinder, 0.3);
+        Give(Items.PileAt(w, T(5)), Resource.OakBranch, 40);
+        Give(Items.PileAt(w, T(5)), Resource.Stick, 10);
+        Memory.Of(person).Places[T(5)] = new TileMemory { SeenMinute = w.Minute, VisitedMinute = w.Minute, Pile = new() { [Resource.OakBranch] = 40, [Resource.Stick] = 10 } };
         Opinion.Set(person, player, 0.5);
         person.Body.CompanyPct = 0.1;
 

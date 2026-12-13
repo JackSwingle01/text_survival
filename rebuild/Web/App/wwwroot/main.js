@@ -15,7 +15,7 @@ import { cue, play, cueForVerb, drawerCue, pressCue, isWeighed, kgMoved, hearFin
 import { createAmbience, ambienceOf } from './ambience.js';
 import { createBodySound, createListener, SILENCE } from './body-sound.js';
 import { deathAt, deathEndsMs } from './death.js';
-import { pickOf, tileMenuBody, tileMenuChips } from './tile-menu.js';
+import { drawScrolled, pickOf, tileMenuBody, tileMenuChips } from './tile-menu.js';
 import {
   walkerAt,
   walkedSoFar,
@@ -24,8 +24,11 @@ import {
   idleOn,
   IDLE_MS,
   sameVerb,
-  settles,
+  WORLD_GEN,
+  WORLD_GEN_MAX,
+  worldGenNumber,
   settlingProgress,
+  settleTimeLeft,
   img,
   sym,
   skySymbol,
@@ -41,6 +44,7 @@ import {
   esc,
   px,
   tip,
+  clothingHeld,
   veilKey,
   deathFacts,
   lastHurt,
@@ -104,6 +108,7 @@ const S = {
   pressing: false, // a press is waiting out that minute: another press meanwhile is the same press
   idleHeld: false, // an interruption came while idling: the clock waits for the player's next action, as a Wait does
   loading: true, // a game is being started or loaded: the clock waits for it
+  starting: false, // New game was pressed and its world is being made: another New game meanwhile is dropped
   savedMinute: null, // the minute of the last autosave: idling saves once an hour of game time, not each minute
 };
 // Every layout behaves alike, as ui-rules.md's "A panel holds the page" says: a menu, sheet or what is under way is the drawer, which dims the
@@ -222,7 +227,7 @@ async function playClock(from, to, ms, underway, doneFrom) {
 /** Starts a verb and runs it to its end in paced chunks, so the clock is seen to move. `taken` is a view whose activity under way the
  *  host handed over with no press, the body's own sleep come while idling: it runs as the verb would. */
 async function run(id, extra = {}, taken = null) {
-  if (S.busy || (S.pressing && !taken) || !S.view) return;
+  if (S.busy || (S.pressing && !taken) || !S.view || S.loading) return;
   let verb = taken ? { id: null, kind: taken.underway.kind, label: taken.underway.label } : byId(id);
   if (!verb) throw new Error(`No verb ${id} in this view`);
   if (S.idle) {
@@ -715,6 +720,7 @@ function renderPanels() {
       'thermostat',
       'Temperature',
       `${statBar('temp', 'thermostat', warm.pct, tip('Body', [`${b.coreTempF.toFixed(1)}°F`, ...warm.details, ...(trendDir('warmth') ? [trendRate('warmth')] : [])]), LOW(warm.pct), FINE('warmth', warm.pct))}
+      ${statBar('warmth', 'apparel', b.clothingHeat.pct, tip('Clothing', [clothingHeld(b.clothingHeat)]), '')}
       ${statRow('air', 'Air', deg(c.airF))}
       ${statRow('device_thermostat', 'Feels like', `<button class="link" data-open="feels">${deg(v.feels.totalF)}</button>`, v.feels.totalF < 20 ? 'stat-row__value--cold' : '')}
       ${statRow('checkroom', 'Clothing', `${b.clothingClo} clo`)}`,
@@ -1064,6 +1070,9 @@ document.addEventListener('click', (e) => {
   else if (act === 'download') doDownload();
   else if (act === 'downloadsave') savesNewestFirst().then(([s]) => s && download(s.bytes, saveName(s.meta.day)));
   else if (act === 'upload') doUpload();
+  else if (act === 'advanced') openAdvanced(b);
+  else if (S.starting && (act === 'new' || act === 'newsure'))
+    return; // one world generates at a time
   else if (act === 'new') S.view?.outcome === 'surviving' ? confirmNew() : newGame(Math.floor(Math.random() * 1e6));
   else if (act === 'newsure') newGame(Math.floor(Math.random() * 1e6));
   else if (act === 'resume') resume();
@@ -1104,7 +1113,6 @@ const costChip = (c) => `<span class="cost">${img('ui/clock')}${esc(c)}</span>`;
 const progressLines = (p) =>
   [p.finishMinute != null ? `done about ${finishClock(p.finishMinute)}` : 'no finish', p.why].filter(Boolean);
 const finishClock = (m) => `${dayOf(m) !== S.view.clock.day ? `day ${dayOf(m)}, ` : ''}${clock(minuteOfDay(m))}`;
-const stationWords = (s) => (s === 'ready' ? 'Ready at the fire' : 'Working at the fire');
 
 /** Lines under a label, a <small> each. */
 const smalls = (lines) => lines.map((l) => `<small>${esc(l)}</small>`).join('');
@@ -1149,6 +1157,7 @@ function oddsSheet(o, { title = 'Chance' } = {}) {
       ${o.capped ? row('', 'Capped', `${Math.round(o.totalPct * 100)}%`) : ''}</div></div>`;
 }
 
+let drawnDrawer = null;
 function renderDrawer() {
   const d = S.drawer,
     v = S.view,
@@ -1158,6 +1167,15 @@ function renderDrawer() {
   $('drawer').hidden = !d || !!v.combat || pop;
   if (!d || v.combat) return;
   if (pop) return renderFirePop(d, v);
+  const fresh = d !== drawnDrawer;
+  drawnDrawer = d;
+  drawScrolled(
+    () => $('sideBody'),
+    () => drawerBody(d, v),
+    fresh,
+  );
+}
+function drawerBody(d, v) {
   ({
     here: renderHere,
     feature: renderFeature,
@@ -2168,7 +2186,7 @@ function hoverTile(t, e) {
   if (code !== '.') {
     const p = m.places.find((q) => q.x === t.x && q.y === t.y);
     if (p?.fire) rows.push(`${img(p.fire === 'Embers' || p.fire === 'Cold' ? 'embers' : 'fire')}Fire: ${esc(p.fire)}`);
-    if (p?.station) rows.push(`${img('ui/meat')}${stationWords(p.station)}`);
+    if (p?.station) rows.push(`${img(p.stationIcon)}${esc(p.stationWhat)}, ${p.station}`);
     if (p?.shelter) rows.push(`${img('shelter')}${esc(p.shelter)}`);
     if (p?.bedding) rows.push(`${img('bed')}${esc(p.bedding)}`);
     for (const s of m.sightings.filter((s) => s.x === t.x && s.y === t.y)) {
@@ -2253,7 +2271,7 @@ createGrid($('grid'), () => S, {
 // ---------------------------------------------------------------- keys
 
 document.addEventListener('keydown', (e) => {
-  if (!S.view || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (!S.view || S.loading || e.metaKey || e.ctrlKey || e.altKey) return;
   const v = S.view,
     k = e.key;
   if (!$('veil').hidden) {
@@ -2431,6 +2449,15 @@ function render() {
 }
 
 async function newGame(seed) {
+  S.starting = true;
+  try {
+    await startNew(seed);
+  } finally {
+    S.starting = false;
+  }
+}
+
+async function startNew(seed) {
   $('veil').hidden = true;
   $('veil').dataset.kind = '';
   S.drawer = null;
@@ -2444,20 +2471,47 @@ async function newGame(seed) {
   gameReady();
 }
 
-/** A new game's first view. With ?settle=1 the settling pass runs first, its day and a bar on the loading plate. */
+/** A new game's first view. With the Advanced option on, the settling pass runs first, on the generation screen. */
 async function firstView(seed) {
-  if (!settles(params)) return client.newGame(seed);
+  if (!worldGen.settle) return client.newGame(seed);
   $('loading').hidden = false;
   $('loadingTitle').textContent = 'Settling the valley';
+  $('loadingNote').textContent = 'Making the world';
   $('loadingBar').hidden = false;
+  $('gen').hidden = false;
+  const stop = new AbortController(),
+    button = $('genStop');
+  button.disabled = true; // it wakes only after a moment, so the second tap of New game lands on nothing
+  setTimeout(() => {
+    button.disabled = stop.signal.aborted;
+  }, SURE_MS);
+  button.onclick = () => {
+    stop.abort();
+    button.disabled = true;
+  };
+  let began = null;
   try {
-    return await client.newSettledGame(seed, (p) => {
-      const { line, width } = settlingProgress(p);
-      $('loadingNote').textContent = line;
-      $('loadingBar').firstElementChild.style.width = width;
-    });
+    return await client.newSettledGame(
+      seed,
+      worldGen,
+      (p) => {
+        began ??= performance.now(); // the clock starts with the pass, not with building the world
+        const lines = settlingProgress(p);
+        $('loadingNote').textContent = lines.day;
+        $('genMarching').textContent = lines.marching;
+        $('genCrossed').textContent = lines.crossed;
+        $('genDied').textContent = lines.died;
+        $('genLeft').textContent = stop.signal.aborted
+          ? 'Stopping'
+          : settleTimeLeft(p.donePct, p.days, performance.now() - began);
+        $('loadingBar').firstElementChild.style.width = lines.width;
+      },
+      stop.signal,
+    );
   } finally {
     $('loadingBar').hidden = true;
+    $('gen').hidden = true;
+    button.onclick = null;
   }
 }
 
@@ -2505,6 +2559,33 @@ async function resume() {
   );
 }
 
+/** The new-game screen's world-generation choices, kept for every new game this page starts. */
+const worldGen = { ...WORLD_GEN };
+
+/** The Advanced section: shut until opened, as a first-time player has no need of it. */
+const advanced = () =>
+  `<div class="adv"><button class="mi adv-row" data-act="advanced" aria-expanded="false"><span></span><span>Advanced</span>${sym('chevron_right', 'adv-chev')}</button>
+  <div class="adv-body" id="advBody" hidden>
+    <label class="adv-opt"><input type="checkbox" data-gen="settle" ${worldGen.settle ? 'checked' : ''}><span>Settle the valley first<small>A band marches for the crossing before you arrive. Takes minutes.</small></span></label>
+    <label class="adv-opt"><span>Days to settle</span><input type="number" min="1" max="${WORLD_GEN_MAX}" inputmode="numeric" data-gen="days" value="${worldGen.days}" ${worldGen.settle ? '' : 'disabled'}></label>
+    <label class="adv-opt"><span>Band size</span><input type="number" min="1" max="${WORLD_GEN_MAX}" inputmode="numeric" data-gen="people" value="${worldGen.people}" ${worldGen.settle ? '' : 'disabled'}></label>
+  </div></div>`;
+
+function openAdvanced(row) {
+  const open = row.getAttribute('aria-expanded') !== 'true';
+  row.setAttribute('aria-expanded', String(open));
+  $('advBody').hidden = !open;
+}
+
+$('veil').addEventListener('change', (e) => {
+  const key = e.target.dataset?.gen;
+  if (!key) return;
+  if (key === 'settle') {
+    worldGen.settle = e.target.checked;
+    for (const n of $('veil').querySelectorAll('input[type="number"][data-gen]')) n.disabled = !worldGen.settle;
+  } else e.target.value = worldGen[key] = worldGenNumber(e.target.value, worldGen[key]);
+});
+
 async function showStart(note = '') {
   const s = (
     await savesNewestFirst().catch((e) => {
@@ -2518,6 +2599,7 @@ async function showStart(note = '') {
     <div class="span muted">Separated from the tribe in the crossing. Your goal is to cross the dangerous mountain pass in the east.</div></header>
     <div class="lines">${s ? `<div class="line"><span class="t"></span>${img('ui/storage', 'who')}<span>Day ${s.meta.day}, ${esc(s.meta.time)}<br>${esc(s.meta.place)}<br><span class="muted">saved ${new Date(s.savedAt).toLocaleString()}</span></span><span></span></div>` : ''}
       ${note ? `<p class="note">${esc(note)}</p>` : ''}</div>
+    ${advanced()}
     <footer>${s && !note ? '<button class="act" data-act="resume">Continue</button>' : ''}<button class="act ${s && !note ? 'quiet' : ''}" data-act="new">New game</button>
       ${note && s ? '<button class="act quiet" data-act="downloadsave">Download the save</button>' : ''}</footer></div>`;
   $('veil').hidden = false;

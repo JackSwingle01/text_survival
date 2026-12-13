@@ -27,8 +27,8 @@ internal sealed partial class Deciding
         Stats = BodyWants.Stats with
         {
             Warmth = Hands && !OnTheMarch ? WarmthNow() : BodyWants.Stats.Warmth,
-            Water = Hands ? OrStockWanted(BodyWants.Stats.Water, StockShort(WaterStock)) : NoWant(BodyWants.Stats.Water),
-            Food = OrStockWanted(BodyWants.Stats.Food, CampShort(FoodStock)),
+            Water = Hands ? OrStockWanted(BodyWants.Stats.Water, Goal.Water, WaterStock.Amount - StockShort(WaterStock), WaterStock.Amount) : NoWant(BodyWants.Stats.Water),
+            Food = OrStockWanted(BodyWants.Stats.Food, Goal.Food, FoodStock.Amount - CampShort(FoodStock), FoodStock.Amount),
             Rest = OffHoursRest(Hands ? BodyWants.Stats.Rest : NoWant(BodyWants.Stats.Rest)),
             Health = Hands ? BodyWants.Stats.Health : Priority.None,
             Dirty = Hands ? BodyWants.Stats.Dirty : Priority.None,
@@ -38,9 +38,11 @@ internal sealed partial class Deciding
 
     static Priority NoWant(Priority p) => p == Priority.Want ? Priority.None : p;
 
-    /// The body's None is a Want while its camp's stock is short: the body's half is in Priorities, the camp's here. Food counts
-    /// only what is home, so a stocking trip's Want holds until its haul is unloaded.
-    Priority OrStockWanted(Priority body, double shortUnits) => body == Priority.None && Hands && !OnTheMarch && StockWanted(shortUnits) ? Priority.Want : body;
+    /// The body's None is a Want by its camp's stock, by day: below the stock's lower line, or seen to and short of full. The body's
+    /// half is in Priorities, the camp's here. Food counts only what is home, so a stocking trip's Want holds until its haul is unloaded.
+    Priority OrStockWanted(Priority body, Goal goal, double heldUnits, double topUpUnits) =>
+        body == Priority.None && Hands && !OnTheMarch && !Weather.IsDarkOut(world, world.Minute)
+        && StockPriority(heldUnits, topUpUnits, seeingTo: mind.Plan?.Goal == goal) == Priority.Want ? Priority.Want : body;
 
     Priority OffHoursRest(Priority rest)
     {
@@ -66,8 +68,6 @@ internal sealed partial class Deciding
         if (plan.Impossible == null && plan.Lacking.Count > 0) return double.PositiveInfinity;
         return plan.ForecastMinutes + ToSite(site).MinutesTo(Here, double.PositiveInfinity);
     }
-
-    bool StockWanted(double shortUnits) => shortUnits > 1e-6 && !Weather.IsDarkOut(world, world.Minute);
 
     IReadOnlyDictionary<Resource, double>? CampPile => AtCamp ? (PileHere is { } p ? Items.KgByResource(p) : null) : memory.Place(world, Camp)?.Pile;
 

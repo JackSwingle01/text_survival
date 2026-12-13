@@ -36,7 +36,7 @@ static class MapView
         var pitHere = pitIdHere is FireId pid ? world.Fires[pid] : null;
         var stationHere = Stations.MarkAt(world, person.Tile);
         // A discovery stays where it was made: its def is the map's, not the world's state, and an emptied one is not known to be.
-        var discoveries = memory.Discovered.Where(id => Pools.Def(world, id) is StockPool or SmallGameFind).Select(id => id.Tile).ToHashSet();
+        var discoveries = memory.Discovered.Where(id => Pools.Def(world, id) is StockPool or SmallGameFind or SmallGameDen).Select(id => id.Tile).ToHashSet();
         string? beddingHere = Shelters.BeddingOn(world, person.Tile)?.Name;
         foreach (var (t, mem) in memory.Places)
         {
@@ -52,10 +52,11 @@ static class MapView
             double? hoursLeft = underfoot ? (pitHere != null && Fire.IsActive(pitHere) ? Math.Round(Fire.HoursItWillBurn(pitHere), 1) : null)
                 : mem.LitHoursLeftAt(world.Minute) is double h ? Math.Max(0, Math.Round(h, 1)) : null;
             places.Add(new PlaceMarkDto(t.X, t.Y, underfoot ? world.Minute : mem.SeenMinute, fire is { } f ? Names.Title(f) : null, hoursLeft, mem.Shelter,
-                mem.Carcasses?.Any(c => !c.Bones) == true, mem.Pile is { Count: > 0 }, mem.Danger.HasFlag(Danger.Den), mem.Danger.HasFlag(Danger.Hurt), station is { } sm ? Words.Code(sm) : null,
+                mem.Carcasses?.Any(c => !c.Bones) == true, mem.Pile is { Count: > 0 }, mem.Danger.HasFlag(Danger.Den), mem.Danger.HasFlag(Danger.Hurt), station is { } sm ? Words.Code(sm.Stage) : null,
                 mem.Foraged && mem.ForageDensity is double density ? Pools.QualityWord(density) : null,
                 Bones: mem.Carcasses?.Any(c => c.Bones) == true, Body: mem.Bodies != null, Rack: mem.Rack, Cache: mem.Cache, Discovery: discovery, Bedding: bedding,
-                SmallGame: mem.SmallGame is { } game ? Pools.QualityWord(game.Density) : null, SmallGameMinute: mem.SmallGame?.Minute, Snare: mem.Snare != null, Grave: grave));
+                SmallGame: mem.SmallGame is { } game ? Pools.QualityWord(game.Density) : null, SmallGameMinute: mem.SmallGame?.Minute, Snare: mem.Snare != null,
+                StationWhat: station is { } sw ? Names.Title(sw.What) : null, StationIcon: station is { } si ? Words.ResourceIcon(si.What) : null, Grave: grave));
         }
         var camp = Memories.CampOf(world, person);
         var sightings = Memories.Seen(world, person)

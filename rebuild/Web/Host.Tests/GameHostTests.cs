@@ -88,6 +88,8 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         var h = new GameHost();
         h.NewGame(Seed);
         var w = h.World;
+        // A hungry companion would take the meat off the fire, anyone's to take, before the player could.
+        foreach (var other in w.Agents.Values.Where(a => (!a.Mind.FromInput && a.Species == Species.Human)).Select(a => a.Id).ToList()) Agents.Remove(w, other);
         var me = w.Agent(AgentId.Player);
         if (Fire.PitAt(w, me.Tile) == null)
             w.Fires[new FireId(w.NextFireId++)] = new FireState { Tile = me.Tile };
@@ -120,6 +122,21 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
     }
 
     static IReadOnlyList<VerbDto> FireMenuOf(ViewDto v) => v.LocationFeatures.Single(t => t.Kind == "fire").Menu;
+
+    /// The clothing's heat store reaches the body's view as the sim holds it: its share full, and what it holds when full,
+    /// so the page can draw the old web game's warmth bar.
+    [Fact]
+    public void The_body_view_carries_the_clothing_heat_store_and_its_capacity()
+    {
+        var h = new GameHost();
+        h.NewGame(Seed);
+        var body = h.World.Agent(AgentId.Player).Body;
+        body.ClothingHeatBufferPct = 0.42;
+        var heat = Parse(h.View()).Body.ClothingHeat;
+        Assert.Equal(0.42, heat.Pct, 3);
+        Assert.True(body.ClothingWeightKg > 0);
+        Assert.Equal(Body.ClothingHeatCapacityF(body.ClothingWeightKg), heat.CapacityF, 2);
+    }
 
     /// With no snow on the tile the fire's menu does not offer melting it.
     [Fact]
@@ -158,6 +175,8 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         var h = new GameHost();
         h.NewGame(Seed);
         var w = h.World;
+        // A hungry companion would take the meat off the fire, anyone's to take, before the player could.
+        foreach (var other in w.Agents.Values.Where(a => (!a.Mind.FromInput && a.Species == Species.Human)).Select(a => a.Id).ToList()) Agents.Remove(w, other);
         var me = w.Agent(AgentId.Player);
         if (Fire.PitAt(w, me.Tile) == null)
             w.Fires[new FireId(w.NextFireId++)] = new FireState { Tile = me.Tile };
@@ -170,9 +189,12 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         long setAt = v.Minute - 1;
         Assert.Equal(setAt + 15, FireMenu(v).Single(x => x.Kind == "takeback").Progress!.FinishMinute);
         Assert.Equal("working", Mark(v));
+        PlaceMarkDto Place(ViewDto x) => x.Map.Places.Single(p => (p.X, p.Y) == (me.Tile.X, me.Tile.Y));
+        Assert.Equal(("Raw meat", "ui/meat"), (Place(v).StationWhat, Place(v).StationIcon));
 
         var waits = WaitUntil(h, x => Mark(x) == "ready");
         v = waits[^1];
+        Assert.Equal(("Cooked meat", "ui/meat"), (Place(v).StationWhat, Place(v).StationIcon));
         var done = Assert.Single(waits.SelectMany(x => x.Log).Distinct(), l => l.Text == "1 cut of cooked meat is done at the fire.");
         Assert.Equal(setAt + 15, done.Minute);
         Assert.Equal("ready", Mark(v));

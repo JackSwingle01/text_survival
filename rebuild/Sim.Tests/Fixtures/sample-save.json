@@ -281,6 +281,14 @@
         "Amount": 0.010116337973098966,
         "Minute": 165
       }
+    },
+    "97,30": {
+      "Pools": {
+        "2": {
+          "kind": "den",
+          "RaidedMinute": 107
+        }
+      }
     }
   },
   "Agents": {
@@ -840,7 +848,10 @@
               "ForageDensity": 0.3459330681760637,
               "Fire": "Igniting",
               "FireHours": 0.3,
-              "Station": "Ready",
+              "Station": {
+                "Stage": "Ready",
+                "What": "DriedMeat"
+              },
               "Rack": true,
               "Pile": {
                 "Tinder": 0.4,
@@ -2062,7 +2073,10 @@
               "ForageDensity": 0.3458576809738885,
               "Fire": "Igniting",
               "FireHours": 0.8,
-              "Station": "Ready",
+              "Station": {
+                "Stage": "Ready",
+                "What": "Water"
+              },
               "Pile": {
                 "Tinder": 0.4,
                 "Stick": 3.1,

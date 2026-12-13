@@ -34,13 +34,15 @@ public sealed record BuryBody(AgentId Who, LocationFeature Body) : Activity(Who)
 public sealed record SearchBody(AgentId Who, AgentId Body) : Activity(Who);
 public sealed record Wear(AgentId Who, string Gear) : Activity(Who);
 public sealed record TakeOff(AgentId Who, string Gear) : Activity(Who);
-public sealed record PutDownGear(AgentId Who, string Gear) : Activity(Who);
-public sealed record PickUpGear(AgentId Who, string Gear) : Activity(Who);
+public sealed record PutDownGear(AgentId Who, string Gear, CacheId? Into = null) : Activity(Who);
+public sealed record PickUpGear(AgentId Who, string Gear, CacheId? From = null) : Activity(Who);
 
 public sealed record HuntSmallGame(AgentId Who) : Activity(Who);
 public sealed record SetSnare(AgentId Who, string Gear) : Activity(Who);
 public sealed record CheckSnare(AgentId Who, SnareId Snare) : Activity(Who);
 public sealed record TakeUpSnare(AgentId Who, SnareId Snare) : Activity(Who);
+public sealed record RaidDen(AgentId Who, int Pool, DenWay Way) : Activity(Who);
+public enum DenWay { Smoke, Reach }
 
 public sealed record Hunt(AgentId Who, AgentId Prey) : Activity(Who);
 public sealed record Fight(AgentId Who, CombatAction Action, int? Target = null, Cell? To = null) : Activity(Who);

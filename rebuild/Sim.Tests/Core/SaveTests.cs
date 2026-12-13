@@ -329,6 +329,11 @@ public class SaveFixtureTests
         var brokenTile = new TileId(camp.X + 1, camp.Y - 1);
         w.Snares[new SnareId(w.NextSnareId++)] = new SnareState { Tile = brokenTile, Gear = Items.Make("simple_snare"), SetBy = P, BrokenBy = Species.Hyena };
         Memory.Of(w.Agent(P)).KnowSnare(w, new TileId(camp.X - 1, camp.Y - 1), new SnareSeen("simple_snare", SnareFound.Broken, w.Minute - 900, Species.Hyena));
+        // The Deadfall Maze's den, raided an hour ago: it stands empty until it fills again.
+        var m = Map.Of(w);
+        var denPool = Enumerable.Range(0, m.Width * m.Height).Select(i => new TileId(i % m.Width, i / m.Width))
+            .SelectMany(t => Pools.At(w, t).Select((def, i) => (def, id: new PoolId(t, i)))).First(x => x.def is SmallGameDen).id;
+        (w.Tiles.TryGetValue(denPool.Tile, out var denTile) ? denTile : w.Tiles[denPool.Tile] = new TileState()).Pools = new() { [denPool.Index] = new DenState { RaidedMinute = w.Minute - 60 } };
         // A wet log on the fire and wet tinder carried: a fire's fuel wetness and an amount's Wet.
         Fire.AddFuel(w.Fires[Fire.PitAt(w, camp)!.Value], Resource.PineBranch, 1, wetLevel: 0.6);
         Items.Add(Items.Pack(w, P), Resource.BirchBark, 0.05, [new(EffectKind.Wet, 0.4, false)]);

@@ -79,9 +79,9 @@ sealed class TextFrontEnd
 
     /// A new world with its settling pass run first (--settle). progress gets a line a slice and what became of the
     /// band; the output gets what a plain start gives it, from the day the player arrives.
-    public void StartSettled(int seed, TextWriter progress)
+    public void StartSettled(int seed, SettleOptions settle, TextWriter progress)
     {
-        _host.NewSettledGame(seed);
+        _host.NewSettledGame(seed, settle.Days, settle.People);
         Settle(progress);
     }
 

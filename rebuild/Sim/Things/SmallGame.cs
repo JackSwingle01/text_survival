@@ -69,17 +69,7 @@ public static class SmallGame
     static double Regrown(SmallGameStock s, long minute) =>
         Math.Max(0, s.TakenLevel - BreedingMinutes(s.Minute, minute) / 60.0 / Pools.ForageRespawnHours);
 
-    static long BreedingMinutes(long from, long to)
-    {
-        long total = 0;
-        for (long m = from; m < to;)
-        {
-            long end = Math.Min(to, m - Weather.MinuteOfDay(m) + 1440);
-            if (Weather.DayOfYear(m) is >= BreedingStartDay and <= BreedingEndDay) total += end - m;
-            m = end;
-        }
-        return total;
-    }
+    static long BreedingMinutes(long from, long to) => Weather.MinutesOnDays(from, to, day => day is >= BreedingStartDay and <= BreedingEndDay);
 
     public static void Take(World world, TileId tile, SmallGameMix ground)
     {
@@ -142,7 +132,12 @@ public static class SmallGame
         var takeable = rates.Where(r => r.PerMinute > 0).ToArray();
         int drawn = 0;
         while (drawn < takeable.Length - 1 && (pick -= takeable[drawn].PerMinute) >= 0) drawn++;
-        var species = takeable[drawn].Species;
+        return Catch(world, tile, ground, takeable[drawn].Species, rng, cause);
+    }
+
+    /// One of the tile's small game taken: its whole carcass left and the stock lowered by one animal.
+    internal static Carcass Catch(World world, TileId tile, SmallGameMix ground, Species species, Rng rng, Cause cause)
+    {
         Take(world, tile, ground);
         return Combat.LeaveCarcass(world, tile, species, SpeciesTable.NewBody(species, rng), cause);
     }

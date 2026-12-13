@@ -19,7 +19,7 @@ public sealed class Crossing
 }
 
 /// A record, not a struct, so the reader requires Target, Type and Amount (a struct row would default them).
-public sealed record Accident(BodyTarget Target, DamageType Type, double Amount, EffectKind? Effect = null, double Severity = 0);
+public sealed record Accident(BodyTarget Target, DamageType Type, double Amount, EffectKind? Effect = null, double Severity = 0, double Weight = 1);
 
 public static class Traversal
 {
@@ -152,13 +152,17 @@ public static class Traversal
         Species species = Species.Human) =>
         Trip.Terms(world, body, from, to, sky, encumbrancePct, species).TotalMinutes;
 
-    public static int SegmentMinutes(GeneratedMap m, TileId tile, double speed, WeatherSample sky)
+    public static int SegmentMinutes(GeneratedMap m, TileId tile, double speed, WeatherSample sky) =>
+        checked((int)Math.Ceiling(ExactSegmentMinutes(m, tile, speed, sky)));
+
+    /// SegmentMinutes unrounded. easeLevel: the share of the ground's slowdown a trodden edge's tier takes off.
+    internal static double ExactSegmentMinutes(GeneratedMap m, TileId tile, double speed, WeatherSample sky, double easeLevel = 0)
     {
         if (!(speed > 0)) throw new ArgumentOutOfRangeException(nameof(speed), speed, "a body at speed zero cannot walk: ask CannotWalk first");
-        double multiplier = Map.TravelHazardLevel(m, tile, sky.Minute);
+        double multiplier = Map.TravelHazardLevel(m, tile, sky.Minute) * (1 - easeLevel);
         if (sky.WindLevel > 0.5) multiplier *= 1 + Exposure.OpenWindLevel(m, tile, sky) * 0.3;
         if (sky.PrecipitationPct > 0.5) multiplier *= 1 + sky.PrecipitationPct * 0.2;
-        return checked((int)Math.Ceiling(Map.BaseTraversalMinutes(m, tile) * (1 + multiplier) / speed));
+        return Map.BaseTraversalMinutes(m, tile) * (1 + multiplier) / speed;
     }
 
     public static int EdgeMinutes(World world, TileId from, TileId to) => Map.Of(world).EdgeBetween(from, to)?.TraversalMinutes() ?? 0;
@@ -232,13 +236,8 @@ public static class Traversal
 
     static StopReason? Injure(World world, Agent agent, TileId tile, List<WorldEvent> events)
     {
-        var weighted = AccidentPools(Map.Of(world), tile, world.Minute).SelectMany(p => p.Pool.Accidents.Select(a => (a, p.Pool.By, p.Weight))).ToList();
-        double roll = world.Rng("travel", agent.Id).NextDouble() * weighted.Sum(x => x.Weight);
-        var (accident, by, _) = weighted[^1];
-        foreach (var (a, cause, weight) in weighted)
-            if ((roll -= weight) < 0) { (accident, by) = (a, cause); break; }
-
-        return Body.Injure(world, agent, tile, new DamageInfo(accident.Amount, accident.Type, accident.Target, By: by), events,
-            accident.Effect, accident.Severity);
+        var weighted = AccidentPools(Map.Of(world), tile, world.Minute).SelectMany(p => p.Pool.Accidents.Select(a => (a, p.Pool.By, Weight: p.Weight * a.Weight))).ToList();
+        var (accident, by, _) = world.Rng("travel", agent.Id).Pick(weighted, x => x.Weight);
+        return Body.Injure(world, agent, tile, accident, by, events);
     }
 }

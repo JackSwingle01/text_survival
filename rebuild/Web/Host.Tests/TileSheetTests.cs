@@ -40,9 +40,11 @@ public class TileSheetTests
         return Enumerable.Range(0, m.Width).SelectMany(x => Enumerable.Range(0, m.Height).Select(y => new TileId(x, y))).Where(t => MapView.Explored(w, p, t));
     }
 
-    /// A small-game hotspot the player has found is named under Here and marked on the map as a discovery; unfound, neither.
-    [Fact]
-    public void A_found_small_game_hotspot_is_named_under_Here_and_marked_on_the_map()
+    /// A small-game hotspot or den the player has found is named under Here and marked on the map as a discovery; unfound, neither.
+    [Theory]
+    [InlineData(typeof(SmallGameFind))]
+    [InlineData(typeof(SmallGameDen))]
+    public void A_found_small_game_hotspot_or_den_is_named_under_Here_and_marked_on_the_map(Type kind)
     {
         var h = new GameHost();
         h.NewGame(Seed);
@@ -51,9 +53,10 @@ public class TileSheetTests
         var m = Map.Of(w);
         var hotspot = Enumerable.Range(0, m.Width).SelectMany(x => Enumerable.Range(0, m.Height).Select(y => new TileId(x, y)))
             .SelectMany(t => Pools.At(w, t).Select((def, i) => new PoolId(t, i)))
-            .First(id => Pools.Def(w, id) is SmallGameFind);
+            .First(id => Pools.Def(w, id).GetType() == kind);
         string name = Pools.Def(w, hotspot).Name;
         p.Tile = hotspot.Tile;
+        Memory.Of(p).Places.TryAdd(hotspot.Tile, new TileMemory { SeenMinute = w.Minute }); // stood there, as whoever found it has
         bool Marked() => MapView.Remembered(w, p).Places.Any(x => (x.X, x.Y) == (hotspot.Tile.X, hotspot.Tile.Y) && x.Discovery);
 
         Assert.DoesNotContain(Group(Look(h, hotspot.Tile), "Here").Entries, e => e.Fact.Label == name);
@@ -233,6 +236,54 @@ public class TileSheetTests
 
     static IReadOnlyList<(string Label, string? Value)> Lines(TileSheetDto s, string label) =>
         [.. Group(s, "Here").Entries.Single(e => e.Fact.Label == label).Lines.Select(l => (l.Label, l.Value))];
+
+    /// What waits at the fire is named by what it is: melted water is water, a cooked cut is meat, each with its icon.
+    static IReadOnlyList<SheetFactDto> AtTheFire(Action<Inventory, StationState> put)
+    {
+        var sheet = Found((w, t) =>
+        {
+            if (Fire.PitAt(w, t) == null) w.Fires[new FireId(w.NextFireId++)] = new FireState { Tile = t };
+            var pit = Fire.PitAt(w, t)!.Value;
+            w.Fires[pit].BurningKg[Resource.BirchFirewood] = 5;
+            var s = new StationState();
+            put(s.Ready, s);
+            w.Stations[pit] = s;
+        });
+        return Group(sheet, "Here").Entries.Single(e => e.Fact.Label == "Fire pit").Lines.Where(l => l.Label != "Fuel").ToList();
+    }
+
+    [Fact]
+    public void Melted_water_at_the_fire_is_named_water_with_the_water_icon()
+    {
+        var line = Assert.Single(AtTheFire((ready, _) => Items.Add(ready, Resource.Water, 4)));
+        Assert.Equal(("ui/water", "Water", "Ready, 4 L"), (line.Icon, line.Label, line.Value));
+    }
+
+    [Fact]
+    public void A_cooked_cut_at_the_fire_is_named_meat_and_one_cooking_beside_it_too()
+    {
+        var lines = AtTheFire((ready, s) =>
+        {
+            Items.AddPiece(ready, Resource.CookedMeat, 0.4);
+            s.Working.Add(new Transformation { Recipe = "cook_meat", Input = Resource.RawMeat, InputKg = 0.7, SetBy = AgentId.Player });
+        });
+        Assert.Equal([("ui/meat", "Cooked meat", "Ready, 0.4 kg"), ("ui/meat", "Raw meat", "Working, 0.7 kg")],
+            lines.Select(l => (l.Icon, l.Label, l.Value)));
+    }
+
+    /// Out of sight, the fire's line is the resource remembered waiting there, as of the visit.
+    [Fact]
+    public void Out_of_sight_the_fire_shows_the_resource_remembered_waiting()
+    {
+        var (h, w, p) = Scenario("trails");
+        var away = Known(w, p).First(t => !Sight.InSight(w, p, t) && Map.Of(w).TerrainAt(t).IsPassable());
+        var mem = Memory.Of(p).Places[away];
+        mem.Fire = FirePhase.Steady;
+        mem.VisitedMinute = w.Minute - 60;
+        mem.Station = new StationMark(StationStage.Ready, Resource.Water);
+        var line = Assert.Single(Group(Look(h, away), "Here").Entries.Single(e => e.Fact.Label == "Fire pit").Lines, l => l.Icon != "ui/fuel");
+        Assert.Equal(("ui/water", "Water", "Ready", w.Minute - 60), (line.Icon, line.Label, line.Value, line.Minute));
+    }
 
     [Fact]
     public void The_sheet_scenario_sets_a_snare_at_the_old_camp()

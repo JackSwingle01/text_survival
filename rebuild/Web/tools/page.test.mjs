@@ -22,7 +22,10 @@ import {
   idleOn,
   IDLE_MS,
   sameVerb,
-  settles,
+  WORLD_GEN,
+  WORLD_GEN_MAX,
+  worldGenNumber,
+  settleTimeLeft,
   settlingProgress,
   stackIcon,
   sheetHtml,
@@ -96,12 +99,32 @@ test('a verb pressed in one view is found again in the next, by what it is and i
   assert.equal(sameVerb(before, before[0], after.slice(2)), null); // gone from the new view
 });
 
-test('the settling pass runs only when the URL asks for it, and shows its day and a bar', () => {
-  assert.equal(settles(new URLSearchParams('seed=7')), false);
-  assert.equal(settles(new URLSearchParams('settle=0')), false);
-  assert.equal(settles(new URLSearchParams('seed=7&settle=1')), true);
-  assert.deepEqual(settlingProgress({ donePct: 0.254, day: 3, days: 10 }), { line: 'Day 3 of 10', width: '25%' });
-  assert.deepEqual(settlingProgress({ donePct: 1, day: 10, days: 10 }), { line: 'Day 10 of 10', width: '100%' });
+test('the settling pass is off unless the Advanced options turn it on, and a typed number falls back when it is no count', () => {
+  assert.deepEqual(WORLD_GEN, { settle: false, days: 10, people: 20 });
+  assert.equal(worldGenNumber('3', 10), 3);
+  assert.equal(worldGenNumber('2.7', 10), 2);
+  assert.equal(worldGenNumber('5000', 10), WORLD_GEN_MAX);
+  for (const bad of ['', '0', '-2', 'ten']) assert.equal(worldGenNumber(bad, 10), 10, bad);
+});
+
+test('the generation screen shows the day, who still marches, has crossed and has died, and a bar', () => {
+  assert.deepEqual(settlingProgress({ donePct: 0.254, day: 3, days: 10, inValley: 17, crossed: 2, dead: 1 }), {
+    day: 'Day 3 of 10',
+    marching: '17 still marching',
+    crossed: '2 crossed',
+    died: '1 died',
+    width: '25%',
+  });
+  assert.equal(settlingProgress({ donePct: 1, day: 10, days: 10, inValley: 0, crossed: 20, dead: 0 }).width, '100%');
+});
+
+test('the time left comes from the rate so far, once an hour of the pass has run', () => {
+  assert.equal(settleTimeLeft(0, 10, 0), 'Measuring the time left');
+  assert.equal(settleTimeLeft(1 / 300, 10, 5000), 'Measuring the time left'); // under an hour of ten days
+  assert.equal(settleTimeLeft(0.25, 10, 60000), 'About 3 minutes left');
+  assert.equal(settleTimeLeft(0.5, 10, 60000), 'About a minute left');
+  assert.equal(settleTimeLeft(0.9, 10, 60000), 'Under a minute left');
+  assert.equal(settleTimeLeft(0.1, 10, 1200000), 'About 3 hours left');
 });
 
 test('a receipt closes on Escape, Space or Enter, and any other key closes it and acts', () => {
@@ -667,8 +690,19 @@ test('a place out of sight is drawn dimmed, as last seen; a station is bright on
   };
   for (const i of placeIcons(all, { vis: true })) assert.equal(i.alpha, 1, i.name);
   for (const i of placeIcons(all, { vis: false })) assert.ok(i.alpha < 1, i.name);
-  assert.equal(placeIcons({ station: 'ready' }, { vis: false })[0].alpha, 1);
-  assert.ok(placeIcons({ station: 'working' }, { vis: true })[0].alpha < 1);
+  assert.equal(placeIcons({ station: 'ready', stationIcon: 'ui/water' }, { vis: false })[0].alpha, 1);
+  assert.ok(placeIcons({ station: 'working', stationIcon: 'ui/meat' }, { vis: true })[0].alpha < 1);
+});
+
+test('a station is drawn with the icon of what waits there', () => {
+  assert.deepEqual(
+    placeIcons({ station: 'ready', stationIcon: 'ui/water' }).map((i) => i.name),
+    ['ui/water'],
+  );
+  assert.deepEqual(
+    placeIcons({ station: 'working', stationIcon: 'ui/meat' }).map((i) => i.name),
+    ['ui/meat'],
+  );
 });
 
 test('each icon keeps to its corner and inside the cell, however many share a corner', () => {
@@ -686,6 +720,7 @@ test('each icon keeps to its corner and inside the cell, however many share a co
       shelter: 'Lean-to',
       den: true,
       station: 'ready',
+      stationIcon: 'ui/meat',
     };
   const icons = placeIcons(all, { cell, sp: 32 });
   for (const i of icons) {
@@ -724,7 +759,7 @@ test('each icon keeps to its corner and inside the cell, however many share a co
 test('the place lines name each mark with the icon the map draws it with', () => {
   for (const [mark, name] of Object.entries(MARK_ICON))
     assert.deepEqual(
-      placeIcons({ [mark]: mark === 'station' ? 'ready' : true }).map((i) => i.name),
+      placeIcons({ [mark]: true }).map((i) => i.name),
       [name],
       mark,
     );
@@ -859,7 +894,9 @@ test('every icon the map draws as pixel art is shipped, and no ui/ file is shipp
   const shipped = (name) =>
     existsSync(new URL(`../../../assets/icons/${name}.png`, import.meta.url)) &&
     (!/^(ui|tracks)\//.test(name) || csproj.includes(`assets/icons/${name}.png`));
-  const marks = Object.values(MARK_ICON).concat(['player', 'shelter', 'fire', 'embers', 'fire_pit_cold']);
+  // A station's icon is Words.ResourceIcon's: each name it returns.
+  const stations = ['ui/water', 'ui/meat', 'ui/medicine', 'ui/sticks', 'ui/hide', 'ui/materials'];
+  const marks = Object.values(MARK_ICON).concat(stations, ['player', 'shelter', 'fire', 'embers', 'fire_pit_cold']);
   assert.deepEqual(
     marks.filter((n) => !shipped(n)),
     [],
@@ -971,6 +1008,7 @@ const body = {
   caloriesKcal: 900,
   hydrationMl: 2000,
   clothingClo: 1.2,
+  clothingHeat: { pct: 0.25, capacityF: 6.4 },
   effects: [],
   injuries: [],
   impaired: [],
@@ -1021,6 +1059,14 @@ test('ground never seen says so, and a person standing with you opens on their o
   const her = actor(5, 'Sura', { opinion: { value: 0.42, causes: [fact('You fed the fire at her camp', null, 570)] } });
   const html = tileMenuBody({ ...MENU, actors: [her] }, { now: 600, picked: 5, unseen: '' });
   assert.match(html, /Opinion of you[\s\S]*\+0\.42[\s\S]*class="opbar plus"[\s\S]*You fed the fire/);
+});
+
+test("a person's panel in the menu has the old web game's orange clothing bar, its store over its capacity in °F", () => {
+  const html = tileMenuBody(MENU, { now: 600, picked: 2, unseen: '' });
+  assert.match(
+    html,
+    /title="Clothing\n1\.6°F \/ 6\.4°F"[\s\S]*>apparel<[\s\S]*class="bar bar--warmth"><div class="bar__fill" style="width:25%"/,
+  );
 });
 
 test('one alone on the tile opens by itself; a closed list stays closed; one who leaves is let go', () => {
