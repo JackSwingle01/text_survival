@@ -16,3 +16,8 @@ first → a drink takes the water where it stands when that is fresher than the 
 Revised: the first camp-stocking test went for fuel, as warmth ranks first → the camp fire fed for days and a fuel pile, so water stocking comes next.
 Revised: checked the tests fail with stagnantDrunkFrom None (four failed), then restored Critical.
 Follow-up: the pile's water seen from afar (ForWater's pileMinutes, WaterForTrip) is taken without asking whether it is Stagnant; only an NPC or the player puts Stagnant water there, and the drink gate still holds it until Critical.
+Revised (review): with Stagnant water carried, DrinkSource took the pack over a fire's fresh melt, so an NPC at Need at a fire
+with snow melted, poured the melt into its Stagnant pack and melted again until Critical → melt waiting at the fire beats
+Stagnant water carried, as fresher water underfoot does; `DrinkSource` and `DrinkStagnant` take the agent for
+`Stations.WaterHereKg`. Red first: the decision was TakeFinished, and 90 minutes at the fire melted eight litres and drank none.
+Follow-up: stocking camp, an NPC puts its carried Stagnant water on the camp pile (Unload), so the camp's stock reads Stagnant.
