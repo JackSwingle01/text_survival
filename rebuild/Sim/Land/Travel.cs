@@ -18,8 +18,6 @@ public sealed class Crossing
     public double RiskPct { get; init; }
 }
 
-public readonly record struct Departure(TileId From, Direction Dir, long Minute);
-
 /// A record, not a struct, so the reader requires Target, Type and Amount (a struct row would default them).
 public sealed record Accident(BodyTarget Target, DamageType Type, double Amount, EffectKind? Effect = null, double Severity = 0, double Weight = 1);
 
@@ -98,7 +96,7 @@ public static class Traversal
     public static StopReason? Advance(World world, Agent agent, List<WorldEvent> events)
     {
         var c = agent.Crossing ?? throw new InvalidOperationException($"{agent.Id} is not crossing");
-        if (CannotWalk(agent) is { } lame) return StopReason.Interrupted(lame.Reason);
+        if (CannotWalk(agent) is { } lame) return StopReason.Stopped(lame.Reason);
         if (Fauna.HasHands(agent) && agent.Members.Count == 1)
         {
             // A crossing walks out of one tile and into the next: half its searching is of each.
@@ -116,8 +114,6 @@ public static class Traversal
         bool first = agent.Mind.Memory is Memory memory && memory.Places.GetValueOrDefault(to)?.Visited != true;
         agent.Tile = to;
         agent.Crossing = null;
-        // For kin to follow a crossing too short to see under way (Company.Following): a herd's, not a person's hours-long walk.
-        if (Company.FormsHerds(agent.Species)) agent.LastLeft = new Departure(from, c.Dir, world.Minute);
         events.Add(new Moved(world.Minute, agent.Id, from, to, first));
         Tracks.RecordMove(world, agent, from, to);
 

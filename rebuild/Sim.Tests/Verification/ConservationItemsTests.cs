@@ -191,7 +191,7 @@ public class ConservationItemsTests
                 double delta = after.GetValueOrDefault(r) - before.Items.GetValueOrDefault(r);
                 double want = declared.GetValueOrDefault(r);
                 Assert.True(Math.Abs(delta - want) <= Tolerance,
-                    $"op {i} {a} ({step.MinutesElapsed} min, {step.InterruptedReason}): {r} moved {delta:R}, declared {want:R}, leak {delta - want:R}");
+                    $"op {i} {a} ({step.MinutesElapsed} min, {step.Reason}): {r} moved {delta:R}, declared {want:R}, leak {delta - want:R}");
             }
             Assert.Equal(before.Gear, GearCount(w));
             Assert.Null(BrokenPiece(w)); // after any take, drop, burn, eat, cook or butchering, every piece is whole (#142)

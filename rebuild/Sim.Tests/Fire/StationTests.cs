@@ -152,7 +152,7 @@ public class StationTests
             if (refused)
             {
                 Assert.Equal("the fire has room for 2, and all of it is taken", third.Refused!.Reason);
-                Assert.Equal(third.Refused.Reason, step.InterruptedReason);
+                Assert.Equal(third.Refused.Reason, step.Reason);
                 Assert.Equal(0, step.MinutesElapsed);
                 Assert.Equal(1, Items.Count(Items.Pack(w, P), Resource.RawMeat));
             }
@@ -225,7 +225,7 @@ public class StationTests
         Meat(w, 0.4);
         Sim.Advance(w, 1);
         Assert.DoesNotContain(Verbs.At(w, P).Make, v => v.Activity is Make m && !Recipes.Get(m.Recipe).ByHand);
-        Assert.Equal("cook meat is not done by hand: put it on at a fire", Sim.Step(w, new Make(P, "cook_meat"), 15).InterruptedReason);
+        Assert.Equal("cook meat is not done by hand: put it on at a fire", Sim.Step(w, new Make(P, "cook_meat"), 15).Reason);
     }
 
     [Fact]

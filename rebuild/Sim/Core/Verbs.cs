@@ -373,7 +373,7 @@ public static class Verbs
     static List<(string, Activity, int)> AgentVerbs(World world, Agent agent, AgentId other, Inventory? pack) =>
         world.Agent(other).Species != agent.Species ? [("Hunt", new Hunt(agent.Id, other), 1)]
         : !Fauna.HasHands(world.Agent(other)) ? []
-        : Proposals.To(world, agent.Id, other, pack);
+        : [.. Proposals.To(world, agent.Id, other, pack), ("Talk", new Talk(agent.Id, other), Talking.Minutes)];
 
     /// Its setter checks or takes up a snare; a catch it holds is food to any body, to take.
     static List<(string, Activity, int)> SnareVerbs(World world, Agent agent, LocationFeature t)
@@ -433,6 +433,7 @@ public static class Verbs
         var who = agent.Id;
         var def = Pools.Def(world, new PoolId(t.Tile, t.Index));
         if (def is ForagePool forage) return [.. ForageVerbs(world, who, t, forage), ("Graze", EatAt(agent, t, Grazed(agent, forage)), 1)];
+        if (def is SmallGameDen) return [.. SmallGameDens.Verbs(who, t.Index)];
         (string, Activity, int)? verb = def switch
         {
             TreePool => ("Chop", new Gather(who, t.Index), WorkMinutes),

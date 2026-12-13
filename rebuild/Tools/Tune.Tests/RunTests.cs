@@ -9,7 +9,7 @@ public class RunTests
     [Fact]
     public void Fights_AreAFunctionOfScenarioAndSeed_WhateverTheThreads()
     {
-        var job = new Job(new Dictionary<string, double>(), Wolf, 60, 5, Threads: 1);
+        var job = new TuneJob(new Dictionary<string, double>(), Wolf, 60, 5, Threads: 1);
         var one = Workers.Fight(job);
         var many = Workers.Fight(job with { Threads = 6 });
         Assert.Equal(one.Means["wolf_spear"], many.Means["wolf_spear"]);
@@ -20,7 +20,7 @@ public class RunTests
     [Fact]
     public void Overrides_LoadInAWorker_AndChangeTheFights()
     {
-        var plain = new Job(new Dictionary<string, double>(), Wolf, 100, 9, 2);
+        var plain = new TuneJob(new Dictionary<string, double>(), Wolf, 100, 9, 2);
         var blunt = plain with { Overrides = new Dictionary<string, double> { ["items.json:gear.wooden_spear.weapon.damage"] = 0.1 } };
         var r = Workers.Run([plain, blunt, plain], 3, Scratch());
         // The same job twice in two processes: the same fights.
@@ -45,7 +45,7 @@ public class RunTests
             ["spear"] = new(setup, "wooden_spear", "healthy", "stand_intimidate"),
             ["hands"] = new(setup, "none", "healthy", "stand_intimidate"),
         };
-        var r = Workers.Fight(new Job(new Dictionary<string, double>(), scenarios, 200, 11, Threads: 6));
+        var r = Workers.Fight(new TuneJob(new Dictionary<string, double>(), scenarios, 200, 11, Threads: 6));
         double spear = r.Means["spear"]["aDies"], hands = r.Means["hands"]["aDies"];
         Assert.True(spear <= hands + 0.08, $"{setup}: {spear:P0} die standing with a spear, {hands:P0} bare-handed");
     }
@@ -53,7 +53,7 @@ public class RunTests
     [Fact]
     public void AWorkerGivenABadOverride_FailsTheRun()
     {
-        var bad = new Job(new Dictionary<string, double> { ["species.json:species.Wolf.bravery"] = 1 }, Wolf, 5, 1, 1);
+        var bad = new TuneJob(new Dictionary<string, double> { ["species.json:species.Wolf.bravery"] = 1 }, Wolf, 5, 1, 1);
         var e = Assert.Throws<InvalidOperationException>(() => Workers.Run([bad], 1, Scratch()));
         Assert.Contains("bravery", e.Message);
     }

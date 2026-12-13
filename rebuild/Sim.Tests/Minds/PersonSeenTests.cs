@@ -28,7 +28,7 @@ public class PersonSeenTests
     public void ACompanionGatheringForTheFire_IsSeenByHerPlanAndStep()
     {
         var (w, player, npc) = Together();
-        npc.Mind.Plan = new Plan(Stat.Warmth, Priority.Want, w.Minute, 600);
+        npc.Mind.Plan = new Plan(Goal.Warmth, Priority.Want, w.Minute, 600);
         npc.Mind.Steps = [new PlanStep(StepVerb.Gather, npc.Tile), new PlanStep(StepVerb.Fire, player.Tile)];
         npc.Doing = new Doing { Work = new WorkSession { Activity = new Gather(npc.Id, 0, ForageFocus.Fuel) }, MinutesLeft = 30 };
         Assert.Equal("Gathering for warmth", Read(w, player, npc));
@@ -40,11 +40,11 @@ public class PersonSeenTests
     {
         var (w, player, npc) = Together();
         var camp = new TileId(player.Tile.X + 3, player.Tile.Y);
-        npc.Mind.Plan = new Plan(Stat.Warmth, Priority.Want, w.Minute, 600);
+        npc.Mind.Plan = new Plan(Goal.Warmth, Priority.Want, w.Minute, 600);
         npc.Mind.Steps = [new PlanStep(StepVerb.Fire, camp)];
         npc.Doing = new Doing { Plain = new Travel(npc.Id, Direction.East), MinutesLeft = 20 };
         var seen = SeenBy(w, player, npc);
-        Assert.Equal((Stat.Warmth, StepVerb.Go), (seen.Stat, seen.Step));
+        Assert.Equal((Goal.Warmth, StepVerb.Go), (seen.Goal, seen.Step));
         Assert.Equal("Walking east for warmth", Names.Doing(seen));
     }
 
@@ -65,7 +65,7 @@ public class PersonSeenTests
     public void ACompanionEatingUnderAKeptWait_IsSeenEating()
     {
         var (w, player, npc) = Together();
-        npc.Mind.Plan = new Plan(Stat.Food, Priority.Need, w.Minute, 600);
+        npc.Mind.Plan = new Plan(Goal.Food, Priority.Need, w.Minute, 600);
         npc.Mind.Steps = [new PlanStep(StepVerb.Wait, npc.Tile, WorkMinutes: 45)];
         npc.Doing = new Doing { Plain = new Eat(npc.Id, Resource.CookedMeat, 0.2), MinutesLeft = 5 };
         Assert.Equal("Eating", Read(w, player, npc));
@@ -75,7 +75,7 @@ public class PersonSeenTests
     public void ACompanionAsleep_IsSeenSleeping()
     {
         var (w, player, npc) = Together();
-        npc.Mind.Plan = new Plan(Stat.Rest, Priority.Need, w.Minute, 600);
+        npc.Mind.Plan = new Plan(Goal.Rest, Priority.Need, w.Minute, 600);
         npc.Doing = new Doing { Plain = new Sleep(npc.Id), MinutesLeft = 60 };
         Assert.Equal("Sleeping", Read(w, player, npc));
     }

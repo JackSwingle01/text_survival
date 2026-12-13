@@ -1441,6 +1441,64 @@ button {
 .loading .lbar {
   width: 220px;
 }
+.loading .gen {
+  display: grid;
+  gap: 4px;
+  justify-items: center;
+  margin-top: 6px;
+  font-variant-numeric: tabular-nums;
+}
+.loading .gen .act {
+  margin-top: 8px;
+}
+.adv {
+  padding: 0 22px 4px;
+  display: grid;
+  gap: 8px;
+  text-align: left;
+}
+.adv-chev {
+  color: var(--bone-3);
+  transition: transform 0.15s;
+}
+.adv-row[aria-expanded="true"] .adv-chev {
+  transform: rotate(90deg);
+}
+.adv-body {
+  display: grid;
+  gap: 8px;
+  padding: 0 0 4px 12px;
+}
+.adv-opt {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 10px;
+  align-items: center;
+  font-size: 14px;
+}
+.adv-opt input[type="checkbox"] {
+  order: 1;
+  width: 18px;
+  height: 18px;
+  accent-color: var(--ochre);
+}
+.adv-opt small {
+  display: block;
+  color: var(--bone-3);
+  font-size: 11px;
+}
+.adv-opt input[type="number"] {
+  width: 72px;
+  padding: 4px 6px;
+  background: var(--ink);
+  color: inherit;
+  border: 2px solid var(--seam);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+}
+.adv-opt input:disabled {
+  color: var(--bone-3);
+}
 .loading.err .plate {
   border-color: var(--blood);
 }
@@ -2511,10 +2569,12 @@ button {
 .panels .survival-stat .stat-icon .ms {
   font-size: 16px;
 }
-.panels .survival-stat .bar__fill.warning {
+.panels .survival-stat .bar__fill.warning,
+.tile-detail .survival-stat .bar__fill.warning {
   background: var(--warning-amber);
 }
-.panels .survival-stat .bar__fill.danger {
+.panels .survival-stat .bar__fill.danger,
+.tile-detail .survival-stat .bar__fill.danger {
   background: var(--vital-red);
   animation: pulse 1s steps(2) infinite;
 }
@@ -2885,7 +2945,7 @@ button {
   .vitals {
     width: auto;
     padding: 6px 10px;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-columns: repeat(6, minmax(0, 1fr));
     gap: 10px;
   }
   .vbar {

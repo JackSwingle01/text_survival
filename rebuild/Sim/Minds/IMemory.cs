@@ -21,6 +21,8 @@ public interface IMemory
 
     IEnumerable<Sighting> Threats(long minute);
 
+    SortedDictionary<AgentId, SeenLast>? LastSeen { get; set; }
+
     IEnumerable<(TileId Tile, int Id)> Carcasses { get; }
 
     bool KnowsCarcass(TileId tile);

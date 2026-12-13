@@ -142,7 +142,7 @@ public class CrippledVerbsTests
         AssertRefused(w, a, Faculty.Dexterity, "arm");
         var stepped = Sim.Step(w, a, 1);
         Assert.Equal(0, stepped.MinutesElapsed);
-        Assert.Equal(Sim.Refusal(w, a)!.Reason, stepped.InterruptedReason);
+        Assert.Equal(Sim.Refusal(w, a)!.Reason, stepped.Reason);
     }
 
     [Fact]
@@ -190,7 +190,7 @@ public class CrippledVerbsTests
         }
         long before = w.Minute;
         var waited = Sim.Step(w, verbs["wait"], 30);
-        Assert.True(waited.MinutesElapsed > 0, waited.InterruptedReason);
+        Assert.True(waited.MinutesElapsed > 0, waited.Reason);
         Assert.Equal(before + waited.MinutesElapsed, w.Minute);
     }
 

@@ -31,6 +31,7 @@
   --health-green: #50a060;
   --water-blue: #5080a0;
   --energy-yellow: #a0a050;
+  --company-violet: #8a70a8;
   --warning-amber: #c08040;
 
   /* Additional color variants */
@@ -632,6 +633,10 @@
 
 .bar--energy .bar__fill {
   background: var(--energy-yellow);
+}
+
+.bar--company .bar__fill {
+  background: var(--company-violet);
 }
 
 .bar--temp .bar__fill {

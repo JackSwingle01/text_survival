@@ -18,7 +18,8 @@ const SNOW = [232, 238, 242],
 /** Over a known tile out of sight: the map as remembered, dimmed. A map that sees every tile has no fog. */
 const REMEMBERED = 'rgba(13,18,22,.45)';
 
-/** get(): { map (MapDto, MapView.Truth or MapView.Band), view (ObserverViewDto, with visible for a band), cam, selected, hover }. */
+/** get(): { map (MapDto, MapView.Truth or MapView.Band), view (ObserverViewDto, with visible for a band), cam, selected, hover, and
+ *  followed, the tile of the one the band's menu follows }. */
 export function createObserverMap(canvas, get) {
   const ctx = canvas.getContext('2d');
   const terrain = createTerrain(),
@@ -213,6 +214,14 @@ export function createObserverMap(canvas, get) {
     };
     box(S.hover, 'rgba(234,223,200,.7)');
     box(S.selected, '#ffc93c');
+    if (S.followed) {
+      // the one followed: a second ring outside the selection, so their tile reads as held, not just clicked
+      ctx.strokeStyle = '#ffc93c';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([5, 3]);
+      ctx.strokeRect(sx(S.followed.x) - 3, sy(S.followed.y) - 3, Math.max(2, s) + 6, Math.max(2, s) + 6);
+      ctx.setLineDash([]);
+    }
 
     // the light: as dim as eyes find it (Weather.DimLevel)
     const night = 0.45 * V.clock.dimLevel;

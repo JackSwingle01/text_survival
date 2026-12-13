@@ -41,6 +41,8 @@ public sealed record HuntSmallGame(AgentId Who) : Activity(Who);
 public sealed record SetSnare(AgentId Who, string Gear) : Activity(Who);
 public sealed record CheckSnare(AgentId Who, SnareId Snare) : Activity(Who);
 public sealed record TakeUpSnare(AgentId Who, SnareId Snare) : Activity(Who);
+public sealed record RaidDen(AgentId Who, int Pool, DenWay Way) : Activity(Who);
+public enum DenWay { Smoke, Reach }
 
 public sealed record Hunt(AgentId Who, AgentId Prey) : Activity(Who);
 public sealed record Fight(AgentId Who, CombatAction Action, int? Target = null, Cell? To = null) : Activity(Who);
@@ -65,3 +67,5 @@ public sealed record Give(AgentId Who, AgentId To, Resource Resource, double Kg,
 public sealed record AskFor(AgentId Who, AgentId From, Stat For, double Amount) : Activity(Who);
 public sealed record ComeWithMe(AgentId Who, AgentId With) : Activity(Who);
 public sealed record GoYourOwnWay(AgentId Who, AgentId With) : Activity(Who);
+public sealed record WouldYou(AgentId Who, AgentId With, Job Job) : Activity(Who);
+public sealed record Talk(AgentId Who, AgentId With) : Activity(Who);

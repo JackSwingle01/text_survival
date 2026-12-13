@@ -13,11 +13,9 @@ public class OneTypePerFileTests
     /// Files that hold more than one counted type, by path from `rebuild/`: how many types over one, and which.
     static readonly Dictionary<string, (int Count, string Why)> MultiTypeFiles = new()
     {
-        ["Sim/Core/Agent.cs"] = (1, "Agents"),
-        ["Sim/Core/Ids.cs"] = (17, "TileId, TileIdConverter, AgentIdConverter, FireId, FireIdConverter, RackId, RackIdConverter, EdgeId, EdgeIdConverter, StreamName, StreamNameConverter, PoolId, PoolIdConverter, CacheId, CacheIdConverter, SnareId, SnareIdConverter"),
         ["Sim/Core/Nearby.cs"] = (1, "Nearby"),
         ["Sim/Core/Odds.cs"] = (1, "Odds"),
-        ["Sim/Core/Sim.cs"] = (3, "Doing, Sim, Scheduler"),
+        ["Sim/Core/Sim.cs"] = (2, "Sim, Scheduler"),
         ["Sim/Core/Verbs.cs"] = (6, "MissingResource, MissingGear, Verb, LocationFeatureVerbs, Here, Verbs"),
         ["Sim/Fire/Fire.cs"] = (2, "BurnForecast, Fire"),
         ["Sim/Fire/Stations.cs"] = (4, "Ongoing, StationState, RackState, Stations"),
@@ -37,7 +35,6 @@ public class OneTypePerFileTests
         ["Sim/Land/Weather.cs"] = (2, "Weather, WeatherTimeline"),
         ["Sim/Minds/Memory.cs"] = (6, "TileMemory, SeenSign, Glimpsed, Sighting, Receipt, Journal"),
         ["Sim/Minds/Planner.cs"] = (1, "Planner"),
-        ["Sim/Minds/Priorities.cs"] = (1, "Priorities"),
         ["Sim/Minds/Sight.cs"] = (1, "SightView"),
         ["Sim/Minds/Skills.cs"] = (1, "Skills"),
         ["Sim/Things/Carcass.cs"] = (1, "Carcasses"),

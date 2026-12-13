@@ -5,7 +5,7 @@ public static class Scent
 {
     /// A full scent to a nose of 1 in calm air, in tiles: a wolf (2.5) smells a carcass 2.4 km downwind (Mech 1966, R).
     public const double FullReachTiles = 6;
-    public const double FullLevel = 1, BleedingLevel = 0.9, BloodyLevel = 0.8, ScentSourceLevel = 0.5, DirtyLevel = 0.2;
+    public const double FullLevel = 1, BleedingLevel = 0.9, BloodyLevel = 0.8, DirtyLevel = 0.2;
 
     /// x2 straight downwind, x0.5 upwind, x1 across and in calm air; a wind is named for where it comes from.
     public static double WindFactor(WindDirection wind, TileId source, TileId nose)

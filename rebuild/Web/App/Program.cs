@@ -7,7 +7,8 @@ public static partial class Game
     static readonly GameHost Host = new();
 
     [JSExport] internal static string NewGame(int seed) => Host.NewGame(seed);
-    [JSExport] internal static string NewSettledGame(int seed) => Host.NewSettledGame(seed);
+    [JSExport] internal static string NewSettledGame(int seed, int days, int people) => Host.NewSettledGame(seed, days, people);
+    [JSExport] internal static string StopSettling() => Host.StopSettling();
     [JSExport] internal static string Settle(int minutes) => Host.Settle(minutes);
     [JSExport] internal static string Act(string json) => Host.Act(json);
     [JSExport] internal static string View() => Host.View();
@@ -26,7 +27,7 @@ public static partial class Game
     [JSExport] internal static string ObserveSpawn(string kind, int x, int y) => Watch.Spawn(kind, x, y);
     [JSExport] internal static string ObserveInspect(int x, int y) => Watch.Inspect(x, y);
 
-    /// The band prototype: band.html, a band of four set duties at dawn.
+    /// The band prototype: band.html, a band of four set jobs at dawn.
     static readonly BandHost Council = new();
     [JSExport] internal static string BandNew(int seed) => Council.New(seed);
     [JSExport] internal static string BandView() => Council.View();
@@ -35,6 +36,7 @@ public static partial class Game
     [JSExport] internal static string BandWatch(int minutes) => Council.Watch(minutes);
     [JSExport] internal static string BandMap() => Council.TruthMap();
     [JSExport] internal static string BandInspect(int x, int y) => Council.Inspect(x, y);
+    [JSExport] internal static string BandFollow(int id) => Council.Follow(id);
 
     static void Main() { }
 }

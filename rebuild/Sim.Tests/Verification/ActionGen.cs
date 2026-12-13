@@ -8,7 +8,7 @@ namespace Survival.Tests.Verification;
 
 /// What the player means to do, before it meets the world: Resolve turns it into a real activity
 /// chosen from what is on the tile, in the pack and in the fire at that moment.
-public enum Act { Wait, Rest, Sleep, Travel, Gather, StartFire, AddFuel, LightTorch, Eat, UseRemedy, Drink, Wash, PutDown, PickUp, Bury, RepairCache, DigOut, BreakFree, Butcher, Build, Improve, Fight, Make, Abandon, WalkAbout, PutOn, TakeFinished, TakeBack, StopWork, GatherCharcoal, Hunt, HuntSmallGame, SetSnare, CheckSnare, TakeUpSnare, PutDownGear, PickUpGear, PackTent, TakeOff, Wear, Give, AskFor, ComeWithMe, GoYourOwnWay, Study, BuryBody, SearchBody }
+public enum Act { Wait, Rest, Sleep, Travel, Gather, StartFire, AddFuel, LightTorch, Eat, UseRemedy, Drink, Wash, PutDown, PickUp, Bury, RepairCache, DigOut, BreakFree, Butcher, Build, Improve, Fight, Make, Abandon, WalkAbout, PutOn, TakeFinished, TakeBack, StopWork, GatherCharcoal, Hunt, HuntSmallGame, SetSnare, CheckSnare, TakeUpSnare, PutDownGear, PickUpGear, PackTent, TakeOff, Wear, Give, AskFor, ComeWithMe, GoYourOwnWay, Study, Talk, WouldYou, BuryBody, SearchBody, RaidDen }
 
 /// One scripted activity. Pick chooses among the valid options (a pool, a direction, a fuel); it is
 /// a plain int so that shrinking it walks toward the first option.
@@ -73,7 +73,9 @@ static class ActionGen
             (1, Gen.Const(Act.PutOn)), (1, Gen.Const(Act.TakeFinished)), (1, Gen.Const(Act.TakeBack)), (1, Gen.Const(Act.StopWork)),
             (1, Gen.Const(Act.GatherCharcoal)), (1, Gen.Const(Act.Hunt)), (1, Gen.Const(Act.HuntSmallGame)), (1, Gen.Const(Act.SetSnare)), (1, Gen.Const(Act.CheckSnare)), (1, Gen.Const(Act.TakeUpSnare)), (1, Gen.Const(Act.PutDownGear)), (1, Gen.Const(Act.PickUpGear)),
             (1, Gen.Const(Act.PackTent)), (1, Gen.Const(Act.TakeOff)), (1, Gen.Const(Act.Wear)),
-            (1, Gen.Const(Act.Give)), (1, Gen.Const(Act.AskFor)), (1, Gen.Const(Act.ComeWithMe)), (1, Gen.Const(Act.GoYourOwnWay)), (1, Gen.Const(Act.Study)), (1, Gen.Const(Act.BuryBody)), (1, Gen.Const(Act.SearchBody)))
+            (1, Gen.Const(Act.Give)), (1, Gen.Const(Act.AskFor)), (1, Gen.Const(Act.ComeWithMe)), (1, Gen.Const(Act.GoYourOwnWay)), (1, Gen.Const(Act.Study)), (1, Gen.Const(Act.Talk)), (1, Gen.Const(Act.WouldYou)),
+            (1, Gen.Const(Act.BuryBody)), (1, Gen.Const(Act.SearchBody)),
+            (1, Gen.Const(Act.RaidDen)))
         .SelectMany(act => Gen.Select(Gen.Int[0, 63], MinutesFor(act, scale), (pick, minutes) => new Intent(act, pick, minutes)));
 
     public static Gen<Script> ScriptGen(int minIntents, int maxIntents, double scale) =>
@@ -199,6 +201,12 @@ static class ActionGen
                     var bodies = w.Agents.Values.Where(a => a.Tile == tile && Remains.LiesAsBody(a)).Select(a => a.Id).ToList();
                     return new SearchBody(P, PickOf(bodies, pick, P)); // none here: the player's own id, refused
                 }
+            case Act.RaidDen:
+                {
+                    var pools = Pools.At(w, tile);
+                    var dens = Enumerable.Range(0, pools.Count).Where(k => pools[k] is SmallGameDen).ToList();
+                    return new RaidDen(P, PickOf(dens, pick, 0), (DenWay)(pick / 2 % 2)); // none here: pool 0, refused
+                }
             case Act.BreakFree:
                 {
                     var here = w.Tiles.GetValueOrDefault(tile)?.Carcasses?.Select(c => c.Id).ToList() ?? [];
@@ -270,6 +278,8 @@ static class ActionGen
             case Act.AskFor: return new AskFor(P, PersonHere(w, pick), pick % 2 == 0 ? Stat.Water : Stat.Food, pick % 2 == 0 ? Proposals.WaterAsks[pick % 3] : Proposals.FoodAsks[pick % 3]);
             case Act.ComeWithMe: return new ComeWithMe(P, PersonHere(w, pick));
             case Act.GoYourOwnWay: return new GoYourOwnWay(P, PersonHere(w, pick));
+            case Act.Talk: return new Talk(P, PersonHere(w, pick));
+            case Act.WouldYou: return new WouldYou(P, PersonHere(w, pick), new Job(new[] { JobKind.Forage, JobKind.Hunt, JobKind.Trap, JobKind.Water, JobKind.Process, JobKind.Explore }[pick % 6], null, ForageFocus.Fuel));
             case Act.Study: return new Study(P, PickOf([.. Technologies.All.Select(t => t.Id)], pick, "smoking")!);
             default: throw new NotSupportedException(i.Act.ToString());
         }
@@ -339,10 +349,10 @@ static class ActionGen
                     if (mode == Mode.ChunkedSaved && steps > 0 && s.Saves.Contains(chunkIndex)) (w, me) = Reload(w);
                     int chunk = Math.Min(s.Chunks[chunkIndex++ % s.Chunks.Length], minutes - done);
                     steps++;
-                    var r = Sim.Step(w, activity, chunk, more: done + chunk < minutes); // one job, its work held between chunks
+                    var r = Sim.Step(w, activity, chunk, more: done + chunk < minutes); // one activity, its work held between chunks
                     events.AddRange(r.Events.Select(Json));
                     done += r.MinutesElapsed;
-                    reason = r.InterruptedReason;
+                    reason = r.Reason;
                     if (reason != null || r.MinutesElapsed < chunk || !Sim.IsAlive(me)) break;
                 }
             }
@@ -350,7 +360,7 @@ static class ActionGen
             {
                 var r = Sim.Step(w, activity, minutes);
                 events.AddRange(r.Events.Select(Json));
-                (done, reason) = (r.MinutesElapsed, r.InterruptedReason);
+                (done, reason) = (r.MinutesElapsed, r.Reason);
             }
             trace.Add($"{step}: {activity} for {minutes} -> {done} min in {steps} step(s), {reason ?? "ran out"}");
             Valid(w, step);

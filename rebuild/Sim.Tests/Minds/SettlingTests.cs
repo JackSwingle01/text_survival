@@ -47,7 +47,7 @@ public class SettlingTests(ITestOutputHelper output)
     }
 
     [Fact]
-    public void WhoeverStandsOnTheFarSide_HasLeftTheWorld_AndItsKinForgetIt()
+    public void WhoeverStandsOnTheFarSide_HasLeftTheWorld_AndItsKinStillThinkOfIt()
     {
         var w = TestWorlds.Bare(Seed);
         var pass = SettlingPass.Begin(w, 2, 60);
@@ -56,7 +56,7 @@ public class SettlingTests(ITestOutputHelper output)
         pass.Advance(1);
         Assert.False(w.Agents.ContainsKey(gone.Id));
         Assert.Equal((1, 1, 0), (pass.Crossed, pass.InValley, pass.Dead));
-        Assert.Null(kin.Mind.LearnedOpinions);
+        Assert.True(Opinion.Holds(kin, gone.Id), "leaving the world tells no one: what its kin hold of it fades (decision 2026-12-13-death-is-found)");
     }
 
     [Fact]
@@ -72,8 +72,8 @@ public class SettlingTests(ITestOutputHelper output)
         Assert.All(People(w), a => Assert.True((a.Mind).Camp is TileId c && MapGen.Manhattan(a.Tile, c) <= 1, $"{a.Id} at {a.Tile} camps at {(a.Mind).Camp}"));
     }
 
-    /// A step of the march serves no stat; any other walk a person takes with nothing hunting it serves one.
-    static bool Walks(World w, Agent a) => Minds.Decide(w, a, []).Activity is Travel && (a.Mind).LastDecision!.Serves == null;
+    /// A step of the march serves the job; any other walk a person takes with nothing hunting it serves a stat of its own.
+    static bool Walks(World w, Agent a) => Minds.Decide(w, a, []).Activity is Travel && (a.Mind).LastDecision!.Serves == Goal.Job;
 
     /// The march halts for the dark and, short of dusk, for the camp it must make; on a pass tile it stops for nothing,
     /// and nobody starts into the pass too late to get through it.
@@ -157,6 +157,41 @@ public class SettlingTests(ITestOutputHelper output)
         Assert.Equal(30, pass.ElapsedMinutes);
         pass.Finish();
         Assert.Throws<InvalidOperationException>(() => pass.Advance(1));
+    }
+
+    /// Stopped part way, the pass ends at that minute: whoever has not crossed stays as an ordinary NPC, as at the end
+    /// of a full pass, and the player's game and its weather's grace begin then, not on the day the pass was to end.
+    [Fact]
+    public void AStoppedPass_EndsAtTheCurrentMinute_WithTheMarchersLeftAsOrdinaryNpcs()
+    {
+        var w = TestWorlds.Bare(Seed);
+        var pass = SettlingPass.Begin(w, 3, 5 * 1440);
+        Weather.At(w, 60); // the weather as the pass would have had the player arrive, five days on
+        pass.Advance(60);
+        pass.Stop();
+        Assert.True(pass.Done);
+        Assert.Equal((60, 60), (pass.ElapsedMinutes, pass.LengthMinutes));
+        var marchers = People(w).Select(a => a.Id).ToList();
+        pass.Finish();
+        Assert.Equal((60L, 60L), (w.Minute, w.PlayerBeganMinute));
+        Assert.True(w.Agents.ContainsKey(AgentId.Player));
+        Assert.Equal(3, pass.Crossed + pass.Dead + pass.InValley);
+        Assert.All(marchers, id => Assert.Null(SettlingPass.MarchOf(w, id)));
+
+        var unsettled = TestWorlds.Bare(Seed);
+        unsettled.PlayerBeganMinute = 60;
+        for (long m = 60; m < 14 * 1440; m += 360) Assert.Equal(Weather.At(unsettled, m), Weather.At(w, m));
+    }
+
+    [Fact]
+    public void APassStoppedBeforeItsFirstMinute_IsDone_AndTheGameBeginsAtOnce()
+    {
+        var w = TestWorlds.Bare(Seed);
+        var pass = SettlingPass.Begin(w, 2, 240);
+        pass.Stop();
+        Assert.True(pass.Done);
+        pass.Finish();
+        Assert.Equal(0L, w.Minute);
     }
 
     /// The game's own pass, twice: the same seed settles the same world. It prints what became of the band.

@@ -256,7 +256,7 @@ public static class Items
         return g.Durability > 0;
     }
 
-    /// One Use every minutesPerUse, so splitting a job into sessions cannot change what it costs the tool.
+    /// One Use every minutesPerUse, so splitting work into sessions cannot change what it costs the tool.
     public static void UseFor(Gear g, double minutes, double minutesPerUse)
     {
         g.UseMinutes += minutes;

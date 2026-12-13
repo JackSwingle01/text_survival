@@ -2,19 +2,19 @@ using Survival;
 using Xunit.Abstractions;
 
 /// The band's meat meals over days of Band.Start, raw against cooked, and whether a fire burned where each was eaten and at
-/// camp. Two runs a seed: "free", every member on their own mind, and "duties", each set a gathering duty in turn.
+/// camp. Two runs a seed: "free", every member on their own mind, and "jobs", each set a gathering job in turn.
 /// RAW_MEALS_SEEDS and RAW_MEALS_DAYS change its size. It reports and never gates; it runs only with RAW_MEALS set:
 /// RAW_MEALS=1 dotnet test rebuild/Sim.Tests -c Release --filter RawMealsReport --logger "console;verbosity=detailed"
 public class RawMealsReport(ITestOutputHelper output)
 {
-    static readonly DutyKind[] Duties = [DutyKind.Hunt, DutyKind.Forage, DutyKind.Trap, DutyKind.Water];
+    static readonly JobKind[] Jobs = [JobKind.Hunt, JobKind.Forage, JobKind.Trap, JobKind.Water];
 
     [ReportFact("RAW_MEALS")]
     public void Print()
     {
         int[] seeds = Environment.GetEnvironmentVariable("RAW_MEALS_SEEDS") is { Length: > 0 } s ? [.. s.Split(',').Select(int.Parse)] : [3, 7, 11, 17, 42];
         int days = int.TryParse(Environment.GetEnvironmentVariable("RAW_MEALS_DAYS"), out int d) ? d : 5;
-        var rows = seeds.AsParallel().AsOrdered().SelectMany(seed => new[] { "free", "duties" }.Select(day => Run(seed, days, day))).ToList();
+        var rows = seeds.AsParallel().AsOrdered().SelectMany(seed => new[] { "free", "jobs" }.Select(day => Run(seed, days, day))).ToList();
         output.WriteLine($"meat meals by the band, {days} days of Band.Start a seed");
         output.WriteLine("seed  kind    raw  cooked  raw kcal  cooked kcal  raw at a fire  raw, camp fire burning  raw at Critical");
         foreach (var r in rows) output.WriteLine(r.Line);
@@ -56,9 +56,9 @@ public class RawMealsReport(ITestOutputHelper output)
         for (int day = 0; day < days; day++)
         {
             var living = members.Where(m => Sim.IsAlive(w.Agent(m))).Order().ToList();
-            var duties = kind == "duties" ? living.Select((m, i) => (m, new Duty(Duties[i % Duties.Length], null))).ToDictionary(x => x.m, x => x.Item2)
-                : new Dictionary<AgentId, Duty>();
-            var dawn = Band.Dawn(w, duties);
+            var jobs = kind == "jobs" ? living.Select((m, i) => (m, new Job(Jobs[i % Jobs.Length], null))).ToDictionary(x => x.m, x => x.Item2)
+                : new Dictionary<AgentId, Job>();
+            var dawn = Band.Dawn(w, jobs);
             var evs = new List<WorldEvent>();
             while (w.Minute < dawn.ReportMinute)
             {

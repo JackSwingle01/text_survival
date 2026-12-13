@@ -40,9 +40,11 @@ public class TileSheetTests
         return Enumerable.Range(0, m.Width).SelectMany(x => Enumerable.Range(0, m.Height).Select(y => new TileId(x, y))).Where(t => MapView.Explored(w, p, t));
     }
 
-    /// A small-game hotspot the player has found is named under Here and marked on the map as a discovery; unfound, neither.
-    [Fact]
-    public void A_found_small_game_hotspot_is_named_under_Here_and_marked_on_the_map()
+    /// A small-game hotspot or den the player has found is named under Here and marked on the map as a discovery; unfound, neither.
+    [Theory]
+    [InlineData(typeof(SmallGameFind))]
+    [InlineData(typeof(SmallGameDen))]
+    public void A_found_small_game_hotspot_or_den_is_named_under_Here_and_marked_on_the_map(Type kind)
     {
         var h = new GameHost();
         h.NewGame(Seed);
@@ -51,9 +53,10 @@ public class TileSheetTests
         var m = Map.Of(w);
         var hotspot = Enumerable.Range(0, m.Width).SelectMany(x => Enumerable.Range(0, m.Height).Select(y => new TileId(x, y)))
             .SelectMany(t => Pools.At(w, t).Select((def, i) => new PoolId(t, i)))
-            .First(id => Pools.Def(w, id) is SmallGameFind);
+            .First(id => Pools.Def(w, id).GetType() == kind);
         string name = Pools.Def(w, hotspot).Name;
         p.Tile = hotspot.Tile;
+        Memory.Of(p).Places.TryAdd(hotspot.Tile, new TileMemory { SeenMinute = w.Minute }); // stood there, as whoever found it has
         bool Marked() => MapView.Remembered(w, p).Places.Any(x => (x.X, x.Y) == (hotspot.Tile.X, hotspot.Tile.Y) && x.Discovery);
 
         Assert.DoesNotContain(Group(Look(h, hotspot.Tile), "Here").Entries, e => e.Fact.Label == name);
@@ -462,7 +465,7 @@ public class TileSheetTests
         var (h, w, p, her) = Fed();
         var camp = Memories.CampOf(w, p)!.Value;
         her.Tile = new TileId(camp.X - 1, camp.Y);
-        her.Mind.Plan = new Plan(Stat.Warmth, Priority.Want, w.Minute, 600);
+        her.Mind.Plan = new Plan(Goal.Warmth, Priority.Want, w.Minute, 600);
         her.Mind.Steps = [new PlanStep(StepVerb.Fire, camp)];
         her.Doing = new Doing { Plain = new Travel(her.Id, Direction.East), MinutesLeft = 20 };
         Assert.Equal("Walking east for warmth", Entry(Menu(h, her.Tile), her).Doing);
@@ -486,7 +489,7 @@ public class TileSheetTests
     public void Every_step_and_activity_has_an_icon()
     {
         foreach (var step in Enum.GetValues<StepVerb>())
-            Assert.NotNull(Words.ActivityIcon(new Sighting(default, Species.Wolf, 1, 0) { Stat = Stat.Food, Step = step }));
+            Assert.NotNull(Words.ActivityIcon(new Sighting(default, Species.Wolf, 1, 0) { Goal = Goal.Food, Step = step }));
         foreach (var def in Activities.All) Assert.NotEmpty(Words.ActivityIcon(def.Save));
     }
 
