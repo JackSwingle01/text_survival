@@ -184,6 +184,11 @@ node tools/serve.mjs /tmp/text-survival-web/wwwroot 8183   # then open http://12
 
 The host and its tests need no workload: `dotnet test rebuild/Web/Host.Tests`.
 
+**The icon font.** The page's icons come from `App/wwwroot/fonts/material-symbols.woff2`, Google's Material Symbols
+Outlined cut to the glyphs the page names, about 15 KB, not the full 4 MB font from Google. After the page names a new
+glyph, `node tools/icon-font.mjs` cuts a new subset and points `style.css` and both pages at it; `page.test.mjs` fails
+until it is run, and `shots.mjs` fails on any icon that shows its name.
+
 **Building against a clean Sim.** While someone else has the working tree's Sim mid-change, build
 against an extract of HEAD instead, which keeps their `bin/obj` untouched:
 

@@ -2112,7 +2112,16 @@ button {
 }
 
 /* ---------- the old web game's look on the rebuild's pieces (both layouts) ---------- */
-/* Material Symbols, as the old game drew its icons. The page turns ligatures off for its text; the glyphs need them. */
+/* Material Symbols, as the old game drew its icons, cut to the glyphs the page names in the one style it draws by
+   tools/icon-font.mjs, which also sets ?v= to the cut's hash. */
+@font-face {
+  font-family: "Material Symbols Outlined";
+  font-style: normal;
+  font-weight: 400;
+  font-display: block;
+  src: url("fonts/material-symbols.woff2?v=1a9e08cb1f") format("woff2");
+}
+/* The page turns ligatures off for its text; the glyphs need them. */
 .ms {
   /* biome-ignore lint/a11y/useGenericFontNames: an icon font has no generic stand-in */
   font-family: "Material Symbols Outlined";
@@ -2131,11 +2140,6 @@ button {
   font-feature-settings: "liga" 1;
   font-variant-ligatures: common-ligatures;
   -webkit-font-smoothing: antialiased;
-  font-variation-settings:
-    "FILL" 0,
-    "wght" 400,
-    "GRAD" 0,
-    "opsz" 24;
 }
 .ms.ico {
   width: 20px;

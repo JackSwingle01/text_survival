@@ -4,3 +4,6 @@
 # Regenerated from SaveFixtureTests.SampleWorld whenever a rule or the world generator changes; collapsed in
 # GitHub's diffs so it does not bury the change (documentation/save-format.md).
 rebuild/Sim.Tests/Fixtures/sample-save.json linguist-generated=true
+
+# Written by rebuild/Web/tools/icon-font.mjs: the full Material Symbols name list and the page's subset of it.
+rebuild/Web/tools/fixtures/material-symbols-*.txt linguist-generated=true
