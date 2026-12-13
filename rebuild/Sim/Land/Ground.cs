@@ -179,10 +179,18 @@ public static class Ground
         if (Map.IsOpenWater(m, tile, world.Minute)) return OpenWaterSurfaces.GetOrAdd(sub, OpenWaterOver);
         long target = world.Minute / StepMinutes * StepMinutes;
         var key = ClassOf(m, tile, sub);
-        if (world.SurfaceCache is not { } cache || cache.Minute != target) world.SurfaceCache = cache = (target, []);
-        if (cache.ByClass.TryGetValue(key, out var kept)) return kept;
+        var surfaces = SurfacesNow(world);
+        if (surfaces.TryGetValue(key, out var kept)) return kept;
         var state = world.GroundCache?.GetValueOrDefault(key) is { } known && known.LastUpdatedMinute == target ? known : OfClass(world, tile, sub, target);
-        return cache.ByClass[key] = new Column(state, sub).Surface;
+        return surfaces[key] = new Column(state, sub).Surface;
+    }
+
+    /// This step's surfaces by class: one object until the step ends or a test seam sets a class's state.
+    internal static Dictionary<GroundClass, Surface> SurfacesNow(World world)
+    {
+        long target = world.Minute / StepMinutes * StepMinutes;
+        if (world.SurfaceCache is not { } cache || cache.Minute != target) world.SurfaceCache = cache = (target, []);
+        return cache.ByClass;
     }
 
     /// The open water over each substrate, which nothing else changes: a route search over a lake asks it of every tile.

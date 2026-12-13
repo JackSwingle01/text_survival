@@ -112,7 +112,7 @@ public static class Trip
             if (scratch == null) return HalfOf(world, tile, null, Speed, sky);
             if (!keyed)
             {
-                scratch.PriceHalves(new HalvesKey(world.Minute, Speed, sky, world.SurfaceCache?.ByClass));
+                scratch.PriceHalves(new HalvesKey(world.Minute, Speed, sky, Ground.SurfacesNow(world)));
                 keyed = true;
             }
             int i = scratch.Index(tile);
@@ -124,7 +124,7 @@ public static class Trip
 
     /// What a bare tile's half is priced from, beside the tile: the minute, which sets the ground's step and open water; the
     /// walker's speed; the sky; and the ground's surfaces as Ground keeps them, which only a test seam replaces mid-step.
-    internal readonly record struct HalvesKey(long Minute, double Speed, WeatherSample Sky, object? Ground);
+    internal readonly record struct HalvesKey(long Minute, double Speed, WeatherSample Sky, Dictionary<GroundClass, Surface> Ground);
 
     /// One search's working state, flat by tile and kept on World between searches, never saved.
     /// A cell counts for this search only where its stamp is this search's Generation, so starting a search clears nothing.

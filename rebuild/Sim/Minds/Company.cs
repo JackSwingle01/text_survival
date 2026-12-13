@@ -80,9 +80,11 @@ public static class Company
     {
         var herd = new List<Agent> { animal };
         foreach (var other in Nearby.At(world, animal.Tile))
-            if (other.Tile == animal.Tile && IsKin(animal, other)) herd.Add(other);
+            if (IsKinHere(animal, other)) herd.Add(other);
         return herd;
     }
+
+    static bool IsKinHere(Agent animal, Agent other) => other.Tile == animal.Tile && IsKin(animal, other);
 
     public static List<Agent> HerdOfKind(World world, Agent animal) => HerdOf(world, animal).FindAll(k => k.Species == animal.Species);
 
@@ -99,7 +101,7 @@ public static class Company
             var group = new List<Agent> { a };
             if (FormsHerds(a.Species) && Sim.IsAlive(a))
                 foreach (var k in here)
-                    if (k.Tile == a.Tile && IsKin(a, k) && k.Species == a.Species && placed?.Contains(k.Id) != true) group.Add(k);
+                    if (IsKinHere(a, k) && k.Species == a.Species && placed?.Contains(k.Id) != true) group.Add(k);
             if (placed != null)
                 foreach (var k in group) placed.Add(k.Id);
             groups.Add(group);
