@@ -6,7 +6,7 @@ namespace Survival.Web;
 /// of the boundary a player's client uses; the page calls it only for ?scenario=.
 public static class Scenarios
 {
-    public static readonly IReadOnlyList<string> Names = ["supplied", "fight", "dead", "won", "winter", "trails", "bleeding", "frostbite", "fall", "nauseous", "teas", "sore", "cough", "cuts", "wet", "carcass", "frozen", "dusk", "nightfire", "buried", "frozenin", "occupied", "dead-body", "fed", "sheet", "remains", "found", "used", "used-winter", "opinion", "asked", "cold", "spent", "working", "prowler", "body"];
+    public static readonly IReadOnlyList<string> Names = ["supplied", "fight", "dead", "won", "winter", "trails", "bleeding", "frostbite", "fall", "nauseous", "teas", "sore", "cough", "cuts", "wet", "carcass", "frozen", "dusk", "nightfire", "buried", "frozenin", "occupied", "dead-body", "fed", "sheet", "remains", "found", "used", "used-winter", "opinion", "asked", "cold", "spent", "working", "prowler", "body", "den"];
 
     /// Prints laid for a scenario lie this near the player, where a few animals' fresh prints are noticed.
     const double PrintsNoticedTiles = 2;
@@ -339,6 +339,20 @@ public static class Scenarios
                     }
                     foreach (var wolf in wolves) w.Agents.Remove(wolf);
                     (p.Tile, p.Crossing) = (tile, null);
+                    Sim.Step(w, new Wait(AgentId.Player), 1);
+                    break;
+                }
+            // The Deadfall Maze's den found, the player stood at it with a lit torch: both ways to raid it on offer.
+            case "den":
+                {
+                    var m = Map.Of(w);
+                    var den = Enumerable.Range(0, m.Width * m.Height).Select(i => new TileId(i % m.Width, i / m.Width))
+                        .SelectMany(t => Pools.At(w, t).Select((def, i) => (Id: new PoolId(t, i), Def: def)))
+                        .FirstOrDefault(x => x.Def is SmallGameDen);
+                    if (den.Def == null) throw new InvalidOperationException($"The den scenario needs a Deadfall Maze; seed {w.Seed} has none");
+                    (p.Tile, p.Crossing) = (den.Id.Tile, null);
+                    Memory.Of(p).Discovered.Add(den.Id);
+                    w.Fires[new FireId(w.NextFireId++)] = new FireState { Tile = p.Tile, CarriedBy = p.Id, TorchMinutesLeft = 240 };
                     Sim.Step(w, new Wait(AgentId.Player), 1);
                     break;
                 }

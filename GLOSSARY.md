@@ -434,7 +434,7 @@ _Avoid_: pool, patch, resource node
 
 **Small game**:
 Prey too small to live as agents: ambient on every land tile, read from the ground's
-density and how far it has been taken down, and made into a carcass only when a snare or a hunt takes
+density and how far it has been taken down, and made into a carcass only when a snare, a hunt or a raid on a den takes
 one. Every taker draws from the same stock, which regrows over weeks. Small animals that behave
 are agents, not small game.
 _Avoid_: small animals, critters

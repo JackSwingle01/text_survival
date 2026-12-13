@@ -134,6 +134,7 @@ export const KIND_ICON = {
   abandon: 'ui/cancel',
   hunt: 'ui/target',
   huntsmallgame: 'ui/target',
+  raidden: 'ui/target',
   setsnare: 'trap',
   checksnare: 'ui/inspect',
   walkabout: 'ui/continue',

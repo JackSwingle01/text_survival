@@ -164,6 +164,10 @@
   // what could have killed it there (FoundCarcasses); eatenPct is what a killer ate.
   "FrozenSmallGame": { "name": "Frozen Carcass", "found": ["Something small lies frozen stiff in the snow."],
    "carcass": { "smallGame": true, "eatenPct": [0.3, 0.7], "frozen": true } },
+  // den: a den, no stock: the small game that dens in it, one of the tile's own of these kinds when raided (SmallGameDens),
+  // smoked out with a lit torch or reached for by hand. Placed only where a place's smallGame holds one of them.
+  "DeadfallDen": { "name": "Den in the Deadfall", "found": ["Under a root ball, a dark opening, and fresh tracks in the dirt. Something small lives in there.", "A hollow under the stacked logs, the earth at its mouth worn smooth. Something dens here. Smoke would drive it out."],
+   "den": ["Hare", "GroundSquirrel"] },
   // The old small-game territories found by searching (forest and clearing game trails, plain, hills, rocky): each makes
   // its tile's small game smallGameFactor times as dense (tuned by eye: the old territories added about 45% to
   // their terrain's density).

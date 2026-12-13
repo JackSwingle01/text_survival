@@ -121,6 +121,9 @@ public static class Report
                         case SmallGameFind sg:
                             Add(t, "small game find", FindCategory.Resource, null, Invariant($"{sg.Name} (small game x{sg.DensityFactor:0.##}){(FoundByAnyone(w, id) ? "" : ", hidden")}"));
                             break;
+                        case SmallGameDen den:
+                            Add(t, "small game den", FindCategory.Resource, null, $"{den.Name} ({string.Join(", ", den.Animals)}){(FoundByAnyone(w, id) ? "" : ", hidden")}");
+                            break;
                         case ForagePool or TreePool: break; // the skeleton: see the class comment
                         default: throw new InvalidOperationException($"Report has no row for pool {pools[i].GetType().Name}");
                     }
