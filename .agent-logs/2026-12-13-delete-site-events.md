@@ -23,3 +23,6 @@ such a tile's pools.
   ticket deletes.
 - Fingerprint, `--against origin/main`: same on seeds 1 to 4 and the world. The roll shift above is real but no
   fingerprint seed opens an affected tile's pools in two days; the spec deletes the draws on purpose.
+- Revised: the fast suite failed `CommentHygieneTests`: deleting `SiteEvent`'s two lines raised `SiteFeature.cs`
+  to 25% comments against its 24% ceiling. Dropped `SiteCache`'s comment, which restated its type and where
+  it is placed, and lowered the ceiling to 23%, where the file now is.

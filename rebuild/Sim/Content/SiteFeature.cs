@@ -32,7 +32,6 @@ public sealed record SiteStockItem(Resource Resource, int Units, double KgPerUni
 public sealed record SmallGameEntry(Species Animal, double Weight);
 /// Replaces its tile's small-game density and mix (terrain.json smallGame; SmallGame.Ground).
 public sealed record SiteSmallGame(double Density, IReadOnlyList<SmallGameEntry> Animals) : SiteFeature;
-/// A found cache of its kind (shelters.json caches), placed by Caches when the world is made.
 public sealed record SiteCache(string Name, CacheKind Cache) : SiteFeature;
 public sealed record SiteFind(string Find) : SiteFeature;
 /// What it gives now and the most it can be improved to; a cap left out is the kind's (shelters.json kinds). Placed by Shelters.
