@@ -35,7 +35,7 @@
 
 A fresh-context review of the first commit found five points; four fixed in their own commit:
 
-- Revised: gear put in a cache counts the water its going spills into the cache against the cache's room.
+- Revised: gear put in a cache counts the water it spills into the cache against the cache's room.
 - Revised: the stock stop says "you need an axe" when only tool-bound items are left (a deadfall's firewood by
   hand), as the refusal after it does; it said the stock was empty when it was not.
 - Revised: the kill site's opening reads "picked over to the bone", no longer "not empty".
