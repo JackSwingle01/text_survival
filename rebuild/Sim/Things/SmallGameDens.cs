@@ -9,7 +9,7 @@ public static class SmallGameDens
     public const double RefillHours = 48;
     // D: the chance something is home at a full stock, and a hand's grab at it, else it bites and bolts: together the old
     // game's odds for smoking and reaching in. A bite's wound is a small one.
-    const double OccupiedPct = 0.6, GrabPct = 0.6, BiteAmount = 0.08;
+    const double OccupiedChance = 0.6, GrabChance = 0.6, BiteAmount = 0.08;
 
     public const string NeedsATorch = "you need a lit torch to smoke it out";
     public static readonly StopReason Empty = StopReason.Finished("nothing is home"), Bitten = StopReason.Finished("it bites, and bolts"),
@@ -40,8 +40,9 @@ public static class SmallGameDens
     public static (double CatchPct, double BitePct)? Forecast(World world, PoolId id, DenWay way)
     {
         if (Pools.Def(world, id) is not SmallGameDen den) return null;
-        double home = Filling(world, id) || Denning(world, id.Tile, den) is not { Count: > 0 } ? 0 : OccupiedPct * SmallGame.StockPct(world, id.Tile);
-        return way == DenWay.Smoke ? (home, 0) : (home * GrabPct, home * (1 - GrabPct));
+        double home = Filling(world, id) || SmallGame.GroundAt(world, id.Tile) is not { } ground || Denning(ground, den).Count == 0
+            ? 0 : OccupiedChance * SmallGame.StockPct(world, id.Tile);
+        return way == DenWay.Smoke ? (home, 0) : (home * GrabChance, home * (1 - GrabChance));
     }
 
     static Refusal? Refusal(World world, RaidDen r)
@@ -50,7 +51,7 @@ public static class SmallGameDens
         var pools = Pools.At(world, agent.Tile);
         var id = new PoolId(agent.Tile, r.Pool);
         if (r.Pool < 0 || r.Pool >= pools.Count || pools[r.Pool] is not SmallGameDen || !Pools.Knows(world, agent.Id, id)) return new("no den here");
-        if (!Fauna.HasHands(agent)) return new("no hands to reach in with");
+        if (!Fauna.HasHands(agent)) return new("no hands to work a den with");
         if (SmallGame.GroundAt(world, agent.Tile) == null) return new(SmallGame.NoneHere);
         if (Crippled.Refusal(world, agent, Faculty.Dexterity) is { } crippled) return crippled;
         return r.Way == DenWay.Smoke && !Fire.HoldsLitTorch(world, agent.Id) ? new(NeedsATorch, new MissingState(Lack.Light)) : null;
@@ -62,17 +63,17 @@ public static class SmallGameDens
         if (r.Way == DenWay.Smoke && !Fire.HoldsLitTorch(world, agent.Id)) return TorchOut;
         if (minutesLeft > 1) return null;
         var id = new PoolId(agent.Tile, r.Pool);
+        if (Filling(world, id)) return Empty; // raiding it again does not put off its filling
         var home = Home(world, id);
         Pools.StateFor(world, id, () => new DenState()).RaidedMinute = world.Minute;
         if (home is not var (species, ground)) return Empty;
         var rng = world.Rng("den", agent.Id);
-        if (r.Way == DenWay.Reach && rng.NextDouble() >= GrabPct)
+        if (r.Way == DenWay.Reach && rng.NextDouble() >= GrabChance)
         {
             var bite = new DamageInfo(BiteAmount, DamageType.Pierce, BodyTarget.AnyArm, By: new Cause(null, $"a {Names.Lower(Names.Of(species))} in a den"));
             return Body.Injure(world, agent, agent.Tile, bite, events) ?? Bitten;
         }
-        SmallGame.Take(world, agent.Tile, ground);
-        var carcass = Combat.LeaveCarcass(world, agent.Tile, species, SpeciesTable.NewBody(species, rng), new Cause(agent.Id, Cause.Describe(world, agent.Id)));
+        var carcass = SmallGame.Catch(world, agent.Tile, ground, species, rng, new Cause(agent.Id, Cause.Describe(world, agent.Id)));
         events.Add(new SmallGameTaken(world.Minute, agent.Id, agent.Tile, species, carcass.Id));
         return SmallGame.Caught;
     }
@@ -80,22 +81,20 @@ public static class SmallGameDens
     /// Who is home: one draw for each time the den fills, so raiding again cannot draw again, against the stock as it is now.
     static (Species, SmallGameMix)? Home(World world, PoolId id)
     {
-        if (Filling(world, id) || SmallGame.GroundAt(world, id.Tile) is not { } ground) return null;
-        var denning = Denning(world, id.Tile, (SmallGameDen)Pools.Def(world, id))!;
+        if (SmallGame.GroundAt(world, id.Tile) is not { } ground) return null;
+        var denning = Denning(ground, (SmallGameDen)Pools.Def(world, id));
         if (denning.Count == 0) return null;
         long since = (Pools.StateOf(world, id) as DenState)?.RaidedMinute ?? 0;
         var rng = Rng.ForSystem(world.Seed, $"den {TileIdConverter.Format(id.Tile)} {id.Index} {since}");
-        if (rng.NextDouble() >= OccupiedPct * SmallGame.StockPct(world, id.Tile)) return null;
+        if (rng.NextDouble() >= OccupiedChance * SmallGame.StockPct(world, id.Tile)) return null;
         double pick = rng.NextDouble() * denning.Sum(a => a.Weight);
-        foreach (var a in denning)
-            if ((pick -= a.Weight) < 0) return (a.Animal, ground);
-        return (denning[^1].Animal, ground);
+        int drawn = 0;
+        while (drawn < denning.Count - 1 && (pick -= denning[drawn].Weight) >= 0) drawn++;
+        return (denning[drawn].Animal, ground);
     }
 
     static bool Filling(World world, PoolId id) =>
         Pools.StateOf(world, id) is DenState s && world.Minute - s.RaidedMinute < RefillHours * 60;
 
-    /// The tile's small game of the kinds that den, with their weights in its mix.
-    static List<SmallGameEntry>? Denning(World world, TileId tile, SmallGameDen den) =>
-        SmallGame.GroundAt(world, tile) is { } ground ? [.. ground.Animals.Where(a => den.Animals.Contains(a.Animal))] : null;
+    static List<SmallGameEntry> Denning(SmallGameMix ground, SmallGameDen den) => [.. ground.Animals.Where(a => den.Animals.Contains(a.Animal))];
 }

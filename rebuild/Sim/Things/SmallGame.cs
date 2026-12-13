@@ -142,7 +142,12 @@ public static class SmallGame
         var takeable = rates.Where(r => r.PerMinute > 0).ToArray();
         int drawn = 0;
         while (drawn < takeable.Length - 1 && (pick -= takeable[drawn].PerMinute) >= 0) drawn++;
-        var species = takeable[drawn].Species;
+        return Catch(world, tile, ground, takeable[drawn].Species, rng, cause);
+    }
+
+    /// One of the tile's small game taken: its whole carcass left and the stock lowered by one animal.
+    internal static Carcass Catch(World world, TileId tile, SmallGameMix ground, Species species, Rng rng, Cause cause)
+    {
         Take(world, tile, ground);
         return Combat.LeaveCarcass(world, tile, species, SpeciesTable.NewBody(species, rng), cause);
     }

@@ -156,6 +156,18 @@ public class SmallGameDenTests
     }
 
     [Fact]
+    public void RaidingADenThatIsFilling_DoesNotPutOffItsFilling()
+    {
+        var w = WithDen(out var den);
+        Sim.Step(w, new RaidDen(P, den.Index, DenWay.Reach), 60);
+        Assert.Equal(0, SmallGameDens.Forecast(w, den, DenWay.Smoke)!.Value.CatchPct);
+        w.Minute += Refill / 2;
+        Sim.Step(w, new RaidDen(P, den.Index, DenWay.Reach), 60);
+        w.Minute += Refill / 2 + 10;
+        Assert.True(SmallGameDens.Forecast(w, den, DenWay.Smoke)!.Value.CatchPct > 0);
+    }
+
+    [Fact]
     public void ATorchThatGoesOut_StopsTheSmoking_WithNothingCaught()
     {
         var w = WithDen(out var den);
