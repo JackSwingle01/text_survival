@@ -154,6 +154,53 @@ public class NpcStockTests(ITestOutputHelper output)
         Assert.Contains(MindOf(npc).Steps, s => s.At == camp);
     }
 
+    static void CampHolds(World w, Agent npc, Resource r, double kg)
+    {
+        var pile = Items.PileAt(w, MindOf(npc).Camp!.Value);
+        TestKit.Remove(pile, r);
+        TestKit.Give(pile, r, kg);
+    }
+
+    static Priority Ranked(World w, Agent npc, Goal goal)
+    {
+        Minds.Decide(w, npc, []);
+        return MindOf(npc).LastDecision!.Ranked.Where(x => x.Goal == goal).Select(x => x.Priority).FirstOrDefault();
+    }
+
+    static double BerriesKg(double kcal) => kcal / Items.Resources[Resource.Berries].KcalPerKg;
+
+    /// Sated, a store above its lower line raises no Want; below it, a Want.
+    [Theory]
+    [InlineData(0.6, Priority.None)]
+    [InlineData(0.4, Priority.Want)]
+    public void Sated_AStoreRaisesAWant_OnlyBelowItsLowerLine(double heldShare, Priority wanted)
+    {
+        var (w, npc) = Sated();
+        CampHolds(w, npc, Resource.Water, heldShare * Npc.WaterStockL);
+        Assert.Equal(wanted, Ranked(w, npc, Goal.Water));
+        (w, npc) = Sated();
+        CampHolds(w, npc, Resource.Berries, BerriesKg(heldShare * Npc.FoodStockKcal));
+        Assert.Equal(wanted, Ranked(w, npc, Goal.Food));
+    }
+
+    /// A stocking plan taken below the lower line holds while the store fills past it, and ends once the store is full.
+    [Fact]
+    public void Sated_AStoreSeenTo_HoldsItsWantUntilFull()
+    {
+        var (w, npc) = Sated();
+        CampHolds(w, npc, Resource.Water, 0.4 * Npc.WaterStockL);
+        Minds.Decide(w, npc, []);
+        var plan = MindOf(npc).Plan;
+        Assert.Equal(Goal.Water, plan?.Goal);
+        Assert.Equal(Priority.Want, plan!.Priority);
+        CampHolds(w, npc, Resource.Water, 0.8 * Npc.WaterStockL);
+        Minds.Decide(w, npc, []);
+        Assert.Same(plan, MindOf(npc).Plan);
+        CampHolds(w, npc, Resource.Water, Npc.WaterStockL);
+        Minds.Decide(w, npc, []);
+        Assert.NotSame(plan, MindOf(npc).Plan);
+    }
+
     [Fact]
     public void Sated_ButFatShortOfItsTarget_FoodIsAWant()
     {
