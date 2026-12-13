@@ -293,11 +293,11 @@ sealed class ViewBuilder(World world, int gen, AgentId? who = null)
             [.. shown.Where(c => c.Pct < 0.995).Select(c => new BodyFunctionDto(Names.Title(c.Function), Math.Round(c.Pct, 3)))],
             [.. b.Regions.SelectMany(r => r.Injuries.Select(i => new InjuryDto(Names.Injury(b, r, i), Words.Code(i.Kind), i.By?.What, i.Dealt, Math.Round(r.SeverityOf(i), 2))))],
             [.. skills.Where(s => s.Value.Level > 0).Select(s => new SkillDto(Names.Title(s.Key), s.Value.Level))],
-            Math.Round(b.ClothingClo, 2), ClothingHeat(b));
+            Clothing(b));
     }
 
-    public static ClothingHeatDto ClothingHeat(BodyState b) =>
-        new(Math.Round(b.ClothingHeatBufferPct, 3), Math.Round(Body.ClothingHeatCapacityF(b.ClothingWeightKg), 2));
+    public static ClothingDto Clothing(BodyState b) =>
+        new(Math.Round(b.ClothingHeatBufferPct, 3), Math.Round(Body.ClothingHeatCapacityF(b.ClothingWeightKg), 2), Math.Round(b.ClothingClo, 2));
 
     static IEnumerable<EffectDto> EffectsOf(BodyState b) =>
     [

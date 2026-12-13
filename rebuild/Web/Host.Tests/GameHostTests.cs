@@ -140,19 +140,21 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
 
     static IReadOnlyList<VerbDto> FireMenuOf(ViewDto v) => v.LocationFeatures.Single(t => t.Kind == "fire").Menu;
 
-    /// The clothing's heat store reaches the body's view as the sim holds it: its share full, and what it holds when full,
-    /// so the page can draw the old web game's warmth bar.
+    /// The clothing reaches the body's view as the sim holds it: its heat store's share full, what it holds when full, and
+    /// its insulation, so the page can draw the one clothing bar and its tip.
     [Fact]
-    public void The_body_view_carries_the_clothing_heat_store_and_its_capacity()
+    public void The_body_view_carries_the_clothing_heat_store_its_capacity_and_insulation()
     {
         var h = new GameHost();
         h.NewGame(Seed);
         var body = h.World.Agent(AgentId.Player).Body;
         body.ClothingHeatBufferPct = 0.42;
-        var heat = Parse(h.View()).Body.ClothingHeat;
-        Assert.Equal(0.42, heat.Pct, 3);
+        var clothing = Parse(h.View()).Body.Clothing;
+        Assert.Equal(0.42, clothing.Pct, 3);
         Assert.True(body.ClothingWeightKg > 0);
-        Assert.Equal(Body.ClothingHeatCapacityF(body.ClothingWeightKg), heat.CapacityF, 2);
+        Assert.Equal(Body.ClothingHeatCapacityF(body.ClothingWeightKg), clothing.CapacityF, 2);
+        Assert.True(body.ClothingClo > 0);
+        Assert.Equal(body.ClothingClo, clothing.Clo, 2);
     }
 
     /// With no snow on the tile the fire's menu does not offer melting it.

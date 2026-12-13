@@ -29,17 +29,18 @@ public class BandHostTests
         Assert.StartsWith("Day 2:", dusk.When);
     }
 
-    /// Each living person's entry carries their clothing's heat store, as the player's body view does.
+    /// Each living person's entry carries their clothing's heat store and insulation, as the player's body view does.
     [Fact]
-    public void Each_person_carries_their_clothing_heat_store()
+    public void Each_person_carries_their_clothing_heat_store_and_insulation()
     {
         var host = new BandHost();
         var dawn = View(host.New(3));
         var first = host.World.Agent(new AgentId(dawn.People[0].Id)).Body;
         first.ClothingHeatBufferPct = 0.6;
-        var heat = View(host.View()).People[0].ClothingHeat;
-        Assert.Equal(0.6, heat.Pct, 3);
-        Assert.Equal(Body.ClothingHeatCapacityF(first.ClothingWeightKg), heat.CapacityF, 2);
+        var clothing = View(host.View()).People[0].Clothing;
+        Assert.Equal(0.6, clothing.Pct, 3);
+        Assert.Equal(Body.ClothingHeatCapacityF(first.ClothingWeightKg), clothing.CapacityF, 2);
+        Assert.Equal(first.ClothingClo, clothing.Clo, 2);
     }
 
     [Fact]

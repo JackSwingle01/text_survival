@@ -61,7 +61,7 @@ function person(p, i) {
   chosen.set(p.id, { kind: c.kind, target });
   return `<div class="band-person">
     <b>${esc(p.name)}</b>
-    ${clothingBar(p.clothingHeat)}
+    ${clothingBar(p.clothing)}
     ${p.wants.length ? p.wants.map((w) => `<div class="${w.startsWith('needs') ? 'band-need' : 'band-want'}">${esc(w)}</div>`).join('') : '<div class="muted">Well</div>'}
     <select data-who="${p.id}" data-part="kind">${options(jobMenu(view.jobs), c.kind)}</select>
     ${list.length ? `<select data-who="${p.id}" data-part="target">${options(list, target)}</select>` : ''}
