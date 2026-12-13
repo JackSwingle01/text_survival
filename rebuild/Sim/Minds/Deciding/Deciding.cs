@@ -41,9 +41,9 @@ internal sealed partial class Deciding(World world, Agent agent, List<WorldEvent
     }
 
     /// An "all of" child: an amount of any of these resources, each kilo worth PerKg units. Counted: what is to hand is in the
-    /// amount already. UsedPerHour: what getting it uses up, so a source must bring more than its trip takes. Dry: tinder.
+    /// amount already. UsedPerHour: what getting it uses up, so a source must bring more than its trip takes. Dry: tinder. Cooks: raw food is cooked first.
     internal sealed record Req(string Name, IReadOnlyList<Resource> AnyOf, Func<Resource, double> PerKg, double Amount, ForageFocus Focus,
-        bool Counted = false, double UsedPerHour = 0, bool Dry = false);
+        bool Counted = false, double UsedPerHour = 0, bool Dry = false, bool Cooks = false);
 
     enum Via { PickUp, Gather, Butcher, Hunt }
 
@@ -69,9 +69,14 @@ internal sealed partial class Deciding(World world, Agent agent, List<WorldEvent
     static Recipe MeltRecipe => Stations.FireRecipes.Single(r => Stations.FromSnow(r) && r.Result.Resource == Resource.Water);
     static bool Cookable(Resource r) => CookRecipes.Any(c => Stations.InputOf(c) == r);
 
+    static Recipe? CookFor(Resource raw) => CookRecipes.Where(c => Stations.InputOf(c) == raw).MinBy(c => c.Minutes);
+
     static Req NeedReq(FireNeed need, double kg, double usedPerHour) =>
         new(need.Kind.ToString().ToLowerInvariant(), need.AnyOf, _ => 1, kg, ForageFocus.Fuel, Counted: true, usedPerHour, Dry: need.Kind == FireNeedKind.Tinder);
     static Req FoodReq(double kcal) => new("food", FoodResources, r => Items.Resources[r].KcalPerKg, kcal, ForageFocus.Food);
+
+    static double KcalCookedPerKg(Resource r) => CookFor(r) is { } cook
+        ? cook.Result.SharePct * Items.Resources[cook.Result.Resource!.Value].KcalPerKg : Items.Resources[r].KcalPerKg;
 
     internal static readonly Req WaterStock = new("water", [Resource.Water], _ => 1, Npc.WaterStockL, ForageFocus.General);
     internal static readonly Req FoodStock = FoodReq(Npc.FoodStockKcal);
