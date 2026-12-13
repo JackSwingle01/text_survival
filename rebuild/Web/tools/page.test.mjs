@@ -2,7 +2,7 @@
 //   node --test tools/page.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { pickOf, tileMenuBody } from '../App/wwwroot/tile-menu.js';
+import { followBar, pickOf, tileMenuBody } from '../App/wwwroot/tile-menu.js';
 import {
   veilKey,
   paceMs,
@@ -41,6 +41,7 @@ import {
   pressGate,
   DOUBLE_MS,
   DOUBLE_PX,
+  vitalLevel,
 } from '../App/wwwroot/util.js';
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 
@@ -1014,4 +1015,34 @@ test('one alone on the tile opens by itself; a closed list stays closed; one who
   assert.equal(pickOf(MENU.actors, 2), 2);
   assert.equal(pickOf(one, 2), 1);
   assert.equal(pickOf(MENU.actors, 9), null);
+});
+
+test('a followed person is named with a way to stop; one lost says why and that the menu stopped', () => {
+  const on = followBar({ name: 'Sura' });
+  assert.match(on, /Following <b>Sura<\/b>/);
+  assert.match(on, /id="unfollow"/);
+  const lost = followBar({ name: 'Sura', lost: 'Dead.' });
+  assert.match(lost, /<b>Sura<\/b><div>Dead\.<\/div><div class="muted">No longer following\.<\/div>/);
+  assert.doesNotMatch(lost, /id="unfollow"/);
+});
+
+test('company turns low and critical at its own Want and Need lines; the other vitals at the shared ones', () => {
+  const company = (pct) => vitalLevel({ stat: 'company', pct, wantPct: 0.5, needPct: 0.25 });
+  assert.deepEqual([company(0.6), company(0.4), company(0.2)], ['', 'low', 'crit']);
+  const food = (pct) => vitalLevel({ stat: 'food', pct });
+  assert.deepEqual([food(0.4), food(0.3), food(0.1)], ['', 'low', 'crit']);
+});
+
+test("a person's panel in the menu has a Company bar beside the others, coloured as it stands", () => {
+  const lonely = actor(7, 'Sura');
+  lonely.panel = {
+    ...lonely.panel,
+    vitals: [
+      { stat: 'food', pct: 0.9, details: [] },
+      { stat: 'company', pct: 0.2, details: ['20%'], wantPct: 0.5, needPct: 0.25 },
+    ],
+  };
+  const html = tileMenuBody({ ...MENU, actors: [lonely] }, { now: 600, picked: 7, unseen: '' });
+  assert.match(html, /tile-vital">Company<\/span><div class="bar bar--company"><div class="bar__fill danger"/);
+  assert.match(html, /tile-vital">Food<\/span><div class="bar bar--food"><div class="bar__fill "/);
 });
