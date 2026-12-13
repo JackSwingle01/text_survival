@@ -543,7 +543,8 @@ public static class Pools
         if (pools.Count == 0) tile.Pools = null;
     }
 
-    public const double FindChanceFactor = 1.085;
+    /// The mean of the luck each search once rolled, kept so yields stayed where they were.
+    const double FindChanceFactor = 1.085;
 
     public static string QualityWord(double density) => Content.Tables.Foraging.Quality.First(q => density >= q.AtLeast).Word;
 
@@ -965,7 +966,6 @@ public static class Pools
     public static bool Knows(World world, AgentId who, PoolId id) =>
         !IsHidden(Def(world, id)) || (world.Agent(who).Mind.Memory as Memory)?.Discovered.Contains(id) == true;
 
-    /// Searching where the agent stands.
     public static void Search(World world, Agent agent, double perceptionWeightedHours, List<WorldEvent> events) =>
         Search(world, agent, agent.Tile, perceptionWeightedHours, events);
 

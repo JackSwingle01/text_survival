@@ -46,3 +46,26 @@ Its structure lost nothing, since it held neither `LuckFactor` nor a `Gathered`.
 
 Revised: dated docs that mention the luck mood line, such as the roadmap and short-loop plan, are left as the history
 they are; `rebuild/Web/README.md` is brought up to date.
+
+## Review
+
+Revised: the hypothesis said the first hour's forecast is unchanged to the digit. Only the first minute is: the ground
+thins within the hour, by the chance of a find, which was not linear in the luck. Hours move by under 1%, 0.2% on the
+test's ground.
+
+Revised: pre-existing tests changed with the roll. `ASearch_RollsItsLuckOnce_HoweverItsStepsAreCut` keeps its other half
+as `ASearch_CutIntoSteps_IsToldOnce`. `Luck_IsSwingierBySearch_ThanMinuteByMinute` and the mood line test go with what
+they tested. The comments in `NarrationTests` and `WorkTests` that blamed luck now leave it out.
+
+Revised, from the review: `FindChanceFactor` is private and keeps its why. The room under the comment ratchet comes from
+deleting `Pools.Search`'s comment, which restated its name. "Is this session a forage" is `Work.IsForage`, shared by
+`Work.End` and `ViewBuilder`, not a third copy. The test splits into same-yield and old-mean tests, and the old-mean helper
+says it is frozen on purpose.
+
+Revised, review declined: folding ×1.085 into every forage row's abundance in content. That rewrites the rows #1078's open
+PR (#1094) is retuning, and the constant is one line. No decision record: the issue holds the decision, and removing a
+roll is easy to put back.
+
+Revised, review declined: the sampled column moving over 1% (Forest Berries 461 → 494, food day 3204 → 3044). It is the
+mean of 1000 hours on the seed's dice, and every draw after the removed luck roll moved. Rows' sampled/forecast spread is
+6% either side, with no bias, before and after. The issue's "hour and day figures" are read as the forecast columns.

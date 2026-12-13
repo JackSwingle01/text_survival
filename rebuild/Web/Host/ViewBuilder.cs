@@ -453,7 +453,7 @@ sealed class ViewBuilder(World world, int gen, AgentId? who = null)
         }
         if (underway.Activity is Gather g && !underway.Finished && Work.StockMinutesLeft(world, _player, g) is int stockLeft) total = Math.Min(total ?? int.MaxValue, underway.Done + stockLeft);
         var session = underway.Session;
-        var finds = session?.Pool is PoolId pool && Pools.Def(world, pool) is ForagePool
+        var finds = session != null && Work.IsForage(world, session)
             ? session.Finds.GroupBy(x => x.Resource).OrderBy(g => g.Min(x => x.Minute))
                 .Select(g => new FindDto(g.Key.ToString(), Names.Of(g.Key), StackKind(g.Key), g.Count(), Math.Round(g.Sum(x => x.Kg), 2), Items.IsDiscrete(g.Key) ? $"×{g.Count()}" : Names.Measure(g.Key, g.Sum(x => x.Kg)))).ToList()
             : null;

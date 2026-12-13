@@ -1000,10 +1000,12 @@ public static class Work
             Body.Perception(agent.Body, context), string.Join(", ", Body.PerceptionCosts(agent.Body, context)));
     }
 
+    public static bool IsForage(World world, WorkSession s) => s.Pool is PoolId p && Pools.Def(world, p) is ForagePool;
+
     public static void End(World world, Agent agent, WorkSession s, List<WorldEvent> events)
     {
         if (s.Activity is Butcher b) EndButcher(world, agent, b, s, events);
-        bool foraged = s.Minutes > 0 && s.Pool is PoolId searched && Pools.Def(world, searched) is ForagePool;
+        bool foraged = s.Minutes > 0 && IsForage(world, s);
         if (foraged) EndForage(world, agent, s, events);
         double? density = foraged ? Pools.ForageDensity(world, s.Pool!.Value) : null;
         if (!Items.IsEmpty(s.Got))

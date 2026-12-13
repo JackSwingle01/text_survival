@@ -23,26 +23,38 @@ public class ForageRestoreTests(ITestOutputHelper output)
 
     // ---- yields from the ground, not a roll ----
 
-    [Fact]
-    public void TwoSearches_OfOneLength_OnLikeGround_ExpectTheSameYield_TodaysMean()
+    static World Fresh(int seed)
     {
-        // Two worlds whose dice differ, the same fresh ground at the same density: a search of the same length expects the same.
-        var a = WithPools(Forage);
-        var b = TestWorlds.Bare(18);
-        b.FixedWeather = Mild;
-        b.PoolCache = new() { [Map.Of(b).Camp] = [Forage] };
-        foreach (int minutes in new[] { 1, 30, 60 })
-        {
-            var expected = Pools.ExpectedForage(a, ForageId(a), minutes);
-            Assert.Equal(expected, Pools.ExpectedForage(b, new PoolId(Map.Of(b).Camp, 0), minutes));
-            var before = MeanOverTheOldLuck(Forage, minutes);
-            output.WriteLine($"{minutes} min: {expected.Values.Sum():0.0000} kg, before {before.Values.Sum():0.0000} kg");
-            foreach (var (r, kg) in before) Assert.Equal(kg, expected[r], kg * (minutes == 1 ? 1e-9 : 0.005));
-        }
+        var w = TestWorlds.Bare(seed);
+        w.FixedWeather = Mild;
+        w.PoolCache = new() { [Map.Of(w).Camp] = [Forage] };
+        return w;
+    }
+
+    [Theory, InlineData(1), InlineData(30), InlineData(60)]
+    public void TwoSearches_OfOneLength_OnLikeGround_ExpectTheSameYield(int minutes)
+    {
+        // Two worlds whose dice differ, the same fresh ground at the same density.
+        var a = Fresh(17);
+        var b = Fresh(18);
+        Assert.Equal(Pools.ExpectedForage(a, ForageId(a), minutes), Pools.ExpectedForage(b, ForageId(b), minutes));
+    }
+
+    [Theory, InlineData(1), InlineData(30), InlineData(60)]
+    public void ASearchExpects_TheMeanOfTheOldLuck(int minutes)
+    {
+        var w = Fresh(17);
+        var expected = Pools.ExpectedForage(w, ForageId(w), minutes);
+        var before = MeanOverTheOldLuck(Forage, minutes);
+        output.WriteLine($"{minutes} min: {expected.Values.Sum():0.0000} kg, before {before.Values.Sum():0.0000} kg");
+        // The first minute is exact. Past it the ground thins only when something turns up, and the chance of a find was
+        // not linear in the luck, so an hour comes out 0.2% under.
+        foreach (var (r, kg) in before) Assert.Equal(kg, expected[r], kg * (minutes == 1 ? 1e-9 : 0.005));
     }
 
     /// The forecast as it stood with a luck rolled for each search, averaged over the rolls, on fresh ground with no
-    /// focus: the yield the ground's own find chance has to keep.
+    /// focus: the yield the ground's own find chance has to keep. Frozen on purpose: it pins
+    /// the yields the roll's removal kept, so it does not follow ExpectedForage.
     static Dictionary<Resource, double> MeanOverTheOldLuck(ForagePool def, int minutes)
     {
         (double Pct, double Factor)[] luck = [(0.15, 0.5), (0.60, 1.0), (0.20, 1.5), (0.04, 2.0), (0.01, 3.0)];
@@ -68,7 +80,7 @@ public class ForageRestoreTests(ITestOutputHelper output)
     }
 
     [Fact]
-    public void ASearch_CutIntoSteps_IsToldOnce_WithItsGround()
+    public void ASearch_CutIntoSteps_IsToldOnce()
     {
         var w = WithPools(Forage);
         var events = new List<WorldEvent>();
