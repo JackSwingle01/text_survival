@@ -63,6 +63,7 @@ public class LazyCatchUpTests
         ["Receipt.SinceMinute"] = "since when a memory holds",
         ["SeenFood.Minute"] = "when it was noticed",
         ["Sighting.Minute"] = "when it was seen",
+        ["SeenLast.Minute"] = "when one of its kind was last seen: forgetting them is a fixed timer from then",
         ["Sign.MadeMinute"] = "when a sign was made",
         ["SeenSign.MadeMinute"] = "when a sign was made, as read",
         ["TileMemory.SeenMinute"] = "when it was seen",

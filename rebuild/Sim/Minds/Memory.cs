@@ -381,12 +381,6 @@ public sealed record Sighting(TileId Tile, Species Species, int Count, long Minu
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public List<AgentId>? Others { get; init; }
 }
 
-/// Where it last saw one of its kind, and whether it has since looked there and found them gone.
-public readonly record struct SeenLast(TileId Tile, Species Species, long Minute)
-{
-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool Gone { get; init; }
-}
-
 [Flags]
 public enum Danger
 {
