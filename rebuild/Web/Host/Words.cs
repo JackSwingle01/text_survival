@@ -69,7 +69,7 @@ static class Words
         "walkabout" or "study" or "searchbody" => "ui/inspect",
         "putdown" or "bury" or "putdowngear" => "ui/storage",
         "pickup" or "pickupgear" or "packtent" or "takeupsnare" => "ui/backpack",
-        "repaircache" or "improveshelter" or "digout" or "breakfree" => "construction",
+        "repaircache" or "improveshelter" or "digout" or "breakfree" or "burybody" => "construction",
         "wear" or "takeoff" => "ui/equip",
         "fight" => "ui/spear",
         "travel" => "ui/follow",
