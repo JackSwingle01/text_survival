@@ -21,7 +21,7 @@ public class TrailsReport(ITestOutputHelper output)
 
     static string Run(int seed, int days)
     {
-        var w = World.New(seed);
+        var w = TestWorlds.New(seed);
         var agent = w.Agent(NpcBench.Spawn(w, Map.Of(w).Camp));
         var line = new System.Text.StringBuilder($"seed {seed,5}:");
         int walking = 0;
