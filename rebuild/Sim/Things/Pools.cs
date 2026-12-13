@@ -12,11 +12,11 @@ public sealed record ForageItem(Resource Resource, double Abundance, double MinK
 public sealed record TreePool(string Name, Resource? Wood, double MinutesToFell, int? Trees = null, double RespawnHoursPerTree = 168) : PoolDef(Name);
 
 /// Each MinutesPerUnit cycle yields one unit of every item still there; salvage and details are one
-/// cycle holding everything. Stings and DormantInIceSeason: discoveries.json's header. Stagnant: the water it gives while its water is not ice is Stagnant.
+/// cycle holding everything. Stings and DormantInIceSeason: discoveries.json's header. Stagnant: the water it gives while its water is not ice is Stagnant. ShutByIce: Pools.IsShut.
 public sealed record StockPool(
     string Name, string Verb, StockKind Kind, int MinutesPerUnit, IReadOnlyList<StockItem> Items, double RevealAtHours,
     double PlacementHeightM = 0.6, IReadOnlyList<Gear>? Gear = null, IReadOnlyList<string>? Found = null, StockLook? Frozen = null,
-    Stings? Stings = null, bool DormantInIceSeason = false, bool Stagnant = false) : PoolDef(Name);
+    Stings? Stings = null, bool DormantInIceSeason = false, bool Stagnant = false, bool ShutByIce = false) : PoolDef(Name);
 public sealed record Stings(string By, IReadOnlyList<Accident> Hits);
 public sealed record StockLook(string Name, string Verb, IReadOnlyList<string>? Found);
 /// PieceKgs: a salvage's or a pile's pieces as rolled, one unit of them all; null for a harvest, whose unit is a piece.
@@ -225,10 +225,17 @@ public static class Pools
         if (terrain.Row().Trees is TreeRow trees) pools.Add(new TreePool(trees.Name, null, trees.MinutesToFell));
         pools.AddRange(Details(terrain, rng));
         pools.AddRange(Discoveries(terrain, rng, SmallGameAnimals));
+        // A lake, drawn as a site's water is: last, so the draws before it and saved pools' indices stay as they were.
+        if (terrain == Terrain.Water) pools.Add(Lake);
         return (pools, rng);
 
         IReadOnlyList<SmallGameEntry>? SmallGameAnimals() => SmallGame.BaseAt(seed, m, tile)?.Animals;
     }
+
+    static StockPool WaterToDraw(string name, double revealAtHours) =>
+        new(name, "Draw water", StockKind.Harvest, 1, [new StockItem(Resource.Water, 100, 1.0, 0.1)], revealAtHours);
+
+    static readonly StockPool Lake = WaterToDraw("Lake", 0) with { Frozen = new StockLook("Frozen Lake", "Draw water", null), ShutByIce = true };
 
     static ForagePool TerrainForage(Terrain terrain, Rng rng)
     {
@@ -260,8 +267,7 @@ public static class Pools
                     yield return Make(Finds.Finds[find.Find], rng, f.RevealAtHours);
                     break;
                 case SiteWater { Frozen: false } w:
-                    yield return new StockPool(w.Name, "Draw water", StockKind.Harvest, 1, [new StockItem(Resource.Water, 100, 1.0, 0.1)], f.RevealAtHours,
-                        Stagnant: w.Stagnant);
+                    yield return WaterToDraw(w.Name, f.RevealAtHours) with { Stagnant = w.Stagnant };
                     break;
             }
         }
@@ -581,6 +587,8 @@ public static class Pools
 
     /// Water drawn from this pool now would be Stagnant: a still source's, while its water is not ice.
     public static bool DrawsStagnant(World world, PoolId id) => Def(world, id) is StockPool { Stagnant: true } && !WaterIsIce(world, id.Tile);
+
+    public static bool IsShut(World world, PoolId id) => Def(world, id) is StockPool { ShutByIce: true } && WaterIsIce(world, id.Tile);
 
     /// The map's test: the lake's ice or the ground's standing water's. Where no water stands, the lake's season.
     static bool WaterIsIce(World world, TileId tile)

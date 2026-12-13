@@ -21,7 +21,7 @@ public class CrossingTests
     {
         var m = TestWorlds.Map(17);
         var t = m.PassStageIndex.Single(s => s.Value == index).Key;
-        Assert.Equal(name, Map.Describe(m, t));
+        Assert.Equal(name, Map.Describe(m, t, 0));
         Assert.Equal((hazard, wind, cover, visibility, tempF),
             (Map.TerrainHazardLevel(m, t), Map.WindFactor(m, t), Map.OverheadCover(m, t), Map.Visibility(m, t), Map.TemperatureDeltaF(m, t)));
         Assert.Equal(Terrain.Rock, m.TerrainAt(t));

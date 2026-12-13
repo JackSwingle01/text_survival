@@ -501,6 +501,13 @@ export function createMap(canvas, state, { onHover, onClick, onBody = () => {} }
       return m.known.charCodeAt(y * m.width + x) !== 46;
     },
     inSight: (x, y) => visible.has(y * state().view.map.width + x),
-    terrainName: (code) => ({ c: 'cave', e: 'cave mouth' })[code] ?? TERRAIN[code],
+    /** A known tile's name for the hover: a Water tile is the lake it holds, frozen as the map draws it. */
+    terrainName: (code, x, y) => {
+      if (code === 'W') {
+        const m = state().view.map;
+        return m.frozenWater.includes(y * m.width + x) ? 'frozen lake' : 'lake';
+      }
+      return { c: 'cave', e: 'cave mouth', D: 'deep water' }[code] ?? TERRAIN[code];
+    },
   };
 }

@@ -2231,7 +2231,7 @@ function hoverTile(t, e) {
       rows.push(`${img('ui/warning')}Fall risk ${pct(w.trip.risk.totalPct)}`);
     if (!map.inSight(t.x, t.y)) rows.push('<span class="muted">as you last saw it</span>');
   }
-  tipEl.innerHTML = `<div class="t">${px(named?.name ?? (code === '.' ? 'Unexplored' : cap(map.terrainName(code))))}</div>${rows.map((r) => `<div class="r">${r}</div>`).join('')}`;
+  tipEl.innerHTML = `<div class="t">${px(named?.name ?? (code === '.' ? 'Unexplored' : cap(map.terrainName(code, t.x, t.y))))}</div>${rows.map((r) => `<div class="r">${r}</div>`).join('')}`;
   const r = $('mapArea').getBoundingClientRect();
   tipEl.style.left = `${e.clientX - r.left}px`;
   tipEl.style.top = `${e.clientY - r.top - 14}px`;

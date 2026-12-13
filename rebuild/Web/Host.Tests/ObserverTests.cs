@@ -99,7 +99,7 @@ public class ObserverTests
         var camp = Survival.Map.Of(o.World).Camp;
         o.Spawn("npc", camp.X, camp.Y);
         var t = Tile(o.Inspect(camp.X, camp.Y));
-        Assert.Equal(Survival.Map.Describe(Survival.Map.Of(o.World), camp), t.Place);
+        Assert.Equal(Survival.Map.Describe(Survival.Map.Of(o.World), camp, o.World.Minute), t.Place);
         Assert.Contains(t.Features, f => f.Kind == "shelter"); // the camp overhang World.New places
         var npc = o.World.Agents.Values.Single(x => (!x.Mind.FromInput && x.Species == Species.Human));
         Assert.Contains(t.Features, f => f.Kind == "agent" && f.Name == Survival.Names.Person(o.World, npc.Id));

@@ -391,6 +391,7 @@ public static class Work
                         ShelterFind f => new($"the {f.Name} is shelter, not something to gather"),
                         CarcassFind or PileFind => new("nothing like that here"), // found, it lies on the tile as itself
                         SmallGameFind or SmallGameDen => new("nothing like that here"),
+                        StockPool when Pools.IsShut(world, id) => new("the water here is ice"),
                         StockPool when !Pools.HasStock(world, id) => new(NothingLeft(world, id)),
                         StockPool when Pools.MissingTool(world, id, pack) is ToolType t => new($"you need {Names.A(Names.Of(t))}", new MissingTool(t)),
                         StockPool when Pools.WaterFull(world, id, pack) => WaterFull(pack),

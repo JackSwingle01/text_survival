@@ -142,7 +142,7 @@ sealed class ViewBuilder(World world, int gen, AgentId? who = null)
         var to = Map.Step(_player.Tile, go.Dir);
         bool known = MapView.Explored(world, _player, to);
         return new TripDto(t.TotalMinutes, [.. t.Terms.Where(x => x.Minutes != 0).Select(x => new TripTermDto(x.Factor, x.Minutes))],
-            known ? Map.Describe(M, to) : "unexplored ground", known,
+            known ? Map.Describe(M, to, world.Minute) : "unexplored ground", known,
             risk is { TotalPct: > 0 } r ? OddsOf(r) : null);
     }
 
@@ -244,7 +244,7 @@ sealed class ViewBuilder(World world, int gen, AgentId? who = null)
     PlaceDto Place()
     {
         var t = _player.Tile;
-        return new PlaceDto(Map.Describe(M, t), Names.Title(M.TerrainAt(t)), t.X, t.Y, t == Memories.CampOf(world, _player), Map.IsDark(M, t), Map.DiscoveryText(world, t));
+        return new PlaceDto(Map.Describe(M, t, world.Minute), Names.Cap(Names.TerrainOf(M, t, world.Minute)), t.X, t.Y, t == Memories.CampOf(world, _player), Map.IsDark(M, t), Map.DiscoveryText(world, t));
     }
 
     FireDto? FireHere()
@@ -342,7 +342,7 @@ sealed class ViewBuilder(World world, int gen, AgentId? who = null)
         if (b.BloodPct < Priorities.HealthNeedBloodPct) needs.Add(new("Blood", Names.Pct(b.BloodPct)));
         long at = b.DiedMinute ?? world.Minute;
         return new DeathDto(what, cause.Who != null ? cause.What : null, [.. Names.Injuries(b, dressingHours: false)], [.. EffectsOf(b)], needs,
-            Map.Describe(M, _player.Tile), Weather.DayNumber(at), Weather.MinuteOfDay(at));
+            Map.Describe(M, _player.Tile, at), Weather.DayNumber(at), Weather.MinuteOfDay(at));
     }
 
     const string BloodLoss = "Blood loss", Wounds = "Wounds";
