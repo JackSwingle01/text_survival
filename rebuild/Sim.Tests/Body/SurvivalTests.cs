@@ -359,7 +359,7 @@ public class SurvivalTests
             if (minute++ % 60 == 0) Body.Drink(body, 200);
             if (halfGoneDay == null && body.MuscleKg < halfOfFresh) halfGoneDay = minute / 1440.0;
         });
-        Assert.InRange(minutes / 1440.0, 40, 75);
+        Assert.InRange(minutes / 1440.0 * SlowClock.Factor, 40, 75); // calendar days, on the slow clock
         Assert.Equal("starvation", Body.CauseOfDeath(b).What);
         Assert.NotNull(halfGoneDay);
         Assert.InRange(minutes / 1440.0 - halfGoneDay!.Value, 0.5, 2); // the heart lasts about a day

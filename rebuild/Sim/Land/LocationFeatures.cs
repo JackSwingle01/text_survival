@@ -50,9 +50,10 @@ public readonly record struct Cause(
         if (who == AgentId.Player) return "the player";
         if (!world.Agents.TryGetValue(who, out var a)) return "someone";
         if (Fauna.HasHands(a)) return Names.Person(world, who);
-        string species = a.Species.ToString().ToLowerInvariant();
-        if (Company.HerdOfKind(world, a).Count <= 1) return $"a {species}";
-        return Fauna.BehaviorOf(a.Species) == SpeciesBehavior.Prey ? $"a {species} herd" : $"a {species} pack";
+        // A kind with no word for its group is named one at a time: the verbs after a name agree with one.
+        var group = Names.Group(a.Species);
+        if (group.Noun is not { } noun || Company.HerdOfKind(world, a).Count <= 1) return Names.A(Names.Of(a.Species));
+        return $"{Names.A(noun)} of {group.Plural}";
     }
 
     public static Cause By(World world, AgentId who) => new(who, Describe(world, who));

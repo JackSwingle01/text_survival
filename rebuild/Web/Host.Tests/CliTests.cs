@@ -136,7 +136,7 @@ public class CliTests
         long before = cli.View.Minute;
         cli.Run("wait 60");
         var after = cli.View;
-        Assert.Null(after.Job is { Finished: false } ? after.Job : null);
+        Assert.Null(after.Underway is { Finished: false } ? after.Underway : null);
         Assert.Equal(60, after.Minute - before);
     }
 
@@ -163,7 +163,7 @@ public class CliTests
             cli.Run($"do {forage.Label}");
         }
         var after = cli.View;
-        Assert.False(after.Job is { Finished: false }, "the CLI left the body's sleep under way");
+        Assert.False(after.Underway is { Finished: false }, "the CLI left the body's sleep under way");
         Assert.False(Body.IsAsleep(host.World.Agent(AgentId.Player).Body));
         Assert.Contains("You are no longer asleep.", output.ToString());
     }
@@ -346,13 +346,19 @@ public class CliTests
         var (_, cli, output) = Start();
         output.GetStringBuilder().Clear();
         cli.Run("look");
-        var sheet = cli.View.Sheet!;
+        var menu = cli.View.Look!;
+        var sheet = menu.Sheet!;
         string text = output.ToString();
         Assert.Contains($"{sheet.Title} at {sheet.X},{sheet.Y}, in sight", text);
         foreach (var g in sheet.Groups.Where(g => g.Entries.Count > 0)) Assert.Contains($"[{g.Title}]", text);
-        foreach (var e in sheet.Groups.SelectMany(g => g.Entries).Where(e => e.Opinion != null))
-            Assert.Contains($"Opinion of you: {(e.Opinion!.Value > 0 ? "+" : "")}{e.Opinion.Value.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)}", text);
-        Assert.Contains(sheet.Groups.SelectMany(g => g.Entries), e => e.Opinion != null);
+        Assert.Contains("[Who is here]", text);
+        foreach (var a in menu.Actors)
+        {
+            Assert.Contains($"{a.Name}: {a.Doing}", text);
+            if (a.Opinion is { } o)
+                Assert.Contains($"Opinion of you: {(o.Value > 0 ? "+" : "")}{o.Value.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)}", text);
+        }
+        Assert.Contains(menu.Actors, a => a.Opinion != null);
         output.GetStringBuilder().Clear();
         cli.Run("look 0 0");
         Assert.Contains("0,0: never seen", output.ToString());

@@ -37,7 +37,7 @@ const verb = (t, label, kind = 'work', extra = {}) => ({
   arg: { verb: '1.1' },
   minute: 0,
   place: 'Camp',
-  job: { label, kind, finished: false },
+  underway: { label, kind, finished: false },
   ...extra,
 });
 const done = (t, label, minute, kind = 'work', extra = {}) => ({
@@ -47,7 +47,7 @@ const done = (t, label, minute, kind = 'work', extra = {}) => ({
   minute,
   clock: `Day ${1 + Math.floor((540 + minute) / 1440)} 09:00`,
   place: 'Camp',
-  job: { label, kind, finished: true, outcome: 'finished' },
+  underway: { label, kind, finished: true, outcome: 'finished' },
   ...extra,
 });
 const ui = (t, arg) => ({ t, op: 'ui', arg });
@@ -57,7 +57,7 @@ const tick = (t, minute) => ({
   arg: { wait: 1 },
   minute,
   place: 'Camp',
-  job: { label: 'Wait', kind: 'wait', finished: true },
+  underway: { label: 'Wait', kind: 'wait', finished: true },
 });
 
 test('sessions read their chunks in order and count the numbers that never arrived', () => {
@@ -135,7 +135,7 @@ test('a quit is a session silent ten minutes that neither died nor won, with wha
       born(T0, 1),
       verb(T0 + 10 * S, 'Forage', 'gather'),
       verb(T0 + 20 * S, 'Cut cattails', 'gather', {
-        job: { label: 'Cut cattails', outcome: 'refused', reason: 'No knife', finished: true },
+        underway: { label: 'Cut cattails', outcome: 'refused', reason: 'No knife', finished: true },
       }),
       ui(T0 + 25 * S, { drawer: 'pack' }),
       tick(T0 + 30 * S, 5),
@@ -172,7 +172,7 @@ test('friction: rage and dead clicks, drawers shut with nothing done, a refusal 
       ui(T0 + 13 * S, { drawer: 'job' }),
       ui(T0 + 14 * S, { drawer: null }),
       verb(T0 + 15 * S, 'Hunt small game', 'hunt', {
-        job: { label: 'Hunt small game', outcome: 'refused', finished: true },
+        underway: { label: 'Hunt small game', outcome: 'refused', finished: true },
       }),
       verb(T0 + 16 * S, 'Set a small game snare', 'make'),
     ],

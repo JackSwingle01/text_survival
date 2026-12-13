@@ -472,11 +472,11 @@ public class CombatTests
     public void EachRoundIsOneMinute_RefusalsCostNothing()
     {
         var (w, t) = Field();
-        Assert.Equal("You are not in a fight.", Sim.Step(w, new Fight(AgentId.Player, CombatAction.Wait), 1).InterruptedReason);
+        Assert.Equal("You are not in a fight.", Sim.Step(w, new Fight(AgentId.Player, CombatAction.Wait), 1).Reason);
         var e = PlayerVs(w, t, Species.Wolf, 20);
         var refused = Sim.Step(w, new Fight(AgentId.Player, CombatAction.Attack), 1);
         Assert.Equal(0, refused.MinutesElapsed);
-        Assert.Equal("Out of reach.", refused.InterruptedReason);
+        Assert.Equal("Out of reach.", refused.Reason);
         Assert.Equal(0, w.Minute);
         Assert.Equal(0, e.Rounds);
 
@@ -484,10 +484,10 @@ public class CombatTests
         Assert.Equal(1, round.MinutesElapsed);
         Assert.Equal(1, w.Minute);
         Assert.Equal(1, e.Rounds);
-        Assert.Equal("You are in a fight.", Sim.Step(w, new Travel(AgentId.Player, Direction.North), 1).InterruptedReason);
-        Assert.Equal("You are in a fight.", Sim.Step(w, new Wait(B(e).Agent), 1).InterruptedReason);
+        Assert.Equal("You are in a fight.", Sim.Step(w, new Travel(AgentId.Player, Direction.North), 1).Reason);
+        Assert.Equal("You are in a fight.", Sim.Step(w, new Wait(B(e).Agent), 1).Reason);
         Assert.Equal(1, w.Minute);
-        Assert.StartsWith("Only the player", Sim.Step(w, new Fight(B(e).Agent, CombatAction.Wait), 1).InterruptedReason);
+        Assert.StartsWith("Only the player", Sim.Step(w, new Fight(B(e).Agent, CombatAction.Wait), 1).Reason);
     }
 
     [Fact]
@@ -684,7 +684,7 @@ public class CombatTests
         Assert.Same(wounded, w.Agent(escaped.Agent).Body);
         Assert.Equal(Species.Caribou, w.Agent(escaped.Agent).Species);
         // It lived the round's minute before it got away: one minute of mending off the wound.
-        Assert.Equal(0.3 + (0.4 - Fauna.MendPctPerMinute) * 0.5, escaped.Severity, 9);
+        Assert.Equal(0.3 + (0.4 - Fauna.MendPctPerMinute * SlowClock.Factor) * 0.5, escaped.Severity, 9);
         Assert.Equal(CombatResult.AnimalFled, r.Events.OfType<EncounterEnded>().Single(f => f.Agent == AgentId.Player).Result);
     }
 

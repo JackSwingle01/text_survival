@@ -350,7 +350,7 @@ public class KillChainTests
         for (int i = 0; i < 60 && Carcasses.Find(w, camp, c.Id) != null && stopped != Work.PackFull; i++)
         {
             (player.Body.HydrationMl, player.Body.CaloriesKcal, player.Body.SleepDebtMinutes) = (3000, 2000, 60);
-            stopped = Sim.Step(w, new Butcher(P, c.Id, ButcherMode.Careful), 15).InterruptedReason;
+            stopped = Sim.Step(w, new Butcher(P, c.Id, ButcherMode.Careful), 15).Reason;
         }
         Assert.True(Carcasses.AllCut(c), $"stopped: {stopped}");
         foreach (var (r, kg) in onIt)
@@ -398,7 +398,7 @@ public class KillChainTests
         Items.Pack(w, P).Gear.Add(Items.Make("flint_knife"));
         var bones = Carcasses.Bones(w, camp, "Bison", 800, 60, w.Minute, new Cause(null, "a wolf pack"), Remains.GoneHours - 0.5);
         var r = Sim.Step(w, new Butcher(P, bones.Id), 180);
-        Assert.Equal("there's nothing left to butcher", r.InterruptedReason);
+        Assert.Equal("there's nothing left to butcher", r.Reason);
         Assert.Null(Carcasses.Find(w, camp, bones.Id));
     }
 
@@ -593,7 +593,7 @@ public class KillChainTests
 
     /// Hyenas trail a pack on its kill, wait a tile off it while the pack holds it, and move in once the pack is gone.
     [Theory]
-    [InlineData(0.2)] // nothing due: Scavenge's attractor draws them
+    [InlineData(0.3)] // food a Want, short of fed: Scavenge's attractor draws them
     [InlineData(0.8)] // hungry, with nothing else sensed: the roam does
     public void Hyenas_ShadowAPackOnItsKill_AndMoveInWhenItLeaves(double hunger)
     {
@@ -675,7 +675,7 @@ public class KillChainTests
         Assert.Equal("people it will not come at are here", Sim.Refusal(w, TestKit.Feed(w, ravens))?.Reason); // an awake person is too much for a raven
         w.Agent(P).Tile = camp;
         Animals.Spawn(w, Species.Wolf, tile, 2);
-        Assert.Equal("a wolf pack occupies it", Sim.Refusal(w, TestKit.Feed(w, ravens))?.Reason);
+        Assert.Equal("a pack of wolves occupies it", Sim.Refusal(w, TestKit.Feed(w, ravens))?.Reason);
         foreach (var id in w.Agents.Values.Where(a => a.Species == Species.Wolf).Select(a => a.Id).ToList()) Agents.Remove(w, id);
         Sim.Advance(w, 5 * 1440);
         Assert.True(Items.Have(w.Tiles[tile].Pile!, Resource.RawMeat) < 5, "five days unwatched and nothing taken");
@@ -714,11 +714,11 @@ public class KillChainTests
         Assert.Null(Sim.Refusal(w, TestKit.Graze(w, caribou)));
         var wolves = Animals.Spawn(w, Species.Wolf, tile, 3);
         Assert.NotNull(Sim.Refusal(w, TestKit.Feed(w, ravens)));
-        Assert.Equal("a wolf pack occupies it", Sim.Refusal(w, TestKit.Graze(w, caribou))?.Reason);
+        Assert.Equal("a pack of wolves occupies it", Sim.Refusal(w, TestKit.Graze(w, caribou))?.Reason);
         var kill = new LocationFeature(LocationFeatureKind.Carcass, tile, c.Id);
         var forage = new LocationFeature(LocationFeatureKind.Pool, tile, 0);
-        Assert.Equal("a wolf pack occupies it", Conditions.Occupied(w, ravens, kill)?.Reason);
-        Assert.Equal("a wolf pack occupies it", Conditions.Occupied(w, caribou, forage)?.Reason);
+        Assert.Equal("a pack of wolves occupies it", Conditions.Occupied(w, ravens, kill)?.Reason);
+        Assert.Equal("a pack of wolves occupies it", Conditions.Occupied(w, caribou, forage)?.Reason);
         Assert.Null(Conditions.Occupied(w, wolves, kill)); // the occupant's own meal
         foreach (var wolf in wolves.In(w)) wolf.Mind.Fear = 0.9; // an afraid pack holds nothing
         Assert.Null(Conditions.Occupied(w, ravens, kill));
@@ -742,9 +742,9 @@ public class KillChainTests
         Sim.Step(w, new PutDown(P, Resource.PineBranch, 1), 1);
         var pile = LocationFeatures.PileAt(w, camp)!.Value;
         Assert.Null(Conditions.Occupied(w, P, pile)); // the player's own
-        Assert.Equal("a wolf pack occupies it", Conditions.Occupied(w, npc, pile)?.Reason); // someone else's
+        Assert.Equal("a pack of wolves occupies it", Conditions.Occupied(w, npc, pile)?.Reason); // someone else's
         Assert.Null(Work.Refusal(w, new PutDown(npc, Resource.PineBranch, 1))); // what is put down lies on top
-        Assert.Equal("a wolf pack occupies it", Work.Refusal(w, new PickUp(npc, Resource.PineBranch, 1))?.Reason);
+        Assert.Equal("a pack of wolves occupies it", Work.Refusal(w, new PickUp(npc, Resource.PineBranch, 1))?.Reason);
     }
 
     // ---- the caches ----

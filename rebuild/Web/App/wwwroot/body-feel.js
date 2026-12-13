@@ -20,7 +20,7 @@ const FULL_WARMTH_F = 20;
 export const SLEEP_MUFFLE_LEVEL = 0.7;
 
 /** Whether the player is asleep: a sleep chosen, or one the body fell into, still under way. */
-export const asleepIn = (v) => v.job?.kind === 'sleep' && !v.job.finished;
+export const asleepIn = (v) => v.underway?.kind === 'sleep' && !v.underway.finished;
 
 /** What the body feels like now. walking: the walk being shown on the map. */
 export function feelOf(v, { walking = false } = {}) {

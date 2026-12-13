@@ -18,7 +18,7 @@ internal sealed partial class Deciding
             bool hereServes = !canWalk || !full;
             if (full) FromHere();
             Source Rest(TileId t) => new(Fauna.RestPerMinute(agent, t) * Survival.Body.CoughSleepPct(Body));
-            var ask = Ask(Stat.Rest, priority, Body.SleepDebtMinutes);
+            var ask = Ask(Goal.Rest, priority, Body.SleepDebtMinutes);
             var plan = Planner.Choose(world, Id, View, ask, t => t == Camp || t == Here && hereServes ? Rest(t) : null, routeAway: CanMove && Camp != Here, only: Camp);
             if (plan.At == Camp && WalkTo(Camp) is { } home) return home with { ForecastMinutes = full ? walk : plan.Minutes, At = Camp };
             return SleepHere() is { } there ? there : Pursuit.Cannot("sleep here, too cold with no fire");
@@ -27,14 +27,15 @@ internal sealed partial class Deciding
         return SleepHere() is { } sleep ? sleep : Pursuit.Cannot("sleep, too cold with no fire");
     }
 
-    /// As long as the fire allows, or with no fire, as the cold allows; a body whose warmth is not lived, on a Rest step until repaid.
+    /// As long as the fire or the cold allows; a body whose warmth is not lived, on a Rest step until repaid or its hours begin.
     Next? SleepHere()
     {
         if ((mind.Choice as Sleep ?? Allowed<Sleep>()) is not { } sleep) return null;
         if (!Sim.LivesTheFullBody(agent.Species))
         {
             int owed = (int)Math.Min(int.MaxValue / 4, Body.SleepDebtMinutes / Math.Max(1e-6, Fauna.RestPerMinute(agent, Here)));
-            return new(sleep, 1, owed, Here, Steps: [new PlanStep(StepVerb.Rest, Here, WorkMinutes: owed)]);
+            int minutes = Math.Min(Math.Max(owed, MinSleepMinutes), Fauna.MinutesUntilActive(world, agent.Species, MaxSleepMinutes));
+            return new(sleep, minutes, owed, Here, Steps: [new PlanStep(StepVerb.Rest, Here, WorkMinutes: owed)]);
         }
         if (BurningHere)
         {

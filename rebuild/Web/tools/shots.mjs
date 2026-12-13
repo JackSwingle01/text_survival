@@ -4,6 +4,8 @@
 //   node shots.mjs <wwwroot> --run                 the scripted run: walk, fire, forage, make a staff, save, load
 //   node shots.mjs <wwwroot> --shot fire [--shot make ...] [--phone]   one state each, named in STATES
 //   node shots.mjs <wwwroot> --all [--phone]        every state
+//   node shots.mjs <wwwroot> --all --shard 2/4      every fourth state from the second: the nightly run splits --all --phone
+//                                                   four ways, as one run of it takes over an hour
 //   node shots.mjs <wwwroot> --run --replay         the scripted run with the playtest log on, then
 //                                                   its log replayed on a fresh page: the same world, or fail
 //   node shots.mjs <wwwroot> --steady [--twice] [--report <dir>]   the everyday moves by real input, on the desktop and
@@ -11,6 +13,7 @@
 //                                                   camera and, with --twice, what a double press does
 //   node shots.mjs <wwwroot> --idle                 the idle clock: a minute a second, still under the Save drawer
 //                                                   only, a press starts at once and once, no layout shift, a predator stops it
+//   node shots.mjs <wwwroot> --band-follow [--phone]   the band page: someone followed across tiles, the column's boxes still
 // Every mode but --idle loads the page with ?idle=off: they compare minutes across runs, and the idle clock is wall time.
 // --phone also shoots each state on every other screen in SCREENS and fails when the layout does not fit the screen there.
 // Options: --out <dir>, --seed <n>, --chrome <path>, --still.
@@ -70,7 +73,7 @@ const page = {
 const ASLEEP_DARK = `(async () => {
   await new Promise(r => setTimeout(r, 2000));
   const v = window.ui.S.view;
-  if (v.job?.kind !== 'sleep' || v.job.finished) throw new Error('the sleep was over before the map could be read asleep');
+  if (v.underway?.kind !== 'sleep' || v.underway.finished) throw new Error('the sleep was over before the map could be read asleep');
   const c = document.getElementById('world'), d = c.getContext('2d').getImageData(c.width / 2 - 50, c.height / 2 - 50, 100, 100).data;
   let sum = 0; for (let i = 0; i < d.length; i += 4) sum += (d[i] + d[i + 1] + d[i + 2]) / 3;
   const mean = sum / (d.length / 4);
@@ -195,7 +198,7 @@ const FUEL_STEADY = `(async () => {
   await new Promise(r => setTimeout(r, 300));
   boxes.add(box());
   const problems = [];
-  if (!playing) problems.push('the fire showed the fuel ' + (answered == null ? 'only after the job' : 'only once its minute had played, ' + Math.round(answered) + ' ms after the press'));
+  if (!playing) problems.push('the fire showed the fuel ' + (answered == null ? 'only after the activity' : 'only once its minute had played, ' + Math.round(answered) + ' ms after the press'));
   if (!pressed) problems.push('the fuel button never showed the press');
   if (boxes.size > 1) problems.push('the popup moved: ' + [...boxes].join(' | '));
   if (problems.length) throw new Error(problems.join('; '));
@@ -349,8 +352,9 @@ const STATES = {
       `new Promise(r => setTimeout(() => r(true), 800))`,
     ],
   },
-  // asleep: fails if the sleep has ended or the map is not nearly black
-  asleep: { steps: [page.run(`v.kind === 'sleep'`), ASLEEP_DARK] },
+  // asleep: fails if the sleep has ended or the map is not nearly black. Spent, so the sleep lasts: the rested
+  // start wakes within minutes, which the AOT page plays in under the two seconds the check waits.
+  asleep: { scenario: 'spent', steps: [page.run(`v.kind === 'sleep'`), ASLEEP_DARK] },
   // waking eases out of the sleep's dark: the shot waits it out, to read the body as it is
   sleep: { steps: [page.run(`v.kind === 'sleep'`), page.idle, `new Promise(r => setTimeout(() => r(true), 1500))`] },
   // The sleep picker in winter: the core forecast after the length chosen, with no fire and then by one.
@@ -443,7 +447,7 @@ const STATES = {
     scenario: 'snare-broken',
     steps: [`window.ui.openSheet(window.ui.S.view.place.x, window.ui.S.view.place.y).then(() => true)`],
   },
-  // The companion's opinion of you on the camp's sheet: the number, the bar and the two things she saw you do.
+  // The companion's opinion of you, opened under her row in the camp's menu: the number, the bar and the two things she saw you do.
   'sheet-opinion': {
     scenario: 'opinion',
     steps: [
@@ -472,7 +476,7 @@ const STATES = {
       `(() => { const t = window.ui.S.view.map.tracks.find(t => t.maker === 'wolf'); return window.ui.openSheet(t.x, t.y).then(() => true); })()`,
     ],
   },
-  // A caribou herd in sight: its sheet gives count, activity and when seen, each a line; the map's hover names what it is doing.
+  // A caribou herd in sight: its menu lists each animal, one of the herd, doing what the map's hover names.
   'sheet-herd': {
     scenario: 'sheet',
     steps: [
@@ -486,7 +490,7 @@ const STATES = {
     window.ui.hoverTile(h, { clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 }); return true; })()`,
     ],
   },
-  // The companion walking back to camp with firewood: the map's hover over her, and her sheet, say what she is doing.
+  // The companion walking back to camp with firewood: the map's hover over her, and her tile's menu, say what she is doing.
   'hover-person': {
     scenario: 'working',
     steps: [
@@ -500,8 +504,14 @@ const STATES = {
       `(() => { const h = window.ui.S.view.map.sightings.find(s => s.name); return window.ui.openSheet(h.x, h.y).then(() => true); })()`,
     ],
   },
+  // A person dead beside the player: "A body" in Here, with Bury.
+  'dead-body': { scenario: 'dead-body', steps: [page.open('here')] },
+  // The same, buried: an hour on, Here holds no body and nothing it had on it.
+  'dead-body-buried': { scenario: 'dead-body', steps: [page.run(`v.label === 'Bury'`), page.idle, page.open('here')] },
   // A hare dead eight hours beside the player: the carcass's line reads "35% spoiled".
   carcass: { scenario: 'carcass', steps: [page.open('here')] },
+  // A person dead on the player's tile: "Search the body" and no "Eat".
+  'here-body': { scenario: 'body', steps: [page.open('here')] },
   // Mid-January: the hare's line reads "60% frozen", and the pack's meat "30–100% frozen", with Eat taking longer.
   'frozen-here': { scenario: 'frozen', steps: [page.open('here')] },
   'frozen-pack': { scenario: 'frozen', steps: [MEAT_OPEN] },
@@ -509,7 +519,7 @@ const STATES = {
   buried: { scenario: 'buried', steps: [page.open('here')] },
   // A caribou frozen to the January ground: "frozen in" in Here; Break it free, refused for want of a stone or a blade, is the dock's.
   frozenin: { scenario: 'frozenin', steps: [page.open('here')] },
-  // A wolf pack on a caribou carcass: "occupied" in Here; the dock's verb refused with "a wolf pack occupies it".
+  // A wolf pack on a caribou carcass: "occupied" in Here; the dock's verb refused with "a pack of wolves occupies it".
   occupied: { scenario: 'occupied', steps: [page.open('here')] },
   won: { scenario: 'won', steps: [] },
   winter: { scenario: 'winter', steps: [] },
@@ -748,6 +758,73 @@ async function step(cdp, s) {
   return cdp.evaluate(s === 'strike' ? STRIKE : s === 'remembered' ? REMEMBERED : s === 'away' ? AWAY : s);
 }
 
+// ---- the band's follow ----
+
+/** The band page's left column as boxes to hold still while the menu follows someone, and the tile they are on. */
+const BAND_BOXES = `(() => {
+  const at = (sel) => { const e = document.querySelector(sel); if (!e || e.hidden) return null; const r = e.getBoundingClientRect(); return { top: Math.round(r.top), h: Math.round(r.height) }; };
+  const boxes = { inspect: at('#inspect'), menu: at('#inspect .tile-menu'), day: at('#day'), doing: at('#doing'), heard: at('#log'), report: at('#report') };
+  document.querySelectorAll('#inspect .tile-menu .sec').forEach((e, i) => { const r = e.getBoundingClientRect(); boxes['section ' + (i + 1)] = { top: Math.round(r.top), h: Math.round(r.height) }; });
+  return { tile: document.querySelector('#inspect .side-head .num')?.textContent ?? null, following: !!document.querySelector('#inspect .follow-bar:not(.lost)'), boxes };
+})()`;
+/** The boxes outside the menu's own scroll, which must not move or resize while it follows; what is inside it may. */
+const BAND_HELD = ['inspect', 'day', 'doing', 'heard', 'report'];
+
+/** The band page: a day sent out, the first person followed from their line, and each tile they move to measured. Fails when a
+ *  box of the column moves or resizes as they go, as ui-rules.md's "Nothing moves on its own" forbids. Returns what failed, in
+ *  words. */
+async function bandFollow(cdp) {
+  const problems = [];
+  for (const [w, h, suffix, touch] of phone ? [DESKTOP, SCREENS[0]] : [DESKTOP]) {
+    await size(cdp, w, h, touch);
+    await cdp.send('Page.navigate', { url: `${url}band.html?seed=${seed}` });
+    const ready = (expr) =>
+      cdp.evaluate(
+        `(async () => { for (let i = 0; i < 1200; i++) { if (${expr}) return true; await new Promise(r => setTimeout(r, 100)); } return false; })()`,
+      );
+    await sleep(500);
+    if (!(await ready(`document.getElementById('busy')?.hidden && document.querySelector('.band-person')`)))
+      throw new Error('the band page never got ready');
+    await cdp.evaluate(`(document.getElementById('go').click(), true)`);
+    if (!(await ready(`document.querySelector('.band-doing')`))) throw new Error('the day never started');
+    await cdp.evaluate(`(document.querySelector('.band-doing').click(), true)`);
+    if (!(await ready(`document.querySelector('#inspect .follow-bar')`))) throw new Error('following never started');
+    await sleep(1500); // the scroll that brings the menu into view, and the first refresh
+    let last = await cdp.evaluate(BAND_BOXES);
+    const first = last;
+    const name = `band-follow${suffix}`;
+    await shot(cdp, `${name}-0`);
+    console.log(`  ${name}: tile ${last.tile}: ${fmtBoxes(last.boxes)}`);
+    let moves = 0;
+    const moved = new Set();
+    for (let t = 0; t < 600 && moves < 6 && last.following; t++) {
+      await sleep(100);
+      const now = await cdp.evaluate(BAND_BOXES);
+      for (const k of BAND_HELD) {
+        const a = first.boxes[k],
+          b = now.boxes[k];
+        if (a && b && (a.top !== b.top || a.h !== b.h) && !moved.has(k)) {
+          moved.add(k);
+          problems.push(`${name}: ${k} went from top ${a.top} h ${a.h} to top ${b.top} h ${b.h} on tile ${now.tile}`);
+        }
+      }
+      if (now.tile !== last.tile) {
+        moves++;
+        console.log(`  ${name}: tile ${now.tile}: ${fmtBoxes(now.boxes)}`);
+        await shot(cdp, `${name}-${moves}`);
+      }
+      last = now;
+    }
+    if (moves < 3) problems.push(`${name}: the one followed moved only ${moves} tiles in a minute`);
+  }
+  return problems;
+}
+const fmtBoxes = (boxes) =>
+  Object.entries(boxes)
+    .filter(([, b]) => b)
+    .map(([k, b]) => `${k} ${b.top}+${b.h}`)
+    .join(', ');
+
 // ---- the idle clock ----
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -809,9 +886,9 @@ async function idleCheck(cdp) {
       const verbs = after.filter(e => e.a.verb), first = verbs[0];
       const inFlight = after.concat(w.acts.slice(${from} - 1, ${from})).filter(e => e.a.wait && e.t < w.keyAt);
       const waitedFor = Math.max(0, ...inFlight.map(e => (e.done ?? performance.now()) - w.keyAt));
-      return { verbs: verbs.length, lag: first ? first.t - w.keyAt : null, waitedFor, job: window.ui.S.drawer?.done?.outcome ?? null }; })()`);
+      return { verbs: verbs.length, lag: first ? first.t - w.keyAt : null, waitedFor, underway: window.ui.S.drawer?.done?.outcome ?? null }; })()`);
     console.log(
-      `  press ${i + 1}: verb sent ${r.lag?.toFixed(0)} ms after the key (a minute in flight for ${r.waitedFor.toFixed(0)} ms), ${r.verbs} sent, ${r.job}`,
+      `  press ${i + 1}: verb sent ${r.lag?.toFixed(0)} ms after the key (a minute in flight for ${r.waitedFor.toFixed(0)} ms), ${r.verbs} sent, ${r.underway}`,
     );
     if (r.verbs !== 1) problems.push(`press ${i + 1} sent ${r.verbs} verbs, not one`);
     else if (r.lag > r.waitedFor + 150)
@@ -833,11 +910,13 @@ async function idleCheck(cdp) {
   await cdp.evaluate(page.idle);
   const slow =
     await cdp.evaluate(`(() => { const w = window.__idle, verbs = w.acts.slice(${from}).filter(e => e.a.verb);
-    return { verbs: verbs.length, lag: verbs[0] ? verbs[0].t - w.keyAt : null, job: window.ui.S.drawer?.done?.outcome ?? null }; })()`);
-  console.log(`  press in flight: verb sent ${slow.lag?.toFixed(0)} ms after the key, ${slow.verbs} sent, ${slow.job}`);
-  if (slow.verbs !== 1 || slow.job !== 'finished' || slow.lag > 400 + 300)
+    return { verbs: verbs.length, lag: verbs[0] ? verbs[0].t - w.keyAt : null, underway: window.ui.S.drawer?.done?.outcome ?? null }; })()`);
+  console.log(
+    `  press in flight: verb sent ${slow.lag?.toFixed(0)} ms after the key, ${slow.verbs} sent, ${slow.underway}`,
+  );
+  if (slow.verbs !== 1 || slow.underway !== 'finished' || slow.lag > 400 + 300)
     problems.push(
-      `a press during a minute in flight sent ${slow.verbs} verbs after ${slow.lag?.toFixed(0)} ms, ending ${slow.job}`,
+      `a press during a minute in flight sent ${slow.verbs} verbs after ${slow.lag?.toFixed(0)} ms, ending ${slow.underway}`,
     );
   await keyPress(cdp, 'Escape', 'Escape');
   // 4. A predator coming into sight while idling stops it as it stops a Wait: the reason told, the clock held.
@@ -936,7 +1015,7 @@ const SCENES = [
       ['done walking', ['press', '#sideBody [data-act="foragedone"]']],
       ['close Forage', ['press', X]],
       ['wait', ['press', '.dock .verb', 'Wait']],
-      ['close the job', ['press?', X]],
+      ['close the drawer', ['press?', X]],
       ['choose how long to hunt', ['press', '.dock .verb', 'Hunt small game']],
       ['choose a length', ['press?', '#sideBody [data-mins]']],
       ['hunt', ['press', '#sideBody [data-run-mins]']],
@@ -1069,7 +1148,7 @@ const SCENES = [
       ['close the fire', ['press', '#firepop [data-act="close"]']],
       ['open Body', ['press', '[data-open="body"]']],
       ['open Sleep', ['press', '[data-open="time:sleep"]']],
-      // What changed while you slept or washed is a dialog over the job's panel: answered first, then the panel put away.
+      // What changed while you slept or washed is a dialog over the panel of what is under way: answered first, then the panel put away.
       ['sleep', ['press', '#sideBody [data-run-mins]']],
       ['see what changed', ['press?', '#veil [data-act="continue"]']],
       ['close the sleep', ['press?', X]],
@@ -1497,7 +1576,7 @@ try {
     })()`);
     console.log(`  worker round trip: view ${ms.view} ms, a wait ${ms.wait} ms`);
     if (replaying) {
-      // Finish the timing's wait first: the host saves only between jobs.
+      // Finish the timing's wait first: the host saves only between verbs.
       await cdp.evaluate(`window.ui.client.act({ stop: true }).then(() => true)`);
       await step(cdp, `(window.ui.log.mark(), true)`);
       await shot(cdp, 'run-10-logged');
@@ -1601,6 +1680,13 @@ try {
     await new Promise((r) => setTimeout(r, 2500));
     await shot(cdp, 'observe-05-ravine');
   }
+  if (args.includes('--band-follow')) {
+    console.log("the band's follow");
+    for (const p of await bandFollow(cdp)) {
+      console.error(`  ${p}`);
+      failed = true;
+    }
+  }
   if (args.includes('--idle')) {
     console.log('the idle clock');
     if ((await idleCheck(cdp)).length) failed = true;
@@ -1609,14 +1695,18 @@ try {
     console.log('steadiness');
     if ((await steady(cdp)).length) failed = true;
   }
-  if (phone)
+  const [shard, shards] = opt('--shard', '1/1').split('/').map(Number);
+  if (!(shards >= 1 && shard >= 1 && shard <= shards))
+    throw new Error(`--shard ${opt('--shard')}: want k/n, 1 <= k <= n`);
+  // The taps are checked once, by the first shard.
+  if (phone && shard === 1)
     for (const p of await phoneTaps(cdp)) {
       console.error(`  taps: ${p}`);
       failed = true;
     }
-  const wanted = args.includes('--all')
-    ? Object.keys(STATES)
-    : args.flatMap((a, i) => (a === '--shot' ? [args[i + 1]] : []));
+  const wanted = (
+    args.includes('--all') ? Object.keys(STATES) : args.flatMap((a, i) => (a === '--shot' ? [args[i + 1]] : []))
+  ).filter((_, i) => i % shards === shard - 1);
   for (const name of wanted) {
     const st = STATES[name];
     if (!st) throw new Error(`No state '${name}': ${Object.keys(STATES).join(', ')}`);

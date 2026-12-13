@@ -12,12 +12,20 @@ public class RenewalTests
 
     static World Bare(double tempC = 5, int seed = 17) => KillChainTests.Bare(tempC, seed);
 
+    /// A bare world whose valley herds still come into from outside, as the game's do.
+    static World Open(double tempC = 5, int seed = 17)
+    {
+        var w = Bare(tempC, seed);
+        w.ValleyClosed = false;
+        return w;
+    }
+
     static Carcass Caribou(World w, TileId tile, Cause? cause = null) => KillChainTests.Caribou(w, tile, cause);
 
     static long Days(double d) => (long)(d * 1440);
 
     /// Day-of-year to world minute, at the hour the clock starts (09:00).
-    static long MinuteOfDayOfYear(int dayOfYear) => (dayOfYear - 182 + 365) % 365 * 1440L;
+    static long MinuteOfDayOfYear(int dayOfYear) => Weather.MinuteOn(dayOfYear);
 
     /// Where seed 17 put a herd of the species: open land it lives on.
     static TileId Put(Species species, int seed = 17) => TestWorlds.New(seed).Agents.Values.First(a => a.Species == species).Tile;
@@ -31,7 +39,7 @@ public class RenewalTests
     [Trait("Category", TestCategories.Slow)] // a long-run simulation: about 43 s in Release
     public void Prey_CalveInTheirSeason_TowardWhatTheValleyCarries()
     {
-        var w = Bare();
+        var w = Open();
         w.Minute = MinuteOfDayOfYear(140);
         CaribouHerd(w, 3);
         double capacity = Population.Capacity(w, Species.Caribou);
@@ -44,7 +52,7 @@ public class RenewalTests
         Assert.True(CaribouIn(w) > 3, "nothing born in forty days of the calving season");
 
         // Out of season none is born, though herds still come in from outside to a valley short of caribou.
-        var off = Bare();
+        var off = Open();
         off.Minute = MinuteOfDayOfYear(250);
         CaribouHerd(off, 3);
         Assert.Equal(0, CalvesOver(off, 40));
@@ -73,8 +81,20 @@ public class RenewalTests
         int full = (int)Math.Ceiling(Population.Capacity(w, Species.Caribou));
         CaribouHerd(w, full);
         Sim.Advance(w, 30 * 1440);
-        // Nor does any herd arrive: the valley is full of caribou.
         Assert.True(CaribouIn(w) <= full, $"{CaribouIn(w)} caribou in a valley carrying {full}");
+    }
+
+    /// Nor does any caribou herd come into a valley full of caribou, midnight after midnight, though other kinds still do.
+    [Fact]
+    public void A_ValleyFullOfCaribou_TakesInNoCaribouHerd()
+    {
+        var w = Open();
+        w.Minute = MinuteOfDayOfYear(140) + 1440 - Weather.MinuteOfDay(MinuteOfDayOfYear(140));
+        int full = (int)Math.Ceiling(Population.Capacity(w, Species.Caribou));
+        CaribouHerd(w, full);
+        for (int night = 0; night < 2000; night++) Population.Renew(w, []);
+        Assert.Equal(full, CaribouIn(w));
+        Assert.Contains(w.Agents.Values, a => TestKit.IsAnimal(a) && a.Species != Species.Caribou);
     }
 
     /// Hunger kills from the body, one animal at a time, the leanest first (spec "Bodies"): no renewal roll starves a
@@ -112,7 +132,7 @@ public class RenewalTests
     [Trait("Category", TestCategories.LongRun)]
     public void An_Arrival_ComesInOutOfEveryonesSight()
     {
-        var w = Bare(seed: 123);
+        var w = Open(seed: 123);
         var m = Map.Of(w);
         w.Agent(P).Tile = new TileId(m.Width / 2, m.Height / 2);
         var npc = Npc.Spawn(w, new TileId(m.Width / 4, m.Height / 2));
@@ -146,7 +166,7 @@ public class RenewalTests
     /// on their tile now holds packs off, and they watch all 200 days. Each seed its own class.
     internal static void ArrivalsRun(int seed, ITestOutputHelper output)
     {
-        var w = Bare(seed: seed);
+        var w = Open(seed: seed);
         var camp = Map.Of(w).Camp;
         Assert.True(Population.ValleyCapacity(w, Species.Caribou) > 0);
         Assert.Equal(0, Population.ValleyCapacity(w, Species.Mammoth));
@@ -205,7 +225,7 @@ public class RenewalTests
     [Fact]
     public void Megaloceros_ArriveOneToThreeStrong()
     {
-        var w = Bare();
+        var w = Open();
         w.Minute += 1440 - Weather.MinuteOfDay(w.Minute); // midnight, when arrivals come (Population.Renew)
         Assert.True(Population.ValleyCapacity(w, Species.Megaloceros) >= 3 && Population.Capacity(w, Species.Megaloceros) >= 3);
         var sizes = new HashSet<int>();
@@ -219,6 +239,17 @@ public class RenewalTests
             foreach (var a in deer) Agents.Remove(w, a.Id);
         }
         Assert.Equal([1, 2, 3], sizes.Order());
+    }
+
+    /// A closed valley takes in no herd, however short of animals it is, and is still closed after a save.
+    [Fact]
+    public void A_ClosedValley_TakesInNoHerd_ThroughASave()
+    {
+        var w = TestWorlds.Load(Save.ToJson(Bare()));
+        Assert.True(w.ValleyClosed);
+        w.Minute += 1440 - Weather.MinuteOfDay(w.Minute);
+        for (int night = 0; night < 2000; night++) Population.Renew(w, []);
+        Assert.Equal([P], w.Agents.Keys);
     }
 
     /// Every herd of a kind shares what the valley carries of it (spec "What animals know"): two caribou herds
@@ -278,7 +309,7 @@ public class RenewalTests
         var kill = Caribou(w, camp, new Cause(P, "the player's wooden spear"));
         TestKit.Give(Items.PileAt(w, camp, new Cause(P, "put down by the player")), Resource.PineBranch, 2);
         Animals.Spawn(w, Species.Wolf, camp, 3);
-        Assert.Equal("a wolf pack occupies it", Conditions.Occupied(w, P, new LocationFeature(LocationFeatureKind.Carcass, camp, kill.Id))?.Reason);
+        Assert.Equal("a pack of wolves occupies it", Conditions.Occupied(w, P, new LocationFeature(LocationFeatureKind.Carcass, camp, kill.Id))?.Reason);
         Assert.Null(Conditions.Occupied(w, P, LocationFeatures.PileAt(w, camp)!.Value));
     }
 

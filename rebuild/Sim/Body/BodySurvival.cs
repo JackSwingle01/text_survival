@@ -39,8 +39,10 @@ public static partial class Body
     public const double HyperthermiaThresholdF = 100.0;
     public const double SweatingThresholdF = 99.0;
 
-    public const double KcalPerKgFat = 7700;
-    public const double KcalPerKgMuscle = 1320;
+    /// On the slow clock a body's stores rise and fall Factor times as fast as their physical kcal would make them.
+    public const double PhysicalKcalPerKgFat = 7700;
+    public const double KcalPerKgFat = PhysicalKcalPerKgFat / SlowClock.Factor;
+    public const double KcalPerKgMuscle = 1320 / SlowClock.Factor;
     /// Forbes' rule: the muscle share of each kilogram a starving body loses is F₀ / (F₀ + fat kg).
     public const double ForbesConstantKg = 10.4;
     public const double LethalMuscleOfFreshPct = 0.5;
@@ -87,7 +89,7 @@ public static partial class Body
     static double WornClo(BodyState body, SurvivalContext ctx, double clo)
     {
         double wetness = Effects.Severity(body, EffectKind.Wet);
-        clo *= Math.Clamp(1 - wetness * 0.7, 0.1, 1.0); // soaked layers lose their air
+        clo *= Math.Clamp(1 - wetness * 0.7, 0.1, 1.0);
         double sealedLevel = Math.Clamp(ctx.WaterproofingLevel, 0, 1);
         return clo * (1 - Math.Min(MaxWindCutLevel, ClothingWind(ctx.WindLevel) * (1 - sealedLevel) * 0.5));
     }
@@ -162,7 +164,7 @@ public static partial class Body
 
         double burnKcalPerMinute = BurnKcalPerHour(body, ctx.ActivityFactor) / 60.0;
         d.CaloriesDeltaKcal = -burnKcalPerMinute * minutes;
-        d.SleepDebtDeltaMinutes = SleepDebt.DeltaPerMinute(Person, body.SleepDebtMinutes, ctx.IsSleeping, CoughSleepPct(body)) * minutes;
+        d.SleepDebtDeltaMinutes = SleepDebt.DeltaPerMinute(Person, body.SleepDebtMinutes, ctx.IsSleeping, CoughSleepPct(body) * AloneSleepPct(body)) * minutes;
         d.HydrationDeltaMl = -(WaterLossMlPerMinute(body, ctx.IsSleeping) + Effects.WaterLossMlPerHour(body) / 60) * minutes;
 
         ProcessTemperature(body, ctx, minutes, d);
@@ -321,6 +323,13 @@ public static partial class Body
     /// Per hour. Four hours at Hypothermia 0.2 is a cough of about 0.7, gone in a day and a half. Starting values.
     const double CoughPerHypothermiaHour = 1.0, CoughFadePerHour = 0.02;
 
+    /// Sleep with company under its Want line is lighter: it repays down to this share with none, and Company.Live wakes it more often.
+    const double AloneSleepLevel = 0.25;
+
+    public static double AloneSleepPct(BodyState body) => 1 - AloneSleepLevel * Lonely(body);
+
+    public static double Lonely(BodyState body) => Math.Clamp(1 - body.CompanyPct / Priorities.CompanyWantPct, 0, 1);
+
     public static double CoughSleepPct(BodyState body) => 1 - CoughSleepLevel * Effects.Severity(body, EffectKind.Cough);
 
     const double CoughSleepLevel = 0.5;
@@ -439,7 +448,7 @@ public static partial class Body
         double pace = HealingPace(body);
         if (pace <= 0) return;
         if (!bloodFull) d.BloodHealedPct = BloodHealedPct(pace, minutes);
-        if (!healed) d.HealDays = minutes / 60.0 * pace * (ctx.IsSleeping ? SleepHealingFactor(body, ctx) : 1) / NormalDayHealingHours;
+        if (!healed) d.HealDays = minutes / 60.0 * pace * (ctx.IsSleeping ? SleepHealingFactor(body, ctx) : 1) / NormalDayHealingHours * SlowClock.Factor;
     }
 
     /// The injuries.json day, in hours of waking healing: fed, watered, warm, awake 16 h (short of tired) and asleep 8 h in a NormalDayBedding.
@@ -574,7 +583,7 @@ public static partial class Body
 
     static IEnumerable<Region> OpenFrostbite(BodyState body) => body.Regions.Where(r => r.FrostbiteInjury is { IsOpen: true });
 
-    public static readonly StopReason FellAsleep = StopReason.Interrupted("fell asleep"), WornOut = StopReason.Interrupted("exhausted"),
+    public static readonly StopReason FellAsleep = StopReason.Stopped("fell asleep"), WornOut = StopReason.Stopped("exhausted"),
         WokeRested = StopReason.Finished("fully rested");
 
     const double WetTold = 0.10, WetOver = 0.05;

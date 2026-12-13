@@ -67,14 +67,28 @@ public static class Weather
 
     // ---- calendar: world minute 0 is July 1, 09:00 ----
 
-    const int StartDayOfYear = 182, StartMinuteOfDay = 9 * 60, DaysPerYear = 365; // no leap years
+    const int StartDayOfYear = 182, StartMinuteOfDay = 9 * 60;
     /// The timeline starts 30 days before minute 0, so turn 1 opens a month into the fronts, long past the gentle Initial one.
     public const long PreRollMinutes = 30 * 1440L;
     /// Relative to game start: the whole pre-roll is inside it.
     internal const int GracePeriodMinutes = 7 * 1440;
 
     static long CalendarMinute(long minute) => minute + (StartDayOfYear - 1) * 1440L + StartMinuteOfDay;
-    public static int DayOfYear(long minute) => (int)(CalendarMinute(minute) / 1440 % DaysPerYear) + 1;
+    /// The calendar day a game day stands for: on the slow clock, each game day moves the calendar SlowClock.Factor days.
+    public static int DayOfYear(long minute)
+    {
+        long gameDay = (long)Math.Floor((minute + StartMinuteOfDay) / 1440.0);
+        long day = StartDayOfYear - 1 + (long)Math.Floor(gameDay * SlowClock.Factor);
+        return (int)InYear(day) + 1;
+    }
+    static long InYear(long day) => ((day % SlowClock.CalendarDaysPerYear) + SlowClock.CalendarDaysPerYear) % SlowClock.CalendarDaysPerYear;
+    /// The 09:00 of the first game day that stands for dayOfYear or a day after it.
+    public static long MinuteOn(int dayOfYear)
+    {
+        long ahead = InYear(dayOfYear - StartDayOfYear);
+        return (long)Math.Ceiling(ahead / SlowClock.Factor) * 1440;
+    }
+
     public static int DayNumber(long minute) => (int)(CalendarMinute(minute) / 1440 - (StartDayOfYear - 1)) + 1;
     public static int MinuteOfDay(long minute) => (int)(CalendarMinute(minute) % 1440);
 
@@ -282,7 +296,7 @@ public static class Weather
         return (int)((minHours - 1 + average) * 60);
     }
 
-    static (double Min, double Max, double SnowRatio) SeasonalRanges(Season season) => season switch
+    static (double Min, double Max, double BlizzardChance) SeasonalRanges(Season season) => season switch
     {
         Season.Winter => (-30, -5, 0.95),
         Season.Spring => (-15, 5, 0.6),
@@ -330,9 +344,9 @@ public static class Weather
 
     static (FrontType, List<State>) StormSystem(Rng r, Season season)
     {
-        var (lo, hi, snowRatio) = SeasonalRanges(season);
+        var (lo, hi, blizzardChance) = SeasonalRanges(season);
         var building = new State(WeatherCondition.HeavySnow, (lo - 2, hi), (0.3, 0.6), (0.3, 0.5), (0.6, 0.9), TriangularMinutes(r, 4, 8));
-        bool blizzard = season == Season.Winter || r.NextDouble() < snowRatio;
+        bool blizzard = season == Season.Winter || r.NextDouble() < blizzardChance;
         return (FrontType.StormSystem, [
             building,
             new(blizzard ? WeatherCondition.Blizzard : WeatherCondition.Stormy, (lo - 5, hi - 2), (0.7, 1.0), (0.7, 1.0), (0.9, 1.0), TriangularMinutes(r, 2, 6)),

@@ -17,16 +17,16 @@ const RAGE_CLICKS = 3,
 const MINUTE = 60_000;
 const FUNNEL_DAYS = [2, 5, 10];
 /** Drawers the page opens on its own when a verb starts: the job under way, not a choice to look. */
-const SELF_OPENING = new Set(['job']);
+const SELF_OPENING = new Set(['job', 'underway']);
 
 export const isCommand = (e) => COMMANDS.has(e.op) || (e.op === 'act' && (e.arg?.verb != null || e.arg?.stop));
 const isVerb = (e) => e.op === 'act' && e.arg?.verb != null;
-const refused = (e) => e.error != null || e.job?.outcome === 'refused';
+const refused = (e) => e.error != null || e.underway?.outcome === 'refused';
 const dayOf = (e) => (e.clock ? Number(e.clock.split(' ')[1]) : null);
 const isTick = (e) => e.op === 'act' && e.arg?.wait != null;
 const OP_WORDS = { newGame: 'New game', newSettledGame: 'New game', load: 'Load', scenario: 'Scenario' };
 const IDLE_KINDS = /^(wait|sleep|rest)$/i;
-const verbLabel = (e) => e.job?.label ?? (e.error ? 'refused at once' : 'unnamed');
+const verbLabel = (e) => e.underway?.label ?? (e.error ? 'refused at once' : 'unnamed');
 
 export const median = (xs) => quantile(xs, 0.5);
 export function quantile(xs, q) {
@@ -119,7 +119,7 @@ export function liveTime(session) {
     const { e } = marks[i];
     if (e?.op === 'ui' && e.arg?.visible != null) hidden = !e.arg.visible;
     if (e?.op === 'ui' && 'drawer' in (e.arg ?? {})) drawer = e.arg.drawer;
-    if (e?.job) job = e.job.finished ? null : e.job;
+    if (e?.underway) job = e.underway.finished ? null : e.underway;
     const next = marks[i + 1];
     if (!next || hidden) continue;
     const gap = next.t - marks[i].t;
@@ -139,7 +139,7 @@ function funnel(runs) {
     ['Fire lit', (r) => r.entries.find((e) => e.fire)],
     [
       'Ate',
-      (r) => r.entries.find((e) => /^Eat\b/.test(e.job?.label ?? '') && e.job.finished && e.job.outcome === 'finished'),
+      (r) => r.entries.find((e) => /^Eat\b/.test(e.underway?.label ?? '') && e.underway.finished && e.underway.outcome === 'finished'),
     ],
     [
       'Left the start and came back',
@@ -170,7 +170,7 @@ function funnel(runs) {
 
 /** The job the player had under way at the end, or null: the idle clock's minutes are not one. */
 function underWay(entries) {
-  const job = entries.findLast((e) => e.job && !isTick(e))?.job;
+  const job = entries.findLast((e) => e.underway && !isTick(e))?.underway;
   return job && !job.finished ? job.label : null;
 }
 
@@ -196,7 +196,7 @@ function quits(sessions, now) {
       lastCommands: commands
         .slice(-5)
         .map((e) => (e.op === 'act' ? (e.arg.stop ? 'Stop' : verbLabel(e)) : OP_WORDS[e.op])),
-      lastRefusal: lastRefusal ? (lastRefusal.job?.reason ?? lastRefusal.error ?? 'refused') : null,
+      lastRefusal: lastRefusal ? (lastRefusal.underway?.reason ?? lastRefusal.error ?? 'refused') : null,
       refusalSecondsBefore: lastRefusal ? (last.t - lastRefusal.t) / 1000 : null,
       drawer,
     });
@@ -278,8 +278,8 @@ function hesitation(sessions) {
       looked = false,
       running = false;
     for (const e of s.entries) {
-      const ended = running && e.job?.finished && !isTick(e);
-      if (e.job && !isTick(e)) running = !e.job.finished;
+      const ended = running && e.underway?.finished && !isTick(e);
+      if (e.underway && !isTick(e)) running = !e.underway.finished;
       if (isVerb(e) && settled != null) {
         const pause = (e.t - settled) / 1000,
           label = verbLabel(e),
@@ -436,7 +436,7 @@ function chosenIdleMinutes(entries) {
   for (const e of entries) {
     if (e.minute != null && at != null && job && !job.finished && IDLE_KINDS.test(job.kind)) minutes += e.minute - at;
     if (e.minute != null) at = e.minute;
-    if (e.job && !isTick(e)) job = e.job;
+    if (e.underway && !isTick(e)) job = e.underway;
   }
   return minutes;
 }

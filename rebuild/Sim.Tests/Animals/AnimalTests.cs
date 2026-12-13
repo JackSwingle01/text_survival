@@ -123,8 +123,8 @@ public class AnimalTests(ITestOutputHelper output)
         Assert.True(MapGen.Manhattan(Map.Step(tile, got.Heading!.Value), split.Tile) < MapGen.Manhattan(tile, split.Tile), "it ran the other way");
         Assert.Contains(Tracks.Read(w, split.Tile), s => s.Maker == Species.Caribou);
 
-        // It lives on its own mind, through the shared travel: it bolts on.
-        var events = Idle(w, 30);
+        // It lives on its own mind, through the shared travel: alone, its company drains and it walks back to its kind.
+        var events = Idle(w, 120);
         Assert.Contains(events.OfType<Moved>(), m => m.Who == escaped);
     }
 
@@ -569,7 +569,7 @@ public class AnimalTests(ITestOutputHelper output)
 
             var butchered = Sim.Step(w, new Butcher(P, carcass.Id), 240);
             double meat = Items.Have(pack, Resource.RawMeat);
-            Assert.True(meat > 1, $"butchering a caribou gave {meat:F2} kg of meat ({butchered.InterruptedReason})");
+            Assert.True(meat > 1, $"butchering a caribou gave {meat:F2} kg of meat ({butchered.Reason})");
             var ate = Sim.Step(w, new Eat(P, Resource.RawMeat, 0.5), 10).Events.OfType<Ate>().Single();
             Assert.True(ate.Kcal > 0);
             output.WriteLine($"seed {seed}: killed, butchered {meat:F1} kg of meat, ate {ate.Kcal:F0} kcal");
@@ -740,8 +740,8 @@ public class AnimalTests(ITestOutputHelper output)
         var caribou = w.Agent(id[0]);
         var mind = caribou.Mind;
         caribou.Body.HydrationMl = 0.3 * Body.MaxHydrationMlOf(caribou.Body);
-        for (int i = 0; i < 60 && !(mind.Plan is { Stat: Stat.Water } && mind.Route.Count >= 3); i++) Idle(w, 1);
-        Assert.True(mind.Plan is { Stat: Stat.Water } && mind.Route.Count >= 3, $"no walk to water: {mind.Plan}");
+        for (int i = 0; i < 60 && !(mind.Plan is { Goal: Goal.Water } && mind.Route.Count >= 3); i++) Idle(w, 1);
+        Assert.True(mind.Plan is { Goal: Goal.Water } && mind.Route.Count >= 3, $"no walk to water: {mind.Plan}");
         var route = mind.Route.ToList();
         var water = TestKit.PlanTarget(caribou);
         var start = caribou.Tile;
@@ -758,18 +758,18 @@ public class AnimalTests(ITestOutputHelper output)
     [Fact]
     public void AnimalWounds_MendAtTheOldRate()
     {
-        // Old PreyBehavior: WoundSeverity fell 0.0002 a minute. Here the tissue and the blood do.
+        // Old PreyBehavior: WoundSeverity fell 0.0002 a calendar minute. Here the tissue and the blood do, on the slow clock.
         var w = TestWorlds.New(1);
         var tile = Quiet(w);
         var id = Agents.Spawn(w, Species.Caribou, tile);
         var body = w.Agent(id).Members[0];
         Body.SetCondition(body, body.Regions[2].Muscle, 0.6);
-        body.BloodPct = 0.8;
+        body.BloodPct = 0.6;
         double before = Combat.WoundLevel(body);
         Body.SetCondition(body, body.Regions[3].Bone, 0.99999);
         Sim.Advance(w, 500);
-        Assert.Equal(before - 500 * Fauna.MendPctPerMinute, Combat.WoundLevel(body), 9);
-        Assert.Equal(0.8 + 500 * Fauna.MendPctPerMinute, body.BloodPct, 9);
+        Assert.Equal(before - 500 * Fauna.MendPctPerMinute * SlowClock.Factor, Combat.WoundLevel(body), 9);
+        Assert.Equal(0.6 + 500 * Fauna.MendPctPerMinute * SlowClock.Factor, body.BloodPct, 9);
         Assert.Equal(1.0, body.Regions[3].Bone.Condition); // mended whole, and no further
     }
 
@@ -938,7 +938,7 @@ public class AnimalTests(ITestOutputHelper output)
         Assert.DoesNotContain(events, e => e is Injured);
         long lived = body.WoundsLivedThroughMinute - (w.Minute - 1);
         Assert.True(lived > 0);
-        Assert.Equal(0.8 + lived * Fauna.MendPctPerMinute, body.BloodPct, 9);
+        Assert.Equal(0.8 + lived * Fauna.MendPctPerMinute * SlowClock.Factor, body.BloodPct, 9);
     }
 
     /// A starving pack with a carcass on its tile eats it rather than roaming off for prey.

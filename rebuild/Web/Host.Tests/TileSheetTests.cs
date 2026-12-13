@@ -12,8 +12,10 @@ public class TileSheetTests
 
     static ViewDto Parse(string json) => JsonSerializer.Deserialize(json, HostJson.Default.ViewDto)!;
 
-    static TileSheetDto Look(GameHost h, TileId t) =>
-        Parse(h.Act($"{{\"look\":{{\"x\":{t.X},\"y\":{t.Y}}}}}")).Sheet ?? throw new Xunit.Sdk.XunitException($"No sheet for {t}");
+    static TileMenuDto Menu(GameHost h, TileId t) =>
+        Parse(h.Act($"{{\"look\":{{\"x\":{t.X},\"y\":{t.Y}}}}}")).Look ?? throw new Xunit.Sdk.XunitException($"No menu for {t}");
+
+    static TileSheetDto Look(GameHost h, TileId t) => Menu(h, t).Sheet ?? throw new Xunit.Sdk.XunitException($"No sheet for {t}");
 
     static string Json(TileSheetDto s) => JsonSerializer.Serialize(s, HostJson.Default.TileSheetDto);
 
@@ -61,13 +63,15 @@ public class TileSheetTests
         Assert.True(Marked());
     }
 
+    /// In sight the menu's list is who is there, so the sheet's animals are left off it.
     [Fact]
-    public void A_known_tile_opens_with_the_six_groups_in_order_and_Ground_and_Shelter_closed()
+    public void A_known_tile_opens_with_its_groups_in_order_and_Ground_and_Shelter_closed()
     {
-        var (h, w, _) = Scenario("sheet");
+        var (h, w, p) = Scenario("sheet");
+        Assert.True(Sight.InSight(w, p, OldCamp(w)));
         var sheet = Look(h, OldCamp(w));
-        Assert.Equal(Groups, sheet.Groups.Select(g => g.Title));
-        Assert.Equal([true, true, true, true, false, false], sheet.Groups.Select(g => g.Open));
+        Assert.Equal(Groups.Where(g => g != TileSheet.AnimalsGroup), sheet.Groups.Select(g => g.Title));
+        Assert.Equal([true, true, true, false, false], sheet.Groups.Select(g => g.Open));
     }
 
     /// Each location feature once under Here, with its facts beneath it: the cold pit, the lean-to, the carcass.
@@ -117,14 +121,12 @@ public class TileSheetTests
         // Four walked in from the tile south of it, a minute before the player looked: count as a number, heading and age.
         Assert.Contains(wolves, l => l["Count"].Value == "4" && l["Heading"].Value == "North" && l["Made"].Minute is long made && w.Minute - made <= 2);
         var animal = w.Agents.Values.First(a => a.Species == Species.Caribou && Sight.InSight(w, p, a.Tile));
-        var animals = Group(Look(h, animal.Tile), "Animals").Entries.Single();
-        Assert.Equal("Caribou", animals.Fact.Label);
-        Assert.Equal(["Count", "Activity", "Seen"], animals.Lines.Select(l => l.Label));
-        Assert.Equal("6", animals.Lines[0].Value);
+        var herd = Menu(h, animal.Tile).Actors.Where(a => a.Name.StartsWith("Caribou")).ToList();
+        Assert.Equal(6, herd.Count);
+        Assert.All(herd, a => Assert.Equal("One of a herd of 6", a.Group));
         var hover = Parse(h.View()).Map!.Sightings.First(s => s.X == animal.Tile.X && s.Y == animal.Tile.Y);
-        Assert.Equal((hover.Activity, hover.ActivityIcon), (animals.Lines[1].Value, animals.Lines[1].Icon));
-        Assert.False(string.IsNullOrEmpty(animals.Lines[1].Value));
-        Assert.Equal(w.Minute, animals.Lines[2].Minute);
+        Assert.False(string.IsNullOrEmpty(hover.Activity));
+        Assert.Equal(hover.Activity, herd[0].Doing);
     }
 
     /// ui-rules: one fact to a line, never joined by a separator.
@@ -209,7 +211,7 @@ public class TileSheetTests
         var unseen = Enumerable.Range(0, m.Width).Select(x => new TileId(x, 0)).First(t => !MapView.Explored(w, p, t));
         var v = Parse(h.Act($"{{\"look\":{{\"x\":{unseen.X},\"y\":{unseen.Y}}}}}"));
         Assert.Equal(before.Minute, v.Minute);
-        Assert.Null(v.Sheet);
+        Assert.Null(v.Look!.Sheet);
     }
 
     /// Remains laid on the player's own tile and taken in (#605): each from a body hurt and killed as the world would.
@@ -396,7 +398,7 @@ public class TileSheetTests
             var before = Json(Look(host, t));
             changes[c](w, t);
             Assert.False(Sight.InSight(w, p, t));
-            Assert.Equal(before, Json(Parse(host.View()).Sheet!));
+            Assert.Equal(before, Json(Parse(host.View()).Look!.Sheet!));
         }
     }
     /// Small game (#694): unknown until hunted here, then the word on forage's tiers with when it was seen, on the sheet
@@ -437,7 +439,7 @@ public class TileSheetTests
         return (h, w, p, her);
     }
 
-    static SheetEntryDto Entry(TileSheetDto s, World w, Agent who) => Group(s, "Animals").Entries.Single(e => e.Fact.Label == Names.Person(w, who.Id));
+    static TileActorDto Entry(TileMenuDto menu, Agent who) => menu.Actors.Single(a => a.Id == who.Id.Value);
 
     // ---- what a person is doing ----
 
@@ -447,8 +449,7 @@ public class TileSheetTests
     {
         var (h, w, p, her) = Fed();
         her.Doing = new Doing { Plain = new AddFuel(her.Id, Resource.Stick, 0.3), MinutesLeft = 1 };
-        var line = Entry(Look(h, p.Tile), w, her).Lines.Single(l => l.Label == "Activity");
-        Assert.Equal(("ui/fire", "Tending the fire"), (line.Icon, line.Value));
+        Assert.Equal("Tending the fire", Entry(Menu(h, p.Tile), her).Doing);
         var seen = Parse(h.View()).Map!.Sightings.Single(s => s.Name == Names.Person(w, her.Id));
         Assert.Equal(("Tending the fire", "ui/fire"), (seen.Activity, seen.ActivityIcon));
     }
@@ -461,15 +462,14 @@ public class TileSheetTests
         var (h, w, p, her) = Fed();
         var camp = Memories.CampOf(w, p)!.Value;
         her.Tile = new TileId(camp.X - 1, camp.Y);
-        her.Mind.Plan = new Plan(Stat.Warmth, Priority.Want, w.Minute, 600);
+        her.Mind.Plan = new Plan(Goal.Warmth, Priority.Want, w.Minute, 600);
         her.Mind.Steps = [new PlanStep(StepVerb.Fire, camp)];
         her.Doing = new Doing { Plain = new Travel(her.Id, Direction.East), MinutesLeft = 20 };
-        var line = Entry(Look(h, her.Tile), w, her).Lines.Single(l => l.Label == "Activity");
-        Assert.Equal(("Walking east for warmth", "ui/follow"), (line.Value, line.Icon));
+        Assert.Equal("Walking east for warmth", Entry(Menu(h, her.Tile), her).Doing);
         her.Mind.Plan = null;
         her.Mind.Steps = [new PlanStep(StepVerb.Gather, new TileId(camp.X - 1, camp.Y - 5))]; // going out for more
         her.Doing = new Doing { Plain = new Travel(her.Id, Direction.North), MinutesLeft = 20 };
-        Assert.Equal("Walking north", Entry(Look(h, her.Tile), w, her).Lines.Single(l => l.Label == "Activity").Value);
+        Assert.Equal("Walking north", Entry(Menu(h, her.Tile), her).Doing);
     }
 
     /// The scenario the page's hover frame is shot in: the companion a tile off, bringing wood home for the fire.
@@ -486,7 +486,7 @@ public class TileSheetTests
     public void Every_step_and_activity_has_an_icon()
     {
         foreach (var step in Enum.GetValues<StepVerb>())
-            Assert.NotNull(Words.ActivityIcon(new Sighting(default, Species.Wolf, 1, 0) { Stat = Stat.Food, Step = step }));
+            Assert.NotNull(Words.ActivityIcon(new Sighting(default, Species.Wolf, 1, 0) { Goal = Goal.Food, Step = step }));
         foreach (var def in Activities.All) Assert.NotEmpty(Words.ActivityIcon(def.Save));
     }
 
@@ -494,12 +494,12 @@ public class TileSheetTests
     public void A_person_on_your_tile_carries_their_opinion_of_you_and_what_moved_it_latest_first()
     {
         var (h, w, p, her) = Fed();
-        var opinion = Entry(Look(h, p.Tile), w, her).Opinion!;
+        var opinion = Entry(Menu(h, p.Tile), her).Opinion!;
         Assert.Equal(Math.Round(Opinion.Of(her, p), 2), opinion.Value);
         var (their, them) = her.Body.Sex == Sex.Female ? ("her", "her") : ("his", "him");
         Assert.Equal([($"You took from {their} pile", (long?)w.Minute - 29), ($"You fed the fire at {their} camp", w.Minute - 30)],
             opinion.Causes.Select(c => (c.Label, c.Minute)));
-        Assert.Contains("\"opinion\":{\"value\":", Json(Look(h, p.Tile)));
+        Assert.Contains("\"opinion\":{\"value\":", h.View());
     }
 
     /// The other side of the scale: a fight leaves the opinion below zero, said as the fight.
@@ -508,7 +508,7 @@ public class TileSheetTests
     {
         var (h, w, p, her) = Fed();
         Opinion.Write(her, p, OpinionWriters.Attacked, w.Minute);
-        var opinion = Entry(Look(h, p.Tile), w, her).Opinion!;
+        var opinion = Entry(Menu(h, p.Tile), her).Opinion!;
         Assert.True(opinion.Value < 0, $"{opinion.Value}");
         Assert.StartsWith("You fought ", opinion.Causes[0].Label);
     }
@@ -522,7 +522,7 @@ public class TileSheetTests
         var p = w.Agent(AgentId.Player);
         var stranger = w.Agent(Npc.Spawn(w, p.Tile));
         Sim.Step(w, new Wait(AgentId.Player), 1);
-        var opinion = Entry(Look(h, p.Tile), w, stranger).Opinion!;
+        var opinion = Entry(Menu(h, p.Tile), stranger).Opinion!;
         Assert.Equal(Math.Round(Opinion.Of(stranger, p), 2), opinion.Value);
         Assert.Empty(opinion.Causes);
     }
@@ -536,10 +536,10 @@ public class TileSheetTests
         her.Tile = near;
         Agents.SpawnGroup(w, Species.Caribou, near, 3);
         Sim.Step(w, new Wait(AgentId.Player), 1);
-        var animals = Group(Look(h, near), "Animals").Entries;
-        Assert.Contains(animals, e => e.Fact.Label == Names.Person(w, her.Id));
-        Assert.Contains(animals, e => e.Fact.Label == "Caribou");
-        Assert.All(animals, e => Assert.Null(e.Opinion));
+        var there = Menu(h, near).Actors;
+        Assert.Contains(there, a => a.Name == Names.Person(w, her.Id));
+        Assert.Contains(there, a => a.Name.StartsWith("Caribou"));
+        Assert.All(there, a => Assert.Null(a.Opinion));
     }
 
     [Fact]
@@ -547,7 +547,7 @@ public class TileSheetTests
     {
         var (h, w, p) = Scenario("opinion");
         var her = w.Agents.Values.Single(a => (!a.Mind.FromInput && a.Species == Species.Human));
-        var opinion = Entry(Look(h, p.Tile), w, her).Opinion!;
+        var opinion = Entry(Menu(h, p.Tile), her).Opinion!;
         Assert.Equal(2, opinion.Causes.Count);
     }
 }

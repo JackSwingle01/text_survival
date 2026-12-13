@@ -129,7 +129,7 @@ static class TestKit
     }
 
     /// 15 January, 09:00: a minute when the lakes and rivers are ice. World minute 0, 1 July, is open water.
-    public const long JanuaryMinute = 198 * 1440;
+    public static readonly long JanuaryMinute = Weather.MinuteOn(15);
 
     /// A body's five faculties, read with no surroundings: what the world sees of its capacities.
     public static (double Strength, double Speed, double Dexterity, double Perception, double Vision) FacultiesOf(BodyState b) =>

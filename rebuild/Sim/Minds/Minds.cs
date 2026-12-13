@@ -1,7 +1,7 @@
 namespace Survival;
 
-/// The one decide for every agent the Sim chooses for: it flees, keeps with its company, walks the plan in force, and only then
-/// weighs its goals (Deciding). A body that keeps watch lying up decides again each minute; one that walks goes on until it arrives.
+/// The one decide for every agent the Sim chooses for: its detours break in, it walks and works the plan in force, and only once
+/// no plan is in force does the ladder choose (Deciding). What it chose runs its own minutes, until news stops it.
 public static class Minds
 {
     /// Set running from its foes, if the Sim chooses for it: the player's choices are its own.
@@ -17,13 +17,20 @@ public static class Minds
         agent.Mind.Offered = null;
         var deciding = new Deciding(world, agent, events);
         deciding.Runner.ForgetOldFailures();
-        var (move, by) = deciding.Flee() is { } flee ? (flee, Stage.Flee) : deciding.KeepWith() is { } keep ? (keep, Stage.KeepWith)
-            : deciding.WalkOn() is { } walk ? (walk, Stage.OnTheWay) : (deciding.Pursue(), Stage.Pursue);
+        var (move, by) = deciding.Detour() is { } detour ? (detour, Stage.Detour)
+            : deciding.InForce() is { } inForce ? (inForce, Stage.InForce) : (deciding.Ladder(), Stage.Ladder);
         agent.Mind.Choice = move.Activity with { };
         agent.Mind.DecidedBy = by;
         agent.Mind.Offered = null;
-        return (move.Activity, Sim.KeepsWatchLyingUp(agent.Species) && move.Activity is not Travel ? 1 : move.Minutes);
+        (agent.Mind.DecidedMinute, agent.Mind.DecidedPriorities) = (world.Minute, deciding.BodyWantsNow());
+        return (move.Activity, move.Minutes);
     }
 
-    public enum Stage { Flee, KeepWith, OnTheWay, Pursue }
+    public static bool Worsened(World world, Agent agent) =>
+        agent.Mind.DecidedPriorities is { } then && new Deciding(world, agent, []).BodyWantsNow() is var now
+        && Priorities.Ladder.Any(s => now[s] >= Priority.Need && now[s] > then[s]);
+
+    public static bool SawSomethingToGoFor(World world, Agent agent) => new Deciding(world, agent, []).SawSomethingToGoFor();
+
+    public enum Stage { Detour, InForce, Ladder }
 }

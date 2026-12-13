@@ -29,7 +29,7 @@ public class PredatorEngagementTests(ITestOutputHelper output)
 
     static TileId East(TileId t, int tiles) => new(t.X + tiles, t.Y);
 
-    /// The tests' minutes (Night, Noon) fall on its stalking clock (Fauna.ComeForPeople, every half hour).
+    /// A hungry wolf pack, ready to come for a person.
     static AgentId Pack(World w, TileId tile, int count = 3, double hunger = 0.75)
     {
         var pack = Agents.SpawnGroup(w, Species.Wolf, tile, count);
@@ -164,9 +164,29 @@ public class PredatorEngagementTests(ITestOutputHelper output)
         var (then, _) = Minds.Decide(w, w.Agent(pack), []);
         // Still hungry, it may roam off for prey (a food plan to a tile that pays nothing), whichever way that lies.
         var mind = w.Agent(pack).Mind;
-        bool roaming = mind.Plan is { Stat: Stat.Food } && mind.Steps is [{ Verb: StepVerb.Go }, ..];
+        bool roaming = mind.Plan is { Goal: Goal.Food } && mind.Steps is [{ Verb: StepVerb.Go }, ..];
         Assert.False(!roaming && then is Travel t && MapGen.Manhattan(Map.Step(start, t.Dir), here) < MapGen.Manhattan(start, here),
             $"with {change} it still came on: {then}");
+    }
+
+    /// Its walk toward a person it senses, its food plan's step, goes on at each tile it reaches.
+    [Fact]
+    public void AHungryPack_WalkingToAPersonItSenses_KeepsComingTileByTile()
+    {
+        var (w, here) = Open(Night);
+        var start = East(here, 5);
+        var pack = Pack(w, start, count: 2);
+        var at = start;
+        for (int tile = 0; tile < 3; tile++)
+        {
+            var (next, _) = Minds.Decide(w, w.Agent(pack), []);
+            var step = Assert.IsType<Travel>(next);
+            var to = Map.Step(at, step.Dir);
+            Assert.True(MapGen.Manhattan(to, here) < MapGen.Manhattan(at, here), $"at tile {tile} it stepped {step.Dir}, away from the person");
+            Assert.Equal(Goal.Food, w.Agent(pack).Mind.Plan?.Goal);
+            foreach (var wolf in Fauna.AnimalsAt(w, at).ToList()) wolf.Tile = to;
+            at = to;
+        }
     }
 
     /// Each other person on the target's tile takes off what each member of a pack adds (the mirror of

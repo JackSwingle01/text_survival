@@ -34,7 +34,7 @@ export function createClient(url = new URL('./worker.js', import.meta.url)) {
       for (onProgress(at); !at.done; onProgress(at)) at = await call('settle', SETTLE_SLICE_MINUTES);
       return call('view');
     },
-    /** { verb: id } starts a verb; { advance: minutes } runs the job on; { stop: true } drops it. */
+    /** { verb: id } starts a verb; { advance: minutes } runs it on; { stop: true } drops it. */
     act: (action) => call('act', action),
     view: () => call('view'),
     /** The world as bytes (a versioned JSON save). */
@@ -51,6 +51,23 @@ export function createClient(url = new URL('./worker.js', import.meta.url)) {
       advance: (minutes) => call('observeAdvance', minutes),
       spawn: (kind, x, y) => call('observeSpawn', { kind, x, y }),
       inspect: (x, y) => call('observeInspect', { x, y }),
+    },
+    /** The band prototype, answered by BandHost: four people set jobs at dawn, a dusk report at night. */
+    band: {
+      newBand: (seed) => call('bandNew', seed),
+      view: () => call('bandView'),
+      /** Sets the jobs, lives the day and the night; resolves to the next dawn's view with the report. */
+      day: (jobs) => call('bandDay', { jobs }),
+      /** Sets the jobs and starts the day to be watched; resolves to { live, dusk }. */
+      dawn: (jobs) => call('bandDawn', { jobs }),
+      /** Runs the watched day on, no further than dusk; at dusk view() has the report. */
+      watch: (minutes) => call('bandWatch', minutes),
+      /** The whole valley as it is, a MapDto for the live map. */
+      map: () => call('bandMap'),
+      /** A tile: the band's people on it with the player's side panels and their minds, and anyone else there. */
+      inspect: (x, y) => call('bandInspect', { x, y }),
+      /** Someone by id: { menu } of the tile they are on now, or { lost } in words once they can be followed no longer. */
+      follow: (id) => call('bandFollow', id),
     },
   };
 }

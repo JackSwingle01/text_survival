@@ -130,25 +130,6 @@ public class IndividualsTests(ITestOutputHelper output)
         Assert.Contains(pack, id => kill.By == id);
     }
 
-    /// Ravens follow a raven that flies off, though its flight starts and ends inside its own minute and
-    /// no other raven ever sees it under way; kin deciding before it in id order follow the minute after.
-    [Theory]
-    [InlineData(0)]
-    [InlineData(3)]
-    public void AFlock_FollowsAFlightTooShortToSeeUnderWay(int leader)
-    {
-        var w = TestWorlds.New(1);
-        var from = Quiet(w);
-        var to = Map.Step(from, Direction.East);
-        var ravens = Agents.SpawnGroup(w, Species.Raven, from, 4);
-        Assert.Equal(1, Traversal.FlightMinutesPerTile(w.Agent(ravens[leader])));
-        SetsOutEast(w, ravens[leader], from);
-        var moved = new HashSet<AgentId>();
-        for (int i = 0; i < 10 && moved.Count < ravens.Count; i++)
-            foreach (var m in Sim.Advance(w, 1).OfType<Moved>().Where(m => m.From == from && m.To == to)) moved.Add(m.Who);
-        Assert.Equal(ravens.ToHashSet(), moved);
-    }
-
     /// Boldness from numbers counts the derived herd: the wolves on the tile that know each other.
     [Fact]
     public void ABoldnessFromNumbers_CountsTheWolvesItKnows_OnItsTile()
@@ -175,10 +156,10 @@ public class IndividualsTests(ITestOutputHelper output)
         var herd = Agents.SpawnGroup(w, Species.Caribou, from, 12);
         var moved = new HashSet<AgentId>();
         long start = w.Minute;
-        SetsOutEast(w, herd[0], from);
+        foreach (var one in herd) SetsOutEast(w, one, from);
         for (int i = 0; i < 120 && moved.Count < herd.Count; i++)
-            foreach (var m in Sim.Advance(w, 1).OfType<Moved>().Where(m => m.From == from && m.To == to)) moved.Add(m.Who);
-        Assert.Equal(herd.Count, moved.Count); // every one followed
+            foreach (var m in Sim.Advance(w, 1).OfType<Moved>().Where(m => m.From == from && m.To == to && herd.Contains(m.Who))) moved.Add(m.Who);
+        Assert.Equal(herd.Count, moved.Count);
         var together = Tracks.Read(w, to).Single(t => t.Maker == Species.Caribou);
         double trodden = Tracks.TroddenAt(w, from, to);
 
@@ -222,6 +203,29 @@ public class IndividualsTests(ITestOutputHelper output)
         else Assert.Empty(moved);
     }
 
+    /// Kin a few tiles off are no news at a look: its company is a stat, and only its rising to Need stops what it does.
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    public void KinAFewTilesOff_AreNoNewsAtALook(bool waitingOnAPlan, bool stops)
+    {
+        var w = TestWorlds.New(1);
+        foreach (var other in Animals(w).Select(a => a.Id).ToList()) Agents.Remove(w, other);
+        var m = Map.Of(w);
+        bool Open(TileId t) => m.InBounds(t) && m.TerrainAt(t) == Terrain.Plain && m.CaveAt(t) == Cave.None && m.SiteAt(t) == null;
+        var tile = Enumerable.Range(0, m.Width).SelectMany(x => Enumerable.Range(0, m.Height).Select(y => new TileId(x, y)))
+            .First(t => MapGen.Manhattan(t, m.Camp) > 30 && Enumerable.Range(0, 4).All(i => Open(new TileId(t.X + i, t.Y))));
+        var kin = Agents.SpawnGroup(w, Species.Mammoth, new TileId(tile.X + 3, tile.Y), 4);
+        var lone = w.Agent(Agents.Spawn(w, Species.Mammoth, tile));
+        foreach (var a in kin.Select(w.Agent).Append(lone)) TestKit.SetHunger(a, 0);
+        if (waitingOnAPlan)
+        {
+            lone.Mind.Plan = new Plan(Goal.Food, Priority.Need, w.Minute, 120);
+            lone.Mind.Steps.Add(new PlanStep(StepVerb.Wait, tile, WorkMinutes: 45));
+        }
+        Assert.Equal(stops, Minds.SawSomethingToGoFor(w, lone));
+    }
+
     /// Twelve caribou on a tile are one herd of twelve to whoever sees them, and seen again they are still one.
     [Fact]
     public void AnNpcThatSeesTwelveCaribou_RemembersOneHerdOfTwelve()
@@ -253,7 +257,7 @@ public class IndividualsTests(ITestOutputHelper output)
     {
         var w = TestWorlds.New(17);
         foreach (var other in Animals(w).Select(a => a.Id).ToList()) Agents.Remove(w, other);
-        while (Weather.DayOfYear(w.Minute) != 110) w.Minute += 1440; // the whelping season opens, before anyone is put down
+        while (Weather.DayOfYear(w.Minute) is < 110 or >= 182) w.Minute += 1440; // the whelping season opens, before anyone is put down
         var m = Map.Of(w);
         int apartTiles = 12 + 8; // past a wolf's old 12-tile reach for people, as it was
         bool Open(TileId t) => m.InBounds(t) && m.TerrainAt(t) == Terrain.Plain && m.CaveAt(t) == Cave.None && m.SiteAt(t) == null;

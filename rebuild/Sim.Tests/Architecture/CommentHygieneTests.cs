@@ -48,6 +48,7 @@ public class CommentHygieneTests
         ["Shelter.cs"] = 12,
         ["Sight.cs"] = 24,
         ["Sim.cs"] = 27,
+        ["SiteFeature.cs"] = 24,
         ["Skills.cs"] = 15,
         ["SurvivalContext.cs"] = 15,
         ["Priorities.cs"] = 14,

@@ -87,9 +87,9 @@ public class WeatherTests
         Assert.Equal(Season.Summer, Weather.SeasonAt(0));
         Assert.Equal(1, Weather.DayNumber(0));
         Assert.Equal(2, Weather.DayNumber(900)); // midnight
-        Assert.Equal(Season.Fall, Weather.SeasonAt((266 - 182) * 1440L)); // Sep 23
-        Assert.Equal(Season.Winter, Weather.SeasonAt((355 - 182) * 1440L)); // Dec 21
-        Assert.Equal(Season.Spring, Weather.SeasonAt((365 - 182 + 80) * 1440L)); // Mar 21
+        Assert.Equal(Season.Fall, Weather.SeasonAt(Weather.MinuteOn(266))); // Sep 23
+        Assert.Equal(Season.Winter, Weather.SeasonAt(Weather.MinuteOn(355))); // Dec 21
+        Assert.Equal(Season.Spring, Weather.SeasonAt(Weather.MinuteOn(80))); // Mar 21
     }
 
     /// Twilight is the 3 h either side of the light coming and going, to the minute:
@@ -334,9 +334,10 @@ public class WeatherTests
     {
         var a = NewYear.Value[season];
         double per30d = a[0] / (30 * 1440);
-        Assert.InRange(a[1] / a[0], meanC - 0.5, meanC + 0.5);
+        // A front lasts days, so in a 30-day season more of one spills over the season's edge than in the old 91-day one.
+        Assert.InRange(a[1] / a[0], meanC - 0.8, meanC + 0.8);
         Assert.InRange(a[2] / a[0], precipFrac - 0.02, precipFrac + 0.02);
-        Assert.InRange(a[3] / a[0], blizzFrac - 0.012, blizzFrac + 0.012);
+        Assert.InRange(a[3] / a[0], blizzFrac - 0.015, blizzFrac + 0.015);
         Assert.InRange(a[4] / per30d, stormsPer30d - 0.6, stormsPer30d + 0.6);
         Assert.InRange(a[5] / per30d, frontsPer30d - 0.8, frontsPer30d + 0.8);
     }
@@ -496,7 +497,7 @@ public class WeatherTests
     {
         var world = TestWorlds.Bare(17);
         int rainMinutes = 0;
-        for (long m = 0; m < 365 * 1440L; m += 30)
+        for (long m = 0; m < SlowClock.DaysPerYear * 1440L; m += 30)
         {
             var s = Weather.At(world, m);
             if (s.TemperatureC > Weather.RainAboveC)

@@ -3,25 +3,30 @@ namespace Survival;
 internal sealed partial class Deciding
 {
     /// Hunger past which a pack comes for a person here, goes after one it senses, and stalks; out of hours only past StalksHunger.
-    const double ComesForPeopleHunger = 0.4, StalksHunger = 0.6, StarvingHunger = 0.8;
-    const int StalkEveryMinutes = 30, StarvingStalkEveryMinutes = 5;
+    const double ComesForPeopleHunger = 0.4, StalksHunger = 0.6;
 
-    /// A pack comes for a person it would come for on its tile; hungrier, it goes after one it senses, on its stalking clock,
-    /// on a walk of its own. Weighed before any food plan in force: people are the pack's food then.
-    Next? ComeForPeople()
+    /// The food planner's first source for a hungry pack: a person here is hunted; hungrier, one it senses is walked after.
+    Next? PeopleAsQuarry()
     {
         if (!ComesForPeople) return null;
-        if (!Fauna.SideFoughtThisMinute(world, agent) && PersonHere() is Agent person && HuntOf(person.Id) is { } hunt) return hunt;
-        double hunger = Fauna.Hunger(agent);
-        if (hunger <= StalksHunger || !CanMove || world.Minute % (hunger > StarvingHunger ? StarvingStalkEveryMinutes : StalkEveryMinutes) != 0) return null;
-        return GoToNearest(PeopleSensed());
+        if (HuntHere() is { } hunt) return hunt;
+        return Fauna.Hunger(agent) > StalksHunger && CanMove ? GoToNearest(PeopleSensed()) : null;
     }
+
+    Next? HuntHere() => !Fauna.SideFoughtThisMinute(world, agent) && PersonHere() is Agent person ? HuntOf(person.Id) : null;
+
+    /// On a food plan, someone to come for here, or sensed off the step it is walking to: the plan is made again.
+    bool QuarrySensed(PlanStep head) => ComesForPeople
+        && (HuntHere() != null || Fauna.Hunger(agent) > StalksHunger && CanMove && PeopleSensed() is { Count: > 0 } people && !people.Contains(head.At));
+
+    /// What its last look turned up that its planners would set out for: someone to come for, or carrion.
+    internal bool SawSomethingToGoFor() => CanMove && (ComesForPeople && !HeadedForPeople && (PersonHere() != null || Fauna.Hunger(agent) > StalksHunger && PeopleSensed().Count > 0)
+        || (mind.Plan == null && mind.Steps.Count == 0 || mind.Steps is [{ Verb: StepVerb.Wait }, ..]) && Scavenges && Fauna.Attractor(world, agent) is TileId t && t != Here);
+
+    bool HeadedForPeople => mind.Plan?.Goal == Goal.Food && mind.Steps is [{ Verb: StepVerb.Go } head, ..] && PeopleSensed().Contains(head.At);
 
     bool ComesForPeople => Fauna.BehaviorOf(agent.Species) == SpeciesBehavior.Pack && mind.Fear <= Fauna.AfraidLevel
         && Fauna.Hunger(agent) is var hunger && hunger > ComesForPeopleHunger && (Fauna.ActiveNow(world, agent.Species) || hunger > StalksHunger);
-
-    /// Someone it would come for in sight: walking on is weighed again (Decide), as a hunt here or a stalk.
-    bool WouldComeForSomeone() => ComesForPeople && PeopleSensed().Count > 0;
 
     /// The person here it has the most resolve toward and would come for, first in id order.
     Agent? PersonHere()
@@ -72,12 +77,5 @@ internal sealed partial class Deciding
         if (reached is not TileId goal) return null;
         double minutes = routes.Minutes[goal];
         return new(WaitHere, 1, minutes, goal, Steps: [new PlanStep(StepVerb.Go, goal)], Route: [.. routes.RouteTo(goal)], RouteMinutes: minutes);
-    }
-
-    /// A walk of its own: no plan, its steps followed until done or a plan replaces them.
-    Next WalkOfItsOwn(Next walk)
-    {
-        ClearPlan(PlanRunner.WalkOfItsOwn);
-        return ToNext(Runner.Commit([.. walk.Steps!], walk.Route, walk.RouteMinutes)) ?? walk;
     }
 }

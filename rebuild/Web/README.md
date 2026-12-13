@@ -26,13 +26,13 @@ file with `fetch` calls to the same five operations.
   The map never reads the truth of a tile out of sight: the ground it carries is `Ground.Underfoot` in
   sight and the player's memory of it out of sight.
 - **The words are Sim's.** Names come from `Names`, journal and receipt lines
-  from `Narration`, odds factors and make outcomes are already in words, and a job's end is Sim's
+  from `Narration`, odds factors and make outcomes are already in words, and an activity's end is Sim's
   `StepOutcome` with its reason. The host adds only icons in
   `Host/Words.cs`; the CLI reads the same words.
 - **Actions are verb ids.** Each view lists every verb under an id; the client posts one back
   and the host runs the exact `Activity` behind it. An id from an older view is
   refused. The page never builds an activity or names a game verb.
-- **Time is paced by the client.** A verb starts a job; `{"advance":N}` runs it up to N more game
+- **Time is paced by the client.** A verb starts an activity, `view.underway`; `{"advance":N}` runs it up to N more game
   minutes and returns the view, so the clock is seen to move and a walk animates tile to tile.
   `{"stop":true}` ends it at that minute. Wait, rest, sleep, walking, making and work run in those chunks: Sim continues each across steps, and holds work between them
   with `Sim.Step`'s `more`, so a chunked search is one search with one luck. The page plays the minutes
@@ -47,6 +47,16 @@ file with `fetch` calls to the same five operations.
   uploadable as a file.
 - `Scenario(name)` is development only, and `Host/Scenarios.cs` lists its names, for
   screenshots and tests; the page uses it only for `?scenario=`.
+
+## Band prototype
+
+`band.html?seed=N` plays a Band, as GLOSSARY has it: four people, each set a job at dawn, the day lived to dusk, and the dusk
+report. Forage, snare and hunt jobs name no ground; each person picks theirs. Once they are sent out, the day plays on
+Observer mode's map of what the band has seen, fogged where none of them can see now, at a rate the page sets, each person
+named with their job and what they are doing, and a log of what happens beside them. At dusk the report comes and the night
+plays on, quicker, to first light, when the next dawn's jobs are set. Clicking a tile opens each person or animal there in
+the player's side panels, with their job, needs and plan. It talks to `BandHost` through
+`client.js`'s `band` calls, as the CLI's `--band` does.
 
 ## Observer mode
 
@@ -74,7 +84,7 @@ node tools/shots.mjs /tmp/text-survival-web/wwwroot --observe    # play, zoom, s
 
 `?log` in the URL records the session; without it nothing is recorded and the page is
 unchanged. `wwwroot/playtest.js` wraps the client, so every call the page makes is logged with its wall-clock time, `t`, in ms since 1970, and what came
-back in words: the game minute, the place, the job and how it ended, and the journal lines it brought.
+back in words: the game minute, the place, the activity and how it ended, and the journal lines it brought.
 Drawers opened are logged too, and a save every six game hours, so a log can be read
 even after Sim has changed and it no longer replays. The session names the commit the page was built
 from, in `build.txt`, which `publish.sh` writes.
@@ -227,9 +237,9 @@ Use the `/private/tmp` spelling on macOS, because MSBuild loses the reference ac
 `tools/web-build.sh -p:Aot=false`, the interpreter build, when the change reaches anything
 `.github/scripts/web_inputs.sh` lists as the page's inputs, so a page that no longer builds is caught
 before the merge. The nightly run's `web` job in `.github/workflows/nightly.yml` publishes AOT with
-`tools/web-build.sh`, as the deploy does, then runs `tools/shots.mjs --run --replay` and
-`--all --phone` in Chrome. On main a failure joins the night's one issue with the command that
-replays it, and the screenshots are the run's `web-shots` artifact.
+`tools/web-build.sh`, as the deploy does, then runs `tools/shots.mjs --run --replay` in Chrome; its
+`states` job runs `--all --phone` on that build in parts, each a `--shard`, as the whole takes over an hour. On main a failure joins the night's one issue with the command that replays it, and the
+screenshots are the run's `web-shots` artifacts.
 
 ## Deployed
 
@@ -251,6 +261,7 @@ node tools/shots.mjs /tmp/text-survival-web/wwwroot --run          # walk, forag
 node tools/shots.mjs /tmp/text-survival-web/wwwroot --shot fire    # one state; repeat --shot for more
 node tools/shots.mjs /tmp/text-survival-web/wwwroot --all --phone  # every state on every screen; fails if a layout scrolls
 node tools/shots.mjs /tmp/text-survival-web/wwwroot --run --replay # the run, logged (?log), then replayed: the same world or fail
+node tools/shots.mjs /tmp/text-survival-web/wwwroot --band-follow --phone # the Tribe page: someone followed across tiles; fails if the column below the menu moves
 ```
 
 `--phone` shoots each state on every other screen as well, as `SCREENS` in shots.mjs lists, and fails when the page scrolls there, a verb or sheet button is out of reach, or an open drawer leaves less than a third of the

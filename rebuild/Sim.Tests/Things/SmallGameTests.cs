@@ -138,10 +138,10 @@ public class SmallGameTests
     public void TheStock_RegrowsInTheBreedingSeason_AndNotOutsideIt()
     {
         // July is in the breeding season; October is not.
-        foreach (var (startDay, regrows) in new[] { (0, true), (100, false) })
+        foreach (var (dayOfYear, regrows) in new[] { (182, true), (282, false) })
         {
             var w = HuntingGround(Species.Hare, 5 * 60, out _);
-            w.Minute += startDay * 1440L;
+            w.Minute += Weather.MinuteOn(dayOfYear);
             var tile = w.Agent(P).Tile;
             HuntUntilACatch(w, P);
             double after = SmallGame.StockPct(w, tile);

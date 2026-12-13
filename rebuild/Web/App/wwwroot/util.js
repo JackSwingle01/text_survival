@@ -33,6 +33,7 @@ export const SYMBOL = {
   'ui/capacities': 'accessibility_new',
   'ui/charcoal': 'fireplace',
   'ui/clock': 'schedule',
+  'ui/company': 'groups',
   'ui/confirm': 'check_circle',
   'ui/continue': 'arrow_forward',
   'ui/dodge': 'directions_run',
@@ -70,6 +71,7 @@ export const SYMBOL = {
   'ui/spear': 'swords',
   'ui/sticks': 'park',
   'ui/storage': 'inventory_2',
+  'ui/study': 'psychology',
   'ui/sun': 'wb_sunny',
   'ui/target': 'my_location',
   'ui/temperature': 'thermostat',
@@ -128,6 +130,7 @@ export const KIND_ICON = {
   improve: 'ui/shelter',
   pack: 'ui/backpack',
   make: 'ui/project',
+  study: 'ui/study',
   abandon: 'ui/cancel',
   hunt: 'ui/target',
   huntsmallgame: 'ui/target',
@@ -140,10 +143,13 @@ export const KIND_ICON = {
   repair: 'construction',
   dig: 'construction',
   breakfree: 'construction',
+  searchbody: 'ui/inspect',
   give: 'ui/give',
   ask: 'ui/ask',
   together: 'ui/together',
   part: 'ui/part',
+  talk: 'ui/together',
+  work: 'ui/gear',
   other: 'ui/inspect',
 };
 /** The sky's word as the old weather strip drew it. */
@@ -202,6 +208,12 @@ export const ago = (m) =>
         ? `${Math.round(m / 60)}h ago`
         : `${Math.round(m / 1440)}d ago`;
 export const pct = (v) => `${Math.round(v * 100)}%`;
+/** A vital bar's level, as the UI design's Vitals section sets it: 'crit' under 15%, 'low' under 35%; or, for a stat whose VitalDto carries
+ *  its own lines, under its Need and its Want. */
+export const vitalLevel = (x) => {
+  const [crit, low] = x.needPct != null ? [x.needPct, x.wantPct] : [0.15, 0.35];
+  return x.pct < crit ? 'crit' : x.pct < low ? 'low' : '';
+};
 export const deg = (f) => `${Math.round(f)}°F`;
 export const signed = (n, unit = '') => `${n > 0 ? '+' : n < 0 ? '−' : ''}${Math.abs(n)}${unit}`;
 export const cap = (s) => (s ? s[0].toUpperCase() + s.slice(1) : s);
@@ -278,7 +290,7 @@ export const idles = ({ view, busy, loading, held, drawer, hidden, on }) =>
   !!view &&
   view.outcome === 'surviving' &&
   !view.combat &&
-  (!view.job || view.job.finished) &&
+  (!view.underway || view.underway.finished) &&
   !busy &&
   !loading &&
   !held &&
@@ -318,7 +330,7 @@ export const veilKey = (kind, key) =>
           ? 'pass'
           : 'keep';
 
-/** How long a job's minutes play on screen, in ms, as the old game's Pacing paced them. */
+/** How long a verb's minutes play on screen, in ms, as the old game's Pacing paced them. */
 export function paceMs(minutes, kind) {
   if (kind === 'walk') return Math.min(1200, Math.max(500, 500 + minutes * 30));
   return Math.min(30000, Math.max(1000, minutes * 300)) / (kind === 'sleep' ? 4 : 1);
@@ -326,19 +338,19 @@ export function paceMs(minutes, kind) {
 
 const STEP = { north: [0, -1], east: [1, 0], south: [0, 1], west: [-1, 0] };
 /** Where the walker is drawn, in cells, `k` of the way through playing one chunk of a walk on screen: from
- *  `doneFrom` minutes, where the chunk before left it, to the job's `doneMinutes`, so it glides a frame at a time and
+ *  `doneFrom` minutes, where the chunk before left it, to the activity's `doneMinutes`, so it glides a frame at a time and
  *  the camera follows a steady target. The last chunk carries it onto `place`, the tile it reached; null leaves it
  *  where it is. */
-export function walkerAt(job, k, doneFrom, place) {
-  if (job?.kind !== 'walk' || !job.dir || !job.totalMinutes) return null;
-  const [dx, dy] = STEP[job.dir],
-    from = doneFrom / job.totalMinutes;
+export function walkerAt(underway, k, doneFrom, place) {
+  if (underway?.kind !== 'walk' || !underway.dir || !underway.totalMinutes) return null;
+  const [dx, dy] = STEP[underway.dir],
+    from = doneFrom / underway.totalMinutes;
   let f;
-  if (job.finished) {
-    if (place.x === job.fromX && place.y === job.fromY) return null;
+  if (underway.finished) {
+    if (place.x === underway.fromX && place.y === underway.fromY) return null;
     f = from + (1 - from) * k;
-  } else f = Math.min(1, (doneFrom + (job.doneMinutes - doneFrom) * k) / job.totalMinutes);
-  return { x: job.fromX + dx * f, y: job.fromY + dy * f };
+  } else f = Math.min(1, (doneFrom + (underway.doneMinutes - doneFrom) * k) / underway.totalMinutes);
+  return { x: underway.fromX + dx * f, y: underway.fromY + dy * f };
 }
 
 /** How many minutes of a walk to show done `ms` after asking the game for the next chunk, before it answers: on from
@@ -476,7 +488,7 @@ export function cardPlace(tile, card, area, prefer, me = null) {
   return { left: Math.round(left), top: Math.round(top), side };
 }
 
-/** Sets an element's contents to `html`, keeping every node that is already as wanted. A paced job re-renders
+/** Sets an element's contents to `html`, keeping every node that is already as wanted. A paced verb re-renders
  *  the panels many times a second; rebuilding them with innerHTML made new <img>s each time, which some browsers
  *  show blank until decoded again, so the icons flickered. An unchanged string costs nothing. Returns whether it changed. */
 export function setHtml(el, html) {
@@ -587,17 +599,13 @@ export const stackIcon = (category, resource) =>
   { fuel: 'ui/sticks', tinder: 'ui/tinder', food: 'ui/food', water: 'ui/water', medicine: 'ui/medicine' }[category] ??
   'ui/materials';
 
-/** ViewDto.Sheet as the drawer shows it, following documentation/ui-rules.md: each group under its heading, a
+/** A TileSheetDto as the drawer shows it, following documentation/ui-rules.md: each group under its heading, a
  *  closed group as an expander; each entry a row on a band striped in turn, its own facts beneath it on the same band;
  *  one fact to a line with its icon. now: the view's minute, for how long ago a fact was so. */
 export function sheetHtml(sheet, now) {
-  const when = (f) => (f.minute != null ? `<span class="when">${ago(now - f.minute)}</span>` : '');
-  const line = (f, cls) =>
-    `<div class="${cls}">${img(f.icon)}<span class="k">${esc(f.label)}</span><span class="v">${esc(f.value ?? '')}${when(f)}</span></div>`;
+  const line = (f, cls) => factLine(f, cls, now);
   const entry = (e) =>
-    `<div class="se">${line(e.fact, 'sf')}${e.lines.map((l) => line(l, 'sf sub')).join('')}${e.opinion ? opinionHtml(e.opinion) : ''}</div>`;
-  const opinionHtml = (o) =>
-    `${line({ icon: 'ui/opinion', label: 'Opinion of you', value: opinionWord(o.value) }, 'sf sub')}${opinionBar(o.value)}${o.causes.map((c) => line(c, 'sf sub')).join('')}`;
+    `<div class="se">${line(e.fact, 'sf')}${e.lines.map((l) => line(l, 'sf sub')).join('')}${e.opinion ? opinionHtml(e.opinion, now) : ''}</div>`;
   const body = (g) =>
     g.entries.length ? `<div class="ses">${g.entries.map(entry).join('')}</div>` : '<p class="note">Nothing noted.</p>';
   const head = (g) => `<span class="label">${esc(g.title)}</span>`;
@@ -611,6 +619,14 @@ export function sheetHtml(sheet, now) {
       : '';
   return `${stale}<div class="sheet">${sheet.groups.map(group).join('')}</div>`;
 }
+
+/** A sheet's fact as a line: its icon, label, and value, then how long ago it was so. */
+const factLine = (f, cls, now) =>
+  `<div class="${cls}">${img(f.icon)}<span class="k">${esc(f.label)}</span><span class="v">${esc(f.value ?? '')}${f.minute != null ? `<span class="when">${ago(now - f.minute)}</span>` : ''}</span></div>`;
+
+/** A person's OpinionDto as the sheet's lines: the number, a bar from the middle, then what moved it, the latest first. */
+export const opinionHtml = (o, now) =>
+  `${factLine({ icon: 'ui/opinion', label: 'Opinion of you', value: opinionWord(o.value) }, 'sf sub', now)}${opinionBar(o.value)}${o.causes.map((c) => factLine(c, 'sf sub', now)).join('')}`;
 
 /** OpinionDto.value as a signed number to two places: "+0.42", "−0.30", "0.00". */
 export const opinionWord = (v) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v).toFixed(2)}`;

@@ -33,7 +33,7 @@ public class RepairTests
     /// Begins the work, then completes it with the plain result.
     static void Repair(World w, string recipe, string target)
     {
-        Assert.Null(Sim.Step(w, new Make(P, recipe, target), 1).InterruptedReason);
+        Assert.Null(Sim.Step(w, new Make(P, recipe, target), 1).Reason);
         Assert.Equal(Making.MadeIt, Making.Complete(w, w.Agent(P), Recipes.Get(recipe), null, [], target));
     }
 
@@ -108,7 +108,7 @@ public class RepairTests
         body.Worn.Clear();
         var wrap = Worn("hide_wrap", 40);
         body.Worn.Add(wrap);
-        Assert.Null(Sim.Step(w, new Make(P, "mend_wrap", "hide_wrap"), 1).InterruptedReason);
+        Assert.Null(Sim.Step(w, new Make(P, "mend_wrap", "hide_wrap"), 1).Reason);
         Assert.DoesNotContain(wrap, body.Worn);
         Assert.Equal(20, Recipes.Get("mend_wrap").Minutes);
         Assert.Equal(15, Recipes.Get("mend").Minutes);
@@ -165,7 +165,7 @@ public class RepairTests
         SewingKit(pack);
         var gloves = Worn("hide_gloves", 40);
         pack.Gear.Add(gloves);
-        Assert.Null(Sim.Step(w, new Make(P, "mend", "hide_gloves"), 2).InterruptedReason);
+        Assert.Null(Sim.Step(w, new Make(P, "mend", "hide_gloves"), 2).Reason);
         Assert.DoesNotContain(gloves, pack.Gear);
         var go = Verbs.At(w, P).Make.Single(v => v.Activity is Make { Target: "hide_gloves" });
         Assert.Equal("Go on mending hide gloves", go.Label);

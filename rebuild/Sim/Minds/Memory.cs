@@ -16,6 +16,7 @@ public sealed class Memory : IMemory
     public SortedDictionary<TileId, TileMemory> Places { get; init; } = [];
     /// Keyed by a herd's first animal; forgotten after Memories.SightingMemoryMinutes.
     public SortedDictionary<AgentId, Sighting> Sightings { get; init; } = [];
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public SortedDictionary<AgentId, SeenLast>? LastSeen { get; set; }
     /// Every tile ever in view, with its ground and trails as last seen. Tiles only grow; a route seen gone is forgotten.
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public GroundMemory? Explored { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public TileId? LookedFrom { get; set; }
@@ -371,8 +372,8 @@ public sealed record Sighting(TileId Tile, Species Species, int Count, long Minu
 {
     /// A threat to the one who saw it (Fauna.Threatens), judged as it was seen.
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool Threat { get; init; }
-    /// The stat its plan serves and the step it is on, or with no step to read, its activity's save key: Memories.DoingOf.
-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public Stat? Stat { get; init; }
+    /// The goal its plan serves and the step it is on, or with no step to read, its activity's save key: Memories.DoingOf.
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public Goal? Goal { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public StepVerb? Step { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? Activity { get; init; }
     /// Where it was headed on the move, shown only as which way.
@@ -407,7 +408,7 @@ public static class Journal
     public const long KeepMinutes = 7 * 1440;
 
     /// What is worth telling: things that happened to the place, not a body's own changes, a walk through, or a step's tally.
-    public static bool Files(WorldEvent e) => e is not (Moved or PlanRefused or NeedDropped or NeedStuck or EffectStarted or EffectEnded or BleedingStarted or BleedingStopped or Frostbitten or DeprivationStarted or DeprivationEnded or Exhausted
+    public static bool Files(WorldEvent e) => e is not (Moved or PlanRefused or NeedDropped or NeedStuck or JobHeld or JobClosed or EffectStarted or EffectEnded or BleedingStarted or BleedingStopped or Frostbitten or DeprivationStarted or DeprivationEnded or Exhausted or SleptBadly or FoundBody
         or FullyRested or Gathered or Dropped or LeftBehind or Butchered or Drank or Washed or SkillLeveledUp or Noticed or Witnessed);
 
     public static void File(World world, List<WorldEvent> events, ref int filed)

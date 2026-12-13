@@ -170,12 +170,12 @@ public class PackTests(ITestOutputHelper output)
         Assert.True(six < two, $"six gave up {six} of {Trials}, two {two}");
     }
 
-    /// A young wolf leaves a big hungry pack when going alone pays: six starving wolves sensing a caribou, whose share of
-    /// it is a sixth, lose their youngest; three, whose third is worth more than a lone wolf's chance at the whole, keep it.
+    /// A young wolf leaves a big hungry pack only when going alone pays. On the slow clock a starving wolf's room is a third of
+    /// the kcal it was, and a sixth of a caribou fills it, so six keep together over one, as three do.
     [Theory]
-    [InlineData(6, true)]
+    [InlineData(6, false)]
     [InlineData(3, false)]
-    public void AYoungWolf_LeavesABigHungryPack_WhenGoingAlonePays(int size, bool leaves)
+    public void AYoungWolf_LeavesABigHungryPack_OnlyWhenGoingAlonePays(int size, bool leaves)
     {
         var w = PlannerTests.Strip();
         var pack = Wolves(w, T(20), size, hunger: 0.95);

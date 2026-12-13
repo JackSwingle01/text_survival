@@ -11,7 +11,8 @@ public static partial class Fauna
     public static double RestPerMinute(Agent animal, TileId tile) =>
         SleepDebt.RepayPerMinute(SpeciesTable.Of(animal.Species), animal.Body.SleepDebtMinutes) * SleepFactor(animal, tile);
 
-    internal static double SleepFactor(Agent animal, TileId tile) => animal.Mind.Camp is TileId den && den != tile ? OpenSleepFactor : 1;
+    internal static double SleepFactor(Agent animal, TileId tile) =>
+        (animal.Mind.Camp is TileId den && den != tile ? OpenSleepFactor : 1) * Body.AloneSleepPct(animal.Body);
 
     public static bool EatsMeat(Species s) => Eats(s).Contains(Resource.RawMeat);
 

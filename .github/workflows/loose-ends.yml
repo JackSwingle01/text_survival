@@ -139,7 +139,7 @@ jobs:
       - name: Sweep
         id: sweep
         if: steps.prs.outputs.prs != ''
-        uses: anthropics/claude-code-action@79726e053e92242dd7646f03bbe761ca2a2a6aa6 # v1, 2026-11-20
+        uses: anthropics/claude-code-action@d305b0f28abc435c6c13fb5a49abec683fbfc74f # v1, 2026-11-20
         env:
           CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: "1"
         with:

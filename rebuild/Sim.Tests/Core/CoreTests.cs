@@ -29,6 +29,7 @@ public class CoreTests
     }
 
     [Fact]
+    [Trait("Category", TestCategories.LongRun)]
     public void SaveRoundTrips_AndResumesRngExactly()
     {
         var world = Play(42);
@@ -49,7 +50,7 @@ public class CoreTests
 
         Assert.Equal(60, world.Minute);
         Assert.Equal(60, result.MinutesElapsed);
-        Assert.Null(result.InterruptedReason);
+        Assert.Null(result.Reason);
         var body = world.Agent(AgentId.Player).Body;
         Assert.Equal(120, body.SleepDebtMinutes, 9);
         Assert.True(body.CaloriesKcal < 1500);
@@ -105,11 +106,11 @@ public class CoreTests
         int left = Body.AsleepMinutesLeft(body);
         Assert.InRange(left, 15, 90);
         Assert.Equal(Sim.Asleep, Sim.Refusal(world, walk)?.Reason);
-        Assert.Equal(Sim.Asleep, Sim.Step(world, walk, 10).InterruptedReason);
+        Assert.Equal(Sim.Asleep, Sim.Step(world, walk, 10).Reason);
 
         double owed = body.SleepDebtMinutes;
         var slept = Sim.Step(world, new Wait(AgentId.Player), left);
-        Assert.Null(slept.InterruptedReason);
+        Assert.Null(slept.Reason);
         Assert.True(owed - body.SleepDebtMinutes > 10 * left, $"repaid {owed - body.SleepDebtMinutes} in {left}"); // a deep debt repays fast
         Assert.False(Body.IsAsleep(body));
         Assert.Contains(slept.Events, e => e is EffectEnded { Kind: EffectKind.Asleep });

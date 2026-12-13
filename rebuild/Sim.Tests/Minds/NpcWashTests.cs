@@ -8,8 +8,8 @@ using static TestKit;
 /// Each world is hand-built, with no animals.
 public class NpcWashTests(ITestOutputHelper output)
 {
-    /// 9 October (a run starts on 1 July), past the small game's breeding season.
-    const int NinthOfOctoberDay = 100;
+    /// Past the small game's breeding season.
+    const int NinthOfOctoberDay = 282;
 
     /// Warm, by day, at camp: watered, a winter's fire on the pile, rested, fed, and no food it knows of and the small
     /// game hunted out everywhere in autumn, when it does not grow back, so food's Want (its least, FoodPriority) has nothing to pursue. No snow or water on the camp
@@ -17,7 +17,7 @@ public class NpcWashTests(ITestOutputHelper output)
     static (World World, Agent Npc) Calm()
     {
         var w = ConservationWorlds.Bare(15);
-        w.Minute = NinthOfOctoberDay * 1440L;
+        w.Minute = Weather.MinuteOn(NinthOfOctoberDay);
         w.Agents.Remove(AgentId.Player);
         var camp = Map.Of(w).Camp;
         var npc = w.Agent(Npc.Spawn(w, camp));
@@ -67,7 +67,7 @@ public class NpcWashTests(ITestOutputHelper output)
         Dirty(npc, 0.7);
         var (a, _) = Minds.Decide(w, npc, []);
         Assert.IsType<Wash>(a);
-        Assert.Equal(Stat.Dirty, MindOf(npc).Plan?.Stat);
+        Assert.Equal(Goal.Dirty, MindOf(npc).Plan?.Goal);
     }
 
     [Fact]
@@ -81,7 +81,7 @@ public class NpcWashTests(ITestOutputHelper output)
         var (first, _) = DecideAfterPacking(w, npc);
         output.WriteLine($"{first}; plan {MindOf(npc).Plan}");
         Assert.IsType<Travel>(first);
-        Assert.Equal(Stat.Dirty, MindOf(npc).Plan?.Stat);
+        Assert.Equal(Goal.Dirty, MindOf(npc).Plan?.Goal);
         var log = NpcDriver.Live(w, npc.Id, w.Minute + 120);
         output.WriteLine(string.Join("\n", log.Where(e => e is Moved or Washed)));
         var washed = log.OfType<Washed>().First(e => e.Who == npc.Id);
@@ -100,7 +100,7 @@ public class NpcWashTests(ITestOutputHelper output)
         Memory.Of(npc).Places[water] = new TileMemory { SeenMinute = w.Minute, VisitedMinute = w.Minute, Water = true };
         var (a, _) = Minds.Decide(w, npc, []);
         output.WriteLine($"{a}; plan {MindOf(npc).Plan}");
-        Assert.NotEqual(Stat.Dirty, MindOf(npc).Plan?.Stat);
+        Assert.NotEqual(Goal.Dirty, MindOf(npc).Plan?.Goal);
         Assert.IsNotType<Wash>(a);
     }
 
@@ -137,7 +137,7 @@ public class NpcWashTests(ITestOutputHelper output)
         Dirty(npc, 0);
         var (a, _) = Minds.Decide(w, npc, []);
         Assert.IsNotType<Wash>(a);
-        Assert.NotEqual(Stat.Dirty, MindOf(npc).Plan?.Stat);
+        Assert.NotEqual(Goal.Dirty, MindOf(npc).Plan?.Goal);
     }
 
     [Fact]
@@ -152,7 +152,7 @@ public class NpcWashTests(ITestOutputHelper output)
         TestKit.Give(Items.PileAt(w, npc.Tile), Resource.Water, 4);
         npc.Body.HydrationMl = 0.3 * Body.MaxHydrationMl; // water at Need
         var (a, _) = Minds.Decide(w, npc, []);
-        Assert.Equal(Stat.Dirty, MindOf(npc).Plan?.Stat);
+        Assert.Equal(Goal.Dirty, MindOf(npc).Plan?.Goal);
         Assert.IsType<Travel>(a);
     }
 
@@ -165,12 +165,12 @@ public class NpcWashTests(ITestOutputHelper output)
         Memories.Glance(w, npc);
         Dirty(npc, 0.7);
         Assert.IsType<Travel>(DecideAfterPacking(w, npc).Activity);
-        Assert.Equal(Stat.Dirty, MindOf(npc).Plan?.Stat);
+        Assert.Equal(Goal.Dirty, MindOf(npc).Plan?.Goal);
         TestKit.Give(Items.PileAt(w, npc.Tile), Resource.Water, 4);
         npc.Body.HydrationMl = 0.1 * Body.MaxHydrationMl; // water at Critical
         var (a, _) = Minds.Decide(w, npc, []);
         output.WriteLine($"{a}; plan {MindOf(npc).Plan}");
-        Assert.NotEqual(Stat.Dirty, MindOf(npc).Plan?.Stat);
+        Assert.NotEqual(Goal.Dirty, MindOf(npc).Plan?.Goal);
         Assert.Equal(Resource.Water, Assert.IsType<PickUp>(a).Resource); // the water on the camp pile, in hand
     }
 

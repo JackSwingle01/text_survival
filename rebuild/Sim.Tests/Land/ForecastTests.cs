@@ -415,6 +415,7 @@ public class ForecastTests
             .OrderByDescending(t => routes.RouteTo(t).Count).ThenBy(t => t).First();
         double Held() => w.Agent(who).Members.Sum(b => b.CaloriesKcal + b.FatKg * Body.KcalPerKgFat);
         double before = Held();
+        Memories.BeforeDeciding(w, w.Agent(who)); // the look it takes on choosing the walk: what is in sight then does not stop it
         int walked = 0;
         var at = w.Agent(who).Tile;
         foreach (var next in routes.RouteTo(target))
@@ -685,7 +686,7 @@ public class ForecastTests
         Assert.Equal(row.GrazeKcalPerMinute * 0.5 * capacity / load, graze.PerMinute, 9);
         double before = KcalHeld(caribou.Body), burn = Fauna.BurnKcalPerMinute(caribou.Body);
         Sim.Advance(w, 1);
-        Assert.Equal(before - burn + graze.PerMinute, KcalHeld(caribou.Body), 2);
+        Assert.Equal(before - burn + graze.PerMinute, KcalHeld(caribou.Body), 1); // but for the minute's regrowth
     }
 
     /// A tired wolf's minute asleep buys what Fauna.RestPerMinute says: at its den in full, elsewhere a lighter sleep.

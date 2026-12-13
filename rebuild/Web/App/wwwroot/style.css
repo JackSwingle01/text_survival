@@ -2511,10 +2511,12 @@ button {
 .panels .survival-stat .stat-icon .ms {
   font-size: 16px;
 }
-.panels .survival-stat .bar__fill.warning {
+.panels .survival-stat .bar__fill.warning,
+.tile-detail .survival-stat .bar__fill.warning {
   background: var(--warning-amber);
 }
-.panels .survival-stat .bar__fill.danger {
+.panels .survival-stat .bar__fill.danger,
+.tile-detail .survival-stat .bar__fill.danger {
   background: var(--vital-red);
   animation: pulse 1s steps(2) infinite;
 }
@@ -2885,7 +2887,7 @@ button {
   .vitals {
     width: auto;
     padding: 6px 10px;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-columns: repeat(6, minmax(0, 1fr));
     gap: 10px;
   }
   .vbar {
@@ -3729,4 +3731,47 @@ button {
   border-color: var(--ember);
   background: #2a1a0f;
   box-shadow: inset 0 0 0 1px var(--ember);
+}
+
+/* A clicked tile's menu, tile-menu.js: the main game's drawer and the band's page. */
+.tile-menu {
+  display: grid;
+  gap: 12px;
+  padding: 10px 12px 12px;
+}
+.tile-actor {
+  grid-template-columns: 24px 1fr auto;
+}
+.tile-actor small + small {
+  color: var(--bone-2);
+}
+.tile-chev {
+  color: var(--bone-3);
+  transition: transform 0.15s;
+}
+.tile-actor[aria-expanded="true"] {
+  background: var(--success-hover-bg);
+  border-color: var(--health-green);
+}
+.tile-actor[aria-expanded="true"] .tile-chev {
+  transform: rotate(90deg);
+}
+.tile-detail {
+  display: grid;
+  gap: 8px;
+  padding: 4px 0 10px 12px;
+  border-left: 2px solid var(--health-green);
+}
+.tile-mind {
+  font-size: 13px;
+  line-height: 1.5;
+}
+.tile-vital {
+  width: 64px;
+  font-size: 13px;
+}
+.tile-vital-v {
+  width: 40px;
+  text-align: right;
+  font-size: 13px;
 }

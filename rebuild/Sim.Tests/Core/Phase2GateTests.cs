@@ -219,7 +219,8 @@ public class Phase2GateTests(ITestOutputHelper output)
     }
 
     /// Drinks to 0.9: the water laid by first, then snow melted on the fire, lighting it if it is
-    /// out. Nothing to melt it on and nothing stored: tries again in the evening's rests.
+    /// out. No snow at camp to melt: walks to the nearest open water and drinks there. Nothing to
+    /// melt it on and nothing stored: tries again in the evening's rests.
     static void Drink(World w, Tally t)
     {
         var camp = Map.Of(w).Camp;
@@ -229,10 +230,59 @@ public class Phase2GateTests(ITestOutputHelper output)
             if (Items.Have(Items.Pack(w, P), Resource.Water) <= 0 && Items.Have(Items.PileAt(w, camp), Resource.Water) > 0)
                 S(w, new PickUp(P, Resource.Water, 1), 1);
             if (Items.Have(Items.Pack(w, P), Resource.Water) > 0) { t.WaterLiters += Sip(w); continue; }
+            if (!Stations.SnowToMelt(w, camp)) { FetchWater(w, t); return; }
             if (!TendFire(w)) return;
             if (MeltALitre(w)) t.WaterLiters += Sip(w);
         }
     }
+
+    /// Work sweats, and seed 17's camp has no snow for days at a time: out to the nearest water it
+    /// can drink from, drunk to full, and home the same way.
+    static void FetchWater(World w, Tally t)
+    {
+        var path = PathToWater(w);
+        if (path == null) return;
+        int walked = 0;
+        for (; walked < path.Count && Alive(w); walked++)
+        {
+            var from = w.Agent(P).Tile;
+            t.Injuries += Walk(w, path[walked], 1);
+            if (w.Agent(P).Tile == from) break; // refused: home from here
+        }
+        if (walked == path.Count)
+            for (int i = 0; i < 12 && Alive(w) && w.Agent(P).Body.HydrationPct < 0.98; i++) t.WaterLiters += Sip(w);
+        for (int i = walked - 1; i >= 0; i--) t.Injuries += Walk(w, Opposite(path[i]), 1);
+    }
+
+    /// The legs to the nearest tile with water to drink, within eight of camp; null for none.
+    static List<Direction>? PathToWater(World w)
+    {
+        var m = Map.Of(w);
+        var camp = m.Camp;
+        var came = new Dictionary<TileId, (TileId From, Direction Dir)>();
+        var frontier = new Queue<TileId>([camp]);
+        while (frontier.Count > 0)
+        {
+            var at = frontier.Dequeue();
+            if (at != camp && Work.CanDrinkHere(w, at))
+            {
+                var legs = new List<Direction>();
+                for (var x = at; x != camp; x = came[x].From) legs.Add(came[x].Dir);
+                legs.Reverse();
+                return legs;
+            }
+            foreach (var dir in new[] { Direction.North, Direction.East, Direction.South, Direction.West })
+            {
+                var next = Map.Step(at, dir);
+                if (next == camp || came.ContainsKey(next) || !m.InBounds(next) || Map.Blocked(m, at, next) != null) continue;
+                if (Math.Abs(next.X - camp.X) + Math.Abs(next.Y - camp.Y) > 8) continue;
+                came[next] = (at, dir);
+                frontier.Enqueue(next);
+            }
+        }
+        return null;
+    }
+
     /// Snow set melting at the camp fire unless it already is, waited on, and the water taken: whether any came.
     static bool MeltALitre(World w)
     {
@@ -292,7 +342,7 @@ public class Phase2GateTests(ITestOutputHelper output)
         if (!Alive(w)) return new StepResult([], 0, StepOutcome.Refused, "dead");
         var r = Sim.Step(w, a, minutes);
         // A predator has come for the camper: nothing else can be done until the fight is over.
-        if (r.Outcome == StepOutcome.Refused && r.InterruptedReason == Sim.InAnEncounter && FightItOut(w)) r = Sim.Step(w, a, minutes);
+        if (r.Outcome == StepOutcome.Refused && r.Reason == Sim.InAnEncounter && FightItOut(w)) r = Sim.Step(w, a, minutes);
         if (r.Stop == StopReason.Died || Log != null && r.Events.Any(e => e is Died))
             Log?.Invoke($"died at {w.Minute} during {a}: core {w.Agent(P).Body.CoreTempF:0.0} kcal {w.Agent(P).Body.CaloriesKcal:0} water {w.Agent(P).Body.HydrationMl:0} blood {w.Agent(P).Body.BloodPct:0.00} speed {Body.Speed(w.Agent(P).Body):0.00} dexterity {Body.Dexterity(w.Agent(P).Body):0.00} perception {Body.Perception(w.Agent(P).Body):0.00} fitness {Body.Fitness(w.Agent(P).Body, Species.Human):0.00} effects {string.Join(",", w.Agent(P).Body.Effects.Select(e => $"{e.Kind}:{e.Severity:0.00}"))}");
         return r;
@@ -337,7 +387,7 @@ public class Phase2GateTests(ITestOutputHelper output)
                 var r = S(w, leg, 180);
                 injuries += r.Events.OfType<Injured>().Count();
                 // Too hurt to walk: rest it off, and try again.
-                if (r.InterruptedReason?.StartsWith(Traversal.CannotWalkPrefix) == true) { S(w, new Rest(P), 120); continue; }
+                if (r.Reason?.StartsWith(Traversal.CannotWalkPrefix) == true) { S(w, new Rest(P), 120); continue; }
                 if (r.Stop == Traversal.Arrived || r.Stop == StopReason.Died || r.MinutesElapsed == 0) break;
             }
         }
@@ -473,7 +523,9 @@ public class Phase2GateTests(ITestOutputHelper output)
         var straight = Run(17).World;
         var half = NewWorld(17);
         var tally = new Tally();
-        for (int day = 0; day < 15; day++) PlayDay(half, tally);
+        // Stops at a death as Run does: PlayDay goes on hand-feeding a dead camper, which Run never does.
+        for (int day = 0; day < 15 && Alive(half); day++) PlayDay(half, tally);
+        Assert.True(Alive(half), $"the camper died on day {Weather.DayNumber(half.Minute)}, before the save at day 15");
         var resumed = Run(17, fromDay: 15, start: TestWorlds.Load(Save.ToJson(half))).World;
         Assert.Equal(Save.ToJson(straight), Save.ToJson(resumed));
     }

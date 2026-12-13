@@ -6,6 +6,7 @@ internal sealed partial class Deciding
 {
     Pursuit ForWarmth(Priority priority)
     {
+        if (priority == Priority.Want && CampToMake() is { } make) return make;
         var plan = FirePlan(FireSite, HoursWanted(priority));
         var step = AtFire(plan, priority) ?? NextLeaf(plan, end: StepVerb.Fire);
         if (step == null && priority >= Priority.Need && plan.Impossible is { } impossible) return Pursuit.Cannot($"a fire, without {impossible}");
@@ -18,7 +19,7 @@ internal sealed partial class Deciding
 
     /// The warmth plan's Fire step. Making the plan: camp, or here when the body cannot make it back warm (Critical, no
     /// way there, the walk's core forecast at or below ColdLineF). A fire lit here never makes this camp. A body whose warmth is not lived has its camp (a den) for one.
-    TileId FireSite => fireSite ??= !Sim.LivesTheFullBody(Kind) ? Camp : mind.Plan?.Stat == Stat.Warmth && mind.Steps.LastOrDefault(s => s.Verb == StepVerb.Fire) is { } fire ? fire.At
+    TileId FireSite => fireSite ??= !Sim.LivesTheFullBody(Kind) ? Camp : mind.Plan?.Goal == Goal.Warmth && mind.Steps.LastOrDefault(s => s.Verb == StepVerb.Fire) is { } fire ? fire.At
         : !AtCamp && (CorePriority(Body.CoreTempF, false) == Priority.Critical || !ToSite(Camp).Reaches(Here) || CoreAtCampF() <= ColdLineF) ? Here : Camp;
 
     bool AtFireSite => Here == FireSite;
@@ -61,27 +62,26 @@ internal sealed partial class Deciding
     (StartFire Act, Refusal? Refused)? StrikeHere(FireForecast forecast) =>
         Starter is ToolType tool && forecast.Strike is { } s ? Pick<StartFire>(f => f.Tool == tool, f => Fire.StrikeFromPack(f, pack, s)) : null;
 
-    /// The camp of the person it thinks best of (above KeepCampOpinion) with a lower id than its own (the player's is lowest), kept as its own: a chain of them ends.
-    TileId? KeptCamp()
+    /// The camp of the person it thinks best of (above LeadersCampOpinion) with a lower id than its own (the player's is lowest), kept as its own: a chain of them ends.
+    TileId? LeadersCamp()
     {
         if (!Hands || mind.LearnedOpinions is not { } learned) return null;
         var best = learned.Keys.Where(k => k.CompareTo(Id) < 0).Select(world.Agents.GetValueOrDefault).OfType<Agent>().Where(a => Fauna.HasHands(a) && Sim.IsAlive(a))
-            .Select(a => (Who: a, Opinion: Opinion.Of(agent, a))).Where(x => x.Opinion > KeepCampOpinion)
+            .Select(a => (Who: a, Opinion: Opinion.Of(agent, a))).Where(x => x.Opinion > LeadersCampOpinion)
             .OrderByDescending(x => x.Opinion).ThenBy(x => x.Who.Id).FirstOrDefault();
         return best.Who is { } kept ? Memories.CampOf(world, kept) : null;
     }
 
-    /// Only on purpose: with no camp, or its camp out of reach before a cold night (by day, no way home it knows, or the
-    /// walk home ends after dark with its core forecast at or below ColdLineF). Not while it keeps a kept camp, nor on the march.
-    Next? MakeCamp()
-    {
-        if (!Hands || march != null || PrioritiesNow.Worst >= Priority.Need || Allowed<Make>(m => MakesIt(m, Recipes.MakeCamp.Id)) is not { } make) return null;
-        return mind.Camp != null && !CampOutOfReachTonight() ? null : new(make, Verbs.UntilDoneMinutes, Recipes.MakeCamp.Minutes);
-    }
+    Next? CampToMake() => NoCampTonight && Allowed<Make>(m => MakesIt(m, Recipes.MakeCamp.Id)) is { } make
+        ? new(make, Verbs.UntilDoneMinutes, Recipes.MakeCamp.Minutes) : null;
+
+    /// Tonight's warmth plan makes camp here first with no camp, or its camp out of reach before a cold night: no way home by day,
+    /// or the walk home ends after dark with its core at or below ColdLineF. Not with a kept camp, a march or a job.
+    bool NoCampTonight => Hands && march == null && mind.Job == null && (mind.Camp == null || CampOutOfReachTonight());
 
     bool CampOutOfReachTonight()
     {
-        if (AtCamp || KeptCamp() != null) return false;
+        if (AtCamp || LeadersCamp() != null) return false;
         int lightLeftMinutes = Weather.MinutesUntilDark(world, world.Minute);
         return lightLeftMinutes > 0 && (!ToSite(Camp).Reaches(Here) || ToSite(Camp).MinutesTo(Here, double.PositiveInfinity) > lightLeftMinutes && CoreAtCampF() <= ColdLineF);
     }
@@ -96,10 +96,12 @@ internal sealed partial class Deciding
         return plan.Leaves.FirstOrDefault(l => l.Tile == Here && l.Via == Via.PickUp) is { } makings ? Do(makings, plan.Wants) : null;
     }
 
-    /// No fire lit at the fire site: struck when the forecast lacks nothing, or, cold, gives any hours; tinder on the pile taken first.
-    Next? Light(double hoursWanted)
+    Next? Light(double hoursWanted) => AtFireSite ? Strike(hoursWanted) : null;
+
+    /// No fire lit here: struck when the forecast lacks nothing, or, cold, gives any hours; tinder on the pile taken first.
+    Next? Strike(double hoursWanted)
     {
-        if (!AtFireSite || LitHere) return null;
+        if (LitHere) return null;
         var forecast = ForecastAt(Here, hoursWanted);
         if (!(forecast.Missing.Count == 0 || Cold && forecast.Hours > 0) || StrikeHere(forecast) is not var (strike, refused)) return null;
         if (refused == null) return new(strike, 1, 1);

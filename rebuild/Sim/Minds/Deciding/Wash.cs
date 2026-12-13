@@ -16,7 +16,7 @@ internal sealed partial class Deciding
         ToSite(Camp);
         Source? At(TileId t) => t != Here && here.Reaches(t) && Work.WashingWaterAt(View, t) ? new Source(1) : null;
         bool Passes(TileId t) => Survives(t, Work.WashMinutes, Activities.HoldOf<Wash>(), Camp);
-        TileId? to = Planner.Choose(world, Id, View, Ask(Stat.Dirty, priority, Work.WashMinutes), At, accept: Passes).At;
+        TileId? to = Planner.Choose(world, Id, View, Ask(Goal.Dirty, priority, Work.WashMinutes), At, accept: Passes).At;
         if (to is not TileId t || t == Here) return null;
         double trip = here.Minutes[t] + ToSite(Camp).MinutesTo(t, here.Minutes[t]) + Work.WashMinutes;
         return WalkTo(t) is { } go ? go with { ForecastMinutes = trip, At = t } : null;

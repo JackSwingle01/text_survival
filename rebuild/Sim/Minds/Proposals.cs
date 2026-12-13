@@ -1,8 +1,8 @@
 namespace Survival;
 
-public enum Proposal { AskForWater, AskForFood, ComeWithMe, GoYourOwnWay }
+public enum Proposal { AskForWater, AskForFood, ComeWithMe, GoYourOwnWay, WouldYou }
 
-public enum Answer { Agreed, ThinksTooLittle, NoneToSpare, SeeingToItself }
+public enum Answer { Agreed, ThinksTooLittle, NoneToSpare, SeeingToItself, DoesNotKnowHow }
 
 /// Answered: given, or put to a person, who answers at once; an ask of the player is open until then, for Proposals.AskOpenMinutes.
 public sealed record Ask(Stat For, long Minute, bool Answered = false);
@@ -11,8 +11,15 @@ public sealed record Ask(Stat For, long Minute, bool Answered = false);
 /// (proposals, not commands: the design on #704); its answer is an event the log tells, and nothing waits on it.
 public static class Proposals
 {
-    /// At or above its opinion of the asker a person hands over what it can spare (Npc.Spares), and agrees to come along.
-    public const double SharesAtOpinion = 0.25, ComesAtOpinion = 0.25;
+    /// At or above its opinion of the asker a person hands over what it can spare (Npc.Spares), agrees to come along, and takes on
+    /// a job asked of it.
+    public const double SharesAtOpinion = 0.25, ComesAtOpinion = 0.25, WorksAtOpinion = 0.25;
+    /// The jobs a person may be asked, each at ground of its own choosing.
+    static readonly Job[] Asked =
+    [
+        new(JobKind.Forage, null, ForageFocus.Fuel), new(JobKind.Forage, null, ForageFocus.Food), new(JobKind.Forage, null, ForageFocus.Materials),
+        new(JobKind.Hunt, null), new(JobKind.Trap, null), new(JobKind.Water, null), new(JobKind.Process, null), new(JobKind.Explore, null),
+    ];
     /// What may be asked for at once: water in litres, food in kcal.
     public static readonly double[] WaterAsks = [0.5, 1, 2], FoodAsks = [250, 500, 1000];
     /// A person's ask of the player is offered as a give this long; one person asks another at most once an hour.
@@ -28,6 +35,10 @@ public static class Proposals
         Proposed<AskFor>("askfor", "ask", (world, _, a, v) => v with { Variants = Verbs.Ways(world, Asks(a), v.Minutes) }),
         Proposed<ComeWithMe>("comewithme", "together"),
         Proposed<GoYourOwnWay>("goyourownway", "part"),
+        Proposed<WouldYou>("wouldyou", "work", (world, _, w, v) => v with
+        {
+            Variants = Verbs.Ways(world, Asked.Select(j => (Names.Cap(BandWords.Job(world, j)), (Activity)(w with { Job = j }))), v.Minutes),
+        }),
     ];
 
     static ActivityDef<T> Proposed<T>(string save, string page, Func<World, Agent, T, Verb, Verb>? offer = null) where T : Activity => new(save)
@@ -39,7 +50,8 @@ public static class Proposals
         Offer = offer,
     };
 
-    /// A person's menu, offered by Verbs: what the proposer carries to give, water and food to ask for, and travelling together.
+    /// A person's menu, offered by Verbs: what the proposer carries to give, water and food to ask for, travelling together and a
+    /// job, or the job it set released.
     /// While the person's ask of the proposer is open, the gives that would answer it lead, named for it: "Give Ilva water".
     internal static List<(string Label, Activity Activity, int Minutes)> To(World world, AgentId who, AgentId person, Inventory? pack)
     {
@@ -56,7 +68,9 @@ public static class Proposals
         [
             .. gives,
             .. Asking(who, person),
-            Travelling.With(world.Agent(who), person) ? ("Go your own way", new GoYourOwnWay(who, person), 1) : ("Come with me", new ComeWithMe(who, person), 1),
+            .. SetBy(world.Agent(person), who)
+                ? [("Go your own way", (Activity)new GoYourOwnWay(who, person), 1)]
+                : new[] { ("Come with me", (Activity)new ComeWithMe(who, person), 1), ("Would you...?", new WouldYou(who, person, Asked[0]), 1) },
         ];
     }
 
@@ -78,6 +92,7 @@ public static class Proposals
         AskFor x => x.From,
         ComeWithMe c => c.With,
         GoYourOwnWay p => p.With,
+        WouldYou w => w.With,
         _ => throw new NotSupportedException($"{a.GetType().Name} is not a proposal"),
     };
 
@@ -89,7 +104,7 @@ public static class Proposals
         string name = Names.Cap(Cause.Describe(world, id));
         var other = world.Agents.GetValueOrDefault(id);
         // Parting needs no one's consent, nor anyone there.
-        if (activity is GoYourOwnWay) return Travelling.With(me, id) ? null : new($"{name} is not travelling with you");
+        if (activity is GoYourOwnWay) return other != null && SetBy(other, me.Id) ? null : new($"{name} is doing nothing you asked");
         // A person asks the player as it would anyone; nothing else a person proposes goes to the player.
         bool proposable = other != null && (Answers(other) || activity is AskFor && Answers(me) && other.Mind.FromInput);
         if (other == null || !proposable || other.Tile != me.Tile || !Sim.InTheWorld(world, other))
@@ -112,7 +127,12 @@ public static class Proposals
                     return Items.WaterIsFull(Items.PackOf(me)!) ? Work.WaterFull(Items.PackOf(me)!) : null;
                 return Items.PackRoomKg(Items.PackOf(me)!) <= 0 ? new("your pack is full", new MissingState(Lack.PackRoomKg, Have: 0)) : null;
             case ComeWithMe:
-                return Travelling.With(me, id) ? new($"{name} is already travelling with you") : null;
+                return Travelling.With(me, other) ? new($"{name} is already travelling with you") : null;
+            case WouldYou w:
+                if (w.Job.Kind == JobKind.ComeAlong) throw new ArgumentOutOfRangeException(nameof(activity), w.Job.Kind, "Coming along is asked by ComeWithMe");
+                if (w.Job.Kind == JobKind.Build && w.Job.Recipe == null || w.Job.Kind == JobKind.Research && w.Job.Technology == null)
+                    throw new ArgumentException($"A {w.Job.Kind} job names what it is for", nameof(activity));
+                return SetBy(other, me.Id) ? new($"{name} is already doing something you asked") : null;
             default:
                 throw new NotSupportedException($"{activity.GetType().Name} is not a proposal");
         }
@@ -136,19 +156,49 @@ public static class Proposals
                     Tell(a.For == Stat.Water ? Proposal.AskForWater : Proposal.AskForFood, no);
                 break;
             case ComeWithMe:
-                var answer = Opinion.Of(other, me) < ComesAtOpinion ? Answer.ThinksTooLittle
-                    : Priorities.Of(world, other.Id).Worst == Priority.Critical ? Answer.SeeingToItself
-                    : Answer.Agreed;
+                var answer = AnswerToJob(world, me, other, ComesAtOpinion, null);
                 if (answer == Answer.Agreed) Travelling.Agree(world, me.Id, other.Id);
                 Tell(Proposal.ComeWithMe, answer);
                 break;
+            case WouldYou w:
+                var job = w.Job with { AskedBy = me.Id, Closed = null };
+                var answered = AnswerToJob(world, me, other, WorksAtOpinion, job);
+                if (answered == Answer.Agreed) Take(other, job with { DropOff = me.Mind.Camp ?? me.Tile });
+                events.Add(new Answered(world.Minute, other.Id, me.Id, me.Tile, Proposal.WouldYou, answered, job));
+                break;
             case GoYourOwnWay:
-                Travelling.End(world, me.Id, other.Id);
+                if (other.Mind.Job is { } released && released.Closed == null) events.Add(new JobClosed(world.Minute, other.Id, other.Tile, released.Kind, "released"));
+                other.Mind.Job = null;
                 Tell(Proposal.GoYourOwnWay, Answer.Agreed);
                 break;
         }
         return null;
     }
+
+    /// A job asked, Come along or another: thought too little of, its own Critical first, or not knowing how; else agreed.
+    static Answer AnswerToJob(World world, Agent asker, Agent person, double atOpinion, Job? job) =>
+        Opinion.Of(person, asker) < atOpinion ? Answer.ThinksTooLittle
+        : Priorities.Of(world, person.Id).Worst == Priority.Critical ? Answer.SeeingToItself
+        : job != null && !KnowsHow(person, job) ? Answer.DoesNotKnowHow
+        : Answer.Agreed;
+
+    /// A build of a recipe it may make, and snares to set that it carries or may make.
+    static bool KnowsHow(Agent person, Job job) => job.Kind switch
+    {
+        JobKind.Build => Technologies.Refusal(person.Mind, Recipes.Get(job.Recipe!)) == null,
+        JobKind.Trap => person.Mind.Pack.Gear.Any(g => Items.Def(g).Tool == ToolType.Snare)
+            || Recipes.All.Any(r => r.Result.Gear is string kind && Items.GearKinds[kind].Tool == ToolType.Snare && Technologies.Refusal(person.Mind, r) == null),
+        JobKind.Forage or JobKind.Hunt or JobKind.Process or JobKind.Research or JobKind.Water or JobKind.ComeAlong or JobKind.Explore => true,
+    };
+
+    /// Set to a job asked of it, its takings for the job's drop-off: the person keeps its own camp.
+    static void Take(Agent person, Job job)
+    {
+        person.Mind.Job = job;
+        person.Mind.OnTheJob = true;
+    }
+
+    static bool SetBy(Agent person, AgentId asker) => person.Mind.Job is { Closed: null } job && job.AskedBy == asker;
 
     /// Its refusal, or null when it handed something over.
     static Answer? AnswerToAsking(World world, Agent asker, Agent person, AskFor a, List<WorldEvent> events)
@@ -179,7 +229,7 @@ public static class Proposals
     {
         Stat.Water => WaterAsks[1],
         Stat.Food => FoodAsks[1],
-        Stat.Warmth or Stat.Rest or Stat.Dirty or Stat.Health => throw new ArgumentOutOfRangeException(nameof(stat), stat, "Only water and food are asked for"),
+        Stat.Warmth or Stat.Rest or Stat.Dirty or Stat.Health or Stat.Company => throw new ArgumentOutOfRangeException(nameof(stat), stat, "Only water and food are asked for"),
     };
 
     /// One a person would ask for this: beside it, awake, thought at least nothing of, not asked within the hour, and holding spare.
@@ -203,12 +253,12 @@ public static class Proposals
         events.Add(new Asked(world.Minute, me.Id, of, me.Tile, stat));
     }
 
-    /// Its ask still open: unanswered, made within AskOpenMinutes, the one asked still beside it, and it not yet gone for its own.
+    /// Its ask still open: unanswered, made within AskOpenMinutes, the one asked still beside it, and not yet gone for its own.
     public static (AgentId Of, Ask Ask)? OpenAsk(World world, Agent person)
     {
         if (person.Mind is not { Asked: { } asked } mind) return null;
         foreach (var (of, ask) in asked)
-            if (!ask.Answered && world.Minute - ask.Minute < AskOpenMinutes && mind.Plan?.Stat != ask.For
+            if (!ask.Answered && world.Minute - ask.Minute < AskOpenMinutes && !(mind.Plan?.Goal == Goals.Of(ask.For) && Sim.ActivityOf(person) is not (null or AskFor or Wait))
                 && world.Agents.TryGetValue(of, out var other) && Beside(world, person, other))
                 return (of, ask);
         return null;

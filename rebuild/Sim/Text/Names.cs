@@ -16,7 +16,7 @@ public static class Names
         typeof(MakeCategory), typeof(Requirement), typeof(TrailTier), typeof(Season), typeof(WindDirection), typeof(FrontType),
         typeof(Direction), typeof(EquipSlot), typeof(ForageFocus), typeof(CacheKind), typeof(InjuryKind), typeof(InjurySite), typeof(DeathLook),
         typeof(ResourceCategory), typeof(GearCategory), typeof(CombatAction),
-        typeof(Landform), typeof(FootingGrade), typeof(SurfaceKind), typeof(Impairment), typeof(Stat), typeof(StepVerb),
+        typeof(Landform), typeof(FootingGrade), typeof(SurfaceKind), typeof(Impairment), typeof(Goal), typeof(StepVerb),
     ];
 
     /// Lower case: "birch bark".
@@ -35,10 +35,12 @@ public static class Names
         string? what = s.Step is { } step ? Title(step) : s.Activity is { } save ? Cap(Activity(save)) : null;
         if (what == null) return null;
         if (s.Toward is { } to && to != s.Tile) what += " " + Of(Map.HeadingTo(s.Tile, to));
-        return s.Stat is { } stat && !Says(s.Step, stat) ? $"{what} for {Of(stat)}" : what;
+        return s.Goal is { } goal && !Says(s.Step, goal) ? $"{what} for {Of(goal)}" : what;
     }
 
-    static bool Says(StepVerb? step, Stat stat) => (step, stat) is (StepVerb.Eat, Stat.Food) or (StepVerb.Drink, Stat.Water) or (StepVerb.Rest, Stat.Rest);
+    /// A stanch is for its wound, whatever plan it waits on.
+    static bool Says(StepVerb? step, Goal goal) =>
+        (step, goal) is (StepVerb.Eat, Goal.Food) or (StepVerb.Drink, Goal.Water) or (StepVerb.Rest, Goal.Rest) or (StepVerb.Stanch, _);
 
     /// As the body screen lists it (Wound, without the bleeding): "a deep cut on the left forearm, bleeding", "a fracture of the right shin, bleeding inside", "harm to the liver".
     public static string Injury(Region region, Injury injury) =>
@@ -111,6 +113,9 @@ public static class Names
         Items.GearKinds.TryGetValue(kind, out var g) ? g.Name : throw new KeyNotFoundException($"No gear kind '{kind}'");
 
     public static string GearWords(string kind) => Gear(kind).ToLowerInvariant();
+
+    public static GroupWords Group(Species s) =>
+        Content.Tables.GroupWords.TryGetValue(s, out var g) ? g : throw new KeyNotFoundException($"No group words for {s} in names.json Groups");
 
     public static string A(string words) => ("aeiou".Contains(char.ToLowerInvariant(words[0])) ? "an " : "a ") + words;
 
@@ -217,3 +222,6 @@ public static class Names
 
     public static string Pct(double share) => (share * 100).ToString("0", CultureInfo.InvariantCulture) + "%";
 }
+
+/// Noun: what a group of its kind is called, "flock"; null where its kind has none. Plural: "ravens".
+public sealed record GroupWords(string? Noun, string Plural);

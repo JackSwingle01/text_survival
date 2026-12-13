@@ -2,8 +2,7 @@ using System.Text.Json.Serialization;
 
 namespace Survival;
 
-/// Every agent's mind, the player's, a person's and an animal's alike. What differs between agents lives in their body, their
-/// memory (Memory or NativeMemory, chosen when the agent is made) and their company, never in a kind of mind.
+/// One mind for every agent: what differs lives in its body, memory (Memory or NativeMemory, chosen when it is made) and company, never in a kind of mind.
 public sealed record Mind
 {
     public const long Never = -1_000_000;
@@ -20,6 +19,16 @@ public sealed record Mind
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Plan? Plan { get; set; }
 
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Job? Job { get; set; }
+    /// Its last choice off the ladder served its job, or the job is newly set: a job held for a stat is told once, as it turns away.
+    [JsonIgnore] public bool OnTheJob { get; internal set; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public SortedSet<string>? Knows { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public SortedDictionary<string, int>? Studied { get; set; }
+
     public List<PlanStep> Steps { get; set; } = [];
 
     public List<TileId> Route { get; set; } = [];
@@ -32,8 +41,6 @@ public sealed record Mind
     public SortedDictionary<Skill, SkillProgress> Skills { get; init; } = [];
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public TileId? Camp { get; set; }
-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public SortedSet<AgentId>? TravellingWith { get; set; }
 
     /// The fat this body is used to (Npc.AdaptTargetFat); 0: its kind's build, never adapted.
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
@@ -52,6 +59,12 @@ public sealed record Mind
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public SortedDictionary<AgentId, Ask>? Asked { get; set; }
+
+    /// When it last chose and how its goals stood then: a goal worse since stops what it chose, and a look since is news to read.
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public long? DecidedMinute { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public GoalPriorities? DecidedPriorities { get; set; }
 
     [JsonIgnore] public Decision? LastDecision { get; internal set; }
     [JsonIgnore] public Minds.Stage? DecidedBy { get; internal set; }

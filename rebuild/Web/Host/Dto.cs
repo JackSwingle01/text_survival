@@ -7,10 +7,10 @@ namespace Survival.Web;
 
 /// What the client posts to Act. Exactly one of Verb, Advance, Stop or Look.
 /// Verb: an id from the current view, which starts it; a combat Move also takes To.
-/// Advance: run the job under way for up to this many game minutes.
-/// Stop: drop the job under way, keeping what it did so far.
+/// Advance: run the activity under way for up to this many game minutes.
+/// Stop: drop the activity under way, keeping what it did so far.
 /// Minutes: with a Verb that offers Durations, how long to run it.
-/// Look: a tile to read the sheet of, in this view and every one after; it runs no time.
+/// Look: a tile to read the menu of, in this view and every one after; it runs no time.
 public sealed record ActDto(string? Verb = null, int? Advance = null, bool? Stop = null, CellDto? To = null, int? Minutes = null, int? Choice = null,
     CellDto? Look = null, int? Wait = null);
 
@@ -37,14 +37,14 @@ public sealed record ViewDto(
     MapDto Map,
     CombatDto? Combat,
     ForageDto? Forage,
-    JobDto? Job,
+    UnderwayDto? Underway,
     ReceiptDto? Receipt,
     IReadOnlyList<LogDto> Log,
     string Outcome,
     DeathDto? Death,
-    TileSheetDto? Sheet = null);
+    TileMenuDto? Look = null);
 
-/// The sheet of the tile last looked at, while it is known: every fact the player has of it, in its groups. Title: its
+/// A known tile's sheet: every fact the player has of it, in its groups. Title: its
 /// name, or its terrain. SeenMinute: when last seen, out of sight; null in
 /// sight, where it shows the present. Out of sight it is built from memory and the map alone.
 public sealed record TileSheetDto(int X, int Y, string Title, long? SeenMinute, IReadOnlyList<SheetGroupDto> Groups);
@@ -75,9 +75,10 @@ public sealed record ClockDto(int Day, int MinuteOfDay, string Season, string Sk
 public sealed record FeelsDto(double TotalF, IReadOnlyList<FeelsTermDto> Terms);
 public sealed record FeelsTermDto(string Name, double DeltaF);
 
-/// Stat: warmth, food, water, rest, vitality. Pct 0-1 for the bar. Details: the hover lines, one fact each. No priority: want, need and
-/// critical are how an NPC ranks what to see to, not what the player is shown.
-public sealed record VitalDto(string Stat, double Pct, IReadOnlyList<string> Details);
+/// Stat: warmth, food, water, rest, company, vitality. Pct 0-1 for the bar. Details: the hover lines, one fact each. No priority: want,
+/// need and critical are how an NPC ranks what to see to, not what the player is shown. WantPct, NeedPct: where company, whose lines are
+/// its own, turns low and critical on the bar, its Want and Need lines; the rest share the page's.
+public sealed record VitalDto(string Stat, double Pct, IReadOnlyList<string> Details, double? WantPct = null, double? NeedPct = null);
 
 /// Kind: danger, cold or warn. Rank orders them, higher first. Lines: the hover detail.
 public sealed record AlertDto(string Id, string Text, string Kind, int Rank, string Icon, IReadOnlyList<string> Lines);
@@ -246,7 +247,7 @@ public sealed record CellDto(int X, int Y);
 /// the stop in the game's words, null when it simply ran its time; a
 /// round that ended the fight gives the fight's end as Narration tells it.
 /// Finds, Mood and Luck: a forage's haul so far, by resource with how many finds and how much, its luck's mood line and tier.
-public sealed record JobDto(string Label, string Kind, int DoneMinutes, int? TotalMinutes, bool Finished, string? Outcome, string? Reason,
+public sealed record UnderwayDto(string Label, string Kind, int DoneMinutes, int? TotalMinutes, bool Finished, string? Outcome, string? Reason,
     int? FromX, int? FromY, string? Dir, IReadOnlyList<FindDto>? Finds = null, string? Mood = null, string? Luck = null);
 /// Category: fuel, tinder, food, medicine, material or water, for its colour and icon. Quantity: how much, under
 /// its name on the find's card: pieces counted, the rest measured.
@@ -268,14 +269,16 @@ public sealed record SpawnableDto(string Id, string Label);
 /// The observer's view after every call. The map is fetched apart, and is
 /// stale once Minute passes the minute it was fetched at. Places: every unattended fire, shelter, carcass
 /// and pile, as they are now, since the truth map carries none.
+/// A band's view only: Visible, the tiles in its sight now as MapDto.Visible gives them, so the fog follows it without the map;
+/// Explored, the tiles its members have each seen, summed: when it grows the map has ground it lacks.
 public sealed record ObserverViewDto(long Minute, ClockDto Clock, IReadOnlyList<ActorDto> Actors, IReadOnlyList<PlaceMarkDto> Places,
-    IReadOnlyList<ObserverLogDto> Log);
+    IReadOnlyList<ObserverLogDto> Log, IReadOnlyList<int>? Visible = null, int? Explored = null);
 /// An NPC or a herd. Kind: npc or herd. Doing: its activity in words, or "deciding".
 /// State: an animal's last choice, by its activity's name. Predator: Fauna.IsPredator. ToX/ToY/CrossingPct: a crossing under way, for the page to draw it moving.
 public sealed record ActorDto(int Id, string Kind, string Icon, string Name, int X, int Y, int Count, string Doing, string? State, bool Predator,
     int? ToX = null, int? ToY = null, double? CrossingPct = null);
-/// A narrated world event and the tile it happened on.
-public sealed record ObserverLogDto(int X, int Y, LogDto Line);
+/// A narrated world event and the tile it happened on. Who: the one it is about, where a band's line names one.
+public sealed record ObserverLogDto(int X, int Y, LogDto Line, int? Who = null);
 
 /// A tile as a person standing on it would find it: the place, its story, its fire, the things on it
 /// in Verbs.At's words, and who is there. Undiscovered: a pool nobody has found yet.
@@ -284,6 +287,33 @@ public sealed record TileDto(int X, int Y, string Place, string Terrain, string?
 public sealed record TileFeatureDto(string Kind, string Name, bool Undiscovered);
 /// An actor on the tile, and its insides in lines: stats by tier, effects, a herd's state and hunger.
 public sealed record ActorDetailDto(int Id, string Name, string Doing, IReadOnlyList<string> Lines);
+
+/// The band's view: its day, its people, the camp pile, where they can be sent and what they can build or study, the
+/// last dusk report, and the valley live.
+public sealed record BandViewDto(string When, IReadOnlyList<MemberDto> People, double FoodKcal, double FuelKg, double WaterL, IReadOnlyList<GroundDto> Grounds,
+    IReadOnlyList<BandChoiceDto> Builds, IReadOnlyList<BandChoiceDto> Technologies, IReadOnlyList<string> Report, bool Over, ObserverViewDto Live);
+/// Id: what a job names; Name: what the leader reads.
+public sealed record BandChoiceDto(string Id, string Name);
+/// Wants: each stat at Want or above, in words, the most pressing first. X, Y: where they are.
+public sealed record MemberDto(int Id, string Name, bool Alive, IReadOnlyList<string> Wants, IReadOnlyList<string> Knows, int X, int Y);
+public sealed record GroundDto(int X, int Y, string Terrain);
+/// The jobs a leader sets at dawn: Kind a JobKind's name; X and Y where it is done, the camp without them.
+/// A watched day's moment: the valley live, whether it has reached the dusk report and whether the night after it has reached first
+/// light; the band's view then holds the report.
+public sealed record BandWatchDto(ObserverViewDto Live, bool Dusk, bool FirstLight);
+/// Anyone on the map as the player's side panels show the player, and what is on their mind in words. An animal carries no pack.
+public sealed record PersonPanelDto(int Id, string Name, IReadOnlyList<VitalDto> Vitals, IReadOnlyList<AlertDto> Alerts, BodyDto Body, PackDto? Pack,
+    IReadOnlyList<string> Mind);
+/// A tile clicked on a map, as its menu: the place, unexplored on ground never seen, and its terrain; the viewer's sheet
+/// of it, none on ground never seen; and who is there among those the viewer is shown.
+public sealed record TileMenuDto(int X, int Y, string Place, string? Terrain, TileSheetDto? Sheet, IReadOnlyList<TileActorDto> Actors);
+/// One on the tile, a row of the list: its map icon, its name, what it is doing, and an animal's group as how many it is one of;
+/// Panel, what selecting it shows; Opinion, a person's of the player while they stand together.
+public sealed record TileActorDto(int Id, string Icon, string Name, string Doing, string? Group, PersonPanelDto Panel, OpinionDto? Opinion = null);
+/// Someone followed by id: the menu of the tile they are on now, or, as Lost, why in words they can be followed no longer.
+public sealed record FollowDto(int Id, TileMenuDto? Menu, string? Lost);
+public sealed record DayDto(IReadOnlyList<BandJobDto> Jobs);
+public sealed record BandJobDto(int Who, string Kind, int? X = null, int? Y = null, string? Focus = null, string? Recipe = null, string? Technology = null);
 
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase,
     DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull)]
@@ -294,4 +324,10 @@ public sealed record ActorDetailDto(int Id, string Name, string Doing, IReadOnly
 [JsonSerializable(typeof(MapDto))]
 [JsonSerializable(typeof(ObserverViewDto))]
 [JsonSerializable(typeof(TileDto))]
+[JsonSerializable(typeof(BandViewDto))]
+[JsonSerializable(typeof(BandChoiceDto))]
+[JsonSerializable(typeof(DayDto))]
+[JsonSerializable(typeof(BandWatchDto))]
+[JsonSerializable(typeof(TileMenuDto))]
+[JsonSerializable(typeof(FollowDto))]
 public partial class HostJson : JsonSerializerContext;

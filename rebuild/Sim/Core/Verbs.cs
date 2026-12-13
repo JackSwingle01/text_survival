@@ -17,6 +17,9 @@ public sealed record MissingResource(IReadOnlyList<Resource> AnyOf, double Kg, i
 
 public sealed record MissingTool(ToolType Tool) : Missing;
 
+/// A technology the agent has not learned: studied, not found.
+public sealed record MissingTechnology(string Technology) : Missing;
+
 public sealed record MissingCapability(Capability AnyOf) : Missing;
 
 public sealed record MissingGear(IReadOnlyList<string> AnyOf) : Missing
@@ -331,7 +334,7 @@ public static class Verbs
     };
 
     /// Another agent of another kind offers a hunt, a person the proposals; food lying here offers Eat to every body, its
-    /// feeding allowing or refusing it; location features nobody can act on yet have no verbs.
+    /// feeding allowing or refusing it, but a person's body or bones none to a person; a person's body offers Bury; location features nobody can act on yet have no verbs.
     static List<(string Label, Activity Activity, int Minutes)> Describe(World world, Agent agent, LocationFeature t, Inventory? pack)
     {
         var who = agent.Id;
@@ -339,25 +342,38 @@ public static class Verbs
         List<(string Label, Activity Activity, int Minutes)> menu = t.Kind switch
         {
             LocationFeatureKind.Agent => AgentVerbs(world, agent, new AgentId(t.Index), pack),
-            LocationFeatureKind.Body => [("Eat", EatAt(agent, t, Resource.RawMeat), 1)],
+            LocationFeatureKind.Body => BodyVerbs(world, agent, t),
             LocationFeatureKind.Track or LocationFeatureKind.Trodden or LocationFeatureKind.Bedding => [],
             LocationFeatureKind.Pool => PoolVerbs(world, agent, t),
-            LocationFeatureKind.Carcass => [.. CarcassVerbs(world, who, t), ("Eat", EatAt(agent, t, Resource.RawMeat), 1)],
+            LocationFeatureKind.Carcass => Remains.IsPerson(agent) && Remains.IsAPersons(Carcasses.Find(world, t.Tile, t.Index)!) ? []
+                : [.. CarcassVerbs(world, who, t), ("Eat", EatAt(agent, t, Resource.RawMeat), 1)],
             LocationFeatureKind.Pile => PileVerbs(who, world.Tiles[t.Tile].Pile!),
             LocationFeatureKind.Fire => FireVerbs(world, who, t, pack, have),
             LocationFeatureKind.Shelter => ShelterVerbs(world, who, t, have),
-            LocationFeatureKind.Rack => StationVerbs(world, who, StationKind.Rack, world.Racks[new(t.Index)].Work, new(t.Index), pack),
+            LocationFeatureKind.Rack => [.. StationVerbs(world, who, StationKind.Rack, world.Racks[new(t.Index)].Work, new(t.Index), pack), .. Technologies.Verbs(agent)],
             LocationFeatureKind.Cache => CacheVerbs(world, who, new CacheId(t.Index)),
             LocationFeatureKind.Snare => SnareVerbs(world, agent, t),
         };
         if (StoreFood(world, agent, t) is Resource food) menu.Add(("Eat", EatAt(agent, t, food), 1));
+        // To whoever carries a pack, as all work is.
+        if (pack != null && Remains.IsHumanBody(world, t)) menu.Add(("Bury", new BuryBody(who, t), Work.BuryBodyMinutesWith(pack)));
+        return menu;
+    }
+
+    /// Hands search a body; a person never eats one, an animal's feeding allows or refuses it.
+    static List<(string, Activity, int)> BodyVerbs(World world, Agent agent, LocationFeature t)
+    {
+        var dead = new AgentId(t.Index);
+        var menu = new List<(string, Activity, int)>();
+        if (Fauna.HasHands(agent) && Remains.Searchable(world, world.Agent(dead))) menu.Add(("Search the body", new SearchBody(agent.Id, dead), Work.SearchBodyMinutes));
+        if (!Remains.IsPerson(agent)) menu.Add(("Eat", EatAt(agent, t, Resource.RawMeat), 1));
         return menu;
     }
 
     static List<(string, Activity, int)> AgentVerbs(World world, Agent agent, AgentId other, Inventory? pack) =>
         world.Agent(other).Species != agent.Species ? [("Hunt", new Hunt(agent.Id, other), 1)]
         : !Fauna.HasHands(world.Agent(other)) ? []
-        : Proposals.To(world, agent.Id, other, pack);
+        : [.. Proposals.To(world, agent.Id, other, pack), ("Talk", new Talk(agent.Id, other), Talking.Minutes)];
 
     /// Its setter checks or takes up a snare; a catch it holds is food to any body, to take.
     static List<(string, Activity, int)> SnareVerbs(World world, Agent agent, LocationFeature t)
@@ -474,13 +490,15 @@ public static class Verbs
     static List<(string, Activity, int)> StationVerbs(World world, AgentId who, StationKind kind, StationState station, RackId? rack, Inventory? pack)
     {
         var menu = new List<(string, Activity, int)>();
-        foreach (var r in Stations.RecipesOf(kind))
+        var ways = Stations.RecipesOf(kind).Where(r => r.Technology == null || Technologies.Knows(world.Agent(who).Mind, r.Technology)).ToList();
+        foreach (var r in ways)
             if (Stations.FromSnow(r))
             {
                 if (Stations.SnowToMelt(world, world.Agent(who).Tile)) menu.Add((r.Name, new PutOn(who, r.Id, rack), Stations.HandlingMinutes));
             }
             else if (pack != null && Items.Have(pack, Stations.InputOf(r)) > Items.SliverKg)
-                menu.Add(($"Put on {Names.Of(Stations.InputOf(r))}", new PutOn(who, r.Id, rack), Stations.HandlingMinutes));
+                menu.Add((ways.Count(o => !Stations.FromSnow(o) && Stations.InputOf(o) == Stations.InputOf(r)) > 1 ? r.Name : $"Put on {Names.Of(Stations.InputOf(r))}",
+                    new PutOn(who, r.Id, rack), Stations.HandlingMinutes));
         if (Items.HasResources(station.Ready)) menu.Add(($"Take {Items.Describe(station.Ready)}", new TakeFinished(who, rack), Stations.HandlingMinutes));
         foreach (var x in station.Working)
             menu.Add(($"Take back {Names.Amount(x.Input, x.InputKg, 1)}", new TakeBack(who, x.Input, x.InputKg, rack), Stations.HandlingMinutes));

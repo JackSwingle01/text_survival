@@ -51,11 +51,11 @@ public class AnimalPlanTests(ITestOutputHelper output)
         var w = Strip(water: T(30));
         var caribou = Caribou(w, T(12), hydrationPct: 0.4);
         Sim.Advance(w, 3);
-        Assert.Equal((Stat.Water, Priority.Need), (caribou.Mind.Plan!.Stat, caribou.Mind.Plan.Priority));
+        Assert.Equal((Goal.Water, Priority.Need), (caribou.Mind.Plan!.Goal, caribou.Mind.Plan.Priority));
         caribou.Body.SleepDebtMinutes = CriticalDebt(caribou);
         var from = caribou.Tile;
-        for (int i = 0; i < 60 && caribou.Mind.Plan?.Stat == Stat.Water; i++) Sim.Advance(w, 1);
-        Assert.Equal(Stat.Rest, caribou.Mind.Plan?.Stat);
+        for (int i = 0; i < 60 && caribou.Mind.Plan?.Goal == Goal.Water; i++) Sim.Advance(w, 1);
+        Assert.Equal(Goal.Rest, caribou.Mind.Plan?.Goal);
         Assert.True(MapGen.Manhattan(caribou.Tile, from) <= 1, $"walked on from {from} to {caribou.Tile}");
     }
 
@@ -66,12 +66,12 @@ public class AnimalPlanTests(ITestOutputHelper output)
         var w = Strip(water: T(20));
         var caribou = Caribou(w, T(12), hydrationPct: Priorities.WaterCriticalPct - 0.01);
         Sim.Advance(w, 3);
-        Assert.Equal((Stat.Water, Priority.Critical), (caribou.Mind.Plan!.Stat, caribou.Mind.Plan.Priority));
+        Assert.Equal((Goal.Water, Priority.Critical), (caribou.Mind.Plan!.Goal, caribou.Mind.Plan.Priority));
         caribou.Body.SleepDebtMinutes = CriticalDebt(caribou);
         for (int i = 0; i < 6 * 60 && caribou.Tile.X < 19; i++)
         {
             Sim.Advance(w, 1);
-            Assert.Equal(Stat.Water, caribou.Mind.Plan?.Stat);
+            Assert.Equal(Goal.Water, caribou.Mind.Plan?.Goal);
         }
         Assert.Equal(19, caribou.Tile.X);
     }
@@ -83,17 +83,17 @@ public class AnimalPlanTests(ITestOutputHelper output)
         var w = Strip(water: T(30));
         var caribou = Caribou(w, T(12));
         var mind = caribou.Mind;
-        mind.Plan = new Plan(Stat.Food, Priority.Want, w.Minute, 600);
+        mind.Plan = new Plan(Goal.Food, Priority.Want, w.Minute, 600);
         mind.Steps.Add(new PlanStep(StepVerb.Go, T(16), w.Minute + 600));
         caribou.Body.HydrationMl = 0.4 * Body.MaxHydrationMlOf(caribou.Body);
         for (int i = 0; i < 6 * 60 && caribou.Tile != T(16); i++)
         {
             Sim.Advance(w, 1);
-            if (caribou.Tile != T(16)) Assert.Equal(Stat.Food, mind.Plan?.Stat);
+            if (caribou.Tile != T(16)) Assert.Equal(Goal.Food, mind.Plan?.Goal);
         }
         Assert.Equal(T(16), caribou.Tile);
         Sim.Advance(w, 2);
-        Assert.Equal(Stat.Water, mind.Plan?.Stat);
+        Assert.Equal(Goal.Water, mind.Plan?.Goal);
     }
 
     /// The water it would go to a failed source: it goes elsewhere.
@@ -124,7 +124,7 @@ public class AnimalPlanTests(ITestOutputHelper output)
         var fox = PlannerTests.Animal(w, Species.Fox, T(12));
         fox.Body.CaloriesKcal = 0;
         var mind = fox.Mind;
-        mind.Plan = new Plan(Stat.Food, Priority.Need, w.Minute, 600);
+        mind.Plan = new Plan(Goal.Food, Priority.Need, w.Minute, 600);
         mind.Steps.Add(new PlanStep(StepVerb.Eat, T(12), w.Minute + 600, Index: (int)kind, WorkMinutes: 60, PerMinute: 10));
         Minds.Decide(w, fox, []);
         output.WriteLine($"{mind.Plan}; failed {string.Join(", ", mind.FailedSources)}");
@@ -222,20 +222,40 @@ public class AnimalPlanTests(ITestOutputHelper output)
         Assert.True(caribou.Mind.Fear > 0);
     }
 
-    /// One of a herd of two goes to water; the other, not thirsty, follows to where its company went, by a Follow step.
+    /// One of a herd of two goes to water and the other stays: apart, their company drains, and one walks back to the other by its
+    /// company plan's Follow step.
     [Fact]
-    public void AFollower_WalksToWhereItsCompanyWent()
+    public void AHerdOfTwo_ParkedApart_RegroupsByAFollowStep()
     {
         var w = Strip(water: T(20));
         var thirsty = Caribou(w, T(12), hydrationPct: 0.4);
-        var follower = Caribou(w, T(12));
-        bool followed = false;
-        for (int i = 0; i < 6 * 60 && follower.Tile.X < 19; i++)
+        var stayer = Caribou(w, T(12));
+        bool followed = false, apart = false;
+        for (int i = 0; i < 6 * 60 && !(apart && MapGen.Chebyshev(thirsty.Tile, stayer.Tile) <= 1); i++)
         {
             Sim.Advance(w, 1);
-            followed |= follower.Mind.Steps is [{ Verb: StepVerb.Follow, Follows: var lead }, ..] && lead == thirsty.Id;
+            apart |= MapGen.Chebyshev(thirsty.Tile, stayer.Tile) > 2;
+            followed |= new[] { thirsty, stayer }.Any(a => a.Mind is { Plan.Goal: Goal.Company, Steps: [{ Verb: StepVerb.Follow }, ..] });
         }
-        Assert.True(followed, "no Follow step");
-        Assert.True(follower.Tile.X >= 18, $"the follower stopped at {follower.Tile}, its company at {thirsty.Tile}");
+        output.WriteLine($"thirsty {thirsty.Tile}, stayer {stayer.Tile}, minute {w.Minute}");
+        Assert.True(apart, "they never parted");
+        Assert.True(followed, "no Follow step on a company plan");
+        Assert.True(MapGen.Chebyshev(thirsty.Tile, stayer.Tile) <= 1, $"still apart: {thirsty.Tile} and {stayer.Tile}");
+    }
+
+    /// Lying up before dawn with sleep owed, it sleeps until its hours begin, not past them.
+    [Fact]
+    public void ASleep_EndsWhenItsHoursBegin()
+    {
+        var w = Strip();
+        w.Minute = 0;
+        while (Fauna.ActiveNow(w, Species.Caribou) || Fauna.ActivityPct(w, Species.Caribou, w.Minute + 60) < 0.5) w.Minute++;
+        var caribou = Caribou(w, T(12));
+        caribou.Body.SleepDebtMinutes = SleepDebt.WakingDayMinutes(SpeciesTable.Of(Species.Caribou));
+        var (sleep, minutes) = Minds.Decide(w, caribou, []);
+        Assert.IsType<Sleep>(sleep);
+        long woke = w.Minute + minutes;
+        Assert.True(Fauna.ActivityPct(w, Species.Caribou, woke) >= 0.5, $"wakes at {woke}, before its hours");
+        Assert.True(Fauna.ActivityPct(w, Species.Caribou, woke - 1) < 0.5, $"wakes at {woke}, after its hours began");
     }
 }

@@ -114,7 +114,7 @@ public class SubstrateTests
         TestKit.BleedTo(w.Agent(caribou).Body);
         Combat.ResolveHeadless(w, hunt, []);
         var byPack = w.Tiles[camp].Carcasses!.Single(c => c.Id != byPlayer.Id);
-        Assert.Equal(new Cause(wolves, "a wolf pack"), byPack.Cause);
+        Assert.Equal(new Cause(wolves, "a pack of wolves"), byPack.Cause);
 
         // Bled out on its own: no one is named.
         var lone = Spawn(w, Species.Caribou, 1, camp);
@@ -150,7 +150,7 @@ public class SubstrateTests
         w.Agent(P).Tile = east;
         TestKit.GivePieces(Items.Pack(w, P), Resource.PineBranch, 6);
         var r = Sim.Step(w, new Make(P, "lean_to"), 60);
-        Assert.True(w.Shelters.ContainsKey(east), $"{r.InterruptedReason} at {w.Minute}");
+        Assert.True(w.Shelters.ContainsKey(east), $"{r.Reason} at {w.Minute}");
         Assert.Equal(new Cause(P, "built by the player"), w.Shelters[east].Cause);
     }
 
@@ -392,7 +392,7 @@ public class SubstrateTests
         };
         var before = refusals.Select(r => r.Refusal()).ToList();
         Spawn(w, Species.Wolf, 3, camp);
-        const string held = "a wolf pack occupies it";
+        const string held = "a pack of wolves occupies it";
         var after = refusals.Select(r => (r.Name, r.Refusal())).ToList();
         Assert.Equal(refusals.Select((r, i) => (r.Name, r.Name == "put down" ? before[i] : held)), after);
         var kill = new LocationFeature(LocationFeatureKind.Carcass, camp, c.Id);

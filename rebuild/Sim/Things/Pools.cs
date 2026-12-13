@@ -12,10 +12,11 @@ public sealed record ForageItem(Resource Resource, double Abundance, double MinK
 public sealed record TreePool(string Name, Resource? Wood, double MinutesToFell, int? Trees = null, double RespawnHoursPerTree = 168) : PoolDef(Name);
 
 /// Each MinutesPerUnit cycle yields one unit of every item still there; salvage and details are one
-/// cycle holding everything.
+/// cycle holding everything. Stagnant: the water it gives while its water is not ice is Stagnant.
 public sealed record StockPool(
     string Name, string Verb, StockKind Kind, int MinutesPerUnit, IReadOnlyList<StockItem> Items, double RevealAtHours,
-    double PlacementHeightM = 0.6, IReadOnlyList<Gear>? Gear = null, IReadOnlyList<string>? Found = null, StockLook? Frozen = null) : PoolDef(Name);
+    double PlacementHeightM = 0.6, IReadOnlyList<Gear>? Gear = null, IReadOnlyList<string>? Found = null, StockLook? Frozen = null,
+    bool Stagnant = false) : PoolDef(Name);
 public sealed record StockLook(string Name, string Verb, IReadOnlyList<string>? Found);
 /// PieceKgs: a salvage's or a pile's pieces as rolled, one unit of them all; null for a harvest, whose unit is a piece.
 /// RequiresTool: only someone carrying it works this item; the rest come by hand.
@@ -54,7 +55,8 @@ public sealed record FindDef(string Name, StockKind? Work = null, int Minutes = 
     ShelterKind? Shelter = null, double? Insulation = null, double InsulationSpread = 0, double? Overhead = null, double OverheadSpread = 0,
     double? Wind = null, double WindSpread = 0, double? InsulationCap = null, double? OverheadCap = null, double? WindCap = null,
     string? Loot = null, CarcassRow? Carcass = null, bool Pile = false, IReadOnlyList<string>? Found = null,
-    IReadOnlyList<FindOutcome>? Outcomes = null, double? SmallGameFactor = null, string? Verb = null, StockLook? Frozen = null);
+    IReadOnlyList<FindOutcome>? Outcomes = null, double? SmallGameFactor = null, string? Verb = null, StockLook? Frozen = null,
+    bool Stagnant = false);
 
 /// One way a find can turn out: its loot tables rolled together, none meaning nothing there, each scaled by Scale in
 /// kilos and in how many it picks, told by Line after the find's found line.
@@ -125,7 +127,9 @@ public sealed class StockState : PoolState
 
 public static class Pools
 {
-    public const double ForageRespawnHours = 672;
+    /// Four weeks, on the slow clock.
+    public const double ForageRespawnHours = 672 / SlowClock.Factor;
+    static double RegrowMinutes(double calendarHours) => calendarHours * 60 / SlowClock.Factor;
     const double MaxRevealFactor = 10.0;
 
     /// Generation is a pure function of the seed and the tile. In index order; cached, never saved.
@@ -243,13 +247,14 @@ public static class Pools
                     yield return new StockPool(s.Name, VerbOf(s.Name, s.Verb), s.Work, s.Minutes,
                         [.. s.Items!.Select(i => new StockItem(i.Resource, i.UnitsMax is int max ? Between(rng, i.Units, max + 1) : i.Units, i.KgPerUnit, i.RespawnHoursPerUnit,
                             RequiresTool: i.RequiresTool))],
-                        f.RevealAtHours);
+                        f.RevealAtHours, Stagnant: s.Stagnant);
                     break;
                 case SiteFind find:
                     yield return Make(Finds.Finds[find.Find], rng, f.RevealAtHours);
                     break;
                 case SiteWater { Frozen: false } w:
-                    yield return new StockPool(w.Name, "Draw water", StockKind.Harvest, 1, [new StockItem(Resource.Water, 100, 1.0, 0.1)], f.RevealAtHours);
+                    yield return new StockPool(w.Name, "Draw water", StockKind.Harvest, 1, [new StockItem(Resource.Water, 100, 1.0, 0.1)], f.RevealAtHours,
+                        Stagnant: w.Stagnant);
                     break;
             }
         }
@@ -426,7 +431,7 @@ public static class Pools
         int wood = choices.Count > 0 ? rng.NextInt(choices[0].AnyOf.Count) : 0;
         foreach (var (index, anyOf) in choices) items[index] = items[index] with { Resource = anyOf[wood] };
         return new StockPool(d.Name, VerbOf(d.Name, d.Verb), work, d.Minutes, items, revealAtHours, PlacementHeightM(work), gear.Count > 0 ? gear : null, Found: d.Found,
-            Frozen: d.Frozen);
+            Frozen: d.Frozen, Stagnant: d.Stagnant);
     }
 
     /// One of a find's outcomes, by weight, with its loot tables rolled and merged, and its line after each found line.
@@ -750,7 +755,7 @@ public static class Pools
     {
         int left = max - (s?.Felled ?? 0);
         if (left > 0 || s == null) return left;
-        return world.Minute - s.ClearedMinute >= def.RespawnHoursPerTree * 60 ? 1 : 0;
+        return world.Minute - s.ClearedMinute >= RegrowMinutes(def.RespawnHoursPerTree) ? 1 : 0;
     }
 
     public static double ChopProgressPct(World world, PoolId id)
@@ -843,7 +848,7 @@ public static class Pools
         for (int i = 0; i < units.Length; i++)
         {
             var item = def.Items[i];
-            int regrown = item.RespawnHoursPerUnit > 0 ? (int)Math.Floor((world.Minute - s.LastTakenMinute[i]) / 60.0 / item.RespawnHoursPerUnit) : 0;
+            int regrown = item.RespawnHoursPerUnit > 0 ? (int)Math.Floor((world.Minute - s.LastTakenMinute[i]) / RegrowMinutes(item.RespawnHoursPerUnit)) : 0;
             units[i] = (int)Math.Min(item.Units, (long)s.Units[i] + regrown);
         }
         return units;
@@ -890,7 +895,7 @@ public static class Pools
         {
             if (now[i] == s.Units[i]) continue;
             s.LastTakenMinute[i] = now[i] >= def.Items[i].Units ? world.Minute
-                : s.LastTakenMinute[i] + (long)Math.Round((now[i] - s.Units[i]) * def.Items[i].RespawnHoursPerUnit * 60);
+                : s.LastTakenMinute[i] + (long)Math.Round((now[i] - s.Units[i]) * RegrowMinutes(def.Items[i].RespawnHoursPerUnit));
             s.Units[i] = now[i];
         }
         var got = new Inventory();
@@ -914,6 +919,8 @@ public static class Pools
         }
         for (int i = 0; i < now.Length; i++) s.Units[i] = now[i];
         if (!Enumerable.Range(0, now.Length).Any(Workable)) s.MinutesWorked = 0;
+        if (def.Stagnant && Items.Have(got, Resource.Water) > 0 && !WaterIsIce(world, id.Tile))
+            Items.SetAmountEffects(got, Resource.Water, [new HeldEffect(EffectKind.Stagnant, 1, false)]);
         return got;
     }
 
