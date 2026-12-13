@@ -272,7 +272,7 @@ export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ESC[c]);
 /** Text for the pixel face: it draws "fi" and "fl" as one glyph, so a zero-width non-joiner keeps them apart. */
 export const px = (s) => esc(s).replace(/f(?=[il])/g, 'f‌');
 
-/** The clothing bar's tip, wherever the bar shows: its two stats, ClothingDto's, each named with a muted line saying what
+/** The clothing bar's tip, wherever the bar shows: its stats, from ClothingDto, each named with a muted line saying what
  *  it is. [title, lines], for tip on the game page or titleTip where there is no hover tip. */
 export const clothingTip = (c) => [
   'Clothing',

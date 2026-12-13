@@ -1160,7 +1160,7 @@ test("a person's panel in the menu has one orange clothing bar, its tip both sta
   );
   assert.equal(html.match(/bar--warmth/g).length, 1);
   assert.doesNotMatch(html, /stat-row__label">Clothing/, 'no Clothing row beside the bar');
-  assert.doesNotMatch(html, /\d clo<\/span>/, 'the clo lives in the tip alone');
+  assert.doesNotMatch(html, /\d clo<\/span>/, 'the clo shows in the tip, not a row');
 });
 
 test('one alone on the tile opens by itself; a closed list stays closed; one who leaves is let go', () => {

@@ -39,4 +39,10 @@ the DTO; shots of the Temperature panel tip and the tile menu, desktop and phone
   has no `data-tip` handler; a new `titleTip` renders the same `[title, lines]` there, marks dropped.
   Headless Chrome does not draw native titles, so the shots show the tile menu's bar without its tip;
   the node test checks its text.
+- Revised: pre-existing tests changed: `GameHostTests.The_body_view_carries_the_clothing_heat_store_and_its_capacity`
+  and `BandHostTests.Each_person_carries_their_clothing_heat_store` were renamed for the clo they now also
+  assert, and the node test of the person panel's clothing bar was rewritten for the new tip and the
+  missing row; all three follow the DTO and the tip the ticket asked for.
+- Revised (review): kept the tip's words in `util.js` though the architecture says words come from the
+  Sim: the ticket names `util.js` as their home, and the page already words its own tips.
 - Added the `sheet-person-clothing` shot: the person's menu scrolled to their Survival panel.

@@ -212,6 +212,8 @@ const FUEL_STEADY = `(async () => {
 
 /** Three waits, each to its end and its result put away, so the clothing's heat store has moved; then the clothing bar's tooltip, as a mouse shows it. */
 const CLOTHING_WAITS = [1, 2, 3].flatMap(() => [page.run(`v.kind === 'wait'`), page.idle, page.key('Escape')]);
+/** The menu of the tile the working scenario's companion stands on, her panels open. */
+const OPEN_PERSON = `(() => { const h = window.ui.S.view.map.sightings.find(s => s.name); return window.ui.openSheet(h.x, h.y).then(() => true); })()`;
 const CLOTHING_TIP = `(document.querySelector('.bar--warmth').closest('[data-tip]').dispatchEvent(new PointerEvent('pointerover', { bubbles: true, pointerType: 'mouse' })), true)`;
 
 /** The new-game screen's Advanced section and a short settle: open it, choose 3 days with a band of 5, begin, wait for
@@ -547,17 +549,12 @@ const STATES = {
     window.ui.hoverTile(h, { clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 }); return true; })()`,
     ],
   },
-  'sheet-person': {
-    scenario: 'working',
-    steps: [
-      `(() => { const h = window.ui.S.view.map.sightings.find(s => s.name); return window.ui.openSheet(h.x, h.y).then(() => true); })()`,
-    ],
-  },
+  'sheet-person': { scenario: 'working', steps: [OPEN_PERSON] },
   // The same menu scrolled to her Survival panel: the one clothing bar, and no clo row beneath it.
   'sheet-person-clothing': {
     scenario: 'working',
     steps: [
-      `(() => { const h = window.ui.S.view.map.sightings.find(s => s.name); return window.ui.openSheet(h.x, h.y).then(() => true); })()`,
+      OPEN_PERSON,
       `(document.querySelector('.tile-detail .bar--warmth').scrollIntoView({ block: 'center' }), true)`,
     ],
   },
