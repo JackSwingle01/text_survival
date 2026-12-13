@@ -444,7 +444,7 @@ public static class Items
     /// A continuous amount: returns what was taken; a sliver left behind is taken too, so it may exceed kg by up to SliverKg.
     public static double Take(Inventory inv, Resource r, double kg) => Take(inv, r, kg, out _);
 
-    /// Take, handing back the effects split off the stack with the taken amount for whatever it joins next.
+    /// Take, also handing back the effects that leave the stack with the amount, for whatever it joins next.
     public static double Take(Inventory inv, Resource r, double kg, out HeldEffect[] effects)
     {
         if (IsDiscrete(r)) throw new InvalidOperationException($"{r} is discrete: take it by the piece");
@@ -501,8 +501,8 @@ public static class Items
         return (moved.Count, moved.Sum(p => p.Kg));
     }
 
-    /// The one rule for taking by weight. Discrete: whole pieces, lightest first or in order; the first moves whenever it fits
-    /// limitKg, however little kg asks for, then more within both kg and limitKg. Chosen pieces
+    /// The one rule for taking by weight. Discrete: whole pieces, lightest first or in order; the first piece that fits
+    /// limitKg moves even when kg asks for less than it, then more within both kg and limitKg. Chosen pieces
     /// move instead, kg aside, while they fit limitKg.
     public static double Move(Inventory from, Inventory to, Resource r, double kg, double limitKg = double.PositiveInfinity,
         Func<IEnumerable<Piece>, IEnumerable<Piece>>? order = null, ChosenPieces? chosen = null)

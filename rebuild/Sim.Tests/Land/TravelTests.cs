@@ -47,7 +47,7 @@ public class TravelTests
         { 26, 2, 26, 3, "blizzard", 9, 0.10464840406743224 },  // Marsh beside a river -> Forest beside a river
         { 211, 43, 212, 43, "blizzard", 29, 0.5 },
         { 222, 43, 223, 43, "blizzard", 11, 0.03475897330008071 },
-        { 2, 33, 2, 34, "lightsnow", 7, 0.027709714362850982 }, // 0.3 x 1.15
+        { 2, 33, 2, 34, "lightsnow", 7, 0.027709714362850982 }, // Forest -> Rock
         { 222, 43, 223, 43, "lightsnow", 10, 0.027709714362850982 },
     };
 

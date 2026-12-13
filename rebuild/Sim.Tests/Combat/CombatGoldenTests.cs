@@ -3,7 +3,8 @@ using static Survival.Tests.CombatTests;
 namespace Survival.Tests;
 
 /// Outputs of the old combat code, captured by a harness that ran text_survival.csproj on the same
-/// inputs. Exact where the old code is deterministic; statistical, with tolerances, where it rolls.
+/// inputs. The harness normalised animals' SizeModifier to 1, gave humans no armour and gave tiles visibility 1.
+/// Exact where the old code is deterministic; statistical, with tolerances, where it rolls.
 /// Old numbers that went through the "unit is its own ally" bug were taken with that bug patched
 /// out in the harness, since the port fixes it.
 public class CombatGoldenTests
@@ -45,7 +46,7 @@ public class CombatGoldenTests
 
     // ---- species bodies ----
 
-    // weight kg, strength, speed, fitness, combat allowance m, average blow. The blow is in the damage unit; the bodies
+    // weight kg, strength, speed, fitness, combat allowance m, average blow without the roll. The blow is in the damage unit; the bodies
     // are the realistic builds of documentation/rebuild/2026-11-21-species-stats-research.md. Combat reads speed only as
     // a share of a fresh body of its kind, so the allowances do not follow speed.
     public static readonly TheoryData<Species, double, double, double, double, int, double> SpeciesBodies = new()

@@ -43,7 +43,7 @@ public static partial class Body
     public const double PhysicalKcalPerKgFat = 7700;
     public const double KcalPerKgFat = PhysicalKcalPerKgFat / SlowClock.Factor;
     public const double KcalPerKgMuscle = 1320 / SlowClock.Factor;
-    /// Forbes' rule: the muscle share of each kilogram a starving body loses is F₀ over F₀ plus fat kg.
+    /// Forbes' rule: the more fat a starving body holds, the less of each kilogram it loses is muscle.
     public const double ForbesConstantKg = 10.4;
     public const double LethalMuscleOfFreshPct = 0.5;
 
@@ -76,7 +76,7 @@ public static partial class Body
     const double StillAirConvective = 5.0;
     const double StillWindLevel = 0.15 * 2.23694 / Weather.MaxWindMph;
 
-    /// Wind through clothing: linear up to a full gale, past it the square root.
+    /// Wind through clothing: linear up to wind level 1, past it the square root.
     internal static double ClothingWind(double windLevel) => windLevel <= 1 ? windLevel : Math.Sqrt(windLevel);
 
     /// In series, as real resistances add: doubling clothing never halves heat loss. 1 clo is comfortable resting at 21C.
@@ -444,7 +444,7 @@ public static partial class Body
         if (!healed) d.HealDays = minutes / 60.0 * pace * (ctx.IsSleeping ? SleepHealingFactor(body, ctx) : 1) / NormalDayHealingHours * SlowClock.Factor;
     }
 
-    /// The injuries.json day, in hours of waking healing: fed, watered, warm, never tired, and asleep its sleep hours in a NormalDayBedding.
+    /// The injuries.json day, in hours of waking healing: fed, watered, warm, never tired, and asleep for Person.SleepHoursPerDay in a NormalDayBedding.
     internal static double NormalDayHealingHours =>
         24 - Person.SleepHoursPerDay + Person.SleepHoursPerDay * SleepHealingPerHour / BaseHealingPerHour
             * ShallowSleepQualityPct * Shelters.Beddings[NormalDayBedding].QualityPct;

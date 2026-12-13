@@ -176,7 +176,7 @@ public static partial class Combat
         return [new Fighter(lead), .. others.Take(extra).Select(id => new Fighter(id))];
     }
 
-    /// A herd larger than the most SendSide sends fights as one of this many.
+    /// A herd fights as at most this many, the most SendSide sends.
     public const int KillChanceHerds = 4;
 
     /// Measured from headless hunts.
