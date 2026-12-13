@@ -101,6 +101,11 @@ internal sealed partial class Deciding
             foreach (var r in req.AnyOf.Where(r => Items.Have(pile, r) > DustKg).OrderByDescending(req.PerKg).ThenBy(r => r))
             {
                 double kg = Math.Min(Items.Have(pile, r), shortUnits / req.PerKg(r));
+                if (Items.InContainers(r) && MixesStagnant(pile))
+                {
+                    if (PourStagnantFor(pile) is { } pour) return pour;
+                    continue;
+                }
                 if (Pick<PickUp>(p => p.Resource == r && p.From == null, p => p with { Kg = kg }) is not var (take, refused)) continue;
                 if (refused == null && RoomFor(r) > DustKg) return new(take, 1, 1);
                 if ((refused != null && refused.Missing is not MissingState { Lack: Lack.PackRoomKg }) || Items.InContainers(r)) continue;
@@ -131,7 +136,7 @@ internal sealed partial class Deciding
     Next? WaterForTrip()
     {
         if (mind.Plan is not { } plan || plan.Goal == Goal.Water || mind.Steps.Skip(1).FirstOrDefault() is { } to && memory.Place(world, to.At)?.Water == true) return null;
-        double shortL = TripWaterL(plan) - Items.Have(pack, Resource.Water);
+        double shortL = TripWaterL(plan) - (Stagnant(pack) ? 0 : Items.Have(pack, Resource.Water));
         if (shortL <= DustKg) return null;
         if (PileHere is { } s && Items.Have(s, Resource.Water) > DustKg) return Take(Resource.Water, Math.Min(shortL, Items.Have(s, Resource.Water)), []);
         if (StationHere is { } st && TakeWater(st) is { } take) return take;
