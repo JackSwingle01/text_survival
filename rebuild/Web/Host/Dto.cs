@@ -51,8 +51,9 @@ public sealed record TileSheetDto(int X, int Y, string Title, long? SeenMinute, 
 /// Open: shown open; a closed group is an expander.
 public sealed record SheetGroupDto(string Title, bool Open, IReadOnlyList<SheetEntryDto> Entries);
 /// One thing on the sheet: its own fact, and its facts beneath it. Opinion:
-/// a person's, of the player, only while they stand on the player's tile.
-public sealed record SheetEntryDto(SheetFactDto Fact, IReadOnlyList<SheetFactDto> Lines, OpinionDto? Opinion = null);
+/// a person's, of the player, only while they stand on the player's tile. Parts: what a thing holds, shown shut until the player
+/// opens it: shut, each part's fact, a total; open, each with its lines, what it is made of, beneath it.
+public sealed record SheetEntryDto(SheetFactDto Fact, IReadOnlyList<SheetFactDto> Lines, OpinionDto? Opinion = null, IReadOnlyList<SheetEntryDto>? Parts = null);
 /// What a person thinks of the player, -1 to 1, to two places: the survivor's own read of how they are regarded, by the
 /// decision that the UI shows what a competent survivor would perceive. Causes: what moved it, the latest first, each a line with
 /// its minute; none once they have faded or before anything has.
@@ -153,7 +154,9 @@ public sealed record ProjectDto(string Recipe, string Name, double ProgressPct);
 
 public sealed record BodyDto(double CoreTempF, double BloodPct, double CaloriesKcal, double HydrationMl, double RestedPct,
     IReadOnlyList<EffectDto> Effects, IReadOnlyList<BodyFunctionDto> Impaired, IReadOnlyList<InjuryDto> Injuries,
-    IReadOnlyList<SkillDto> Skills, double ClothingClo);
+    IReadOnlyList<SkillDto> Skills, double ClothingClo, ClothingHeatDto ClothingHeat);
+/// The clothing's heat store: Pct, how full, 0 to 1; CapacityF, what it holds when full, in degrees of core warmth.
+public sealed record ClothingHeatDto(double Pct, double CapacityF);
 /// Text: as the body screen lists it; Kind: its InjuryKind as a code, for the page's flash; Cause: what dealt
 /// it; Dealt: the minute its latest blow landed or frostbite broke the skin, which the page marks as new until
 /// the body is looked at; Severity: how bad, 0 to 1, which sizes the page's feedback as it lands.
@@ -211,12 +214,14 @@ public sealed record SurfaceDto(int I,
 
 /// A remembered tile with something on it. Fire: the phase as last seen. FireHoursLeft: the fuel
 /// reckoned when last beside it, aged to now; null when not known to be burning. SeenMinute: when.
-/// Station: "working" or "ready", ready winning, as last seen beside it; null with nothing at its fire.
-/// Carcass: one with meat on it; Bones: one picked clean. Body: a dead person. Discovery: a hidden stock the person discovered here. Bedding: its name, as last seen beside it.
+/// Station: "working" or "ready", as last seen beside it; null with nothing at its fire or racks. StationWhat and StationIcon:
+/// the resource Stations.Mark names, and its icon.
+/// Carcass: one with meat on it; Bones: one picked clean. Body: a dead person. Grave: a dead person's grave. Discovery: a hidden stock the person discovered here. Bedding: its name, as last seen beside it.
 /// SmallGame: the small game's word as last hunted here, at SmallGameMinute.
 public sealed record PlaceMarkDto(int X, int Y, long SeenMinute, string? Fire, double? FireHoursLeft, string? Shelter, bool Carcass,
     bool Pile, bool Den, bool Hurt, string? Station = null, string? Forage = null, bool Bones = false, bool Body = false, bool Rack = false,
-    bool Cache = false, bool Discovery = false, string? Bedding = null, bool Snare = false, string? SmallGame = null, long? SmallGameMinute = null);
+    bool Cache = false, bool Discovery = false, string? Bedding = null, bool Snare = false, string? SmallGame = null, long? SmallGameMinute = null,
+    string? StationWhat = null, string? StationIcon = null, bool Grave = false);
 /// Name: a person's, where it is one. Activity: what a herd or a person was doing when seen, and which way a walk headed, with its icon.
 public sealed record SightingDto(int X, int Y, string Species, int Count, long Minute, string? Name = null, string? Activity = null, string? ActivityIcon = null);
 /// Prints on a tile in sight near the player. Maker: the species' name; Print: how they are
@@ -295,16 +300,19 @@ public sealed record BandViewDto(string When, IReadOnlyList<MemberDto> People, d
     IReadOnlyList<BandChoiceDto> Builds, IReadOnlyList<BandChoiceDto> Technologies, IReadOnlyList<string> Report, bool Over, ObserverViewDto Live);
 /// Id: what a job names; Name: what the leader reads.
 public sealed record BandChoiceDto(string Id, string Name);
-/// Wants: each stat at Want or above, in words, the most pressing first. X, Y: where they are.
-public sealed record MemberDto(int Id, string Name, bool Alive, IReadOnlyList<string> Wants, IReadOnlyList<string> Knows, int X, int Y);
+/// Wants: each stat at Want or above, in words, the most pressing first. X, Y: where they are. ClothingHeat: their
+/// clothing's heat store, as the body view carries the player's.
+public sealed record MemberDto(int Id, string Name, bool Alive, IReadOnlyList<string> Wants, IReadOnlyList<string> Knows, int X, int Y,
+    ClothingHeatDto ClothingHeat);
 public sealed record GroundDto(int X, int Y, string Terrain);
 /// The jobs a leader sets at dawn: Kind a JobKind's name; X and Y where it is done, the camp without them.
 /// A watched day's moment: the valley live, whether it has reached the dusk report and whether the night after it has reached first
 /// light; the band's view then holds the report.
 public sealed record BandWatchDto(ObserverViewDto Live, bool Dusk, bool FirstLight);
-/// Anyone on the map as the player's side panels show the player, and what is on their mind in words. An animal carries no pack.
+/// Anyone on the map as the player's side panels show the player, and what is on their mind as a sheet's entries. An animal carries
+/// no pack.
 public sealed record PersonPanelDto(int Id, string Name, IReadOnlyList<VitalDto> Vitals, IReadOnlyList<AlertDto> Alerts, BodyDto Body, PackDto? Pack,
-    IReadOnlyList<string> Mind);
+    IReadOnlyList<SheetEntryDto> Mind);
 /// A tile clicked on a map, as its menu: the place, unexplored on ground never seen, and its terrain; the viewer's sheet
 /// of it, none on ground never seen; and who is there among those the viewer is shown.
 public sealed record TileMenuDto(int X, int Y, string Place, string? Terrain, TileSheetDto? Sheet, IReadOnlyList<TileActorDto> Actors);

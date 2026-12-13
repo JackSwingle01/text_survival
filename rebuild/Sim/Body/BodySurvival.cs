@@ -55,6 +55,8 @@ public static partial class Body
     const double DilatedGradientF = 2.8;      // skin near 35C: flushed, shedding heat
     const double M2KPerWattPerClo = 0.155;
 
+    public static double ClothingHeatCapacityF(double clothingWeightKg) => clothingWeightKg * ThermalMassFPerKg;
+
     /// Skin circulation, 0 shut to 1 open. Constriction ends where shivering starts, dilation where sweating starts, so neither costly response fires while blood alone could cope.
     static double VasomotorTone(double coreF) => coreF < BaseCoreTempF
         ? Math.Clamp(0.5 * (coreF - ShiveringThresholdF) / (BaseCoreTempF - ShiveringThresholdF), 0, 0.5)
@@ -203,9 +205,10 @@ public static partial class Body
         double sweatSeverity = Sweat(body, ctx).Severity;
         try
         {
+            var minute = new SurvivalDelta();
             for (int i = 0; i < minutes; i++)
             {
-                var minute = new SurvivalDelta();
+                (minute.CoreTempDeltaF, minute.HydrationDeltaMl, minute.ClothingHeatBufferDeltaPct) = (0, 0, 0);
                 ProcessTemperatureMinute(body, ctx, minute);
                 d.CoreTempDeltaF += minute.CoreTempDeltaF;
                 d.HydrationDeltaMl += minute.HydrationDeltaMl;
@@ -236,7 +239,7 @@ public static partial class Body
         const int minutes = 1;
         var balance = CalculateHeatBalance(body, ctx);
         double coreDeltaF = balance.DegreesFPerHour / 60 * minutes;
-        double capacityF = ctx.ClothingWeightKg * ThermalMassFPerKg;
+        double capacityF = ClothingHeatCapacityF(ctx.ClothingWeightKg);
         double buffer = body.ClothingHeatBufferPct;
         double bufferDelta = 0, fireFill = 0;
         double fireF = FireF(body, ctx);

@@ -295,7 +295,7 @@
 2 rebuild/Sim/Minds/OpinionRow.cs
 3 rebuild/Sim/Minds/OpinionWriters.cs
 2 rebuild/Sim/Minds/Plan.cs
-8 rebuild/Sim/Minds/PlanRunner.cs
+7 rebuild/Sim/Minds/PlanRunner.cs
 9 rebuild/Sim/Minds/Planner.cs
 11 rebuild/Sim/Minds/Priorities.cs
 3 rebuild/Sim/Minds/Proposals.cs

@@ -74,8 +74,8 @@ internal sealed partial class Deciding
 
     bool IStepper.IsSource(PlanStep step) => IsSource(step);
 
-    /// An explore hop is handed back once its tile is an edge no longer: it need not stand on one to see past it.
-    bool IStepper.HandsBack(PlanStep step) => step.Verb == StepVerb.Explore && !IsEdge(step.At);
+    /// An explore hop is handed back once its tile is a frontier no longer: it need not stand on one to see past it.
+    bool IStepper.HandsBack(PlanStep step) => step.Verb == StepVerb.Explore && !Frontier.Is(world, memory, step.At);
 
     /// The step's verb on arrival: a source's done test is carrying CarryKg of what it fetches; eating where food lies goes on
     /// until the goal is met or the source is gone (marked, unless it is quarry) or thinned past its forecast.

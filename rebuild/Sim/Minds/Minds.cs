@@ -13,7 +13,7 @@ public static class Minds
     public static (Activity Activity, int Minutes) Decide(World world, Agent agent, List<WorldEvent> events)
     {
         if (agent.Mind.FromInput) throw new InvalidOperationException("The player's activities come from the UI, not a mind");
-        Memories.BeforeDeciding(world, agent);
+        Memories.BeforeDeciding(world, agent, events);
         agent.Mind.Offered = null;
         var deciding = new Deciding(world, agent, events);
         deciding.Runner.ForgetOldFailures();

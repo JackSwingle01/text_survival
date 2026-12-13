@@ -34,7 +34,7 @@ public static class LiveView
         var act => string.Concat(act.GetType().Name.Select((ch, i) => i > 0 && char.IsUpper(ch) ? " " + char.ToLowerInvariant(ch) : char.ToLowerInvariant(ch).ToString())),
     };
 
-    /// Fires, stations, shelters, beddings, carcasses, piles, bodies, racks and caches, as they truly are.
+    /// Fires, stations, shelters, beddings, carcasses, piles, bodies, graves, racks and caches, as they truly are.
     public static List<PlaceMarkDto> Places(World w)
     {
         var marks = new SortedDictionary<TileId, PlaceMarkDto>();
@@ -43,7 +43,7 @@ public static class LiveView
             if (f.CarriedBy == null) // a torch goes with its carrier
                 marks[f.Tile] = At(f.Tile) with { Fire = Names.Title(Fire.Phase(f)), FireHoursLeft = Fire.IsActive(f) ? Math.Round(Fire.HoursItWillBurn(f), 1) : null };
         foreach (var t in w.Stations.Keys.Select(id => w.Fires[id].Tile).Concat(w.Racks.Values.Select(r => r.Tile)).Distinct())
-            if (Stations.MarkAt(w, t) is { } mark) marks[t] = At(t) with { Station = Words.Code(mark) };
+            if (Stations.MarkAt(w, t) is { } mark) marks[t] = At(t) with { Station = Words.Code(mark.Stage), StationWhat = Names.Title(mark.What), StationIcon = Words.ResourceIcon(mark.What) };
         foreach (var (t, s) in w.Shelters) marks[t] = At(t) with { Shelter = s.Name };
         foreach (var t in w.Beddings.Keys) marks[t] = At(t) with { Bedding = Shelters.BeddingOn(w, t)!.Name };
         foreach (var (t, s) in w.Tiles)
@@ -54,6 +54,7 @@ public static class LiveView
         }
         foreach (var a in Nearby.People(w))
             if (!Sim.IsAlive(a)) marks[a.Tile] = At(a.Tile) with { Body = true };
+        foreach (var g in w.Graves.Values) marks[g.Tile] = At(g.Tile) with { Grave = true };
         foreach (var r in w.Racks.Values) marks[r.Tile] = At(r.Tile) with { Rack = true };
         foreach (var c in w.Caches.Values) marks[c.Tile] = At(c.Tile) with { Cache = true };
         return [.. marks.Values];

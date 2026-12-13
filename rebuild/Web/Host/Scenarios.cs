@@ -6,7 +6,7 @@ namespace Survival.Web;
 /// of the boundary a player's client uses; the page calls it only for ?scenario=.
 public static class Scenarios
 {
-    public static readonly IReadOnlyList<string> Names = ["supplied", "fight", "dead", "won", "winter", "trails", "bleeding", "wounds", "frostbite", "fall", "nauseous", "teas", "sore", "cough", "cuts", "wet", "carcass", "frozen", "dusk", "nightfire", "freezing", "warming", "lowfire", "buried", "frozenin", "occupied", "dead-body", "fed", "sheet", "remains", "found", "used", "used-winter", "opinion", "asked", "cold", "spent", "working", "prowler", "body", "den"];
+    public static readonly IReadOnlyList<string> Names = ["supplied", "fight", "dead", "won", "winter", "trails", "bleeding", "wounds", "frostbite", "fall", "nauseous", "teas", "sore", "cough", "cuts", "wet", "carcass", "frozen", "dusk", "nightfire", "freezing", "warming", "lowfire", "buried", "frozenin", "occupied", "dead-body", "fed", "sheet", "remains", "found", "used", "used-winter", "opinion", "asked", "cold", "spent", "working", "prowler", "body", "den", "melted"];
 
     /// Prints laid for a scenario lie this near the player, where a few animals' fresh prints are noticed.
     const double PrintsNoticedTiles = 2;
@@ -311,9 +311,19 @@ public static class Scenarios
                     Sim.Step(w, new Wait(AgentId.Player), 1);
                     break;
                 }
+            // The night's fire with the water melted from snow waiting at it: what most nights leave there.
+            case "melted":
+                {
+                    Apply(host, "nightfire");
+                    var water = new Inventory();
+                    Items.Add(water, Resource.Water, 4);
+                    w.Stations[Fire.PitAt(w, p.Tile)!.Value] = new StationState { Ready = water };
+                    Sim.Step(w, new Wait(AgentId.Player), 1);
+                    break;
+                }
             // Around camp, one of each mark the map draws, each stood on and taken in, the player back at camp: a cold
-            // pit and a rack, a carcass with meat beside bones, a dead person, a cache beside a pile, a hidden stock discovered,
-            // and bones far off, seen and walked away from, drawn dimmed as last seen.
+            // pit and a rack, a carcass with meat beside bones, a dead person, a grave, a cache beside a pile, a hidden stock
+            // discovered, and bones far off, seen and walked away from, drawn dimmed as last seen.
             case "remains":
                 {
                     var m = Map.Of(w);
@@ -335,6 +345,9 @@ public static class Scenarios
                     var dead = w.Agent(Npc.Spawn(w, Open(1, -2)));
                     dead.Body.BloodPct = 0;
                     Body.MarkDead(dead.Body, w.Minute, Body.TheCold);
+                    var buried = w.Agent(Npc.Spawn(w, Open(3, -2)));
+                    Body.MarkDead(buried.Body, w.Minute, Body.TheCold);
+                    Remains.Bury(w, LocationFeatures.OfAgent(w, buried.Id), AgentId.Player);
                     var store = Open(3, 0);
                     Caches.Place(w, store, CacheKind.RockCleft);
                     Items.AddPieces(Items.PileAt(w, store), Resource.Stone, [0.3]);
@@ -346,7 +359,7 @@ public static class Scenarios
                         .SelectMany(t => Pools.At(w, t).Select((def, i) => (Id: new PoolId(t, i), Def: def)))
                         .FirstOrDefault(x => x.Def is StockPool { RevealAtHours: > 0 });
                     if (discovery.Def == null) throw new InvalidOperationException($"The remains scenario needs a hidden stock near camp; seed {w.Seed} has none");
-                    foreach (var look in new[] { far, pitTile, kill, dead.Tile, store })
+                    foreach (var look in new[] { far, pitTile, kill, dead.Tile, buried.Tile, store })
                     {
                         (p.Tile, p.Crossing) = (look, null);
                         Sim.Step(w, new Wait(AgentId.Player), 1);

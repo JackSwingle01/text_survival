@@ -181,6 +181,9 @@ public static class Report
                 case SignKind.Trodden:
                     Add(t, "trodden", FindCategory.Sign, age, Invariant($"trodden ground, {Names.Pct(Ground.Within(w, t).TroddenLevel)}"), sign.Cause);
                     break;
+                case SignKind.Grave:
+                    Add(t, "grave", FindCategory.DeadMatter, age, $"grave of {Names.Person(w, new AgentId(sign.LocationFeature.Index))} ({sign.LocationFeature.Index})", sign.Cause);
+                    break;
                 case SignKind.Body: break; // the player
                 case SignKind.WorkedGround or SignKind.Grazed or SignKind.Felled or SignKind.Picked: break; // the pool rows, above
                 default: throw new InvalidOperationException($"Report has no row for sign {sign.Kind}");

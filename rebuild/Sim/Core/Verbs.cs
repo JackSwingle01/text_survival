@@ -314,7 +314,7 @@ public static class Verbs
         LocationFeatureKind.Carcass => Snares.Holding(world, t.Tile, t.Index) == null,
         LocationFeatureKind.Snare => true,
         LocationFeatureKind.Pile or LocationFeatureKind.Fire or LocationFeatureKind.Shelter or LocationFeatureKind.Rack or LocationFeatureKind.Cache or LocationFeatureKind.Bedding => true,
-        LocationFeatureKind.Track or LocationFeatureKind.Trodden => world.Agent(who).Mind.Memory is Memory p
+        LocationFeatureKind.Track or LocationFeatureKind.Trodden or LocationFeatureKind.Grave => world.Agent(who).Mind.Memory is Memory p
             && p.Places.GetValueOrDefault(t.Tile)?.Signs?.Any(s => s.LocationFeature == t) == true,
     };
 
@@ -331,6 +331,7 @@ public static class Verbs
         LocationFeatureKind.Track => t.TrailDirection is Direction dir ? $"{Names.Of(Tracks.TierOf(world, t.Tile, Map.Step(t.Tile, dir)))} {Names.Of(dir)}"
             : $"{Names.Of((Species)t.Index)} prints",
         LocationFeatureKind.Trodden => "trodden ground",
+        LocationFeatureKind.Grave => "grave",
         LocationFeatureKind.Rack => "curing rack",
         LocationFeatureKind.Cache => Names.Of(world.Caches[new CacheId(t.Index)].Kind),
         LocationFeatureKind.Snare => Snares.NameOf(world.Snares[new SnareId(t.Index)]),
@@ -347,7 +348,7 @@ public static class Verbs
         {
             LocationFeatureKind.Agent => AgentVerbs(world, agent, new AgentId(t.Index), pack),
             LocationFeatureKind.Body => BodyVerbs(world, agent, t),
-            LocationFeatureKind.Track or LocationFeatureKind.Trodden or LocationFeatureKind.Bedding => [],
+            LocationFeatureKind.Track or LocationFeatureKind.Trodden or LocationFeatureKind.Bedding or LocationFeatureKind.Grave => [],
             LocationFeatureKind.Pool => PoolVerbs(world, agent, t),
             LocationFeatureKind.Carcass => Remains.IsPerson(agent) && Remains.IsAPersons(Carcasses.Find(world, t.Tile, t.Index)!) ? []
                 : [.. CarcassVerbs(world, who, t), ("Eat", EatAt(agent, t, Resource.RawMeat), 1)],
@@ -406,7 +407,7 @@ public static class Verbs
                 && Stations.FeatureWith(world, t.Tile, eats) == t => Stations.ExposedFood(world, t.Tile),
             LocationFeatureKind.Fire or LocationFeatureKind.Rack or LocationFeatureKind.Agent or LocationFeatureKind.Body or LocationFeatureKind.Pool
                 or LocationFeatureKind.Carcass or LocationFeatureKind.Shelter or LocationFeatureKind.Track or LocationFeatureKind.Trodden
-                or LocationFeatureKind.Bedding or LocationFeatureKind.Snare => null,
+                or LocationFeatureKind.Bedding or LocationFeatureKind.Snare or LocationFeatureKind.Grave => null,
         };
         if (store == null) return null;
         foreach (var r in eats) if (Items.Have(store, r) > 0) return r;

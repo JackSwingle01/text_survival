@@ -1,4 +1,4 @@
-Last modified: 2026-11-22
+Last modified: 2026-12-13
 
 # Stat tiers decide priority before the stat hierarchy
 
@@ -7,3 +7,6 @@ Every stat (warmth, water, food, rest) is Critical (imminent death), Need (survi
 Amended 2026-11-22: rest beats food, as the code and glossary already had it, and animals rank food, water and rest on the same ladder.
 
 Renamed 2026-11-22: tiers are now called priorities (`GLOSSARY.md`). The title keeps the old word so references to it still resolve.
+
+Amended 2026-12-13: the hierarchy decides within Critical and Need only. Among Wants the Want pick draws one, weighted by
+goal (`GLOSSARY.md`), by Jack's call on #975.

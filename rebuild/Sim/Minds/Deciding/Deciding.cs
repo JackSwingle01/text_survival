@@ -193,19 +193,17 @@ internal sealed partial class Deciding(World world, Agent agent, List<WorldEvent
     }
 
     /// With no plan in force: a goal at Need or worse passed over is a NeedDropped, one with no answer a NeedStuck, and it explores.
+    /// Critical and Need go by the ladder; at the first Want, the Want pick chooses among every Want left.
     Next Choose()
     {
         ranked = Ranking();
-        foreach (var (goal, priority) in remake is { } again ? ranked.Where(r => r.Goal != again.Goal).Prepend(again) : ranked)
+        var order = (remake is { } again ? ranked.Where(r => r.Goal != again.Goal).Prepend(again) : ranked).ToList();
+        for (int i = 0; i < order.Count; i++)
         {
+            var (goal, priority) = order[i];
+            if (priority == Priority.Want && (remake == null || i > 0)) return WantPick(order.Skip(i).Select(o => o.Goal));
             var pursuit = PlanFor(goal, priority);
-            if (pursuit.Step is { } next)
-            {
-                Runner.Adopt(new Plan(goal, priority, world.Minute, TimeLimit(next.ForecastMinutes)));
-                // The flee detour is read again: a Need that found nothing, a Wait, runs from threats it held its ground against.
-                var first = SetOut(Commit(next), goal, priority);
-                return Chose(first, goal, remake?.Goal == goal ? "its plan remade on news of its own" : null);
-            }
+            if (pursuit.Step is { } next) return Adopted(goal, priority, next);
             if (priority < Priority.Need) continue;
             if (pursuit.Reason is { } why)
             {
@@ -221,6 +219,36 @@ internal sealed partial class Deciding(World world, Agent agent, List<WorldEvent
             Drop(goal, priority, "stuck, with nowhere to explore");
         }
         return Chose(NoPlan(), null, "nothing else to do");
+    }
+
+    /// GLOSSARY: Want pick. One Want is drawn on the agent's own stream, as likely as its goal's weight, Priorities.WantWeight, is
+    /// of those left together, and planned; with no step it drops out and the draw is made again from the rest.
+    Next WantPick(IEnumerable<Goal> wants)
+    {
+        var left = wants.ToList();
+        while (left.Count > 0)
+        {
+            var goal = left.Count == 1 ? left[0] : Drawn(left);
+            if (PlanFor(goal, Priority.Want).Step is { } step) return Adopted(goal, Priority.Want, step);
+            left.Remove(goal);
+        }
+        return Chose(NoPlan(), null, "nothing else to do");
+    }
+
+    Goal Drawn(List<Goal> wants)
+    {
+        double roll = world.Rng("want", Id).NextDouble() * wants.Sum(WantWeight);
+        foreach (var goal in wants)
+            if ((roll -= WantWeight(goal)) < 0) return goal;
+        return wants[^1];
+    }
+
+    Next Adopted(Goal goal, Priority priority, Next next)
+    {
+        Runner.Adopt(new Plan(goal, priority, world.Minute, TimeLimit(next.ForecastMinutes)));
+        // The flee detour is read again: a Need that found nothing, a Wait, runs from threats it held its ground against.
+        var first = SetOut(Commit(next), goal, priority);
+        return Chose(first, goal, remake?.Goal == goal ? "its plan remade on news of its own" : null);
     }
 
     Next NoPlan() => (mind.Plan == null ? WorkSteps() : null) ?? NothingWanted();

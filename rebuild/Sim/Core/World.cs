@@ -26,7 +26,7 @@ public sealed class World
     public long Minute { get; set; }
     internal WeatherTimeline? WeatherCache;
     /// Owned by Tracks.
-    internal SkyTimeline? ErosionCache, SnowfallCache;
+    internal SkyTimeline? SnowfallCache;
     /// By what a tile lets in of the sky.
     internal Dictionary<Exposure.SkyReachOf, SkyTimeline> WeatheringCaches = [];
     internal GeneratedMap? GeneratedMap;
@@ -64,6 +64,8 @@ public sealed class World
     /// Owned by Snares.
     public SortedDictionary<SnareId, SnareState> Snares { get; init; } = [];
     public int NextSnareId { get; set; }
+    /// By who lies in it. Owned by Remains.
+    public SortedDictionary<AgentId, Grave> Graves { get; init; } = [];
     /// Shelter finds waiting for a taken tile: the index of the pool (Pools.At). Owned by Shelters.
     public SortedDictionary<TileId, int> WaitingShelters { get; init; } = [];
     /// Owned by Journal.
@@ -83,6 +85,7 @@ public sealed class World
     internal List<TileId>? OpenLandCache;
     internal double? MeanForageDensityCache;
     internal SortedSet<TileId>? CarcassTiles;
+    internal Dictionary<AgentId, (TileId Tile, int Carcass)>? PeoplesBones;
     internal SortedSet<TileId>? PileTiles;
     internal NearbyIndex? Nearby;
     internal (long Minute, double Level)? StrongestScentCache;

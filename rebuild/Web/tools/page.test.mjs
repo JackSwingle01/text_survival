@@ -2,7 +2,7 @@
 //   node --test tools/page.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { followBar, pickOf, tileMenuBody } from '../App/wwwroot/tile-menu.js';
+import { followBar, pickOf, tileMenuBody, tileMenuChips } from '../App/wwwroot/tile-menu.js';
 import {
   veilKey,
   paceMs,
@@ -603,6 +603,57 @@ test('an entry with no opinion (a herd, a person elsewhere) has no bar', () => {
   assert.doesNotMatch(sheetHtml(withPerson(undefined), 600), /opbar|Opinion of you/);
 });
 
+// A pile, #1043: its weight and four totals, shut until the player opens it to its goods.
+const PILE = {
+  fact: fact('Pile', '9.2 kg', null, 'cache'),
+  lines: [],
+  parts: [
+    { fact: fact('Food', '0 kcal', null, 'ui/food'), lines: [] },
+    {
+      fact: fact('Fuel', '9.2 kg', null, 'ui/fuel'),
+      lines: [fact('Pine firewood', '5 kg', null, 'ui/fuel'), fact('Birch firewood', '4.2 kg', null, 'ui/fuel')],
+    },
+    { fact: fact('Water', '0 L', null, 'ui/water'), lines: [] },
+    { fact: fact('Other', '0 kg', null, 'ui/materials'), lines: [] },
+  ],
+};
+const withPile = {
+  ...SHEET,
+  groups: SHEET.groups.map((g) => (g.title === 'Here' ? { ...g, entries: [...g.entries, PILE] } : g)),
+};
+const totals = (html) =>
+  [...html.matchAll(/<div class="sf sub">[\s\S]*?<span class="k">([^<]*)<\/span><span class="v">([^<]*)/g)].map(
+    (m) => `${m[1]} ${m[2]}`,
+  );
+
+test('a pile shows shut: its row a disclosure with its weight, then its food, fuel, water and other, and none of its goods', () => {
+  const html = sheetHtml(withPile, 600);
+  assert.match(
+    html,
+    /<div class="se pile"><button class="pile-h" data-pile aria-expanded="false"><div class="sf">[\s\S]*?Pile<\/span><span class="v">9\.2 kg/,
+  );
+  assert.match(html, /aria-expanded="false">[\s\S]*?chevron_right/);
+  const pile = html.slice(html.indexOf('class="se pile"'));
+  assert.deepEqual(totals(pile).slice(0, 4), ['Food 0 kcal', 'Fuel 9.2 kg', 'Water 0 L', 'Other 0 kg']);
+  assert.doesNotMatch(html, /Pine firewood|Birch firewood/);
+});
+
+test('a pile opened shows each part with its goods beneath it, and the menu keeps it open as the page asks', () => {
+  const html = sheetHtml(withPile, 600, { pileOpen: true });
+  assert.match(html, /data-pile aria-expanded="true"/);
+  const order = ['Food', 'Fuel', 'Pine firewood', 'Birch firewood', 'Water', 'Other'].map((s) =>
+    html.indexOf(`<span class="k">${s}<`, html.indexOf('class="se pile"')),
+  );
+  assert.ok(
+    order.every((at, i) => at >= 0 && (i === 0 || at > order[i - 1])),
+    order.join(),
+  );
+  assert.match(html, /<div class="sf sub part">[\s\S]*?Pine firewood<\/span><span class="v">5 kg/);
+  const menu = { ...MENU, sheet: withPile };
+  assert.match(tileMenuBody(menu, { now: 600, unseen: '' }), /data-pile aria-expanded="false"/);
+  assert.match(tileMenuBody(menu, { now: 600, unseen: '', pileOpen: true }), /data-pile aria-expanded="true"/);
+});
+
 test('a death reads as facts, one to a row, under headings, and nothing more (#603)', () => {
   const death = {
     cause: 'Blood loss',
@@ -671,6 +722,7 @@ test('a place on the map gets one icon for each thing remembered there, each its
   assert.deepEqual(names({ bones: true }), ['bones']);
   assert.deepEqual(names({ carcass: true }), ['carcass']);
   assert.deepEqual(names({ body: true }), ['body']);
+  assert.deepEqual(names({ grave: true }), ['ui/burial']);
   assert.deepEqual(names({ rack: true }), ['curing']);
   assert.deepEqual(names({ cache: true }), ['cache']);
   assert.deepEqual(names({ pile: true }), ['loot']);
@@ -684,6 +736,7 @@ test('a place out of sight is drawn dimmed, as last seen; a station is bright on
   const all = {
     fire: 'Cold',
     bones: true,
+    grave: true,
     carcass: true,
     body: true,
     rack: true,
@@ -695,8 +748,19 @@ test('a place out of sight is drawn dimmed, as last seen; a station is bright on
   };
   for (const i of placeIcons(all, { vis: true })) assert.equal(i.alpha, 1, i.name);
   for (const i of placeIcons(all, { vis: false })) assert.ok(i.alpha < 1, i.name);
-  assert.equal(placeIcons({ station: 'ready' }, { vis: false })[0].alpha, 1);
-  assert.ok(placeIcons({ station: 'working' }, { vis: true })[0].alpha < 1);
+  assert.equal(placeIcons({ station: 'ready', stationIcon: 'ui/water' }, { vis: false })[0].alpha, 1);
+  assert.ok(placeIcons({ station: 'working', stationIcon: 'ui/meat' }, { vis: true })[0].alpha < 1);
+});
+
+test('a station is drawn with the icon of what waits there', () => {
+  assert.deepEqual(
+    placeIcons({ station: 'ready', stationIcon: 'ui/water' }).map((i) => i.name),
+    ['ui/water'],
+  );
+  assert.deepEqual(
+    placeIcons({ station: 'working', stationIcon: 'ui/meat' }).map((i) => i.name),
+    ['ui/meat'],
+  );
 });
 
 test('each icon keeps to its corner and inside the cell, however many share a corner', () => {
@@ -704,6 +768,7 @@ test('each icon keeps to its corner and inside the cell, however many share a co
     all = {
       fire: 'Steady',
       bones: true,
+      grave: true,
       carcass: true,
       body: true,
       rack: true,
@@ -713,6 +778,7 @@ test('each icon keeps to its corner and inside the cell, however many share a co
       shelter: 'Lean-to',
       den: true,
       station: 'ready',
+      stationIcon: 'ui/meat',
     };
   const icons = placeIcons(all, { cell, sp: 32 });
   for (const i of icons) {
@@ -727,7 +793,7 @@ test('each icon keeps to its corner and inside the cell, however many share a co
   for (const n of ['shelter', 'curing']) assert.ok(top(at(n)) && left(at(n)), n);
   for (const n of ['danger', 'ui/inspect']) assert.ok(top(at(n)) && !left(at(n)), n);
   for (const n of ['loot', 'cache']) assert.ok(!top(at(n)) && left(at(n)), n);
-  for (const n of ['fire', 'body', 'bones', 'carcass']) assert.ok(!top(at(n)), n);
+  for (const n of ['fire', 'body', 'bones', 'ui/burial', 'carcass']) assert.ok(!top(at(n)), n);
   assert.ok(!left(at('fire')), 'the fire keeps the bottom right');
   // however full, no two icons on a row lie one on the other
   for (const p of [
@@ -751,7 +817,7 @@ test('each icon keeps to its corner and inside the cell, however many share a co
 test('the place lines name each mark with the icon the map draws it with', () => {
   for (const [mark, name] of Object.entries(MARK_ICON))
     assert.deepEqual(
-      placeIcons({ [mark]: mark === 'station' ? 'ready' : true }).map((i) => i.name),
+      placeIcons({ [mark]: true }).map((i) => i.name),
       [name],
       mark,
     );
@@ -886,7 +952,9 @@ test('every icon the map draws as pixel art is shipped, and no ui/ file is shipp
   const shipped = (name) =>
     existsSync(new URL(`../../../assets/icons/${name}.png`, import.meta.url)) &&
     (!/^(ui|tracks)\//.test(name) || csproj.includes(`assets/icons/${name}.png`));
-  const marks = Object.values(MARK_ICON).concat(['player', 'shelter', 'fire', 'embers', 'fire_pit_cold']);
+  // A station's icon is Words.ResourceIcon's: each name it returns.
+  const stations = ['ui/water', 'ui/meat', 'ui/medicine', 'ui/sticks', 'ui/hide', 'ui/materials'];
+  const marks = Object.values(MARK_ICON).concat(stations, ['player', 'shelter', 'fire', 'embers', 'fire_pit_cold']);
   assert.deepEqual(
     marks.filter((n) => !shipped(n)),
     [],
@@ -998,6 +1066,7 @@ const body = {
   caloriesKcal: 900,
   hydrationMl: 2000,
   clothingClo: 1.2,
+  clothingHeat: { pct: 0.25, capacityF: 6.4 },
   effects: [],
   injuries: [],
   impaired: [],
@@ -1007,7 +1076,20 @@ const actor = (id, name, extra = {}) => ({
   icon: 'animals/caribou',
   name,
   doing: 'Grazing',
-  panel: { id, name, vitals: [{ stat: 'food', pct: 0.5, details: [] }], alerts: [], body, mind: ['Doing: graze'] },
+  panel: {
+    id,
+    name,
+    vitals: [{ stat: 'food', pct: 0.5, details: [] }],
+    alerts: [],
+    body,
+    mind: [
+      { fact: fact('Fear', '20%', null, 'ui/warning'), lines: [] },
+      {
+        fact: fact('Plan', 'For food', null, 'ui/food'),
+        lines: [fact('Began', null, 590, 'ui/clock'), fact('Walking', 'Here', null, 'ui/follow')],
+      },
+    ],
+  },
   ...extra,
 });
 const MENU = {
@@ -1048,6 +1130,27 @@ test('ground never seen says so, and a person standing with you opens on their o
   const her = actor(5, 'Sura', { opinion: { value: 0.42, causes: [fact('You fed the fire at her camp', null, 570)] } });
   const html = tileMenuBody({ ...MENU, actors: [her] }, { now: 600, picked: 5, unseen: '' });
   assert.match(html, /Opinion of you[\s\S]*\+0\.42[\s\S]*class="opbar plus"[\s\S]*You fed the fire/);
+});
+
+test("a mind is the sheet's lines, one fact to a line, with the plan's steps beneath it and the opinion of you inside it", () => {
+  const her = actor(5, 'Sura', { opinion: { value: 0.42, causes: [] } });
+  const html = tileMenuBody({ ...MENU, actors: [her] }, { now: 600, picked: 5, unseen: '' });
+  const mind = html.slice(html.indexOf('>Mind<'), html.indexOf('>Survival<'));
+  assert.match(mind, /<div class="ses"><div class="se"><div class="sf">[\s\S]*?Fear<\/span><span class="v">20%/);
+  assert.match(
+    mind,
+    /Plan<\/span><span class="v">For food[\s\S]*?<div class="sf sub">[\s\S]*?Began[\s\S]*?10m ago[\s\S]*?Walking<\/span><span class="v">Here/,
+  );
+  assert.match(mind, /Opinion of you/);
+  assert.doesNotMatch(mind.replace(/<[^>]*>/g, ' '), /·|;/, 'no facts joined on a line');
+});
+
+test("a person's panel in the menu has the old web game's orange clothing bar, its store over its capacity in °F", () => {
+  const html = tileMenuBody(MENU, { now: 600, picked: 2, unseen: '' });
+  assert.match(
+    html,
+    /title="Clothing\n1\.6°F \/ 6\.4°F"[\s\S]*>apparel<[\s\S]*class="bar bar--warmth"><div class="bar__fill" style="width:25%"/,
+  );
 });
 
 test('one alone on the tile opens by itself; a closed list stays closed; one who leaves is let go', () => {
@@ -1161,4 +1264,11 @@ test("the trend sample holds the vitals and each effect's severity by name (#105
     rest: 50,
     'fx:Shivering': 0.3,
   });
+});
+
+test('the place header names its terrain and never its coordinates', () => {
+  const html = tileMenuChips({ place: 'Old Camp', terrain: 'Forest', x: 6, y: 40 });
+  assert.match(html, /Forest/);
+  assert.doesNotMatch(html, /6,40/);
+  assert.equal(tileMenuChips({ place: 'Forest', terrain: 'Forest', x: 6, y: 40 }), '');
 });

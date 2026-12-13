@@ -1,3 +1,5 @@
+using System.Collections.Concurrent;
+
 namespace Survival;
 
 public enum Sex { Male, Female }
@@ -56,8 +58,7 @@ public static class SpeciesTable
         return body;
     }
 
-    /// A share of a fresh member's speed, not Body.Speed itself: Speed's kilogram terms are a person's,
-    /// and against its own kind they cancel.
+    /// A share of a fresh member's speed, not Body.Speed: Speed's kilogram terms are a person's, and against its own kind they cancel.
     public static Running Running(Species species, BodyState body, AbilityContext context = default, double carriedKg = 0) =>
         RunningIfAble(species, body, context, carriedKg)
         ?? throw new InvalidOperationException($"A {species} at speed zero cannot run: ask RunningIfAble");
@@ -88,12 +89,7 @@ public static class SpeciesTable
     public static double StrengthPct(Species species, BodyState body)
     {
         var sex = species == Species.Human ? body.Sex : Sex.Male;
-        lock (FreshStrengths)
-        {
-            if (!FreshStrengths.TryGetValue((species, sex), out double strength))
-                FreshStrengths[(species, sex)] = strength = Body.Strength(Average(species, sex));
-            return Body.Strength(body) / strength;
-        }
+        return Body.Strength(body) / FreshStrengths.GetOrAdd((species, sex), static k => Body.Strength(Average(k.Item1, k.Item2)));
     }
 
     /// By its structure, which starving never spends: a member is born at its species' build at any size (NewBody).
@@ -107,17 +103,12 @@ public static class SpeciesTable
 
     public static double SpeedPct(Species species, BodyState body) => Math.Min(1, Body.Speed(body) / FreshSpeed(species, body.Sex));
 
-    static readonly Dictionary<(Species, Sex), double> FreshStrengths = [];
-    static readonly Dictionary<(Species, Sex), double> FreshSpeeds = [];
+    static readonly ConcurrentDictionary<(Species, Sex), double> FreshStrengths = [];
+    static readonly ConcurrentDictionary<(Species, Sex), double> FreshSpeeds = [];
 
     static double FreshSpeed(Species species, Sex sex)
     {
         if (species != Species.Human) sex = Sex.Male;
-        lock (FreshSpeeds)
-        {
-            if (!FreshSpeeds.TryGetValue((species, sex), out double speed))
-                FreshSpeeds[(species, sex)] = speed = Body.Speed(Average(species, sex));
-            return speed;
-        }
+        return FreshSpeeds.GetOrAdd((species, sex), static k => Body.Speed(Average(k.Item1, k.Item2)));
     }
 }

@@ -114,7 +114,7 @@ public sealed class BandHost
     {
         bool seen = sight.Contains(t);
         var members = Band.Members(W);
-        List<string> mind(Agent a) => members.Contains(a.Id) ? [JobLine(a), .. TileMenu.Mind(W, a)] : TileMenu.Mind(W, a);
+        List<SheetEntryDto> mind(Agent a) => members.Contains(a.Id) ? [JobEntry(a), .. TileMenu.Mind(W, a)] : TileMenu.Mind(W, a);
         return TileMenu.Of(W, t, SheetOf(t), a => seen || members.Contains(a.Id), mind);
     }
 
@@ -127,8 +127,14 @@ public sealed class BandHost
         return by == null ? null : TileSheet.Of(W, by, t);
     }
 
-    string JobLine(Agent a) => a.Mind.Job is not { } d ? "Job: free for the day"
-        : d.Closed is { } why ? $"Job done: {BandWords.Job(W, d)}: {why}" : $"Job: {BandWords.Job(W, d)}";
+    /// The job the leader set, in the report's words beneath it, then, once it is over, why.
+    SheetEntryDto JobEntry(Agent a)
+    {
+        if (a.Mind.Job is not { } d) return new(new("ui/project", "Job", "Free for the day"), []);
+        var lines = new List<SheetFactDto> { new("ui/project", Names.Cap(BandWords.Job(W, d))) };
+        if (d.Closed is { } why) lines.Add(new("ui/confirm", Names.Cap(why)));
+        return new(new("ui/project", "Job", d.Closed == null ? null : "Done"), lines);
+    }
 
     string Watched(bool dusk, bool firstLight) => JsonSerializer.Serialize(new BandWatchDto(Live(), dusk, firstLight), HostJson.Default.BandWatchDto);
 
@@ -216,6 +222,7 @@ public sealed class BandHost
     {
         var a = W.Agent(id);
         var wants = Sim.IsAlive(a) ? BandWords.Wants(Priorities.Of(W, id)) : [];
-        return new MemberDto(id.Value, Names.Person(W, id), Sim.IsAlive(a), wants, [.. a.Mind.Knows ?? []], a.Tile.X, a.Tile.Y);
+        return new MemberDto(id.Value, Names.Person(W, id), Sim.IsAlive(a), wants, [.. a.Mind.Knows ?? []], a.Tile.X, a.Tile.Y,
+            ViewBuilder.ClothingHeat(a.Body));
     }
 }

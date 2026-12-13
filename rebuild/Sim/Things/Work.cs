@@ -968,7 +968,7 @@ public static class Work
             case BuryBody grave:
                 if (!Remains.IsHumanBody(world, grave.Body)) return StopReason.Stopped(NothingToBury);
                 if (s.Minutes < s.TargetMinutes) return null;
-                Remains.Bury(world, grave.Body);
+                Remains.Bury(world, grave.Body, agent.Id);
                 return BuriedBody;
             case SearchBody sb:
                 {

@@ -8,6 +8,8 @@ internal sealed class NearbyIndex
     readonly Dictionary<TileId, List<Agent>> byTile = [];
     internal readonly Agent[] All;
     internal readonly Agent[] People;
+    /// InReach's working list, empty between calls.
+    internal readonly List<Agent> Scratch = [];
     readonly int nextAgentId;
 
     internal NearbyIndex(World world)
@@ -74,10 +76,12 @@ public static class Nearby
     }
 
     /// Agents within a straight line of this many tiles, centre to centre (MapGen.StraightLine), living or dead, in id order.
+    /// Gathered in the index's scratch and copied out at their count: every look asks it, of hundreds of agents.
     public static List<Agent> InReach(World world, TileId tile, double tiles)
     {
         var index = Index(world);
-        var found = new List<Agent>();
+        var found = index.Scratch;
+        found.Clear();
         int r = (int)Math.Floor(tiles);
         if ((2 * r + 1) * (2 * r + 1) < index.All.Length)
         {
@@ -92,6 +96,8 @@ public static class Nearby
         else
             foreach (var a in index.All)
                 if (MapGen.StraightLine(a.Tile, tile) <= tiles) found.Add(a);
-        return found;
+        var reached = new List<Agent>(found);
+        found.Clear();
+        return reached;
     }
 }

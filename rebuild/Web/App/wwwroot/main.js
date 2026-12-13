@@ -44,6 +44,7 @@ import {
   esc,
   px,
   tip,
+  clothingHeld,
   veilKey,
   deathFacts,
   lastHurt,
@@ -97,6 +98,7 @@ const S = {
   walking: false,
   displayMinute: null, // the clock as shown while time is being played out
   selected: null,
+  pileOpen: false, // whether the player has opened a pile in a tile's menu to its goods: open on every tile until they shut it
   dockStop: 0, // which place the phone's verb grid is scrolled to
   makeSel: null, // the entry selected in the make drawer: a recipe, or a repair's recipe:target
   openItem: null, // the pack row opened: its facts and its verbs
@@ -750,6 +752,7 @@ function renderPanels() {
       'thermostat',
       'Temperature',
       `${statBar('temp', 'thermostat', warm.pct, vitalTip(warm), LOW(warm.pct), FINE('warmth', warm.pct), trendMark('warmth'))}
+      ${statBar('warmth', 'apparel', b.clothingHeat.pct, tip('Clothing', [clothingHeld(b.clothingHeat)]), '')}
       ${statRow('air', 'Air', deg(c.airF))}
       ${statRow('device_thermostat', 'Feels like', `<button class="link" data-open="feels">${deg(v.feels.totalF)}</button>`, v.feels.totalF < 20 ? 'stat-row__value--cold' : '')}
       ${statRow('checkroom', 'Clothing', `${b.clothingClo} clo`)}`,
@@ -1028,6 +1031,10 @@ document.addEventListener('click', (e) => {
     else if (!S.busy) closeDrawer();
     return;
   } // a click beside the popup
+  if (e.target.closest('[data-pile]') && S.drawer?.kind === 'place') {
+    S.pileOpen = !S.pileOpen;
+    return render();
+  }
   const actor = e.target.closest('[data-actor]');
   if (actor && S.drawer?.kind === 'place') {
     const id = Number(actor.dataset.actor);
@@ -1129,7 +1136,6 @@ const costChip = (c) => `<span class="cost">${img('ui/clock')}${esc(c)}</span>`;
 const progressLines = (p) =>
   [p.finishMinute != null ? `done about ${finishClock(p.finishMinute)}` : 'no finish', p.why].filter(Boolean);
 const finishClock = (m) => `${dayOf(m) !== S.view.clock.day ? `day ${dayOf(m)}, ` : ''}${clock(minuteOfDay(m))}`;
-const stationWords = (s) => (s === 'ready' ? 'Ready at the fire' : 'Working at the fire');
 
 /** Lines under a label, a <small> each. */
 const smalls = (lines) => lines.map((l) => `<small>${esc(l)}</small>`).join('');
@@ -1530,7 +1536,12 @@ function renderPlace(d, v) {
   head('ui/location', menu.place, tileMenuChips(menu));
   setHtml(
     $('sideBody'),
-    tileMenuBody(menu, { now: v.minute, picked: d.picked, unseen: 'You have never seen this ground.' }),
+    tileMenuBody(menu, {
+      now: v.minute,
+      picked: d.picked,
+      unseen: 'You have never seen this ground.',
+      pileOpen: S.pileOpen,
+    }),
   );
 }
 /** Opens a tile's menu: the host builds it for the tile looked at, in this view and each after. */
@@ -2203,7 +2214,7 @@ function hoverTile(t, e) {
   if (code !== '.') {
     const p = m.places.find((q) => q.x === t.x && q.y === t.y);
     if (p?.fire) rows.push(`${img(p.fire === 'Embers' || p.fire === 'Cold' ? 'embers' : 'fire')}Fire: ${esc(p.fire)}`);
-    if (p?.station) rows.push(`${img('ui/meat')}${stationWords(p.station)}`);
+    if (p?.station) rows.push(`${img(p.stationIcon)}${esc(p.stationWhat)}, ${p.station}`);
     if (p?.shelter) rows.push(`${img('shelter')}${esc(p.shelter)}`);
     if (p?.bedding) rows.push(`${img('bed')}${esc(p.bedding)}`);
     for (const s of m.sightings.filter((s) => s.x === t.x && s.y === t.y)) {

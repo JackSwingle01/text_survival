@@ -96,18 +96,21 @@ public class NpcPlanTests(ITestOutputHelper output)
     }
 
     /// The way to a step is found once, when it sets out, and walked while each next tile is open. A wolf come beside the
-    /// way ahead closes it: the walk goes round, never into the wolf's reach.
+    /// way ahead closes it: the walk goes round, never into the wolf's reach. The way is the one to the berries, taken up
+    /// on their row once any guess at small game on the way has given out; the wolf comes two rows off it, with room to
+    /// walk round on either side.
     [Fact]
     public void AWayAheadAPredatorComesBeside_IsWalkedRound()
     {
-        var w = Strip(rows: 5);
+        var w = Strip(rows: 7);
         var (camp, berries) = (new TileId(3, 2), new TileId(15, 2));
         var npc = Person(w, camp, camp);
         npc.Body.CaloriesKcal = 0;
         Pile(w, npc, berries, Resource.Berries, 2);
-        Live(w, npc, 60, until: () => npc.Tile.X >= 5);
+        Live(w, npc, 3 * 60, until: () => PlanTarget(npc) == berries && npc.Tile.Y == berries.Y && berries.X - npc.Tile.X > 4);
         var route = MindOf(npc).Route;
         var target = route[^1];
+        Assert.Equal(berries, target);
         var ahead = route[route.IndexOf(npc.Tile) + 3];
         var wolf = PlannerTests.Animal(w, Species.Wolf, new TileId(ahead.X, ahead.Y + 2));
         output.WriteLine($"at {npc.Tile} to {target}; the wolf at {wolf.Tile}, beside {ahead}");

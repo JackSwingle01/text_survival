@@ -14,6 +14,8 @@
 //   node shots.mjs <wwwroot> --idle                 the idle clock: a minute a second, still under the Save drawer
 //                                                   only, a press starts at once and once, no layout shift, a predator stops it
 //   node shots.mjs <wwwroot> --band-follow [--phone]   the band page: someone followed across tiles, the column's boxes still
+//   node shots.mjs <wwwroot> --band-menu [--phone]     the band page's tile menu: three people's panels; at dusk a pile shut,
+//                                                   pressed open, and still open once the night has run on
 //   node shots.mjs <wwwroot> --drawer-held [--phone]   a tile's drawer open while the clock runs: fails if it moves or
 //                                                   resizes, loses its scroll on a redraw, or opens another tile scrolled
 // Every mode but --idle and --drawer-held loads the page with ?idle=off: they compare minutes across runs, and the idle clock
@@ -212,6 +214,10 @@ const FUEL_STEADY = `(async () => {
   return true;
 })()`;
 
+/** Three waits, each to its end and its result put away, so the clothing's heat store has moved; then the clothing bar's tooltip, as a mouse shows it. */
+const CLOTHING_WAITS = [1, 2, 3].flatMap(() => [page.run(`v.kind === 'wait'`), page.idle, page.key('Escape')]);
+const CLOTHING_TIP = `(document.querySelector('.bar--warmth').closest('[data-tip]').dispatchEvent(new PointerEvent('pointerover', { bubbles: true, pointerType: 'mouse' })), true)`;
+
 /** The new-game screen's Advanced section and a short settle: open it, choose 3 days with a band of 5, begin, wait for
  *  the estimate of the time left, then for the second day, stop. Each waits for what it acts on, up to a few minutes on
  *  the interpreter build. */
@@ -249,6 +255,9 @@ const STATES = {
   // The Here drawer, facts only: on the camp tile, the pile's items and the shelter named; with the fire lit, its state; one tile into the wild.
   here: { steps: [page.open('here')] },
   'here-fire': { scenario: 'nightfire', steps: [page.open('here')] },
+  // The Temperature panel's orange clothing bar, its tooltip open: by the fire it fills, out in the cold it drains.
+  'clothing-fire': { scenario: 'nightfire', steps: [...CLOTHING_WAITS, CLOTHING_TIP] },
+  'clothing-cold': { scenario: 'winter', steps: [...CLOTHING_WAITS, CLOTHING_TIP] },
   'here-wild': { steps: [page.run(`v.kind === 'walk' && !v.refused`), page.idle, page.open('here')] },
   trip: { steps: [`(window.ui.openTrip(window.ui.S.view.walk.find(w => !w.refused).dir), true)`] },
   'trip-north': { steps: [`(window.ui.openTrip('north'), true)`] },
@@ -481,6 +490,11 @@ const STATES = {
   sheet: { scenario: 'sheet', steps: [SHEET_CAMP] },
   // The old camp's snare on the map, as last checked.
   'sheet-map': { scenario: 'sheet', steps: [] },
+  // The fire's sheet with melted water waiting: water, with its icon, on the sheet and the map.
+  'sheet-melted': {
+    scenario: 'melted',
+    steps: [`window.ui.openSheet(window.ui.S.view.place.x, window.ui.S.view.place.y).then(() => true)`],
+  },
   // A snare a bear broke, checked: "Broken by a bear" on the camp's sheet.
   'snare-broken': {
     scenario: 'snare-broken',
@@ -584,12 +598,20 @@ const STATES = {
   'nightfire-open': { scenario: 'nightfire', steps: [page.open('fire')] },
   // Winter beside routes worn out of camp and grazing ground, with fresh prints around the player.
   trails: { scenario: 'trails', steps: [] },
-  // One of each mark around camp: a cold pit and a rack, meat and bones, a body, a cache and a pile, a find, far bones dimmed.
+  // One of each mark around camp: a cold pit and a rack, meat and bones, a body, a grave, a cache and a pile, a find, far bones dimmed.
   remains: { scenario: 'remains', steps: [] },
+  'remains-close': { scenario: 'remains', steps: [ZOOM_IN] },
   // Found remains read: the wolf's kill a fox has been at, beside old bones; the person dead of the cold; bones far off.
   'remains-kill': { scenario: 'remains', steps: [placeSheet('q.carcass')] },
   'remains-body': { scenario: 'remains', steps: [placeSheet('q.body')] },
   'remains-bones': { scenario: 'remains', steps: [placeSheet('q.bones && !q.carcass')] },
+  // The cache's pile in the place drawer: shut to its weight and four totals, then pressed open to its goods.
+  'remains-pile': { scenario: 'remains', steps: [placeSheet('q.cache')] },
+  'remains-pile-open': {
+    scenario: 'remains',
+    steps: [placeSheet('q.cache'), `(document.querySelector('#drawer [data-pile]').click(), true)`],
+  },
+  'remains-grave': { scenario: 'remains', steps: [placeSheet('q.grave')] },
   // The Deadfall Maze's den found, a lit torch in hand: Smoke it out and Reach in, with their odds.
   den: { scenario: 'den', steps: [page.open('here')] },
   'den-verbs': {
@@ -881,6 +903,84 @@ async function bandFollow(cdp) {
       last = now;
     }
     if (moves < 3) problems.push(`${name}: the one followed moved only ${moves} tiles in a minute`);
+  }
+  return problems;
+}
+/** The band page's tile menu as a player reads it: three people's panels opened from their lines under the day early on; then,
+ *  the day run to dusk, the one back at camp followed, their tile's pile shut as it shows, open once pressed, and still open
+ *  after the night has run on and the menu has been drawn again each second. Fails when the pile shows open, or a press or the
+ *  redraws leave it otherwise than the player last set it. */
+async function bandMenu(cdp) {
+  const problems = [];
+  for (const [w, h, suffix, touch] of phone ? [DESKTOP, SCREENS[0]] : [DESKTOP]) {
+    await size(cdp, w, h, touch);
+    await cdp.send('Page.navigate', { url: `${url}band.html?seed=${seed}` });
+    const ready = (expr, tries = 1200) =>
+      cdp.evaluate(
+        `(async () => { for (let i = 0; i < ${tries}; i++) { if (${expr}) return true; await new Promise(r => setTimeout(r, 100)); } return false; })()`,
+      );
+    const into = (sel) =>
+      cdp.evaluate(`(document.querySelector(${JSON.stringify(sel)})?.scrollIntoView({ block: 'start' }), true)`);
+    const play = (on) =>
+      cdp.evaluate(
+        `((b) => ((b.textContent === 'Pause') !== ${on} && b.click(), true))(document.getElementById('play'))`,
+      );
+    const open = () =>
+      cdp.evaluate(`document.querySelector('#inspect .pile [aria-expanded]')?.getAttribute('aria-expanded') ?? null`);
+    const name = `band-menu${suffix}`;
+    const look = async (shotName) => {
+      await cdp.evaluate(`document.fonts.ready.then(() => true)`); // the icons' font, loaded once an icon first shows
+      await shot(cdp, shotName);
+    };
+    await sleep(500);
+    if (!(await ready(`document.getElementById('busy')?.hidden && document.querySelector('.band-person')`)))
+      throw new Error('the band page never got ready');
+    await cdp.evaluate(`(document.getElementById('go').click(), true)`);
+    if (!(await ready(`document.querySelector('.band-doing')`))) throw new Error('the day never started');
+    await sleep(3000); // the day under way: plans made, steps taken
+    await play(false);
+    const people = await cdp.evaluate(`document.querySelectorAll('.band-doing').length`);
+    for (let i = 0; i < Math.min(3, people); i++) {
+      await cdp.evaluate(`(document.querySelectorAll('.band-doing')[${i}].click(), true)`);
+      if (!(await ready(`document.querySelector('#inspect .tile-detail')`)))
+        throw new Error('no one opened in the menu');
+      await sleep(800);
+      await into('#inspect .tile-detail');
+      await look(`band-mind-${i + 1}${suffix}`);
+    }
+    await cdp.evaluate(`(document.getElementById('skip').click(), true)`);
+    await sleep(500);
+    if (!(await ready(`document.getElementById('busy').hidden`, 6000))) throw new Error('the day never reached dusk');
+    console.log(
+      `  ${name}: ${await cdp.evaluate(`document.getElementById('dayTitle').textContent + ', ' + document.getElementById('clock').textContent`)}`,
+    );
+    let found = false;
+    for (let i = 0; i < people && !found; i++) {
+      await cdp.evaluate(`(document.querySelectorAll('.band-doing')[${i}].click(), true)`);
+      found = await ready(
+        `document.querySelector('#inspect .follow-bar') && document.querySelector('#inspect .pile')`,
+        50,
+      );
+    }
+    if (!found) {
+      problems.push(`${name}: no one is on a tile with a pile at dusk`);
+      continue;
+    }
+    await sleep(800);
+    await into('#inspect .pile');
+    await look(`band-pile-shut${suffix}`);
+    if ((await open()) !== 'false') problems.push(`${name}: the pile shows ${await open()}, not shut`);
+    await cdp.evaluate(`(document.querySelector('#inspect .pile [aria-expanded]')?.click(), true)`);
+    await sleep(300);
+    await into('#inspect .pile');
+    await look(`band-pile-open${suffix}`);
+    if ((await open()) !== 'true') problems.push(`${name}: the pile pressed is ${await open()}, not open`);
+    await play(true);
+    await sleep(3000); // the night runs on; the followed menu is drawn again each second
+    await play(false);
+    if ((await open()) !== 'true') problems.push(`${name}: the pile shut on its own as the night ran`);
+    await into('#inspect .pile');
+    await look(`band-pile-later${suffix}`);
   }
   return problems;
 }
@@ -1803,6 +1903,13 @@ try {
   if (args.includes('--band-follow')) {
     console.log("the band's follow");
     for (const p of await bandFollow(cdp)) {
+      console.error(`  ${p}`);
+      failed = true;
+    }
+  }
+  if (args.includes('--band-menu')) {
+    console.log("the band's tile menu");
+    for (const p of await bandMenu(cdp)) {
       console.error(`  ${p}`);
       failed = true;
     }

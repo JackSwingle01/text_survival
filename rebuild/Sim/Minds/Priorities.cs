@@ -71,6 +71,12 @@ public static class Priorities
         : debtMinutes >= SleepDebt.OnsetMinutes(species) || seeingTo && debtMinutes > SleepDebt.SeenToFloorMinutes(species) ? Priority.Need
         : debtMinutes >= SleepDebt.WakingDayMinutes(species) || seeingTo && debtMinutes > 0 ? Priority.Want : Priority.None;
 
+    public const double StockWantedPct = 0.5;
+
+    /// A camp's store is a Want below its lower line, StockWantedPct of its top-up line; seen to, until full.
+    public static Priority StockPriority(double heldUnits, double topUpUnits, bool seeingTo) =>
+        heldUnits < StockWantedPct * topUpUnits || seeingTo && heldUnits < topUpUnits - 1e-6 ? Priority.Want : Priority.None;
+
     public const double WashWantedDirtyPct = 0.5;
 
     /// A Want above half Dirty, and never more: washing waits on every other stat.
@@ -93,6 +99,16 @@ public static class Priorities
     public static double FatFloorKg(BodyState body, Species species) => FatFloorPct / Body.BaselineFatPct * SpeciesTable.Of(species).FatPct * body.WeightKg;
 
     public static readonly Goal[] Ladder = [Goal.Kit, Goal.Health, Goal.Warmth, Goal.Water, Goal.Rest, Goal.Food, Goal.Company, Goal.Dirty, Goal.Job];
+
+    /// The Want pick's odds for a goal against one of weight 1: provisioning comes oftener than long work.
+    public static double WantWeight(Goal goal) => goal switch
+    {
+        Goal.Water or Goal.Food => ProvisionWantWeight,
+        Goal.Kit => KitWantWeight,
+        Goal.Warmth or Goal.Rest or Goal.Dirty or Goal.Health or Goal.Company or Goal.Job => 1,
+    };
+
+    const double ProvisionWantWeight = 2, KitWantWeight = 0.5;
 
     /// A plan holds against a goal at its own priority, but the job holds against none: it is last at every tie.
     public static bool Displaces(Goal goal, Priority priority, Plan plan) =>
