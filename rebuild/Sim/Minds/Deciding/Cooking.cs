@@ -64,7 +64,7 @@ internal sealed partial class Deciding
     /// Water no longer wanted: what the melt made is taken, then it is stopped, so it holds no place on the fire.
     Next? StopMelting()
     {
-        if (PrioritiesNow[Stat.Water] > Priority.None || StationHere is not { } st || !MeltSet(st)) return null;
+        if (PrioritiesNow[Goal.Water] > Priority.None || StationHere is not { } st || !MeltSet(st)) return null;
         return TakeWater(st) ?? StopWork(MeltRecipe);
     }
 }

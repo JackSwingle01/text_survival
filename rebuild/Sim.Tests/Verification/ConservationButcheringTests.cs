@@ -152,19 +152,19 @@ public class ConservationButcheringTests
             if (topUp) { TopUp(w.Agent(P).Body); KeepLit(w); }
             var step = Sim.Step(w, new Butcher(P, run.CarcassId, mode), Math.Min(chunk.Minutes, budgetMinutes - run.Minutes));
             run.Minutes += step.MinutesElapsed;
-            log?.Add($"{w.Minute}: {step.MinutesElapsed} {step.InterruptedReason}");
-            check?.Invoke(run, $"session {sessions} ({step.MinutesElapsed} min, {step.InterruptedReason})");
+            log?.Add($"{w.Minute}: {step.MinutesElapsed} {step.Reason}");
+            check?.Invoke(run, $"session {sessions} ({step.MinutesElapsed} min, {step.Reason})");
             if (Carcasses.Find(w, Camp(w), run.CarcassId) == null) break; // butchered (or weathered away)
-            if (step.InterruptedReason == Work.PackFull || chunk.Unload)
+            if (step.Reason == Work.PackFull || chunk.Unload)
                 foreach (var r in CarcassResources)
                     if (Items.Have(Items.Pack(w, P), r) > 0 && Sim.IsAlive(w.Agent(P))) Sim.Step(w, new PutDown(P, r, Items.Have(Items.Pack(w, P), r)), 1);
-            if (step.InterruptedReason == Work.PackFull && !chunk.Unload) break; // nowhere to put it: the rest waits on the carcass
-            if (step.InterruptedReason == Work.TooDark && step.MinutesElapsed == 0 && Sim.IsAlive(w.Agent(P)))
+            if (step.Reason == Work.PackFull && !chunk.Unload) break; // nowhere to put it: the rest waits on the carcass
+            if (step.Reason == Work.TooDark && step.MinutesElapsed == 0 && Sim.IsAlive(w.Agent(P)))
             {
                 int toDawn = ((6 * 60 - Weather.MinuteOfDay(w.Minute)) % 1440 + 1440) % 1440;
                 Sim.Step(w, new Wait(P), Math.Max(1, toDawn));
             }
-            else if (step.InterruptedReason is string why && why != Work.PackFull && step.MinutesElapsed == 0) break;
+            else if (step.Reason is string why && why != Work.PackFull && step.MinutesElapsed == 0) break;
             if (chunk.GapMinutes > 0 && Sim.IsAlive(w.Agent(P))) Sim.Step(w, new Wait(P), chunk.GapMinutes);
             if (chunk.SaveLoad)
             {

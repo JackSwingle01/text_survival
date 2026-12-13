@@ -14,4 +14,6 @@ public interface IStepper
 
     /// The mind's own news that ends its plan, read in order after the runner's own rules (PlanRunner.Interrupt).
     IReadOnlyList<Interruption> Interrupts => [];
+
+    IReadOnlyList<Detour> Detours => [];
 }

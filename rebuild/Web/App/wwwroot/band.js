@@ -1,17 +1,17 @@
-// The band prototype, a Band in GLOSSARY terms: the leader sets each person a duty at dawn, watches the day play out on the
+// The band prototype, a Band in GLOSSARY terms: the leader sets each person a job at dawn, watches the day play out on the
 // valley's map, and reads the dusk report. It talks to the game only through client.js's band calls, which BandHost answers;
-// every word but the duty menu and the controls is the host's. The map is Observer mode's.
+// every word but the job menu and the controls is the host's. The map is Observer mode's.
 import { createClient } from './client.js';
 import { clock, esc, img } from './util.js';
-import { pickOf, tileMenuBody, tileMenuChips } from './tile-menu.js';
+import { drawScrolled, followBar, pickOf, tileMenuBody, tileMenuChips } from './tile-menu.js';
 import { createObserverMap } from './observe-map.js';
-import { zoomAt, panBy, cellAt, createPacer } from './observe-core.js';
+import { zoomAt, panBy, cellAt, createPacer, keepInView, glideStep } from './observe-core.js';
 
 const $ = (id) => document.getElementById(id);
 const band = createClient().band;
 const params = new URLSearchParams(location.search);
 
-/** What a person can be set to: the duty kind, a forage focus, and which list the second choice comes from. */
+/** What a person can be set to: the job kind, a forage focus, and which list the second choice comes from. */
 const KINDS = [
   { id: 'free', label: 'Free for the day' },
   { id: 'forage:Food', label: 'Forage for food', kind: 'Forage', focus: 'Food' },
@@ -23,6 +23,7 @@ const KINDS = [
   { id: 'process', label: 'Process food at camp', kind: 'Process' },
   { id: 'research', label: 'Study', kind: 'Research', from: 'technologies' },
   { id: 'water', label: 'Fetch water', kind: 'Water' },
+  { id: 'explore', label: 'Explore new ground', kind: 'Explore' },
 ];
 
 /** The fog follows each moment's sight; the valley's map is fetched again when the band has seen new ground, at most this
@@ -31,11 +32,13 @@ const MAP_NEW_GROUND_MS = 750,
   MAP_EVERY_MS = 15000;
 /** Pixels a cell when the day starts: the painted ground, the camp and its people in view. */
 const START_SCALE = 40;
+/** How far inside the map's edge a followed person is kept, in pixels: the camera moves only to keep them this far in. */
+const FOLLOW_MARGIN = 64;
 
 let view = null;
 const pacer = createPacer();
 /** What the map draws: get() for createObserverMap. live is the ObserverViewDto of the band's moment. */
-const S = { map: null, view: null, cam: null, selected: null, hover: null };
+const S = { map: null, view: null, cam: null, selected: null, hover: null, followed: null };
 let playing = false,
   watching = false,
   night = false,
@@ -86,15 +89,15 @@ function person(p, i) {
   </div>`;
 }
 
-/** A person's line is "Name: duty: outcome; fact; fact.": the name heads it and each fact gets a line of its own. */
+/** A person's line is "Name: job: outcome; fact; fact.": the name heads it and each fact gets a line of its own. */
 function reportLine(line, i) {
   if (i === 0) return `<h3 class="label">${esc(line)}</h3>`;
   const text = line.trim();
   const m = /^([^:]+): (.*)\.$/.exec(text);
   if (text.startsWith('In the night')) return `<p class="band-need">${esc(text)}</p>`;
   if (text.startsWith('Camp pile') || !m) return `<p class="muted">${esc(text)}</p>`;
-  const [duty, ...facts] = m[2].split('; ');
-  return `<div class="band-told"><b>${esc(m[1])}</b><div>${esc(duty)}</div>${facts.map((f) => `<div class="muted">${esc(f)}</div>`).join('')}</div>`;
+  const [job, ...facts] = m[2].split('; ');
+  return `<div class="band-told"><b>${esc(m[1])}</b><div>${esc(job)}</div>${facts.map((f) => `<div class="muted">${esc(f)}</div>`).join('')}</div>`;
 }
 
 function render() {
@@ -109,36 +112,111 @@ function render() {
     $('people').insertAdjacentHTML('beforeend', '<p class="band-need">No one is left. Start a new band.</p>');
 }
 
-/** The tile clicked, as its menu, with the band's header. */
+/** The tile clicked, as its menu, with the band's header; above it, whom the menu follows, or why it stopped. */
 const tileMenu = (d) =>
-  `<div class="side-head">${img('ui/location', 'ico x2')}<h2>${esc(d.place)}</h2>${tileMenuChips(d)}
+  `${following ? followBar(following) : ''}<div class="side-head">${img('ui/location', 'ico x2')}<h2>${esc(d.place)}</h2>${tileMenuChips(d)}
     <button class="xbtn" id="closeInspect" aria-label="Close">ESC</button></div>
-    ${tileMenuBody(d, { now: S.view?.minute ?? 0, picked, unseen: 'None of the band has seen this ground.' })}`;
+    ${tileMenuBody(d, { now: S.view?.minute ?? 0, picked, unseen: 'None of the band has seen this ground.', lead })}`;
 
 let inspected = null,
   inspectedAt = 0,
   /** The actor selected on the inspected tile, by id: kept while they are there. */
   picked,
-  shownTile = null;
+  shownTile = null,
+  /** Whom the menu follows, by id, from tile to tile: { id, name }, and lost, the host's words, once it can follow them no longer. */
+  following = null,
+  /** Who heads the menu, above the tile's sheet, by id: the one followed, from the first tile the menu shows them on, kept
+   *  there once let go until another tile is opened. */
+  lead = null,
+  /** Where the camera glides to keep the one followed in view; a drag drops it. */
+  glide = null;
 async function inspect(t, who = null) {
   const fresh = inspected?.x !== t.x || inspected?.y !== t.y || who != null;
-  if (fresh) picked = who ?? undefined;
+  if (fresh) {
+    picked = who ?? undefined;
+    lead = null;
+  }
   inspected = t;
   inspectedAt = performance.now();
   S.selected = t;
   const d = await call(() => band.inspect(t.x, t.y));
-  if (inspected !== t) return;
+  if (inspected !== t || (following && !following.lost)) return;
   picked = pickOf(d.actors, picked);
   shownTile = d;
-  showInspect();
+  showInspect(fresh);
   if (fresh) $('inspect').scrollIntoView({ block: 'start' });
 }
 
-function showInspect() {
-  const el = $('inspect'),
-    scroll = el.scrollTop;
-  el.innerHTML = tileMenu(shownTile);
-  el.scrollTop = scroll;
+/** Locks the menu onto someone: it shows the tile they are on, opened on them, wherever they go, until another tile or person is
+ *  clicked, they are unfollowed, or they can be followed no longer. */
+function follow(id, name) {
+  following = { id, name: name || (S.view?.actors.find((a) => a.id === id)?.name ?? '') };
+  picked = id;
+  refreshFollow(true);
+}
+
+/** A tile or a close lets the one followed go: the menu stays where it is. */
+function unfollow() {
+  following = null;
+  S.followed = null;
+  glide = null;
+}
+
+async function refreshFollow(fresh = false) {
+  const f = following;
+  inspectedAt = performance.now();
+  const d = await call(() => band.follow(f.id));
+  if (following !== f) return;
+  if (d.lost) {
+    following = { ...f, lost: d.lost };
+    S.followed = null;
+    glide = null;
+    if (shownTile) showInspect();
+    return;
+  }
+  const m = d.menu;
+  following = { ...f, name: m.actors.find((a) => a.id === f.id)?.name ?? f.name };
+  // On a tile the menu already shows, a row picked keeps its place; they head the menu from the next tile.
+  const moved = inspected?.x !== m.x || inspected?.y !== m.y;
+  if (moved) {
+    inspected = { x: m.x, y: m.y };
+    lead = f.id;
+  }
+  S.selected = S.followed = inspected;
+  picked = f.id;
+  shownTile = m;
+  keepFollowedInView();
+  showInspect(moved);
+  if (fresh) $('inspect').scrollIntoView({ block: 'start' });
+}
+
+/** Each moment watched: the followed person's tile from the live view where they are in it, at once, and their menu again as
+ *  they move to another tile or each second. */
+function followLive(live) {
+  const a = live.actors.find((x) => x.kind === 'npc' && x.id === following.id);
+  const moved = a && (a.x !== S.followed?.x || a.y !== S.followed?.y);
+  if (moved) {
+    S.selected = S.followed = { x: a.x, y: a.y };
+    keepFollowedInView();
+  }
+  if (moved || performance.now() - inspectedAt > 1000) refreshFollow();
+}
+
+function keepFollowedInView() {
+  if (!S.cam || !S.followed) return;
+  const goal = keepInView(glide ?? S.cam, S.followed.x, S.followed.y, viewport(), S.map, FOLLOW_MARGIN);
+  if (goal !== (glide ?? S.cam)) glide = goal;
+}
+
+function showInspect(fresh = false) {
+  const el = $('inspect');
+  drawScrolled(
+    () => el.querySelector('.tile-menu'),
+    () => {
+      el.innerHTML = tileMenu(shownTile);
+    },
+    fresh,
+  );
   el.hidden = false;
 }
 
@@ -147,6 +225,10 @@ function closeInspect() {
   picked = undefined;
   shownTile = null;
   S.selected = null;
+  following = null;
+  lead = null;
+  S.followed = null;
+  glide = null;
   $('inspect').hidden = true;
 }
 
@@ -175,10 +257,15 @@ async function refreshMap(force) {
   S.map = await band.map();
 }
 
-function centreOn(x, y, who = null) {
+/** A line of the day clicked: the camera on its tile, and the menu following the person it names, or on the tile where it names
+ *  no one. */
+function centreOn(x, y, who = null, name = '') {
   if (!S.cam) return;
+  glide = null;
   S.cam = { ...S.cam, x: x + 0.5, y: y + 0.5, scale: Math.max(S.cam.scale, START_SCALE) };
-  inspect({ x, y }, who);
+  if (who != null) return follow(who, name);
+  unfollow();
+  inspect({ x, y });
 }
 
 function showLive(live) {
@@ -189,7 +276,7 @@ function showLive(live) {
   $('doing').innerHTML = people
     .map(
       (a) =>
-        `<div class="band-doing" data-x="${a.x}" data-y="${a.y}" data-who="${a.id}"><b>${esc(a.name)}</b><div>${esc(a.state ?? '')}</div><div class="muted">${esc(a.doing)}</div></div>`,
+        `<div class="band-doing${a.id === following?.id && !following.lost ? ' followed' : ''}" data-x="${a.x}" data-y="${a.y}" data-who="${a.id}" data-name="${esc(a.name)}"><b>${esc(a.name)}</b><div class="band-state">${esc(a.state ?? '')}</div><div class="muted">${esc(a.doing)}</div></div>`,
     )
     .join('');
   $('log').innerHTML = [...live.log]
@@ -211,6 +298,10 @@ function loop(now) {
     return;
   }
   lastT = now;
+  if (glide && S.cam) {
+    S.cam = glideStep(S.cam, glide);
+    if (S.cam.x === glide.x && S.cam.y === glide.y) glide = null;
+  }
   const n = pacer.due(Number($('rate').value), dt);
   if (n > 0) watch(n);
 }
@@ -224,7 +315,8 @@ async function watch(minutes) {
   if (w.firstLight) await firstLight();
   else if (w.dusk && !night) await dusk();
   else refreshMap(false);
-  if (inspected && performance.now() - inspectedAt > 1000) inspect(inspected);
+  if (following && !following.lost) followLive(w.live);
+  else if (inspected && performance.now() - inspectedAt > 1000) inspect(inspected);
 }
 
 /** The report at dusk; then the night runs on, watched as the day was, quicker unless slowed. */
@@ -238,7 +330,7 @@ async function dusk() {
   refreshMap(true);
 }
 
-/** First light: the night's deaths join the report, and the next dawn's duties wait. */
+/** First light: the night's deaths join the report, and the next dawn's jobs wait. */
 async function firstLight() {
   setPlaying(false);
   watching = false;
@@ -272,7 +364,7 @@ $('people').addEventListener('change', (e) => {
   render();
 });
 
-function duties() {
+function jobs() {
   return view.people
     .filter((p) => p.alive)
     .flatMap((p) => {
@@ -289,7 +381,7 @@ function duties() {
 
 $('go').addEventListener('click', async () => {
   try {
-    const w = await call(() => band.dawn(duties()));
+    const w = await call(() => band.dawn(jobs()));
     watching = true;
     $('report').innerHTML = '<p class="muted">At dusk.</p>';
     render();
@@ -314,7 +406,13 @@ $('skip').addEventListener('click', async () => {
 for (const id of ['doing', 'log'])
   $(id).addEventListener('click', (e) => {
     const at = e.target.closest('[data-x]');
-    if (at) centreOn(Number(at.dataset.x), Number(at.dataset.y), at.dataset.who ? Number(at.dataset.who) : null);
+    if (at)
+      centreOn(
+        Number(at.dataset.x),
+        Number(at.dataset.y),
+        at.dataset.who ? Number(at.dataset.who) : null,
+        at.dataset.name ?? '',
+      );
   });
 
 async function start(seed) {
@@ -349,6 +447,7 @@ const canvas = $('valley');
 let drag = null;
 canvas.addEventListener('pointerdown', (e) => {
   drag = { x: e.clientX, y: e.clientY, moved: 0 };
+  glide = null;
   canvas.setPointerCapture(e.pointerId);
 });
 canvas.addEventListener('pointermove', (e) => {
@@ -364,15 +463,26 @@ canvas.addEventListener('pointerup', (e) => {
   const r = canvas.getBoundingClientRect(),
     c = cellAt(S.cam, e.clientX - r.left, e.clientY - r.top, viewport());
   const t = { x: Math.floor(c.x), y: Math.floor(c.y) };
-  if (t.x >= 0 && t.y >= 0 && t.x < S.map.width && t.y < S.map.height) inspect(t);
+  if (t.x >= 0 && t.y >= 0 && t.x < S.map.width && t.y < S.map.height) {
+    unfollow();
+    inspect(t);
+  }
 });
 $('inspect').addEventListener('click', (e) => {
   if (e.target.closest('#closeInspect')) return closeInspect();
+  if (e.target.closest('#unfollow')) {
+    unfollow();
+    return showInspect();
+  }
   const actor = e.target.closest('[data-actor]');
   if (!actor || !shownTile) return;
   const id = Number(actor.dataset.actor);
-  picked = picked === id ? null : id;
-  showInspect();
+  if (picked === id) {
+    picked = null;
+    unfollow();
+    return showInspect();
+  }
+  follow(id, shownTile.actors.find((a) => a.id === id)?.name ?? '');
 });
 canvas.addEventListener(
   'wheel',

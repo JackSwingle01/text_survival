@@ -169,7 +169,7 @@ public class DirtyTests
         Assert.NotNull(refused);
         Assert.Equal("no water or snow here", refused.Reason);
         Assert.Equal(new MissingResource(Resource.Water, Work.WashLiters).AnyOf, ((MissingResource)refused.Missing!).AnyOf);
-        Assert.Equal(refused.Reason, Sim.Step(w, new Wash(P), 30).InterruptedReason);
+        Assert.Equal(refused.Reason, Sim.Step(w, new Wash(P), 30).Reason);
 
         Items.Add(pack, Resource.Water, 0.3); // not enough to wash with
         var tooLittle = WashVerb(w).Refused!;

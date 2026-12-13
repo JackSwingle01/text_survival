@@ -22,7 +22,7 @@ sealed class ViewBuilder(World world, int gen, AgentId? who = null)
     readonly Agent _player = world.Agent(who ?? AgentId.Player);
     GeneratedMap M => Map.Of(world);
 
-    public ViewDto Build(GameHost.Job? job, ReceiptDto? receipt, IReadOnlyList<LogDto> log, IReadOnlyList<LogDto> fightLines)
+    public ViewDto Build(GameHost.Underway? underway, ReceiptDto? receipt, IReadOnlyList<LogDto> log, IReadOnlyList<LogDto> fightLines)
     {
         var p = _player;
         var body = p.Body;
@@ -31,7 +31,7 @@ sealed class ViewBuilder(World world, int gen, AgentId? who = null)
         var priorities = Priorities.Of(world, AgentId.Player);
         var sky = Weather.At(world, world.Minute);
         // What the player feels doing what they are doing, sheltered as it keeps them (Sim.Feels); idle, waiting.
-        var feeling = Sim.Feels(world, AgentId.Player, job is { Finished: false } ? job.Activity : new Wait(AgentId.Player));
+        var feeling = Sim.Feels(world, AgentId.Player, underway is { Finished: false } ? underway.Activity : new Wait(AgentId.Player));
         var exposure = feeling.Exposure;
 
         var features = here.LocationFeatures.Select(t =>
@@ -62,7 +62,7 @@ sealed class ViewBuilder(World world, int gen, AgentId? who = null)
             Map: MapView.Remembered(world, _player),
             Combat: CombatOf(here, fightLines),
             Forage: ForageOf(here, features),
-            Job: job is null ? null : JobOf(job),
+            Underway: underway is null ? null : UnderwayOf(underway),
             Receipt: receipt,
             Log: [.. log.TakeLast(40)],
             Outcome: Words.Code(outcome),
@@ -189,6 +189,7 @@ sealed class ViewBuilder(World world, int gen, AgentId? who = null)
             new("food", Math.Clamp(b.CaloriesPct, 0, 1), [$"{b.CaloriesKcal:0} kcal in the stomach", $"Fat {b.FatKg:0.0} kg", $"Muscle {b.MuscleKg:0.0} kg"]),
             new("water", Math.Clamp(b.HydrationPct, 0, 1), [$"{Names.Pct(b.HydrationPct)}", $"{b.HydrationMl / 1000:0.0} L"]),
             new("rest", Rested(b), [$"{Names.Pct(Rested(b))}"]),
+            new("company", Math.Clamp(b.CompanyPct, 0, 1), [$"{Names.Pct(b.CompanyPct)}"], Priorities.CompanyWantPct, Priorities.CompanyNeedPct),
             new("vitality", Body.Vitality(b), [VitalityWords(b)]),
         ];
     }
@@ -416,24 +417,24 @@ sealed class ViewBuilder(World world, int gen, AgentId? who = null)
         return null;
     }
 
-    JobDto JobOf(GameHost.Job job)
+    UnderwayDto UnderwayOf(GameHost.Underway underway)
     {
-        int? total = job.Budget;
-        if (job.Activity is Travel && _player.Crossing is { } c && Traversal.MinutesLeft(world, _player) is int left) total = c.ElapsedMinutes + left;
-        else if (job.Activity is Travel && job.Finished) total = job.Done;
-        if (job.Activity is Make mk && Items.PackOf(_player) is { } pack && Making.MinutesDone(world, _player, Recipes.Get(mk.Recipe), mk.Target) is double done)
+        int? total = underway.Budget;
+        if (underway.Activity is Travel && _player.Crossing is { } c && Traversal.MinutesLeft(world, _player) is int left) total = c.ElapsedMinutes + left;
+        else if (underway.Activity is Travel && underway.Finished) total = underway.Done;
+        if (underway.Activity is Make mk && Items.PackOf(_player) is { } pack && Making.MinutesDone(world, _player, Recipes.Get(mk.Recipe), mk.Target) is double done)
         {
             var r = Recipes.Get(mk.Recipe);
             double rate = Making.WorkPerMinute(world, _player, pack, r);
-            if (rate > 0) total = job.Done + (int)Math.Ceiling((r.Minutes - done) / rate);
+            if (rate > 0) total = underway.Done + (int)Math.Ceiling((r.Minutes - done) / rate);
         }
-        if (job.Activity is Gather g && !job.Finished && Work.StockMinutesLeft(world, _player, g) is int stockLeft) total = Math.Min(total ?? int.MaxValue, job.Done + stockLeft);
-        var session = job.Session;
+        if (underway.Activity is Gather g && !underway.Finished && Work.StockMinutesLeft(world, _player, g) is int stockLeft) total = Math.Min(total ?? int.MaxValue, underway.Done + stockLeft);
+        var session = underway.Session;
         var finds = session?.LuckFactor > 0
             ? session.Finds.GroupBy(x => x.Resource).OrderBy(g => g.Min(x => x.Minute))
                 .Select(g => new FindDto(g.Key.ToString(), Names.Of(g.Key), StackKind(g.Key), g.Count(), Math.Round(g.Sum(x => x.Kg), 2), Items.IsDiscrete(g.Key) ? $"×{g.Count()}" : Names.Measure(g.Key, g.Sum(x => x.Kg)))).ToList()
             : null;
-        return new JobDto(job.Label, job.Kind, job.Done, total, job.Finished, job.Outcome, job.Reason, job.From.X, job.From.Y, job.Dir is { } dir ? Words.Code(dir) : null,
+        return new UnderwayDto(underway.Label, underway.Kind, underway.Done, total, underway.Finished, underway.Outcome, underway.Reason, underway.From.X, underway.From.Y, underway.Dir is { } dir ? Words.Code(dir) : null,
             finds, session == null ? null : Work.Mood(session),
             finds == null ? null : Words.Code(Pools.TierOf(session!.LuckFactor)));
     }

@@ -520,7 +520,7 @@ public class RackTests
         w.Minute = Math.Max(w.Minute, 3 * 60); // daylight, for the scraping and the cutting
         Pack(w).Gear.Add(Items.Make("flint_knife"));
         Items.AddPiece(Pack(w), Resource.Hide, 3.0);
-        Assert.Null(Sim.Step(w, new Make(P, "scrape_hide"), 1).InterruptedReason);
+        Assert.Null(Sim.Step(w, new Make(P, "scrape_hide"), 1).Reason);
         Assert.Equal(Making.MadeIt, Making.Complete(w, w.Agent(P), Recipes.Get("scrape_hide"), null, []));
         Assert.Equal(2.4, Assert.Single(Pack(w).Pieces[Resource.ScrapedHide]), 9);
 
@@ -531,7 +531,7 @@ public class RackTests
         Assert.Equal(2.16, Assert.Single(Pack(w).Pieces[Resource.CuredHide]), 9);
 
         Rest(w);
-        Assert.Null(Sim.Step(w, new Make(P, "hide_strips"), 1).InterruptedReason);
+        Assert.Null(Sim.Step(w, new Make(P, "hide_strips"), 1).Reason);
         Assert.Equal(Making.MadeIt, Making.Complete(w, w.Agent(P), Recipes.Get("hide_strips"), null, []));
         Assert.Equal(0, Items.Count(Pack(w), Resource.CuredHide));
         Assert.True(Items.Count(Pack(w), Resource.HideStrip) >= 2);
@@ -551,7 +551,7 @@ public class RackTests
         for (int i = 0; i < 5; i++)
         {
             WaitForDaylight(w);
-            Assert.Null(Sim.Step(w, new Make(P, "scrape_mammoth_hide"), 1).InterruptedReason);
+            Assert.Null(Sim.Step(w, new Make(P, "scrape_mammoth_hide"), 1).Reason);
             Assert.Equal(Making.MadeIt, Making.Complete(w, w.Agent(P), Recipes.Get("scrape_mammoth_hide"), null, []));
         }
         Assert.Equal(5, Items.Count(Pack(w), Resource.ScrapedMammothHide));
@@ -577,7 +577,7 @@ public class RackTests
         {
             WaitForDaylight(w);
             Rest(w);
-            Assert.Null(Sim.Step(w, new Make(P, made), 1).InterruptedReason);
+            Assert.Null(Sim.Step(w, new Make(P, made), 1).Reason);
             Assert.Equal(Making.MadeIt, Making.Complete(w, w.Agent(P), Recipes.Get(made), null, []));
             Assert.Contains(Pack(w).Gear, g => g.Kind == made);
         }

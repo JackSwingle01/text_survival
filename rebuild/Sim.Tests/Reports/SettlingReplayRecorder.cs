@@ -114,12 +114,12 @@ public class SettlingReplayRecorder(ITestOutputHelper output)
                 if (e is Gathered g && people.Contains(g.Who)) foragedBy.Add(g.Tile);
                 if (e is NeedDropped d && people.Contains(d.Who))
                 {
-                    string key = $"{d.Stat} at {d.Priority}: {d.Reason}";
+                    string key = $"{d.Goal} at {d.Priority}: {d.Reason}";
                     dropped[key] = dropped.GetValueOrDefault(key) + 1;
                 }
                 if (e is NeedStuck s && people.Contains(s.Who))
                 {
-                    string key = $"{s.Stat} at {s.Priority}: STUCK";
+                    string key = $"{s.Goal} at {s.Priority}: STUCK";
                     dropped[key] = dropped.GetValueOrDefault(key) + 1;
                 }
             }
@@ -239,12 +239,12 @@ public class SettlingReplayRecorder(ITestOutputHelper output)
         if (a.Doing?.Activity is Sleep) return 15;
         return mind.LastDecision?.Serves switch
         {
-            Stat.Warmth => 12,
-            Stat.Water => 13,
-            Stat.Food => 14,
-            Stat.Health => 16,
-            Stat.Rest => 17,
-            Stat.Dirty => 18,
+            Goal.Warmth => 12,
+            Goal.Water => 13,
+            Goal.Food => 14,
+            Goal.Health => 16,
+            Goal.Rest => 17,
+            Goal.Dirty => 18,
             _ => SettlingPass.MarchOf(w, a.Id) != null ? (byte)11 : (byte)19,
         };
     }

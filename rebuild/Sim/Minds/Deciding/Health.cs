@@ -14,7 +14,7 @@ internal sealed partial class Deciding
         if (TreatFromPack() is { } treat) return treat;
         if (priority == Priority.Critical)
         {
-            if (Ladder.Any(s => s != Stat.Health && PrioritiesNow[s] == Priority.Critical)) return Pursuit.Lacking("a dressing, with another stat Critical");
+            if (Survival.Priorities.Ladder.Any(s => s != Goal.Health && PrioritiesNow[s] == Priority.Critical)) return Pursuit.Lacking("a dressing, with another stat Critical");
             if (AtCamp) return BurningHere && SleepHere() is { } mend ? mend : Pursuit.Lacking("a dressing, or a fire to mend asleep by");
             if (Bleeding.IsBleeding(Body) && WalkTo(Camp) is { } home) return home with { ForecastMinutes = FromHere().MinutesTo(Camp, double.PositiveInfinity), At = Camp };
             return Pursuit.Lacking("a dressing, away from camp");
@@ -40,6 +40,11 @@ internal sealed partial class Deciding
         .OrderByDescending(Stanch).ThenBy(r => r);
 
     Next? TreatFromPack() => CleanseFromPack() ?? DressFromPack();
+
+    /// The stanch detour: bleeding out with a dressing carried, it dresses the bleed where it stands, its plan waiting.
+    PlanStep? StanchStep() => Stanched() != null ? new PlanStep(StepVerb.Stanch, Here) : null;
+
+    Move? Stanched() => PrioritiesNow[Goal.Health] == Priority.Critical && DressFromPack() is { } dress ? AsMove(dress) : null;
 
     /// The strongest carried dressing on the worst wound undressed, or on a bleed dressed with a weaker stancher; never over a cleanser.
     Next? DressFromPack()
@@ -93,7 +98,7 @@ internal sealed partial class Deciding
     Pursuit ForageMedicine(IReadOnlyList<Resource> raw, Priority priority)
     {
         var req = new Req("medicine", raw, _ => 1, raw.Max(r => Remedies.DressingOf(r)!.DoseKg!.Value), ForageFocus.Medicine);
-        if (GatherSite(req, Stat.Health, priority) is not var (tile, leaf)) return LookFor("medicine", priority);
+        if (GatherSite(req, Goal.Health, priority) is not var (tile, leaf)) return LookFor("medicine", priority);
         var step = tile == Here ? Do(leaf) : WalkTo(tile);
         double trip = FromHere().Minutes[tile] + leaf.WorkMinutes;
         return step is { } s ? s with { ForecastMinutes = trip, At = tile, Trip = [leaf] } : NoStep();

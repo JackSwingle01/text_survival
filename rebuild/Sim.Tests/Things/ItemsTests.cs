@@ -162,14 +162,14 @@ public class ItemsTests
     {
         var w = New();
         // The sticks are 0.25, 0.3 and 0.35 kg: half a kilo puts down the lightest, since two would weigh more.
-        Assert.Null(Sim.Step(w, new PutDown(P, Resource.Stick, 0.5), 1).InterruptedReason);
+        Assert.Null(Sim.Step(w, new PutDown(P, Resource.Stick, 0.5), 1).Reason);
         Assert.Equal([0.3, 0.35], Items.Pack(w, P).Pieces[Resource.Stick]);
         var loaded = TestWorlds.Load(Save.ToJson(w));
         Assert.Equal([0.25], loaded.Tiles[Map.Of(loaded).Camp].Pile!.Pieces[Resource.Stick]);
         Sim.Step(loaded, new PickUp(P, Resource.Stick, 99), 1);
         Assert.Equal(0.9, Items.Have(Items.Pack(loaded, P), Resource.Stick), 9);
         var r = Sim.Step(loaded, new PickUp(P, Resource.Stick, 1), 5);
-        Assert.Equal(("no sticks in the pile here", 0), (r.InterruptedReason, r.MinutesElapsed));
+        Assert.Equal(("no sticks in the pile here", 0), (r.Reason, r.MinutesElapsed));
     }
 
     [Fact]
@@ -178,11 +178,11 @@ public class ItemsTests
         var w = New();
         Items.Pack(w, P).Gear.Add(Items.Make("bear_hide_chest"));
         double before = w.Agent(P).Body.ClothingClo;
-        Assert.Null(Sim.Step(w, new Wear(P, "bear_hide_chest"), 1).InterruptedReason);
+        Assert.Null(Sim.Step(w, new Wear(P, "bear_hide_chest"), 1).Reason);
         Assert.True(w.Agent(P).Body.ClothingClo > before);
         Assert.Contains(Items.Pack(w, P).Gear, g => g.Kind == "worn_fur_chest_wrap");
         Assert.Single(w.Agent(P).Body.Worn, g => Items.Def(g).Slot == EquipSlot.Chest);
-        Assert.Equal("Hand Drill is not something to wear", Sim.Step(w, new Wear(P, "hand_drill"), 1).InterruptedReason);
+        Assert.Equal("Hand Drill is not something to wear", Sim.Step(w, new Wear(P, "hand_drill"), 1).Reason);
     }
 
     /// Worn clothes ride on the body, not in the pack: they take no pack room, and the load counts them against an
@@ -247,7 +247,7 @@ public class ItemsTests
         w.Agents[animal.Id] = animal;
         Assert.Null(Items.PackOf(animal));
         Assert.Equal(0, Items.EncumbrancePct(animal));
-        Assert.Equal("carries nothing to work with", Sim.Step(w, new Gather(animal.Id, 0), 10).InterruptedReason);
+        Assert.Equal("carries nothing to work with", Sim.Step(w, new Gather(animal.Id, 0), 10).Reason);
     }
 
     // ---- fire takes from the pack ----
@@ -258,11 +258,11 @@ public class ItemsTests
         var w = New();
         string before = Save.ToJson(w);
         var r = Sim.Step(w, new StartFire(P, ToolType.FireStriker, Resource.Tinder, 0.05, 0.3), 5);
-        Assert.Equal(("no working fire striker", 0), (r.InterruptedReason, r.MinutesElapsed));
+        Assert.Equal(("no working fire striker", 0), (r.Reason, r.MinutesElapsed));
         r = Sim.Step(w, new StartFire(P, ToolType.HandDrill, Resource.BirchBark, 0.05, 0.3), 5);
-        Assert.Equal(("not enough birch bark", 0), (r.InterruptedReason, r.MinutesElapsed));
+        Assert.Equal(("not enough birch bark", 0), (r.Reason, r.MinutesElapsed));
         r = Sim.Step(w, new StartFire(P, ToolType.HandDrill, Resource.Tinder, 0.05, 5), 5);
-        Assert.Equal(("not enough sticks", 0), (r.InterruptedReason, r.MinutesElapsed));
+        Assert.Equal(("not enough sticks", 0), (r.Reason, r.MinutesElapsed));
         Assert.Equal(before, Save.ToJson(w));
     }
 
@@ -299,8 +299,8 @@ public class ItemsTests
         var pit = w.Fires[Fire.PitAt(w, Map.Of(w).Camp)!.Value];
         Assert.True(Items.Have(pack, Resource.BirchBranch) < birch);
         Assert.Equal(birch - Items.Have(pack, Resource.BirchBranch), pit.UnburnedKg.GetValueOrDefault(Resource.BirchBranch) + pit.BurningKg.GetValueOrDefault(Resource.BirchBranch), 1);
-        Assert.Equal("Berries does not burn", Sim.Step(w, new AddFuel(P, Resource.Berries, 1), 1).InterruptedReason);
-        Assert.Equal("no oak branches to add", Sim.Step(w, new AddFuel(P, Resource.OakBranch, 1), 1).InterruptedReason);
+        Assert.Equal("Berries does not burn", Sim.Step(w, new AddFuel(P, Resource.Berries, 1), 1).Reason);
+        Assert.Equal("no oak branches to add", Sim.Step(w, new AddFuel(P, Resource.OakBranch, 1), 1).Reason);
     }
 
     [Fact]
@@ -314,17 +314,17 @@ public class ItemsTests
         Sim.Step(w, new LightTorch(P), 1);
         Assert.Equal(torches - 1, pack.Gear.Count(g => g.Kind == "torch"));
         pack.Gear.RemoveAll(g => g.Kind == "torch");
-        Assert.Equal("no torch to light", Sim.Step(w, new LightTorch(P), 1).InterruptedReason);
+        Assert.Equal("no torch to light", Sim.Step(w, new LightTorch(P), 1).Reason);
     }
 
     [Fact]
     public void GatherCharcoal_PutsWhatADeadFireLeftInThePack()
     {
         var w = New();
-        Assert.Equal("no charcoal here", Sim.Step(w, new GatherCharcoal(P), 1).InterruptedReason);
+        Assert.Equal("no charcoal here", Sim.Step(w, new GatherCharcoal(P), 1).Reason);
         var id = new FireId(w.NextFireId++);
         w.Fires[id] = new FireState { Tile = Map.Of(w).Camp, CharcoalKg = 0.4 };
-        Assert.Null(Sim.Step(w, new GatherCharcoal(P), 1).InterruptedReason);
+        Assert.Null(Sim.Step(w, new GatherCharcoal(P), 1).Reason);
         Assert.Equal(0.4, Items.Have(Items.Pack(w, P), Resource.Charcoal), 12);
         Assert.Equal(0, w.Fires[id].CharcoalKg);
     }

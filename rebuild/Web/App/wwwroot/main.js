@@ -58,6 +58,7 @@ import {
   sleepForecast,
   KIND_ICON,
   pressGate,
+  vitalLevel,
 } from './util.js';
 
 const $ = (id) => document.getElementById(id);
@@ -74,7 +75,7 @@ const { client, log } = logging
 
 const S = {
   view: null,
-  drawer: null, // { kind: 'here'|'feature'|'fire'|'camp'|'place'|'make'|'body'|'pack'|'log'|'save'|'job'|'forage'|'time', ... }; fire is the fire popup, feature a dock button's menu
+  drawer: null, // { kind: 'here'|'feature'|'fire'|'camp'|'place'|'make'|'body'|'pack'|'log'|'save'|'underway'|'forage'|'time', ... }; fire is the fire popup, feature a dock button's menu
   trip: null, // the direction of the trip card open on the map, or null
   forage: { focus: 'anything', mins: 30 }, // the forage screen's choices: the focus, where anything is General, and how long
   mins: {}, // by verb kind, how long the 'time' drawer has chosen
@@ -94,7 +95,7 @@ const S = {
   strikeMs: 20000, // how long a strike's bar takes to fill on the page; the sim's strike is one minute either way
   held: null, // while a strike's bar runs, the view that answers it: shown only when the bar ends, so nothing tells first
   lastLog: 0,
-  run: null, // the job under way, which Esc stops: { label, startMinute, total }
+  run: null, // what is under way, which Esc stops: { label, startMinute, total }
   pressed: null, // the verb under way, { kind, label }
   notes: [], // what the page said in its own words, newest last, for the narrative pane
   hurt: null, // hurtNews's marks: the latest injury the Body tab has shown and the latest flashed; null until a run's first view
@@ -105,7 +106,7 @@ const S = {
   loading: true, // a game is being started or loaded: the clock waits for it
   savedMinute: null, // the minute of the last autosave: idling saves once an hour of game time, not each minute
 };
-// Every layout behaves alike, as ui-rules.md's "A panel holds the page" says: a menu, sheet or job is the drawer, which dims the
+// Every layout behaves alike, as ui-rules.md's "A panel holds the page" says: a menu, sheet or what is under way is the drawer, which dims the
 // page and takes all input until it is put away; only where it sits depends on the room, in style.css.
 window.ui = { S, ready: null, client, log }; // for tools/shots.mjs's headless checks
 
@@ -195,34 +196,34 @@ const durRange = (mins) => `${shortDur(Math.min(...mins))}–${shortDur(Math.max
 const verbTime = (vb) =>
   vb.trip ? `${vb.trip.totalMinutes} min` : vb.minutes == null ? 'until done' : dur(vb.minutes);
 
-// ---------------------------------------------------------------- running a verb: paced jobs
+// ---------------------------------------------------------------- running a verb: paced chunks
 
 const logKey = (l) => `${l.minute}|${l.text}`;
 const frameP = () => new Promise((r) => requestAnimationFrame(r));
 
 /** Plays the clock from one minute to another over ms, a frame at a time, and the map's light and the top strip follow it. */
-async function playClock(from, to, ms, job, doneFrom) {
+async function playClock(from, to, ms, underway, doneFrom) {
   const t0 = performance.now();
   for (;;) {
     const k = ms <= 0 ? 1 : Math.min(1, (performance.now() - t0) / ms);
     S.displayMinute = from + (to - from) * k;
-    const at = job && walkerAt(job, k, doneFrom, S.view.place);
+    const at = underway && walkerAt(underway, k, doneFrom, S.view.place);
     if (at) S.drawPos = at;
     renderTop();
-    if (S.drawer?.kind === 'job') {
+    if (S.drawer?.kind === 'underway') {
       renderDrawer();
       markPressed();
-    } // the bar moves with the clock, even in a job one chunk long
+    } // the bar moves with the clock, even for a verb one chunk long
     if (k >= 1) break;
     await frameP();
   }
 }
 
-/** Starts a verb and runs it to its end in paced chunks, so the clock is seen to move. `taken` is a view whose job the
- *  host handed over with no press, the body's own sleep come while idling: it runs as the verb's job would. */
+/** Starts a verb and runs it to its end in paced chunks, so the clock is seen to move. `taken` is a view whose activity under way the
+ *  host handed over with no press, the body's own sleep come while idling: it runs as the verb would. */
 async function run(id, extra = {}, taken = null) {
   if (S.busy || (S.pressing && !taken) || !S.view) return;
-  let verb = taken ? { id: null, kind: taken.job.kind, label: taken.job.label } : byId(id);
+  let verb = taken ? { id: null, kind: taken.underway.kind, label: taken.underway.label } : byId(id);
   if (!verb) throw new Error(`No verb ${id} in this view`);
   if (S.idle) {
     // The idle clock's minute is in flight, for milliseconds: the press waits it out, then finds its verb in the view it left.
@@ -235,7 +236,7 @@ async function run(id, extra = {}, taken = null) {
       S.pressing = false;
     }
     // Gone with that minute, to a fight, a death or the body's sleep, which the idle clock now runs: nothing to start.
-    if (S.busy || S.view.outcome !== 'surviving' || S.view.job?.finished === false) return render();
+    if (S.busy || S.view.outcome !== 'surviving' || S.view.underway?.finished === false) return render();
     if (S.view !== was) verb = sameVerb(allVerbs(was), verb, allVerbs(S.view));
     if (!verb) {
       toast('ui/blocked', `${label}: no longer here`);
@@ -267,40 +268,44 @@ async function run(id, extra = {}, taken = null) {
   S.busy = true;
   S.stop = false;
   S.pressed = { kind: verb.kind, label: verb.label };
-  if (S.drawer?.kind === 'job') S.drawer = null; // the last job's result gives way to this one
+  if (S.drawer?.kind === 'underway') S.drawer = null; // the last activity's result gives way to this one
   if (S.drawer?.kind === 'forage')
     Object.assign(S.drawer, { done: null, startMinute: S.view.minute, logFrom: new Set(S.view.log.map(logKey)) });
-  const logFrom = new Set(S.view.log.map(logKey)); // the lines already shown: the rest are this job's
+  const logFrom = new Set(S.view.log.map(logKey)); // the lines already shown: the rest are this activity's
   const startMinute = S.view.minute;
-  let over = false; // the job has ended and been shown: the page may already be running the next by the time this one's save is written
+  let over = false; // the activity has ended and been shown: the page may already be running the next by the time this one's save is written
   try {
     let v = taken ?? (await client.act({ verb: id, ...extra }));
     if (!taken) apply(v);
-    if (!v.job.finished) {
-      const total = v.job.totalMinutes ?? verb.trip?.totalMinutes ?? verb.minutes ?? 60; // a crossing has no total of its own until it starts
-      const quiet = v.job.kind === 'walk' || v.job.kind === 'fight' || total <= 2;
-      if (!quiet) S.run = { label: v.job.label ?? verb.label, startMinute, total };
-      // The job is a drawer of its own, with Stop and then what came of it, in place of the menu it came from. The forage
+    if (!v.underway.finished) {
+      const total = v.underway.totalMinutes ?? verb.trip?.totalMinutes ?? verb.minutes ?? 60; // a crossing has no total of its own until it starts
+      const quiet = v.underway.kind === 'walk' || v.underway.kind === 'fight' || total <= 2;
+      if (!quiet) S.run = { label: v.underway.label ?? verb.label, startMinute, total };
+      // What is under way is a drawer of its own, with Stop and then what came of it, in place of the menu it came from. The forage
       // drawer and the fire popup show their own work.
       if (!quiet && S.drawer?.kind !== 'forage' && S.drawer?.kind !== 'fire')
-        openDrawer({ kind: 'job', verbId: id, verbKind: verb.kind, label: verb.label, startMinute, logFrom });
+        openDrawer({ kind: 'underway', verbId: id, verbKind: verb.kind, label: verb.label, startMinute, logFrom });
       const rateOf = (minutes, kind) => minutes / paceMs(minutes, kind);
-      let rate = rateOf(total, v.job.kind),
-        pacing = v.job.label;
-      S.walking = v.job.kind === 'walk';
+      let rate = rateOf(total, v.underway.kind),
+        pacing = v.underway.label;
+      S.walking = v.underway.kind === 'walk';
       hear();
       let walked = 0; // the walk's minutes the walker has been drawn through: it sets off from its tile, wherever the game has got to
-      while (!v.job.finished) {
-        // The host may hand over a job the player did not choose: it is paced as its own,
+      while (!v.underway.finished) {
+        // The host may hand over an activity the player did not choose: it is paced as its own,
         // and only the host says when nothing is under way, so a stop it does not end runs on.
-        if (v.job.label !== pacing) {
-          rate = rateOf(v.job.totalMinutes ?? 60, v.job.kind);
-          pacing = v.job.label;
-          S.walking = v.job.kind === 'walk';
+        if (v.underway.label !== pacing) {
+          rate = rateOf(v.underway.totalMinutes ?? 60, v.underway.kind);
+          pacing = v.underway.label;
+          S.walking = v.underway.kind === 'walk';
           S.pressed = null;
           hear();
           if (S.run)
-            S.run = { label: v.job.label, startMinute: S.displayMinute ?? v.minute, total: v.job.totalMinutes ?? 60 };
+            S.run = {
+              label: v.underway.label,
+              startMinute: S.displayMinute ?? v.minute,
+              total: v.underway.totalMinutes ?? 60,
+            };
         }
         if (S.stop) {
           S.stop = false;
@@ -310,10 +315,10 @@ async function run(id, extra = {}, taken = null) {
         }
         const before = S.displayMinute ?? v.minute,
           chunk = Math.max(1, Math.round(rate * 70)),
-          doneFrom = v.job.doneMinutes;
+          doneFrom = v.underway.doneMinutes;
         const t0 = performance.now(),
           asked = client.act({ advance: chunk });
-        if (v.job.kind !== 'walk') walked = doneFrom;
+        if (v.underway.kind !== 'walk') walked = doneFrom;
         else {
           // the walker goes on while the game works out the chunk, then eases onto where it got to
           let answered = false;
@@ -325,26 +330,31 @@ async function run(id, extra = {}, taken = null) {
               answered = true;
             },
           );
-          const job = v.job,
+          const underway = v.underway,
             from = walked,
-            upTo = Math.min(doneFrom + chunk, job.totalMinutes ?? doneFrom);
+            upTo = Math.min(doneFrom + chunk, underway.totalMinutes ?? doneFrom);
           while (!answered) {
             walked = walkedSoFar(from, upTo, rate, performance.now() - t0);
-            S.drawPos = walkerAt({ ...job, doneMinutes: walked }, 1, walked, S.view.place) ?? S.drawPos;
+            S.drawPos = walkerAt({ ...underway, doneMinutes: walked }, 1, walked, S.view.place) ?? S.drawPos;
             await frameP();
           }
         }
-        const jobBefore = v.job;
+        const underwayBefore = v.underway;
         v = await asked;
         // The chunk shows as it comes, each thing heard as it lands; its minutes then play out as its animation.
         S.displayMinute = before;
         apply(v);
-        hearFinds(jobBefore, v.job);
-        if (verb.kind === 'fuel' && v.job.finished && v.job.outcome !== 'refused' && S.drawer?.kind === 'fire')
+        hearFinds(underwayBefore, v.underway);
+        if (
+          verb.kind === 'fuel' &&
+          v.underway.finished &&
+          v.underway.outcome !== 'refused' &&
+          S.drawer?.kind === 'fire'
+        )
           fireFx().feed(fuelSize(verb.resource));
         const left = (v.minute - before) / rate - (performance.now() - t0);
-        await playClock(before, v.minute, S.walking ? Math.max(left, 80) : left, v.job, walked); // a walker behind the game catches up over a few frames
-        walked = v.job.doneMinutes;
+        await playClock(before, v.minute, S.walking ? Math.max(left, 80) : left, v.underway, walked); // a walker behind the game catches up over a few frames
+        walked = v.underway.doneMinutes;
       }
     }
     S.walking = false;
@@ -362,13 +372,13 @@ async function run(id, extra = {}, taken = null) {
       const kg = kgMoved(packBefore, v);
       if (kg != null) play(own, kg);
     }
-    finishJob(verb, v, startMinute, logFrom);
+    finishUnderway(verb, v, startMinute, logFrom);
     await autosave(v);
   } catch (e) {
     console.error(e);
     toast('ui/warning', String(e.message ?? e));
   } finally {
-    // Only a job cut short by an error is still to end here: the rest rendered their end in finishJob.
+    // Only an activity cut short by an error is still to end here: the rest rendered their end in finishUnderway.
     if (!over) {
       if (strikeShow && fireFx().striking) {
         fireFx().resolve(false);
@@ -415,15 +425,15 @@ async function idleTick() {
 }
 
 /** One idle minute. Nothing is said of the waiting itself, only of what happened in it; an interruption is told as a
- *  quiet job's is, and holds the clock until the player acts. Returns the view when the body's sleep took over. */
+ *  quiet one's is, and holds the clock until the player acts. Returns the view when the body's sleep took over. */
 async function idleMinute() {
   try {
     const v = await client.act({ wait: 1 });
     apply(v, { tick: true });
-    if (!v.job.finished) return v;
-    if (v.job.outcome === 'interrupted') {
+    if (!v.underway.finished) return v;
+    if (v.underway.outcome === 'interrupted') {
       S.idleHeld = true;
-      toast(verbIcon({ kind: 'wait', label: 'Wait' }), cap(v.job.reason));
+      toast(verbIcon({ kind: 'wait', label: 'Wait' }), cap(v.underway.reason));
     }
     if (v.receipt) showReceipt(v.receipt);
     S.savedMinute ??= v.minute;
@@ -463,8 +473,8 @@ function markPressed() {
   }
 }
 
-function finishJob(verb, v, startMinute, logFrom) {
-  const job = v.job,
+function finishUnderway(verb, v, startMinute, logFrom) {
+  const underway = v.underway,
     fresh = v.log.filter((l) => !logFrom.has(logKey(l)));
   if (verb.kind === 'fire') {
     const lit = v.fire?.burning;
@@ -475,28 +485,32 @@ function finishJob(verb, v, startMinute, logFrom) {
       ? null
       : {
           good: false,
-          text: (fresh.find((l) => l.icon === 'ui/fire')?.text ?? cap(job.reason ?? 'It did not catch.')).replace(
+          text: (fresh.find((l) => l.icon === 'ui/fire')?.text ?? cap(underway.reason ?? 'It did not catch.')).replace(
             /\s*\(\d+% chance\)/,
             '',
           ),
         };
   } else if (S.drawer?.kind === 'forage') {
-    S.drawer.done = { job, lines: fresh, walked: verb.kind === 'walkabout' };
-  } else if (S.drawer?.kind === 'job' && S.drawer.verbId === verb.id) {
+    S.drawer.done = { underway, lines: fresh, walked: verb.kind === 'walkabout' };
+  } else if (S.drawer?.kind === 'underway' && S.drawer.verbId === verb.id) {
     S.drawer.done = {
-      outcome: job.outcome,
-      reason: job.reason,
+      outcome: underway.outcome,
+      reason: underway.reason,
       minutes: v.minute - startMinute,
-      total: job.totalMinutes,
+      total: underway.totalMinutes,
       lines: fresh,
     };
-  } else if (job.outcome === 'interrupted' || job.outcome === 'refused' || (job.kind === 'fight' && !v.combat)) {
+  } else if (
+    underway.outcome === 'interrupted' ||
+    underway.outcome === 'refused' ||
+    (underway.kind === 'fight' && !v.combat)
+  ) {
     // Sim says whether it finished or was cut short: an arrival or a meal eaten is not news. A fight's
     // end is: its grid is gone, and the round's reason is how it ended.
-    toast(job.kind === 'walk' ? 'ui/warning' : verbIcon(verb), cap(job.reason));
+    toast(underway.kind === 'walk' ? 'ui/warning' : verbIcon(verb), cap(underway.reason));
   }
-  if (job.kind === 'gather' && job.outcome !== 'refused' && !job.finds?.length) play('forageNothing'); // the finds were heard as they landed
-  if (verb.kind === 'make' && S.drawer?.kind === 'job') S.drawer.back = 'make';
+  if (underway.kind === 'gather' && underway.outcome !== 'refused' && !underway.finds?.length) play('forageNothing'); // the finds were heard as they landed
+  if (verb.kind === 'make' && S.drawer?.kind === 'underway') S.drawer.back = 'make';
   render();
   if (v.receipt) showReceipt(v.receipt);
 }
@@ -606,6 +620,7 @@ const VITAL = {
   food: ['Food', 'ui/food'],
   water: ['Water', 'ui/water'],
   rest: ['Rest', 'ui/energy'],
+  company: ['Company', 'ui/company'],
   vitality: ['Vitality', 'ui/vitality'],
 };
 function renderStatus() {
@@ -617,13 +632,14 @@ function renderStatus() {
     food: 'var(--fire-orange)',
     water: 'var(--water-blue)',
     rest: 'var(--energy-yellow)',
+    company: 'var(--company-violet)',
     vitality: 'var(--health-green)',
   };
   const bars = v.vitals
     .map(
       (
         x,
-      ) => `<div class="vbar ${LOW(x.pct)} ${FINE(x.stat, x.pct)}" ${tip(VITAL[x.stat][0], [...x.details, ...(trendDir(x.stat) ? [trendRate(x.stat)] : [])])}>
+      ) => `<div class="vbar ${vitalLevel(x)} ${FINE(x.stat, x.pct)}" ${tip(VITAL[x.stat][0], [...x.details, ...(trendDir(x.stat) ? [trendRate(x.stat)] : [])])}>
       ${img(VITAL[x.stat][1])}<span class="vtrack" style="--c:${color[x.stat]}"><i style="width:${Math.round(x.pct * 100)}%"></i></span>${trendMark(x.stat)}</div>`,
     )
     .join('');
@@ -652,6 +668,7 @@ const VITAL_BAR = {
   food: ['food', 'restaurant'],
   water: ['water', 'water_drop'],
   rest: ['energy', 'bolt'],
+  company: ['company', 'groups'],
 };
 /** The old fire status's colours, read off the fire's own phase. */
 const FIRE_STATUS = { Cold: 'cold', Embers: 'fire-warning', Low: 'fire-critical' };
@@ -705,7 +722,7 @@ function renderPanels() {
     ${panel(
       'favorite',
       'Survival',
-      `${['vitality', 'food', 'water', 'rest'].map((k) => statBar(VITAL_BAR[k][0], VITAL_BAR[k][1], vit[k].pct, vitalTip(vit[k]), LOW(vit[k].pct), FINE(k, vit[k].pct))).join('')}
+      `${['vitality', 'food', 'water', 'rest', 'company'].map((k) => statBar(VITAL_BAR[k][0], VITAL_BAR[k][1], vit[k].pct, vitalTip(vit[k]), vitalLevel(vit[k]), FINE(k, vit[k].pct))).join('')}
       ${v.alerts.map((a) => `<button class="effect-item alert-line ${a.kind === 'danger' ? 'danger' : 'warning'}" data-open="body" ${tip(a.text, a.lines)}>${img(a.icon)}<span>${esc(a.text)}</span></button>`).join('')}`,
       'survival-section',
     )}
@@ -1067,7 +1084,7 @@ function openDrawer(d) {
   render();
 }
 function closeDrawer() {
-  if ((S.drawer?.kind === 'job' || S.drawer?.kind === 'forage') && S.busy) return;
+  if ((S.drawer?.kind === 'underway' || S.drawer?.kind === 'forage') && S.busy) return;
   cue(drawerCue(S.drawer, null));
   S.drawer = null;
   S.selected = null;
@@ -1162,7 +1179,7 @@ function drawerBody(d, v) {
     pack: renderPack,
     log: renderLog,
     save: renderSave,
-    job: renderJob,
+    underway: renderUnderway,
     forage: renderForage,
     time: renderTime,
   })[d.kind](d, v);
@@ -1606,6 +1623,7 @@ function renderBody(d, v) {
       ${g('Food', 'ui/food', vit.food.pct, '#eadfc8', `${Math.round(b.caloriesKcal)} kcal`, 'food')}
       ${g('Water', 'ui/water', vit.water.pct, '#b9d3dc', `${(b.hydrationMl / 1000).toFixed(1)} L`, 'water')}
       ${g('Rest', 'ui/energy', vit.rest.pct, '#eadfc8', pct(b.restedPct), 'rest')}
+      ${g('Company', 'ui/company', vit.company.pct, 'var(--company-violet)', pct(vit.company.pct), null, vitalLevel(vit.company))}
       ${b.bloodPct < 0.995 ? g('Blood', 'ui/vitality', b.bloodPct, '#d97a6a', pct(b.bloodPct), null, b.bloodPct < 0.7 ? 'low' : '') : ''}
     </div>
     ${v.alerts.length ? section('Now', `<div class="factors">${v.alerts.map((a) => `<div class="kv minus">${img(a.icon)}<span>${esc(a.text)}${smalls(a.lines)}</span><span class="v"></span></div>`).join('')}</div>`) : ''}
@@ -1760,14 +1778,14 @@ function forageChoose(f, focus) {
 }
 function forageSearch(d, v, f) {
   const running = S.busy,
-    job = running ? v.job : d.done?.job;
+    underway = running ? v.underway : d.done?.underway;
   const pack = v.pack,
     full = pack.packKg >= pack.capacityKg - 0.05;
-  const ended = !running && d.done && showFindsOf(job);
-  const showFinds = showFindsOf(job);
+  const ended = !running && d.done && showFindsOf(underway);
+  const showFinds = showFindsOf(underway);
   const walked = !running && d.done?.walked;
-  const done = showFinds ? Math.min(1, job.doneMinutes / (job.totalMinutes || 1)) : walked ? 1 : 0;
-  const finds = showFinds ? (job.finds ?? []) : [];
+  const done = showFinds ? Math.min(1, underway.doneMinutes / (underway.totalMinutes || 1)) : walked ? 1 : 0;
+  const finds = showFinds ? (underway.finds ?? []) : [];
   const lines =
     !running && d.done?.lines ? d.done.lines : d.logFrom ? v.log.filter((l) => !d.logFrom.has(logKey(l))) : [];
   const rare = lines.filter((l) => l.kind === 'rare'),
@@ -1777,7 +1795,7 @@ function forageSearch(d, v, f) {
             (l) => (l.kind !== 'rare' && l.icon !== 'ui/foraging') || (l.icon === 'ui/foraging' && finds.length === 0),
           )
         : [];
-  const mood = job?.mood;
+  const mood = underway?.mood;
   return `
     <div class="row">${
       running
@@ -1788,13 +1806,13 @@ function forageSearch(d, v, f) {
       <div class="runbar ${!running && d.done ? 'ok' : ''}"><span class="fill" style="width:${done * 100}%"></span><span class="ticks10"></span></div>
       <div class="runmeta">${
         mood
-          ? `<span class="mood ${job.luck === 'lean' ? 'thin' : 'good'}">${esc(mood)}</span>`
+          ? `<span class="mood ${underway.luck === 'lean' ? 'thin' : 'good'}">${esc(mood)}</span>`
           : running
             ? '<span class="mood wait">Searching</span>'
-            : job?.outcome === 'stopped'
+            : underway?.outcome === 'stopped'
               ? '<span class="mood wait">Stopped</span>'
-              : job && (job.outcome === 'interrupted' || job.outcome === 'refused') && job.reason
-                ? `<span class="mood thin">${esc(cap(job.reason))}</span>`
+              : underway && (underway.outcome === 'interrupted' || underway.outcome === 'refused') && underway.reason
+                ? `<span class="mood thin">${esc(cap(underway.reason))}</span>`
                 : '<span></span>'
       }<span class="num"><span class="${full ? 'minus' : ''}">pack ${pack.packKg.toFixed(1)} / ${pack.capacityKg} kg</span></span></div>
     </div>
@@ -1825,7 +1843,7 @@ function forageDone() {
   Object.assign(S.drawer, { done: null, logFrom: null });
   renderDrawer();
 }
-const showFindsOf = (job) => !!job && job.kind === 'gather';
+const showFindsOf = (underway) => !!underway && underway.kind === 'gather';
 /** The chosen focus, or General where the ground does not offer it. */
 const forageFocus = (f) => f.foci.find((x) => x.focus === S.forage.focus) ?? f.foci[f.foci.length - 1];
 const FOCUS_ICON = {
@@ -1870,11 +1888,11 @@ function renderTime(d, v) {
   );
 }
 
-function renderJob(d, v) {
-  // Once done it shows what came of it as it ended: the clock runs on, and the view's job and log with it.
-  const job = d.done ? null : v.job;
-  const done = job?.doneMinutes ?? 0,
-    total = d.done ? d.done.total : job?.totalMinutes;
+function renderUnderway(d, v) {
+  // Once done it shows what came of it as it ended: the clock runs on, and the view's activity under way and log with it.
+  const underway = d.done ? null : v.underway;
+  const done = underway?.doneMinutes ?? 0,
+    total = d.done ? d.done.total : underway?.totalMinutes;
   const shown = S.displayMinute != null ? Math.round(S.displayMinute - d.startMinute) : done;
   head(verbIcon({ kind: d.verbKind, label: d.label }), d.label, total ? costChip(dur(total)) : '');
   const f = d.done ? 1 : total ? Math.min(1, Math.max(0, shown) / total) : 0;
@@ -2266,7 +2284,7 @@ document.addEventListener('keydown', (e) => {
     return;
   }
   if (k === 'Escape') {
-    if (S.busy && (S.drawer?.kind === 'job' || S.drawer?.kind === 'forage' || S.run)) S.stop = true;
+    if (S.busy && (S.drawer?.kind === 'underway' || S.drawer?.kind === 'forage' || S.run)) S.stop = true;
     else if (S.trip) closeTrip();
     else if (S.drawer?.kind === 'forage' && S.drawer.done) forageDone();
     else closeDrawer();
@@ -2461,9 +2479,9 @@ const aGame = new Promise((r) => {
 }); // window.ui.ready: settles once there is a game to look at
 let buildId = 'unknown';
 
-/** After a job, when nothing is under way and the run goes on: the autosave slot. A failure says nothing over the job's result. */
+/** After a verb, when nothing is under way and the run goes on: the autosave slot. A failure says nothing over the verb's result. */
 async function autosave(v) {
-  if (!v.job?.finished || v.job.outcome === 'refused' || v.combat || v.outcome !== 'surviving') return;
+  if (!v.underway?.finished || v.underway.outcome === 'refused' || v.combat || v.outcome !== 'surviving') return;
   const meta = saveMeta(); // read now: the page takes presses again while the save is written, and a press changes S.view
   S.savedMinute = v.minute;
   try {
