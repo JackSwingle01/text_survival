@@ -168,4 +168,24 @@ public class NpcKitTests(ITestOutputHelper output)
         output.WriteLine(string.Join("\n", log.Where(e => e is PickedUp or Moved or NeedDropped or Drank)));
         Assert.Contains(log, e => e is Drank d && d.Tile == camp);
     }
+
+    /// Setting out with Stagnant water in its skin and fresh water on the camp pile: it pours the Stagnant water out and
+    /// tops up from the pile, so it leaves carrying fresh water, and none of the pile's water went into the Stagnant skin.
+    [Fact]
+    public void SettingOut_WithStagnantWaterInTheSkin_ItLeavesWithFreshWater()
+    {
+        var (w, npc, camp) = Alone(Sticks);
+        var pack = MindOf(npc).Pack;
+        Give(npc, "waterskin", "fire_striker");
+        TestKit.Give(pack, Resource.Tinder, 0.25);
+        Items.Add(pack, Resource.Water, 0.5, [new HeldEffect(EffectKind.Stagnant, 1, false)]);
+        var pile = Items.PileAt(w, camp);
+        TestKit.Give(pile, Resource.Water, 3);
+        SetOut(w, npc, camp);
+        double carried = Items.Have(pack, Resource.Water);
+        Assert.True(carried > 0.1, $"it left with {carried} L");
+        Assert.Equal(0, Effects.Severity(Items.AmountEffectsOf(pack, Resource.Water), EffectKind.Stagnant));
+        Assert.Equal(0, Effects.Severity(Items.AmountEffectsOf(pile, Resource.Water), EffectKind.Stagnant));
+        Assert.Equal(3 - carried, Items.Have(pile, Resource.Water), 6);
+    }
 }

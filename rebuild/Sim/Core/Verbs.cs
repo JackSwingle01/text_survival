@@ -174,6 +174,7 @@ public static class Verbs
                     if (kg > 0)
                     {
                         carried.Add(($"Put down {Names.Of(r)}", new PutDown(who, r, kg), 1));
+                        if (Items.InContainers(r)) carried.Add(($"Pour out {Names.Of(r)}", new PourOut(who, kg), 1));
                         foreach (var c in Caches.At(world, agent.Tile))
                             if (!Caches.IsBuried(world.Caches[c].Kind)) carried.Add(($"Put {Names.Of(r)} in the {Names.Of(world.Caches[c].Kind)}", new PutDown(who, r, kg, c), 1));
                         if (Items.Resources[r].Category == ResourceCategory.Food) carried.Add(($"Bury {Names.Of(r)} in the snow", new Bury(who, r, kg), 1));

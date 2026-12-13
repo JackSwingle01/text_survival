@@ -124,6 +124,7 @@ public static class Work
         Worked<PutDownGear>("putdowngear", "putdown", Hold.Busy, offer: (_, _, p, v) => v with { Gear = p.Gear }),
         Worked<PickUpGear>("pickupgear", "take", Hold.Busy, offer: (_, _, u, v) => v with { Gear = u.Gear }),
         Worked<BuryBody>("burybody", "dig", Hold.Labouring),
+        Worked<PourOut>("pourout", "putdown", Hold.Busy, offer: (_, _, _, v) => v with { Resource = Resource.Water }),
     ];
 
     public static Hold GatherHold(World world, PoolId pool) => Pools.Def(world, pool) switch
@@ -360,7 +361,7 @@ public static class Work
         Butcher => ButcherNeeds,
         WalkAbout => [Faculty.Speed, Faculty.Perception],
         Eat or Drink => [Crippled.ToEat(species)],
-        UseRemedy or Wash or PickUp or PutDown or PickUpGear or PutDownGear or BuryBody or SearchBody => [Faculty.Dexterity],
+        UseRemedy or Wash or PourOut or PickUp or PutDown or PickUpGear or PutDownGear or BuryBody or SearchBody => [Faculty.Dexterity],
         _ => [],
     };
 
@@ -433,6 +434,9 @@ public static class Work
                 return WashingWater(world, agent, pack) == null
                     ? new(NoWashingWater, new MissingResource(Resource.Water, WashLiters - Items.Have(pack, Resource.Water)))
                     : null;
+            case PourOut p:
+                if (p.Liters <= 0) throw new ArgumentOutOfRangeException(nameof(activity), p.Liters, "Pour out a positive amount");
+                return Items.Have(pack, Resource.Water) <= 0 ? new("no water to pour out", new MissingResource(Resource.Water, p.Liters)) : null;
             case PutDown { Into: CacheId into } s:
                 if (s.Kg <= 0) throw new ArgumentOutOfRangeException(nameof(activity), s.Kg, "Put in a positive amount");
                 if (CacheHere(world, agent, into) is not { } putIn) return new("no such cache here");
@@ -773,6 +777,9 @@ public static class Work
                         events.Add(new EffectStarted(world.Minute, agent.Id, agent.Tile, EffectKind.Nauseous));
                     return new WorkSession { Activity = activity, TargetMinutes = DrinkMinutes };
                 }
+            case PourOut p:
+                events.Add(new PouredOut(world.Minute, agent.Id, agent.Tile, Items.Take(pack, Resource.Water, p.Liters)));
+                return new WorkSession { Activity = activity };
             case PutDown { Into: CacheId into } s:
                 PutIn(world, agent, pack, s.Resource, s.Kg, s.Pieces, into, events);
                 return new WorkSession { Activity = activity };
@@ -977,7 +984,7 @@ public static class Work
                     Remains.LayOutKit(world, dead, new Cause(dead.Id, $"what {Cause.Describe(world, dead.Id)} carried, searched from their body"));
                     return Searched;
                 }
-            case PutDown or PickUp or Bury or RepairCache or Wear or TakeOff or PutDownGear or PickUpGear:
+            case PourOut or PutDown or PickUp or Bury or RepairCache or Wear or TakeOff or PutDownGear or PickUpGear:
                 return null; // done on the first minute; the agent waits out the rest
             case WalkAbout:
                 Pools.Search(world, agent, Traversal.TravelSearchPct * Body.Perception(agent.Body, Fire.AbilityContextFor(world, agent)) / 60.0, events);
