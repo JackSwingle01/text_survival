@@ -13,7 +13,6 @@ namespace Survival;
 [JsonDerivedType(typeof(SiteShelter), "shelter")]
 [JsonDerivedType(typeof(SiteCache), "cache")]
 [JsonDerivedType(typeof(SiteFind), "find")]
-[JsonDerivedType(typeof(SiteEvent), "event")]
 public abstract record SiteFeature
 {
     public double Chance { get; init; } = 1;
@@ -35,7 +34,6 @@ public sealed record SmallGameEntry(Species Animal, double Weight);
 public sealed record SiteSmallGame(double Density, IReadOnlyList<SmallGameEntry> Animals) : SiteFeature;
 /// A found cache of its kind (shelters.json caches), placed by Caches when the world is made.
 public sealed record SiteCache(string Name, CacheKind Cache) : SiteFeature;
-public sealed record SiteEvent(string Event) : SiteFeature;
 public sealed record SiteFind(string Find) : SiteFeature;
 /// What it gives now and the most it can be improved to; a cap left out is the kind's (shelters.json kinds). Placed by Shelters.
 public sealed record SiteShelter(string Name, ShelterKind Type, double Insulation, double Overhead, double Wind,
