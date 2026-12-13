@@ -9,13 +9,11 @@ sealed class BandFrontEnd
 {
     public const string Commands = """
         Band commands (--band), one to an argument (or a line of stdin):
-          band                 the day, the people and their needs, the grounds the band knows, what can be built
+          band                 the day, the people and their needs, the grounds the band knows, the jobs they can be set
           day JOB...          sets each named person a job and plays the day to dusk and the night to dawn; JOB is
-                               NAME=KIND[:ARG][@X,Y]. KIND forage (ARG food, fuel, materials...), trap, hunt, build (ARG any
-                               recipe, a camp's listed by band), process, water (fetch water
-                               for the camp from wherever they know it), explore (ground they have never seen, back by
-                               dusk; no X,Y). X,Y is where; left out, a forager, trapper or
-                               hunter picks the ground, anyone else works at camp. Anyone not named is free for the day
+                               NAME=KIND[:ARG][@X,Y], KIND and ARG as band lists the jobs: forage:food, build:lean_to.
+                               X,Y is where; left out, a forager, trapper or hunter picks the ground, anyone else works
+                               at camp, and an explorer always picks. Anyone not named is free for the day
           quit
         """;
 
@@ -74,13 +72,15 @@ sealed class BandFrontEnd
         }
         var parts = rest.Split(':', 2);
         string kind = parts[0], arg = parts.Length > 1 ? parts[1] : "";
-        return kind.ToLowerInvariant() switch
-        {
-            "forage" => new BandJobDto(who.Id, kind, x, y, Focus: arg.Length > 0 ? arg : null),
-            "build" => new BandJobDto(who.Id, kind, x, y, Recipe: arg),
-            _ => new BandJobDto(who.Id, kind, x, y),
-        };
+        bool Is(string a, string? b) => string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
+        var job = _view.Jobs.FirstOrDefault(j => Is(kind, j.Kind) && (j.Focus == null || Is(arg, j.Focus)))
+            ?? throw new ArgumentException($"No job '{rest}': band lists them");
+        if (job.Choices.Count == 0) return new BandJobDto(who.Id, job.Kind, x, y, job.Focus);
+        var choice = job.Choices.FirstOrDefault(c => Is(arg, c.Id)) ?? throw new ArgumentException($"No {kind} '{arg}': band lists them");
+        return new BandJobDto(who.Id, job.Kind, x, y, Recipe: choice.Id);
     }
+
+    static string Word(AskableJobDto j) => j.Kind.ToLowerInvariant() + (j.Focus is { } f ? ":" + f.ToLowerInvariant() : j.Choices.Count > 0 ? ":ARG" : "");
 
     void Show()
     {
@@ -88,7 +88,8 @@ sealed class BandFrontEnd
         foreach (var p in _view.People)
             _out.WriteLine($"  {p.Name}: {(p.Alive ? p.Wants.Count > 0 ? string.Join(", ", p.Wants) : "well" : "dead")}");
         _out.WriteLine("  Grounds: " + string.Join("; ", _view.Grounds.Select(g => $"{g.Terrain} @{g.X},{g.Y}")));
-        _out.WriteLine("  Builds: " + string.Join(", ", _view.Builds.Select(b => b.Id)));
+        foreach (var j in _view.Jobs)
+            _out.WriteLine($"  {Word(j)}: {j.Label}{(j.Choices.Count > 0 ? $" (ARG {string.Join(", ", j.Choices.Select(c => c.Id))})" : "")}");
     }
 
     static BandViewDto Read(string json) => JsonSerializer.Deserialize(json, HostJson.Default.BandViewDto) ?? throw new JsonException("The host gave no view");

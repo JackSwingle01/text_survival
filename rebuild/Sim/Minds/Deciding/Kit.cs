@@ -88,7 +88,7 @@ internal sealed partial class Deciding
 
     Next? PutDownSpare(ISet<Resource> keep)
     {
-        var (r, kg) = Items.KgByResource(pack).Keys.Where(r => !keep.Contains(r) && SpareKg(r) > DustKg)
+        var (r, kg) = StockableKg().Keys.Where(r => !keep.Contains(r) && SpareKg(r) > DustKg)
             .Select(r => (r, Kg: Items.WouldMoveKg(pack, r, SpareKg(r)))).OrderByDescending(x => x.Kg).ThenBy(x => x.r).FirstOrDefault();
         return kg > DustKg && Allowed<PutDown>(p => p.Resource == r && p.Into == null, p => p with { Kg = kg }) is { } put ? new(put, 1, 1) : null;
     }

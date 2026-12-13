@@ -73,7 +73,7 @@ internal sealed partial class Deciding
 
     static double Units(Req req, IReadOnlyDictionary<Resource, double>? kg) => kg == null ? 0 : req.AnyOf.Sum(r => kg.GetValueOrDefault(r) * req.PerKg(r));
 
-    internal double StockShort(Req stock) => CampShort(stock) - Units(stock, Items.KgByResource(pack));
+    internal double StockShort(Req stock) => CampShort(stock) - Units(stock, StockableKg());
 
     double CampShort(Req stock) => stock.Amount - Units(stock, CampPile);
 

@@ -311,19 +311,56 @@ public static class Narration
         string.Join(", ", what.Split(", ", StringSplitOptions.RemoveEmptyEntries).Select(part =>
             Items.GearKinds.Values.Any(g => g.Name == part) ? part.ToLowerInvariant() : part));
 
-    /// The answer to a proposal, and when it is no, which reason it was.
+    /// The answer to a proposal; a no names its cause and, where there is one, what would change it.
     static (string, Tone) AnswerLine(World world, Answered x, string who, string to) => (x.Proposal, x.Answer) switch
     {
-        (Proposal.WouldYou, Answer.Agreed) => ($"{who} agrees to {BandWords.Job(world, x.Job!)}.", Tone.Good),
-        (Proposal.WouldYou, Answer.ThinksTooLittle) => ($"{who} will not work for {to}: they do not think enough of {to}.", Tone.Bad),
-        (Proposal.WouldYou, Answer.SeeingToItself) => ($"{who} will not take on work: they have themselves to see to first.", Tone.Bad),
-        (Proposal.ComeWithMe, Answer.Agreed) => ($"{who} agrees to come with {to}.", Tone.Good),
         (Proposal.GoYourOwnWay, _) => ($"{Names.Cap(to)} and {who} go separate ways.", Tone.Plain),
-        (Proposal.ComeWithMe, Answer.ThinksTooLittle) => ($"{who} will not come with {to}: they do not think enough of {to}.", Tone.Bad),
-        (Proposal.ComeWithMe, Answer.SeeingToItself) => ($"{who} will not come with {to}: they have themselves to see to first.", Tone.Bad),
-        (_, Answer.ThinksTooLittle) => ($"{who} will not give {to} {Asked(x.Proposal)}: they do not think enough of {to}.", Tone.Bad),
-        (_, Answer.NoneToSpare) => ($"{who} has no {Asked(x.Proposal)} to spare.", Tone.Bad),
-        _ => throw new NotSupportedException($"No line for {x.Answer} to {x.Proposal}"),
+        (Proposal.WouldYou, Answer.Agreed) => ($"{who} agrees to {BandWords.Job(world, x.Job!)}.", Tone.Good),
+        (Proposal.ComeWithMe, Answer.Agreed) => ($"{who} agrees to come with {to}.", Tone.Good),
+        (_, Answer.Agreed) => throw new NotSupportedException($"An agreed {x.Proposal} is told by its gift"),
+        _ => ($"{who} refuses {WhatWasAsked(world, x, to)}: {Because(x, to)}.", Tone.Bad),
+    };
+
+    static string WhatWasAsked(World world, Answered x, string to) => x.Proposal switch
+    {
+        Proposal.WouldYou => $"to {BandWords.Job(world, x.Job!)}",
+        Proposal.ComeWithMe => $"to come with {to}",
+        Proposal.AskForWater or Proposal.AskForFood => $"{to} {Asked(x.Proposal)}",
+        Proposal.GoYourOwnWay => throw new NotSupportedException("Parting is never refused"),
+    };
+
+    static string Because(Answered x, string to) => x.Answer switch
+    {
+        Answer.ThinksTooLittle => $"their opinion of {to} is {Signed(x.Opinion!.Value)}, and {Takes(x.Proposal)} takes {Signed(Proposals.AgreesAtOpinion(x.Proposal))}; "
+            + "time together, gifts and help at their camp raise it",
+        Answer.SeeingToItself => $"they are {CriticalWord(x.Need!.Value)}, and see to that first",
+        Answer.NoneToSpare => "they have none to spare",
+        Answer.Agreed => throw new NotSupportedException("An agreed proposal has no cause to give"),
+    };
+
+    static string Takes(Proposal p) => p switch
+    {
+        Proposal.WouldYou => "work",
+        Proposal.ComeWithMe => "coming along",
+        Proposal.AskForWater or Proposal.AskForFood => "sharing",
+        Proposal.GoYourOwnWay => throw new NotSupportedException("Parting needs no one's consent"),
+    };
+
+    /// As the page writes an opinion, a sign and two places; rounded down, so one that fell short never reads as the line itself.
+    static string Signed(double opinion)
+    {
+        double hundredths = Math.Floor(Math.Round(opinion * 100, 6));
+        return (hundredths > 0 ? "+" : hundredths < 0 ? "\u2212" : "") + Math.Abs(hundredths / 100).ToString("0.00", CultureInfo.InvariantCulture);
+    }
+
+    static string CriticalWord(Stat need) => need switch
+    {
+        Stat.Warmth => "freezing",
+        Stat.Water => "parched",
+        Stat.Food => "starving",
+        Stat.Rest => "close to dropping from lack of sleep",
+        Stat.Health => "badly hurt",
+        Stat.Dirty or Stat.Company => throw new ArgumentOutOfRangeException(nameof(need), need, "Never Critical"),
     };
 
     static string Asked(Proposal p) => p == Proposal.AskForWater ? "water" : "food";

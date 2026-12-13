@@ -154,9 +154,10 @@ public sealed record ProjectDto(string Recipe, string Name, double ProgressPct);
 
 public sealed record BodyDto(double CoreTempF, double BloodPct, double CaloriesKcal, double HydrationMl, double RestedPct,
     IReadOnlyList<EffectDto> Effects, IReadOnlyList<BodyFunctionDto> Impaired, IReadOnlyList<InjuryDto> Injuries,
-    IReadOnlyList<SkillDto> Skills, double ClothingClo, ClothingHeatDto ClothingHeat);
-/// The clothing's heat store: Pct, how full, 0 to 1; CapacityF, what it holds when full, in degrees of core warmth.
-public sealed record ClothingHeatDto(double Pct, double CapacityF);
+    IReadOnlyList<SkillDto> Skills, ClothingDto Clothing);
+/// What the clothing bar shows. Its heat store: Pct, how full, 0 to 1; CapacityF, what it holds when full, in degrees of
+/// core warmth. Clo: its insulation.
+public sealed record ClothingDto(double Pct, double CapacityF, double Clo);
 /// Text: as the body screen lists it; Kind: its InjuryKind as a code, for the page's flash; Cause: what dealt
 /// it; Dealt: the minute its latest blow landed or frostbite broke the skin, which the page marks as new until
 /// the body is looked at; Severity: how bad, 0 to 1, which sizes the page's feedback as it lands.
@@ -294,16 +295,18 @@ public sealed record TileFeatureDto(string Kind, string Name, bool Undiscovered)
 /// An actor on the tile, and its insides in lines: stats by tier, effects, a herd's state and hunger.
 public sealed record ActorDetailDto(int Id, string Name, string Doing, IReadOnlyList<string> Lines);
 
-/// The band's view: its day, its people, the camp pile, where they can be sent and what they can build, the
+/// The band's view: its day, its people, the camp pile, where they can be sent, the jobs AskableJobs lets them be set, the
 /// last dusk report, and the valley live.
 public sealed record BandViewDto(string When, IReadOnlyList<MemberDto> People, double FoodKcal, double FuelKg, double WaterL, IReadOnlyList<GroundDto> Grounds,
-    IReadOnlyList<BandChoiceDto> Builds, IReadOnlyList<string> Report, bool Over, ObserverViewDto Live);
+    IReadOnlyList<AskableJobDto> Jobs, IReadOnlyList<string> Report, bool Over, ObserverViewDto Live);
+/// A job as the leader picks it: Kind and Focus as a BandJobDto sends them back; Choices, what a build makes, sent back as its Recipe.
+public sealed record AskableJobDto(string Label, string Kind, string? Focus, IReadOnlyList<BandChoiceDto> Choices);
 /// Id: what a job names; Name: what the leader reads.
 public sealed record BandChoiceDto(string Id, string Name);
-/// Wants: each stat at Want or above, in words, the most pressing first. X, Y: where they are. ClothingHeat: their
-/// clothing's heat store, as the body view carries the player's.
+/// Wants: each stat at Want or above, in words, the most pressing first. X, Y: where they are. Clothing: their
+/// clothing's heat store and insulation, as the body view carries the player's.
 public sealed record MemberDto(int Id, string Name, bool Alive, IReadOnlyList<string> Wants, int X, int Y,
-    ClothingHeatDto ClothingHeat);
+    ClothingDto Clothing);
 public sealed record GroundDto(int X, int Y, string Terrain);
 /// The jobs a leader sets at dawn: Kind a JobKind's name; X and Y where it is done, the camp without them.
 /// A watched day's moment: the valley live, whether it has reached the dusk report and whether the night after it has reached first

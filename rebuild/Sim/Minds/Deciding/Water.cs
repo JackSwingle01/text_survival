@@ -30,6 +30,9 @@ internal sealed partial class Deciding
 
     static bool Stagnant(Inventory held) => Effects.Severity(Items.AmountEffectsOf(held, Resource.Water), EffectKind.Stagnant) > 0;
 
+    IReadOnlyDictionary<Resource, double> StockableKg() =>
+        Items.KgByResource(pack).Where(x => x.Key != Resource.Water || !Stagnant(pack)).ToDictionary(x => x.Key, x => x.Value);
+
     static PlanStep DrinkStep(TileId at) => new(StepVerb.Drink, at, WorkMinutes: Work.DrinkMinutes);
 
     double MeltTripMinutes(Tree fire) => fire.Missing.Count > 0 || !SnowAt(Camp) ? double.PositiveInfinity
@@ -39,13 +42,13 @@ internal sealed partial class Deciding
     Pursuit StockCamp(Req stock, Goal goal)
     {
         if (AtCamp && Unload(stock) is { } put) return put;
-        Next? home = Units(stock, Items.KgByResource(pack)) > 1e-6 ? Home() : null;
+        Next? home = Units(stock, StockableKg()) > 1e-6 ? Home() : null;
         double shortUnits = StockShort(stock);
         if (shortUnits <= 1e-6 || Weather.IsDarkOut(world, world.Minute)) return home;
         var fire = goal == Goal.Water ? FirePlan(Camp, MeltFireHours) : null;
         double meltMinutes = fire != null ? MeltTripMinutes(fire) : double.PositiveInfinity;
-        // Water comes away only in the water containers: with none to fill, it is melted at camp.
-        double roomKg = stock.AnyOf.Max(RoomFor);
+        // Water comes away only in the water containers: with none to fill, or Stagnant water in them that would make the fill Stagnant, it is melted at camp.
+        double roomKg = stock.AnyOf.Max(r => r == Resource.Water && Stagnant(pack) ? 0 : RoomFor(r));
         bool inContainers = stock.AnyOf.All(Items.InContainers);
         if ((!inContainers || roomKg > DustKg) && GatherSite(stock with { Amount = shortUnits }, goal, Priority.Want, site: Camp) is var (tile, leaf)
             && RoundTripMinutes(tile) + leaf.WorkMinutes is var tripMinutes && tripMinutes < meltMinutes)
@@ -65,7 +68,7 @@ internal sealed partial class Deciding
 
     double RoundTripMinutes(TileId t) => FromHere().Minutes[t] + ToSite(Camp).MinutesTo(t, FromHere().Minutes[t]);
 
-    Next? Unload(Req stock) => Items.KgByResource(pack).Where(x => x.Value > DustKg && stock.AnyOf.Contains(x.Key))
+    Next? Unload(Req stock) => StockableKg().Where(x => x.Value > DustKg && stock.AnyOf.Contains(x.Key))
         .Select(x => Allowed<PutDown>(p => p.Resource == x.Key && p.Into == null)).FirstOrDefault(p => p != null) is { } down ? new(down, 1, 1) : null;
 
     Next? Home() => GoTo(Camp);
@@ -102,7 +105,7 @@ internal sealed partial class Deciding
                 if (refused == null && RoomFor(r) > DustKg) return new(take, 1, 1);
                 if ((refused != null && refused.Missing is not MissingState { Lack: Lack.PackRoomKg }) || Items.InContainers(r)) continue;
                 int rung = Array.IndexOf(Survival.Priorities.Ladder, goal);
-                var lower = Items.KgByResource(pack).Where(x => SpareKg(x.Key) > DustKg && !Fire.IsStrikeMaking(x.Key) && RungOf(x.Key) > rung)
+                var lower = StockableKg().Where(x => SpareKg(x.Key) > DustKg && !Fire.IsStrikeMaking(x.Key) && RungOf(x.Key) > rung)
                     .OrderByDescending(x => RungOf(x.Key)).ThenByDescending(x => x.Value).ThenBy(x => x.Key).Select(x => x.Key).Cast<Resource?>().FirstOrDefault();
                 if (lower is not Resource down) continue;
                 double spareKg = SpareKg(down), freeKg = Math.Min(spareKg, kg - RoomKg);

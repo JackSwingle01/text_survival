@@ -44,7 +44,7 @@ import {
   esc,
   px,
   tip,
-  clothingHeld,
+  clothingTip,
   veilKey,
   deathFacts,
   lastHurt,
@@ -752,10 +752,9 @@ function renderPanels() {
       'thermostat',
       'Temperature',
       `${statBar('temp', 'thermostat', warm.pct, vitalTip(warm), LOW(warm.pct), FINE('warmth', warm.pct), trendMark('warmth'))}
-      ${statBar('warmth', 'apparel', b.clothingHeat.pct, tip('Clothing', [clothingHeld(b.clothingHeat)]), '')}
+      ${statBar('warmth', 'apparel', b.clothing.pct, tip(...clothingTip(b.clothing)), '')}
       ${statRow('air', 'Air', deg(c.airF))}
-      ${statRow('device_thermostat', 'Feels like', `<button class="link" data-open="feels">${deg(v.feels.totalF)}</button>`, v.feels.totalF < 20 ? 'stat-row__value--cold' : '')}
-      ${statRow('checkroom', 'Clothing', `${b.clothingClo} clo`)}`,
+      ${statRow('device_thermostat', 'Feels like', `<button class="link" data-open="feels">${deg(v.feels.totalF)}</button>`, v.feels.totalF < 20 ? 'stat-row__value--cold' : '')}`,
     )}
     ${panel(
       'favorite',
@@ -1667,7 +1666,7 @@ function renderBody(d, v) {
     ${b.impaired.length ? section('Impaired', `<div class="caps">${b.impaired.map((c) => `<div class="cap"><span>${esc(c.name)}</span><span class="minibar" style="--c:${c.pct < 0.7 ? 'var(--minus)' : 'var(--bone-2)'}"><i style="width:${c.pct * 100}%"></i></span><span class="num">${pct(c.pct)}</span></div>`).join('')}</div>`) : ''}
     ${b.injuries.length ? section('Injuries', `<div class="factors">${b.injuries.map((i) => `<div class="kv minus${freshCls(i, d.seen)}">${img('ui/blood')}${injuryText(i)}<span class="v"></span></div>`).join('')}</div>`) : ''}
     ${section('Feels like', `<div class="feels"><span class="big">${deg(f.totalF)}</span></div><div class="factors">${feelsShares(f)}</div>`)}
-    ${section('Wearing', v.pack.worn.map((gr) => `<div class="slot"><span class="where">${esc(gr.slot ?? '')}</span><span class="nm">${esc(gr.name)}</span><span class="minibar" style="--c:${gr.conditionPct < 0.5 ? 'var(--minus)' : 'var(--lichen)'}"><i style="width:${gr.conditionPct * 100}%"></i></span></div>`).join(''), `${b.clothingClo} clo`)}
+    ${section('Wearing', v.pack.worn.map((gr) => `<div class="slot"><span class="where">${esc(gr.slot ?? '')}</span><span class="nm">${esc(gr.name)}</span><span class="minibar" style="--c:${gr.conditionPct < 0.5 ? 'var(--minus)' : 'var(--lichen)'}"><i style="width:${gr.conditionPct * 100}%"></i></span></div>`).join(''), `${b.clothing.clo} clo`)}
     ${b.skills.length ? section('Skills', b.skills.map((s) => `<div class="kv">${img('ui/confirm')}<span>${esc(s.name)}</span><span class="v">${s.level}</span></div>`).join('')) : ''}`,
   );
 }

@@ -44,6 +44,23 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
     static VerbDto Find(ViewDto v, Func<VerbDto, bool> match, string what) =>
         AllVerbs(v).FirstOrDefault(match) ?? throw new Xunit.Sdk.XunitException($"No verb {what} in: {string.Join(", ", AllVerbs(v).Select(x => x.Label))}");
 
+    /// The Tribe page's job menu, as the band's view carries it, and the player's "Would you...?" offer the same jobs under the same
+    /// labels: a build once for each thing it may make, the page's second choice.
+    [Fact]
+    public void The_tribe_page_and_would_you_offer_the_same_jobs_by_the_same_labels()
+    {
+        var band = JsonSerializer.Deserialize(new BandHost().New(Seed), HostJson.Default.BandViewDto)!;
+        var h = new GameHost();
+        h.NewGame(Seed);
+        var v = Parse(h.View());
+        var wouldYou = v.LocationFeatures.SelectMany(t => t.Menu).Single(x => x.Kind == "work");
+
+        var page = band.Jobs.SelectMany(j => j.Choices.Count == 0 ? [j.Label] : j.Choices.Select(c => $"{j.Label} {Names.A(Names.Lower(c.Name))}"));
+
+        Assert.Equal(page, wouldYou.Variants!.Select(x => x.Label));
+        Assert.Contains(band.Jobs, j => j.Kind == "Build" && j.Choices.Any(c => c.Id == "lean_to"));
+    }
+
     /// The companion at camp offers the proposals: each, taken, ends at once with its answer as a line in the log.
     [Fact]
     public void The_companion_offers_give_ask_and_come_with_me_and_answers_each_in_the_log()
@@ -58,7 +75,7 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         Assert.StartsWith("You give ", Answer(v, "ui/give").Text);
 
         v = Run(h, Person(v).Menu.Single(x => x.Label == "Ask for water"));
-        Assert.Contains(v.Log.TakeLast(2), l => l.Icon == "ui/ask" && l.Text.Contains("water to spare") || l.Icon == "ui/give" && l.Text.Contains("gives you"));
+        Assert.Contains(v.Log.TakeLast(2), l => l.Icon == "ui/ask" && l.Text.Contains("refuses you water") || l.Icon == "ui/give" && l.Text.Contains("gives you"));
 
         v = Run(h, Person(v).Menu.Single(x => x.Kind == "together"));
         Assert.EndsWith("agrees to come with you.", Answer(v, "ui/together").Text);
@@ -123,19 +140,21 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
 
     static IReadOnlyList<VerbDto> FireMenuOf(ViewDto v) => v.LocationFeatures.Single(t => t.Kind == "fire").Menu;
 
-    /// The clothing's heat store reaches the body's view as the sim holds it: its share full, and what it holds when full,
-    /// so the page can draw the old web game's warmth bar.
+    /// The clothing reaches the body's view as the sim holds it: its heat store's share full, what it holds when full, and
+    /// its insulation, so the page can draw the one clothing bar and its tip.
     [Fact]
-    public void The_body_view_carries_the_clothing_heat_store_and_its_capacity()
+    public void The_body_view_carries_the_clothing_heat_store_its_capacity_and_insulation()
     {
         var h = new GameHost();
         h.NewGame(Seed);
         var body = h.World.Agent(AgentId.Player).Body;
         body.ClothingHeatBufferPct = 0.42;
-        var heat = Parse(h.View()).Body.ClothingHeat;
-        Assert.Equal(0.42, heat.Pct, 3);
+        var clothing = Parse(h.View()).Body.Clothing;
+        Assert.Equal(0.42, clothing.Pct, 3);
         Assert.True(body.ClothingWeightKg > 0);
-        Assert.Equal(Body.ClothingHeatCapacityF(body.ClothingWeightKg), heat.CapacityF, 2);
+        Assert.Equal(Body.ClothingHeatCapacityF(body.ClothingWeightKg), clothing.CapacityF, 2);
+        Assert.True(body.ClothingClo > 0);
+        Assert.Equal(body.ClothingClo, clothing.Clo, 2);
     }
 
     /// With no snow on the tile the fire's menu does not offer melting it.

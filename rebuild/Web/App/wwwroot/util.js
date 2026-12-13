@@ -318,11 +318,23 @@ export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ESC[c]);
 /** Text for the pixel face: it draws "fi" and "fl" as one glyph, so a zero-width non-joiner keeps them apart. */
 export const px = (s) => esc(s).replace(/f(?=[il])/g, 'f‌');
 
-/** The clothing's heat store, ClothingHeatDto, as the old web game's tooltip read it: held over capacity, in °F. */
-export const clothingHeld = (h) => `${(h.pct * h.capacityF).toFixed(1)}°F / ${h.capacityF.toFixed(1)}°F`;
+/** The clothing bar's tip, wherever the bar shows: its stats, from ClothingDto, each named with a muted line saying what
+ *  it is. [title, lines], for tip on the game page or titleTip where there is no hover tip. */
+export const clothingTip = (c) => [
+  'Clothing',
+  [
+    `Warmth held: ${(c.pct * c.capacityF).toFixed(1)}°F of ${c.capacityF.toFixed(1)}°F`,
+    'm:Heat the clothes have stored, from a fire or work, spent before the body cools.',
+    `Insulation: ${c.clo} clo`,
+    "m:How much the clothes slow the body's heat loss.",
+  ],
+];
 
 /** A hover tip: title, then lines; a line may start g: for good, b: for bad or m: for muted. */
 export const tip = (title, lines = []) => `data-tip="${esc([title, ...lines].join('|'))}"`;
+/** The same tip as a native title, for a page without the hover tip: a line each, the marks dropped. */
+export const titleTip = (title, lines = []) =>
+  `title="${esc([title, ...lines.map((l) => l.replace(/^[gbm]:/, ''))].join('\n'))}"`;
 
 /** A URL that names a seed or a scenario starts that game at once; any other opens
  *  the start screen. */

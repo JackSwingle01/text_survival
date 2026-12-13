@@ -154,7 +154,8 @@ public sealed record Witnessed(long Minute, AgentId Who, TileId Tile, IReadOnlyL
 public sealed record Gave(long Minute, AgentId Who, AgentId To, TileId Tile, Resource Resource, double Kg, int Pieces, bool Needed) : WorldEvent(Minute, Tile);
 public enum TalkEnd { Left, FellAsleep, Died }
 public sealed record TalkEnded(long Minute, AgentId Who, AgentId With, TileId Tile, int MinutesShared, TalkEnd Why) : WorldEvent(Minute, Tile);
-public sealed record Answered(long Minute, AgentId Who, AgentId To, TileId Tile, Proposal Proposal, Answer Answer, Job? Job = null) : WorldEvent(Minute, Tile);
+public sealed record Answered(long Minute, AgentId Who, AgentId To, TileId Tile, Proposal Proposal, Answer Answer, Job? Job = null,
+    double? Opinion = null, Stat? Need = null) : WorldEvent(Minute, Tile);
 /// A person at Need asked another for water or food before going for its own (Proposals.Made).
 public sealed record Asked(long Minute, AgentId Who, AgentId Of, TileId Tile, Stat For) : WorldEvent(Minute, Tile);
 /// A person travelling with others set out from Tile on a plan at Need or worse: it says what for.
