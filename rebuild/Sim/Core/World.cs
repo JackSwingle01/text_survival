@@ -26,7 +26,7 @@ public sealed class World
     public long Minute { get; set; }
     internal WeatherTimeline? WeatherCache;
     /// Owned by Tracks.
-    internal SkyTimeline? ErosionCache, SnowfallCache;
+    internal SkyTimeline? SnowfallCache;
     /// By what a tile lets in of the sky.
     internal Dictionary<Exposure.SkyReachOf, SkyTimeline> WeatheringCaches = [];
     internal GeneratedMap? GeneratedMap;

@@ -540,13 +540,13 @@ public class TracksTests
         for (long t = 1; t <= 30 * 1440; t++)
         {
             sum += Tracks.ErosionPerMinute(Weather.At(w, t));
-            if (t % 101 == 0) Assert.Equal(sum, Tracks.ErosionAt(w, t), 1e-6);
+            if (t % 101 == 0) Assert.Equal(sum, TestKit.ErosionAt(w, t), 1e-6);
         }
-        Assert.Equal(sum, Tracks.ErosionAt(w, 30 * 1440), 1e-6);
+        Assert.Equal(sum, TestKit.ErosionAt(w, 30 * 1440), 1e-6);
         // Asked in any order, from a fresh cache, it answers the same.
         var fresh = new World { Seed = seed };
-        Assert.Equal(Tracks.ErosionAt(w, 12345), Tracks.ErosionAt(fresh, 12345));
-        Assert.Equal(0, Tracks.ErosionAt(fresh, 0));
+        Assert.Equal(TestKit.ErosionAt(w, 12345), TestKit.ErosionAt(fresh, 12345));
+        Assert.Equal(0, TestKit.ErosionAt(fresh, 0));
     }
 
     [Fact]
@@ -648,7 +648,7 @@ public class TracksGoldenTests
     [InlineData(42, 161908.29485801823)]
     [InlineData(2048, 161158.55805098984)]
     public void Erosion_After30SeededDays_MatchesTheOldAccumulator(int seed, double old) =>
-        Assert.Equal(old, Tracks.ErosionAt(new World { Seed = seed }, 30 * 1440), 1e-6);
+        Assert.Equal(old, TestKit.ErosionAt(new World { Seed = seed }, 30 * 1440), 1e-6);
 
     // One person's prints: the minute they are gone, and freshness at 1 h, 6 h, 1 day, 2 days.
     // The overview's "~4 days calm" is 96.0 h. At 5 cm a print, the blizzard's 4.9 cm an hour buries it in 75

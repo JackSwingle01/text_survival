@@ -21,7 +21,7 @@ public readonly record struct TrackSign(Species Maker, double FreshnessPct, int 
     Direction Heading, long AgeMinutes, double Depth, int NorthSouthTraffic, int EastWestTraffic);
 
 /// Footprints, faded by their tile's ground's snow and by weathering, and trodden edges and tiles, settling and buried
-/// by snowfall. The sky is a pure function of (seed, minute), so its clocks are derived (ErosionAt, WeatheringAt,
+/// by snowfall. The sky is a pure function of (seed, minute), so its clocks are derived (WeatheringAt,
 /// SnowfallWeAt), never ticked or saved; prints and edges store the minute they
 /// were last added to and catch up on read.
 public static class Tracks
@@ -43,9 +43,6 @@ public static class Tracks
     public static double WeatheringPerMinute(WeatherSample s) =>
         ErosionPerMinute(s) - (s.SnowfallWeMPerMinute > 0 ? s.PrecipitationPct * PrecipitationUnits : 0);
 
-    /// The open sky's total erosion over minutes 1..minute, each under its own sky. Monotonic; an age is a difference of two.
-    public static double ErosionAt(World world, long minute) => ClockAt(world, minute, ErosionPerMinute, ref world.ErosionCache);
-
     /// Total weathering of a print on tile over minutes 1..minute: the sky as the tile lets it in (Exposure.ReachingTile).
     public static double WeatheringAt(World world, TileId tile, long minute)
     {
@@ -58,15 +55,7 @@ public static class Tracks
         return cache.At(world, minute);
     }
 
-    static double ClockAt(World world, long minute, Func<WeatherSample, double> perMinute, ref SkyTimeline? cache)
-    {
-        if (minute < 0) throw new ArgumentOutOfRangeException(nameof(minute), minute, "The sky's clocks start at minute 0");
-        // A pinned sky has been the sky since minute 0: World refuses to change it once the clock moves.
-        if (world.FixedWeather is WeatherSample sky) return perMinute(sky) * minute;
-        return (cache ??= new SkyTimeline(perMinute)).At(world, minute);
-    }
-
-    /// Snow fallen on open ground over minutes 1..minute, metres water-equivalent. Monotonic, like ErosionAt.
+    /// Snow fallen on open ground over minutes 1..minute, metres water-equivalent. Monotonic.
     public static double SnowfallWeAt(World world, long minute)
     {
         if (minute < 0) throw new ArgumentOutOfRangeException(nameof(minute), minute, "Snowfall is counted from minute 0");
