@@ -182,7 +182,7 @@ agent's id, so a seed replays the same.
 - `Deciding.Choose` in `Deciding/Deciding.cs`: Critical and Need in the ladder's order as today; at Want, draw, plan the
   drawn goal, and if its planner has no step draw again from the rest. Each planner runs at most once a decide.
 - The weights: one table beside `Priorities.Ladder`, read by goal kind and never by species.
-- The Kit goal's "first at every Want" goes: it is Upkeep at weight 1.
+- The Kit goal's "first at every Want" goes: it is Upkeep at weight 0.5.
 
 **Acceptance.**
 - Over many draws on a fixed state, each Want is picked in proportion to its weight: a test.
