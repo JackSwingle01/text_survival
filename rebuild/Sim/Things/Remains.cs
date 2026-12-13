@@ -29,11 +29,29 @@ public static class Remains
     public const double ScatterHours = 240;
     /// About sixty days at a thaw, two hundred and forty in a hard frost.
     public const double GoneHours = 1440;
-
     public static double SkeletalHours(double bodyKg) => SkeletalHours70Kg * Math.Cbrt(Math.Max(1, bodyKg) / 70);
 
     /// By Spoiling's air bands, so a carcass and the meat cut from it age alike.
     public static double HoursPerMinute(double airF) => Effects.AirFactor(ItemEffects.SpoilingGrowth, airF) / 60;
+
+    /// A person's body at any stage: lying where they fell, or the bones it scattered to.
+    public static bool IsHumanBody(World world, LocationFeature t) => t.Kind switch
+    {
+        LocationFeatureKind.Body => world.Agents.TryGetValue(new AgentId(t.Index), out var a) && a.Tile == t.Tile && LiesAsBody(a),
+        LocationFeatureKind.Carcass => Carcasses.Find(world, t.Tile, t.Index)?.Animal == Human,
+        LocationFeatureKind.Agent or LocationFeatureKind.Pool or LocationFeatureKind.Pile or LocationFeatureKind.Fire or LocationFeatureKind.Shelter
+            or LocationFeatureKind.Track or LocationFeatureKind.Trodden or LocationFeatureKind.Rack or LocationFeatureKind.Cache
+            or LocationFeatureKind.Bedding or LocationFeatureKind.Snare => false,
+    };
+
+    public static AgentId? PersonOf(LocationFeature t) => t.Kind == LocationFeatureKind.Body ? new AgentId(t.Index) : null;
+
+    /// Whatever is still on them goes into the ground with them: a person's pack and what they wore, or the bones.
+    public static void Bury(World world, LocationFeature t)
+    {
+        if (PersonOf(t) is { } person) Agents.Remove(world, person);
+        else Carcasses.Remove(world, t.Tile, Carcasses.Find(world, t.Tile, t.Index)!);
+    }
 
     public const string Human = nameof(Species.Human);
     public const string NothingOnIt = "there is nothing on it";
@@ -56,7 +74,6 @@ public static class Remains
     public static bool CarriesAnything(Agent dead) =>
         dead.Body.Worn.Count > 0 || Items.PackOf(dead) is { } pack && !Items.IsEmpty(pack);
 
-    /// Its pack and worn gear, onto the pile on its tile, as found: the body stays.
     public static void LayOutKit(World world, Agent dead, Cause pileCause)
     {
         var kit = Items.PackOf(dead) is { } pack ? Items.TakeEverything(pack) : new Inventory();

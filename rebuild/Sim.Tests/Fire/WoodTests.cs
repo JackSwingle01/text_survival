@@ -77,7 +77,7 @@ public class WoodTests(ITestOutputHelper output)
         var w = WithPools(new TreePool("Trees", Resource.BirchFirewood, 100));
         Axe(w);
         var camp = Map.Of(w).Camp;
-        Assert.Null(Sim.Step(w, new Gather(P, 0), 60).InterruptedReason); // down at 40 minutes, and some firewood cut
+        Assert.Null(Sim.Step(w, new Gather(P, 0), 60).Reason); // down at 40 minutes, and some firewood cut
         double progress = Pools.ChopProgressPct(w, new PoolId(camp, 0));
         Assert.True(progress > 0.55, $"{progress}");
 
@@ -106,7 +106,7 @@ public class WoodTests(ITestOutputHelper output)
         var w = WithPools(new TreePool("Trees", Resource.OakFirewood, 100)); // 3.6-4.4 kg pieces, more than a pack
         Axe(w);
         var r = Sim.Step(w, new Gather(P, 0), 200);
-        Assert.Equal(Work.PackFull, r.InterruptedReason);
+        Assert.Equal(Work.PackFull, r.Reason);
         Assert.Null(w.Tiles[Map.Of(w).Camp].Pile); // nothing spilled
         var id = new PoolId(Map.Of(w).Camp, 0);
         Assert.NotNull(Pools.NextPieceKg(w, id));
@@ -132,7 +132,7 @@ public class WoodTests(ITestOutputHelper output)
         var w = WithPools(new ForagePool("forage", 1.0, Pools.MixedForest), Deadfall());
         Know(w, 1);
         var byHand = Sim.Step(w, new Gather(P, 1), 6 * 60);
-        Assert.Equal("you need an axe", byHand.InterruptedReason); // the stop says what the refusal says
+        Assert.Equal("you need an axe", byHand.Reason); // the stop says what the refusal says
         Assert.True(Have(w, Branches) > 0 && Items.Have(Items.Pack(w, P), Resource.Stick) > 0);
         Assert.Equal(0, Have(w, Firewood));
         Assert.Equal("you need an axe", Sim.Refusal(w, new Gather(P, 1))?.Reason); // the firewood waits for an axe
@@ -141,7 +141,7 @@ public class WoodTests(ITestOutputHelper output)
         Axe(w);
         Items.Pack(w, P).Gear.Add(Items.Make("large_bag"));
         var withAxe = Sim.Step(w, new Gather(P, 1), 6 * 60);
-        Assert.Equal("nothing is left to take from the Deadfall", withAxe.InterruptedReason);
+        Assert.Equal("nothing is left to take from the Deadfall", withAxe.Reason);
         Assert.True(Have(w, Firewood) > 0);
         Assert.Equal("nothing is left to take from the Deadfall", Sim.Refusal(w, new Gather(P, 1))?.Reason);
         w.Minute += 365L * 24 * 60;

@@ -4,14 +4,14 @@ using Survival.Web;
 namespace Survival.Cli;
 
 /// The game as text, over the page's own boundary: it talks to GameHost only through NewGame, Act,
-/// View, Save and Load, and reads only the views. It starts verbs by their view id and runs a job
+/// View, Save and Load, and reads only the views. It starts verbs by their view id and runs each
 /// out in chunks of ChunkMinutes, the body's own sleep included, as the page does. It shows what the
 /// page shows and no more, in the form an agent playing from a script needs: where the page's player
-/// watches the clock run and presses Stop, a job here stops at news (News). dev adds the
+/// watches the clock run and presses Stop, an activity here stops at news (News). dev adds the
 /// commands that read the world itself (Dev).
 sealed class TextFrontEnd
 {
-    /// The game minutes each advance asks for: how soon after bad news a job stops. Held work is one
+    /// The game minutes each advance asks for: how soon after bad news an activity stops. Held work is one
     /// session however it is cut, so the chunk changes nothing else.
     public const int ChunkMinutes = 10;
     public const string DefaultSavePath = "rebuild-save.json";
@@ -32,7 +32,7 @@ sealed class TextFrontEnd
                                R: only R tiles round you, with coordinates
           inv                  the pack, gear and clothes
           body                 core temperature, stores, what the air feels like and why, effects, injuries, skills
-          stops on|off         whether a job stops at news: a new alert (shivering, bleeding, a predator near...) or
+          stops on|off         whether an activity stops at news: a new alert (shivering, bleeding, a predator near...) or
                                the fire here going out; on at the start, as the page's player would press Stop
           try COMMAND          COMMAND, but where it names a verb or command not on offer, a note instead of an
                                error that ends the session
@@ -110,10 +110,10 @@ sealed class TextFrontEnd
         Status();
     }
 
-    /// Saves, stopping the job under way first: for the end of a session however it ended.
+    /// Saves, stopping the activity under way first: for the end of a session however it ended.
     public void SaveOnExit(string path)
     {
-        if (_view.Job is { Finished: false }) Show(_host.Act(Json(new ActDto(Stop: true))));
+        if (_view.Underway is { Finished: false }) Show(_host.Act(Json(new ActDto(Stop: true))));
         Save(path);
     }
 
@@ -240,7 +240,7 @@ sealed class TextFrontEnd
         if (verb.Kind == "fight-move")
         {
             if (numbers.Count != 2) throw new ArgumentException($"'{verb.Label}' takes the cell to move to: do {verb.Label} X Y");
-            RunJob(new ActDto(verb.Id, To: new CellDto(numbers[0], numbers[1])), verb);
+            RunVerb(new ActDto(verb.Id, To: new CellDto(numbers[0], numbers[1])), verb);
             return;
         }
         int? choice = null, minutes = null;
@@ -253,7 +253,7 @@ sealed class TextFrontEnd
             if (minutes != m) _out.WriteLine($"  ({verb.Label} runs {string.Join("/", verb.Durations)} min: {minutes}, the nearest)");
         }
         if (queue.Count > 0) throw new ArgumentException($"Too many numbers for '{verb.Label}': it takes {(verb.Variants != null ? "a way, " : "")}{(verb.Durations != null ? "minutes, " : "")}nothing more");
-        Print(ViewText.JobEnd(RunJob(new ActDto(verb.Id, Minutes: minutes, Choice: choice), verb)));
+        Print(ViewText.Ended(RunVerb(new ActDto(verb.Id, Minutes: minutes, Choice: choice), verb)));
     }
 
     /// Waits by the Wait verb, again and again until the minutes asked for have passed: it offers
@@ -262,12 +262,12 @@ sealed class TextFrontEnd
     void Wait(int minutes)
     {
         int waited = 0;
-        JobDto? last = null;
+        UnderwayDto? last = null;
         var watch = Watching();
         while (waited < minutes)
         {
             var verb = VerbChoice.Resolve(VerbChoice.Numbered(_view), "Wait", _view.Combat != null);
-            last = RunJob(new ActDto(verb.Id), verb, watch);
+            last = RunVerb(new ActDto(verb.Id), verb, watch);
             waited += Math.Max(1, last.DoneMinutes);
             if (last.Outcome != "finished" || last.Label != verb.Label || ViewText.Ending(_view) != null) break;
             if (_stops && waited < minutes && News(watch) is { } news)
@@ -277,7 +277,7 @@ sealed class TextFrontEnd
             }
         }
         if (last!.Outcome == "finished" && last.Reason == null) _out.WriteLine($"  {last.Label}: finished after {waited} min");
-        else Print(ViewText.JobEnd(last));
+        else Print(ViewText.Ended(last));
     }
 
     /// Sleeps by the Sleep verb, for the offered duration nearest the minutes asked for.
@@ -285,23 +285,23 @@ sealed class TextFrontEnd
     {
         var verb = VerbChoice.Resolve(VerbChoice.Numbered(_view), "Sleep", _view.Combat != null);
         int? duration = verb.Durations is { Count: > 0 } d ? VerbChoice.Nearest(d, minutes) : null;
-        Print(ViewText.JobEnd(RunJob(new ActDto(verb.Id, Minutes: duration), verb)));
+        Print(ViewText.Ended(RunVerb(new ActDto(verb.Id, Minutes: duration), verb)));
     }
 
-    /// Starts a verb and advances it in chunks until no job is under way: the job, and the body's sleep
-    /// if it takes over. With stops on, the job chosen stops at the first news. Returns the last job.
-    JobDto RunJob(ActDto start, VerbDto verb, Watch? watch = null)
+    /// Starts a verb and advances it in chunks until nothing is under way: the verb, and the body's sleep
+    /// if it takes over. With stops on, the verb chosen stops at the first news. Returns the last under way.
+    UnderwayDto RunVerb(ActDto start, VerbDto verb, Watch? watch = null)
     {
         if (verb.Odds != null) _out.WriteLine(ViewText.Odds("odds", verb.Odds));
         if (verb.Trip?.Risk is { } risk) _out.WriteLine(ViewText.Odds("injury risk", risk));
         watch ??= Watching();
         Show(_host.Act(Json(start)));
-        string chosen = _view.Job!.Label, label = chosen;
+        string chosen = _view.Underway!.Label, label = chosen;
         bool stopped = false;
-        while (_view.Job is { Finished: false } job)
+        while (_view.Underway is { Finished: false } underway)
         {
-            if (job.Label != label) _out.WriteLine($"  {label = job.Label}: your body takes over");
-            if (_stops && !stopped && job.Label == chosen && News(watch) is { } news)
+            if (underway.Label != label) _out.WriteLine($"  {label = underway.Label}: your body takes over");
+            if (_stops && !stopped && underway.Label == chosen && News(watch) is { } news)
             {
                 stopped = true;
                 _out.WriteLine($"  (stopping {chosen}: {news})");
@@ -310,10 +310,10 @@ sealed class TextFrontEnd
             }
             Show(_host.Act(Json(new ActDto(Advance: ChunkMinutes))));
         }
-        return _view.Job!;
+        return _view.Underway!;
     }
 
-    /// The view as a job starts, for News: its alerts, and whether the fire here burns.
+    /// The view as a verb starts, for News: its alerts, and whether the fire here burns.
     sealed record Watch(HashSet<string> Alerted, bool Burning);
 
     Watch Watching() => new([.. _view.Alerts.Select(a => a.Id)], _view.Fire?.Burning == true);

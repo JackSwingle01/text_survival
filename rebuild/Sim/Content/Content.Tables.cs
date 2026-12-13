@@ -763,6 +763,7 @@ public static partial class Content
             if (def.ScentLevel is < 0 or > 1) yield return $"items.json: {r} scentLevel {def.ScentLevel} is not in 0-1";
             if (def.NauseaChance is < 0 or > 1) yield return $"items.json: {r} nauseaChance {def.NauseaChance} is not in 0-1";
             if (def.NauseaChance > 0 && def.Category != ResourceCategory.Food) yield return $"items.json: {r} is not food and has a nauseaChance";
+            if (def.EatenRawFrom != null && def.Category != ResourceCategory.Food) yield return $"items.json: {r} is not food and has an eatenRawFrom";
             if (def.SpoilingRateFactor is not (>= 0 and < double.PositiveInfinity)) yield return $"items.json: {r} spoilingRateFactor {def.SpoilingRateFactor} is not 0 or more";
             if (def.Draught is { } dr)
             {

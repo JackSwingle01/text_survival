@@ -561,15 +561,24 @@ public static partial class Fauna
 
     static IEnumerable<Agent> HuntingSide(World world, Agent lead) => Combat.Side(world, lead).Where(a => a == lead || Combat.Hunts(a.Species));
 
-    public static bool FoodDue(Agent a) => Priorities.FoodPriority(a, seeingTo: a.Mind.Plan?.Stat == Stat.Food) >= Priority.Need;
+    public static bool FoodDue(Agent a) => Priorities.FoodPriority(a, seeingTo: a.Mind.Plan?.Goal == Goal.Food) >= Priority.Need;
 
     public const int MaxHunters = 6;
     const double OffHoursVigilanceFactor = 0.7;
 
     /// While at least half its kind is about by the sky and the sun, in a den too: it wakes to the day outside.
-    public static bool ActiveNow(World world, Species s) => ActivityPct(world, s, world.Minute) >= 0.5;
+    public static bool ActiveNow(World world, Species s) => ActivityPct(world, s, world.Minute) >= ActivePct;
 
-    const double OffHoursActivityPct = 0.25, MiddayLullLevel = 0.4;
+    /// Minutes from now to the first minute in its hours, up to most; most when in them now or none come sooner.
+    public static int MinutesUntilActive(World world, Species s, int most)
+    {
+        if (ActiveNow(world, s)) return most;
+        for (int m = 1; m < most; m++)
+            if (ActivityPct(world, s, world.Minute + m) >= ActivePct) return m;
+        return most;
+    }
+
+    const double ActivePct = 0.5, OffHoursActivityPct = 0.25, MiddayLullLevel = 0.4;
 
     public static double ActivityPct(World world, Species s, long minute) => SpeciesTable.Of(s).Activity switch
     {
@@ -635,15 +644,17 @@ public static partial class Fauna
     public static void StartFleeing(World world, Agent agent, IReadOnlyList<Agent> from)
     {
         if (from.Count == 0) return;
-        Memories.Ran(world, agent, from);
-        RunFrom(world, agent.Mind, from[0].Id, from[0].Tile);
+        Ran(world, agent, from);
+        PlanRunner.FleeFrom(agent.Mind, from[0].Tile);
     }
 
-    internal static void RunFrom(World world, Mind mind, AgentId who, TileId seenAt)
+    /// It ran from these, the first of them a threat for JustRanMinutes wherever it next sees it; its flee is its own to start.
+    public static void Ran(World world, Agent agent, IReadOnlyList<Agent> from)
     {
-        mind.FledFrom = who;
-        mind.FledMinute = world.Minute;
-        PlanRunner.FleeFrom(mind, seenAt);
+        if (from.Count == 0) return;
+        Memories.Ran(world, agent, from);
+        agent.Mind.FledFrom = from[0].Id;
+        agent.Mind.FledMinute = world.Minute;
     }
 
     /// A wounded animal the player saw get away bolts from those who hurt it.

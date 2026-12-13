@@ -338,7 +338,7 @@ public static class Verbs
     };
 
     /// Another agent of another kind offers a hunt, a person the proposals; food lying here offers Eat to every body, its
-    /// feeding allowing or refusing it, but a person's body or bones none to a person; location features nobody can act on yet have no verbs.
+    /// feeding allowing or refusing it, but a person's body or bones none to a person; a person's body offers Bury; location features nobody can act on yet have no verbs.
     static List<(string Label, Activity Activity, int Minutes)> Describe(World world, Agent agent, LocationFeature t, Inventory? pack)
     {
         var who = agent.Id;
@@ -359,6 +359,8 @@ public static class Verbs
             LocationFeatureKind.Snare => SnareVerbs(world, agent, t),
         };
         if (StoreFood(world, agent, t) is Resource food) menu.Add(("Eat", EatAt(agent, t, food), 1));
+        // To whoever carries a pack, as all work is.
+        if (pack != null && Remains.IsHumanBody(world, t)) menu.Add(("Bury", new BuryBody(who, t), Work.BuryBodyMinutesWith(pack)));
         return menu;
     }
 
@@ -375,7 +377,7 @@ public static class Verbs
     static List<(string, Activity, int)> AgentVerbs(World world, Agent agent, AgentId other, Inventory? pack) =>
         world.Agent(other).Species != agent.Species ? [("Hunt", new Hunt(agent.Id, other), 1)]
         : !Fauna.HasHands(world.Agent(other)) ? []
-        : Proposals.To(world, agent.Id, other, pack);
+        : [.. Proposals.To(world, agent.Id, other, pack), ("Talk", new Talk(agent.Id, other), Talking.Minutes)];
 
     /// Its setter checks or takes up a snare; a catch it holds is food to any body, to take.
     static List<(string, Activity, int)> SnareVerbs(World world, Agent agent, LocationFeature t)

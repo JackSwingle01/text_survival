@@ -159,7 +159,7 @@ export const pressCue = (name) => (isWeighed(name) ? 'tick' : name);
  *  like) moved 0, a pebble's thud. */
 export function kgMoved(before, after) {
   const kg = Math.abs(after.pack.packKg - before.packKg);
-  return kg > 0 || after.job.outcome === 'finished' ? Math.round(kg * 1000) / 1000 : null;
+  return kg > 0 || after.underway.outcome === 'finished' ? Math.round(kg * 1000) / 1000 : null;
 }
 
 /** The sound of the drawer changing from one to another (either may be null): the pack's own, or the tick. */

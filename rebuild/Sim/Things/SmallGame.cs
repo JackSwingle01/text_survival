@@ -23,7 +23,7 @@ public static class SmallGame
 
     public static Faculty[] HuntNeeds => [Faculty.Speed, Faculty.Perception];
 
-    public static readonly StopReason Caught = StopReason.Finished("caught"), NoneHereStop = StopReason.Interrupted(NoneHere);
+    public static readonly StopReason Caught = StopReason.Finished("caught"), NoneHereStop = StopReason.Stopped(NoneHere);
 
     internal static readonly ActivityDef[] Activities =
     [
@@ -114,7 +114,7 @@ public static class SmallGame
             return Caught;
         }
         Learn(world, hunter, ground);
-        if (Crippled.Refusal(world, hunter, HuntNeeds) is { } crippled) return StopReason.Interrupted(crippled.Reason);
+        if (Crippled.Refusal(world, hunter, HuntNeeds) is { } crippled) return StopReason.Stopped(crippled.Reason);
         return Work.TooDarkToWork(world, hunter) ? Work.TooDarkStop : null;
     }
 

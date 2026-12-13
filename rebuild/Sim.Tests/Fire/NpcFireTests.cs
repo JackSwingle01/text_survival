@@ -136,14 +136,14 @@ public class NpcFireTests(ITestOutputHelper output)
         return at;
     }
 
-    void StepsToward(World w, Agent npc, TileId at, Resource fuel, FireForecast forecast, Stat? plan = null)
+    void StepsToward(World w, Agent npc, TileId at, Resource fuel, FireForecast forecast, Goal? plan = null)
     {
         Assert.Contains(forecast.Missing, m => m.AnyOf.Contains(fuel));
         var (a, _) = DecideAfterPacking(w, npc);
         output.WriteLine($"{a}; missing {string.Join(", ", forecast.Missing)}");
         var travel = Assert.IsType<Travel>(a);
         Assert.True(MapGen.Manhattan(Map.Step(npc.Tile, travel.Dir), at) < MapGen.Manhattan(npc.Tile, at), $"walked {travel.Dir}, away from {at}");
-        if (plan != null) Assert.Equal(plan, MindOf(npc).Plan?.Stat);
+        if (plan != null) Assert.Equal(plan, MindOf(npc).Plan?.Goal);
     }
 
     /// Cold at camp with no tinder: the forecast names tinder, and it goes for the tinder.
@@ -155,7 +155,7 @@ public class NpcFireTests(ITestOutputHelper output)
         TestKit.Give(MindOf(npc).Pack, Resource.Water, 2);
         var at = RememberedPileEast(w, npc, Resource.Tinder, 1);
         npc.Body.CoreTempF = 96.0;
-        StepsToward(w, npc, at, Resource.Tinder, ForecastAtCamp(w, npc, 1), Stat.Warmth);
+        StepsToward(w, npc, at, Resource.Tinder, ForecastAtCamp(w, npc, 1), Goal.Warmth);
     }
 
     /// Warm, by night, with too few sticks for the night: the forecast names more, and it goes for them.
@@ -169,7 +169,7 @@ public class NpcFireTests(ITestOutputHelper output)
         TestKit.Give(MindOf(npc).Pack, Resource.Water, 2);
         var at = RememberedPileEast(w, npc, Resource.Stick, 20);
         Assert.True(Weather.IsDarkOut(w, w.Minute));
-        StepsToward(w, npc, at, Resource.Stick, ForecastAtCamp(w, npc, 8), Stat.Warmth);
+        StepsToward(w, npc, at, Resource.Stick, ForecastAtCamp(w, npc, 8), Goal.Warmth);
     }
 
     /// Two tiles from camp by night, warm, with nothing to strike with: the camp fire it remembers outlasting the night
@@ -187,7 +187,7 @@ public class NpcFireTests(ITestOutputHelper output)
         Memory.Of(npc).Places[camp] = new TileMemory { SeenMinute = w.Minute, VisitedMinute = w.Minute, FireHours = 48 };
         npc.Tile = away;
         Minds.Decide(w, npc, []);
-        Assert.NotEqual(Stat.Warmth, MindOf(npc).Plan?.Stat);
+        Assert.NotEqual(Goal.Warmth, MindOf(npc).Plan?.Goal);
     }
 
     /// Two tiles from camp by night with no starter, and the camp fire it remembers will outlast the walk back but not
@@ -208,7 +208,7 @@ public class NpcFireTests(ITestOutputHelper output)
         var (a, _) = Minds.Decide(w, npc, []);
         output.WriteLine($"{a}; plan {MindOf(npc).Plan}");
         var plan = MindOf(npc).Plan;
-        Assert.Equal(Stat.Warmth, plan?.Stat);
+        Assert.Equal(Goal.Warmth, plan?.Goal);
         Assert.NotEqual(camp, TargetOf(npc));
         if (a is Gather g) Assert.Equal(ForageFocus.Fuel, g.Focus);
         else Assert.Equal(Direction.West, Assert.IsType<Travel>(a).Dir); // toward the plan's tile, between here and camp
@@ -225,7 +225,7 @@ public class NpcFireTests(ITestOutputHelper output)
         var at = RememberedPileEast(w, npc, Resource.Stick, 20);
         npc.Body.HydrationMl = 0.1 * Body.MaxHydrationMl;
         Assert.False(Weather.IsDarkOut(w, w.Minute));
-        StepsToward(w, npc, at, Resource.Stick, ForecastAtCamp(w, npc, 1), Stat.Water);
+        StepsToward(w, npc, at, Resource.Stick, ForecastAtCamp(w, npc, 1), Goal.Water);
     }
 
     /// Hungry, with meat on a fire that will die before it cooks and nothing to feed it: it goes for fuel.
@@ -256,7 +256,7 @@ public class NpcFireTests(ITestOutputHelper output)
         TestKit.Give(pack, Resource.Water, 2);
         Items.AddPiece(pack, Resource.RawMeat, 0.4, frozen ? [new(EffectKind.Frozen, 1, false)] : []);
         npc.Body.CaloriesKcal = 0;
-        MindOf(npc).Plan = new Plan(Stat.Food, Priority.Need, w.Minute, 600);
+        MindOf(npc).Plan = new Plan(Goal.Food, Priority.Need, w.Minute, 600);
         var (a, _) = Minds.Decide(w, npc, []);
         output.WriteLine(a.ToString());
         Assert.Equal(putsOn, a is PutOn);
@@ -328,8 +328,9 @@ public class NpcFireTests(ITestOutputHelper output)
         var away = new List<WorldEvent>();
         var (a, _) = Minds.Decide(w, npc, away);
         output.WriteLine($"at camp: {string.Join(", ", atCamp)}\naway: {a}; {string.Join(", ", away)}");
-        Assert.Contains(atCamp, e => e is NeedDropped { Stat: Stat.Warmth } d && d.Reason.Contains("tinder"));
-        Assert.Contains(away, e => e is NeedDropped { Stat: Stat.Warmth } d && d.Reason.Contains("tinder"));
+        Assert.Contains(atCamp, e => e is NeedDropped { Goal: Goal.Warmth } d && d.Reason.Contains("tinder"));
+        // Passed over for the same reason as at camp, it is told once: the decision holds why.
+        Assert.Contains("tinder", MindOf(npc).LastDecision!.Dropped[Goal.Warmth].Reason);
     }
 
     /// Cold a tile from camp with no tinder, its pack full of logs but for 1 kg: a forage stint whose whole find, mostly
@@ -437,7 +438,7 @@ public class NpcFireTests(ITestOutputHelper output)
             var (a, _) = Minds.Decide(w, npc, []);
             var why = $"{c}: chose {a}";
             if (a is StartFire or AddFuel) Assert.True(Sim.Refusal(w, a) == null, $"{why}, refused: {Sim.Refusal(w, a)}");
-            if (MindOf(npc).Plan?.Stat == Stat.Warmth && !(Fire.CurrentPitAt(w, camp) is { } p && (Fire.IsActive(p) || p.HasEmbers)))
+            if (MindOf(npc).Plan?.Goal == Goal.Warmth && !(Fire.CurrentPitAt(w, camp) is { } p && (Fire.IsActive(p) || p.HasEmbers)))
                 Assert.True(a is StartFire or Travel or Gather or PickUp or PutDown, $"{why}, holding a warmth plan with no fire");
         }, iter: 150);
     }

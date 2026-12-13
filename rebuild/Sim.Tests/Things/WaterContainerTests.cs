@@ -23,7 +23,7 @@ public class WaterContainerTests
         Assert.Equal(4, Items.WaterCapacityL(pack));
 
         var r = Sim.Step(w, new Gather(P, 0), 60);
-        Assert.Equal("your waterskin is full", r.InterruptedReason);
+        Assert.Equal("your waterskin is full", r.Reason);
         Assert.Equal(4, Items.Have(pack, Resource.Water), 9);
         Assert.Equal("your waterskin is full", Sim.Refusal(w, new Gather(P, 0))?.Reason);
 

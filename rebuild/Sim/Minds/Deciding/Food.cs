@@ -7,29 +7,65 @@ internal sealed partial class Deciding
     /// Hunger at which a grazer starts grazing with nothing due, and down to which it goes on once begun.
     const double StartsEatingHunger = 0.5, StopsEatingHunger = 0.2;
 
-    /// At Want, hands eat a meal at camp when the body has room for one, else stock the camp: food gathered away is brought
-    /// home; a grazer grazes above its hunger line. At Need, food to hand, else where it lies or a gathering
-    /// trip; a mouth that finds none waits on, living on its state.
+    /// A hungry pack's food is people first, then what lies here and carrion. At Want, hands eat a meal at camp when the body
+    /// has room for one, else stock the camp: food gathered away is brought home; a grazer grazes above its hunger line. At
+    /// Need, food to hand, else where it lies, a trip for what its raw food falls short of a meal, or that raw food taken to
+    /// a fire; a mouth that finds none waits on, living on its state.
     Pursuit ForFood(Priority priority)
     {
+        if ((PeopleAsQuarry() ?? EatenHere() ?? Carrion()) is { } meat) return meat;
         if (priority == Priority.Want)
         {
-            if (Hands) return AtCamp && MealRoomKcal() >= Verbs.MealKcal && EatToHand() is { } meal ? meal : StockCamp(FoodStock, Stat.Food);
-            bool eating = mind.Plan?.Stat == Stat.Food;
+            if (Hands) return AtCamp && MealRoomKcal() >= Verbs.MealKcal && EatToHand() is { } meal ? meal : StockCamp(FoodStock, Goal.Food);
+            bool eating = mind.Plan?.Goal == Goal.Food;
             return WhereItLies && Fauna.Grazes(agent.Species).Count > 0 && Fauna.Hunger(agent) > (eating ? StopsEatingHunger : StartsEatingHunger)
                 ? FromWhereItLies(priority) : default;
         }
         if (WhereItLies) return FromWhereItLies(priority) ?? WaitOn();
-        if (EatToHand() is { } eat) return eat;
-        if (GatherSite(FoodReq(MealKcal()), Stat.Food, priority) is not var (tile, leaf))
-            return LookFor("food", priority);
-        var step = tile == Here ? Do(leaf) : WalkTo(tile);
-        double trip = FromHere().Minutes[tile] + (ToSite(Camp).Reaches(tile) ? ToSite(Camp).Minutes[tile] : 0) + leaf.WorkMinutes + CookMinutes(leaf);
-        return step is { } s ? s with { ForecastMinutes = trip, At = tile, Trip = [leaf] } : NoStep();
+        if ((EatToHand() ?? AskHere(Stat.Food, priority)) is { } eat) return eat;
+        double forTheFireKcal = ForTheFireKcal(), shortKcal = MealKcal() - forTheFireKcal;
+        if (shortKcal > 1e-6 && GatherSite(MealReq(shortKcal), Goal.Food, priority) is var (tile, leaf))
+        {
+            var step = tile == Here ? Do(leaf) : WalkTo(tile);
+            double trip = FromHere().Minutes[tile] + (ToSite(Camp).Reaches(tile) ? ToSite(Camp).Minutes[tile] : 0) + leaf.WorkMinutes + CookMinutes(leaf);
+            return step is { } s ? s with { ForecastMinutes = trip, At = tile, Trip = [leaf] } : NoStep();
+        }
+        if (forTheFireKcal > 1e-6 && ToCook(priority, forTheFireKcal) is { } cook) return cook;
+        return LookFor("food", priority);
+    }
+
+    Req MealReq(double kcal) => FoodReq(kcal) with { PerKg = r => EatsRawNow(r) ? Items.Resources[r].KcalPerKg : KcalCookedPerKg(r), Cooks = true };
+
+    /// Raw food an eater who cooks leaves for the fire below its eatenRawFrom; anyone else eats it as it comes.
+    bool EatsRawNow(Resource r) => !Hands || Items.Resources[r].EatenRawFrom is not Priority from || PrioritiesNow[Goal.Food] >= from;
+
+    double ForTheFireKcal() => Items.KgByResource(pack).Where(x => x.Value > DustKg && Cookable(x.Key) && !EatsRawNow(x.Key)).Sum(x => x.Value * KcalCookedPerKg(x.Key));
+
+    /// Where its raw food is cooked, the planner's choice: a fire it remembers burning, the camp's, or one struck here, the strikes as setting up.
+    Next? ToCook(Priority priority, double kcal)
+    {
+        var cook = Items.KgByResource(pack).Keys.Where(r => Cookable(r) && !EatsRawNow(r)).Select(r => CookFor(r)!).MaxBy(c => c.Minutes)!;
+        double hours = cook.Minutes / 60.0, perMinute = kcal / cook.Minutes;
+        var here = FromHere();
+        ToSite(Camp);
+        var fireHere = LitHere ? Tend(hours) : Strike(hours);
+        Source? SetUp(FireForecast f) => f.Missing.Count == 0 ? new Source(perMinute, SetupMinutes: (int)Math.Ceiling(1 / Math.Max(LeastStrikePct, f.StrikePct))) : null;
+        Source? hereSource = fireHere == null ? null : LitHere ? new Source(perMinute, SetupMinutes: 1) : SetUp(ForecastAt(Here, hours));
+        Source? FireAt(TileId t)
+        {
+            if (t == Here) return hereSource;
+            if (here.Reaches(t) && RememberedLitHours(t) * 60 >= here.Minutes[t] + cook.Minutes) return new Source(perMinute);
+            return t == Camp && SiteForecast(Camp, hours).Forecast is { Strike: not null } camp ? SetUp(camp) : null;
+        }
+        var pick = Planner.Choose(world, Id, View, Ask(Goal.Food, priority, kcal), FireAt, routeAway: CanMove,
+            accept: t => Survives(t, cook.Minutes, Activities.HoldOf<Wait>(), Camp));
+        if (pick.At is not TileId at) return null;
+        if (at == Here) return fireHere;
+        return new Next(WaitHere, 1, pick.Minutes + cook.Minutes, at, Steps: [new PlanStep(StepVerb.Go, at)], Route: pick.Route, RouteMinutes: pick.Minutes);
     }
 
     /// The leaf that pays its units fastest over its work, on each tile: the planner's choice.
-    (TileId Tile, Leaf Leaf)? GatherSite(Req req, Stat stat, Priority priority, TileId? site = null)
+    (TileId Tile, Leaf Leaf)? GatherSite(Req req, Goal goal, Priority priority, TileId? site = null)
     {
         var here = FromHere();
         ToSite(Camp);
@@ -48,7 +84,8 @@ internal sealed partial class Deciding
         }
         static double Rate(Leaf l) => l.Units / Math.Max(1, l.WorkMinutes);
         bool Passes(TileId t) => Survives(t, LeafAt(t)!.WorkMinutes, HoldFor(LeafAt(t)!), Camp);
-        var plan = Planner.Choose(world, Id, View, Ask(stat, priority, req.Amount), t => LeafAt(t) is { } l ? new Source(Rate(l)) : null,
+        var plan = Planner.Choose(world, Id, View, Ask(goal, priority, req.Amount),
+            t => LeafAt(t) is { } l ? new Source(Rate(l), SetupMinutes: req.Cooks && RawOf(l) is Resource raw && !EatsRawNow(raw) ? (int)Math.Ceiling(CookMinutes(l)) : 0) : null,
             accept: Passes);
         return plan.At is TileId at ? (at, LeafAt(at)!) : null;
     }
@@ -60,7 +97,7 @@ internal sealed partial class Deciding
         var f = t == Here ? SmallGame.HuntForecast(world, agent, MaxStintMinutes)
             : SmallGame.HuntForecastAt(world, agent, t, MaxStintMinutes, startIn);
         if (f.Kcal <= 1e-6) return null;
-        double units = Math.Min(req.Amount, f.Kcal);
+        double units = Math.Min(req.Amount, f.Kcal / Items.Resources[Resource.RawMeat].KcalPerKg * req.PerKg(Resource.RawMeat));
         return new Leaf(Via.Hunt, t, 0, req, units, units / req.PerKg(Resource.RawMeat), MaxStintMinutes + (int)Math.Ceiling(f.ButcherMinutes), LightestPieceKg(Resource.RawMeat));
     }
 
@@ -81,12 +118,12 @@ internal sealed partial class Deciding
                 {
                     if (PutOnFire(r) is not var (put, refused)) continue;
                     if (refused == null) return AtTheFire(put);
-                    if (IsFull(refused) && PrioritiesNow[Stat.Water] < Priority.Need && MeltSet(st) && StopWork(MeltRecipe) is { } stop) return stop;
+                    if (IsFull(refused) && PrioritiesNow[Goal.Water] < Priority.Need && MeltSet(st) && StopWork(MeltRecipe) is { } stop) return stop;
                 }
         }
-        if (ReadyFood(pack, cookable: false) is Resource food) return Eat(food);
-        if (PileHere is { } s && ReadyFood(s, cookable: BurningHere) is Resource piled)
-            return Take(piled, Math.Min(Items.Have(s, piled), MealKcal() / Items.Resources[piled].KcalPerKg), []);
+        if (ReadyFood(pack, raw: _ => false) is Resource food) return Eat(food);
+        if (PileHere is { } s && ReadyFood(s, raw: _ => BurningHere) is Resource piled)
+            return Take(piled, Math.Min(Items.Have(s, piled), MealKcal() / KcalCookedPerKg(piled)), []);
         if (FireIdHere is FireId pit && StationHere is { } here && here.Working.Where(t => CookRecipes.Any(r => r.Id == t.Recipe)).ToList() is { Count: > 0 } cooking)
         {
             if (WaitFor(EarliestFinish(pit, cooking)) is { } wait) return wait;
@@ -94,7 +131,16 @@ internal sealed partial class Deciding
             if ((Tend(cookHours) ?? (AtCamp ? NextLeaf(FirePlan(Camp, cookHours), toSite: false) : null)) is { } fire) return fire;
             if (Allowed<TakeBack>(t => t.Input == cooking[0].Input && t.Kg == cooking[0].InputKg && t.Rack == null) is { } back) return AtTheFire(back);
         }
-        return ReadyFood(pack, cookable: true) is Resource rawFood ? Eat(rawFood) : null;
+        return ReadyFood(pack, raw: EatsRawNow) is Resource rawFood ? Eat(rawFood) : null;
+    }
+
+    /// A bite on the way: food ready to eat, carried or on the pile here; cooking is the food plan's.
+    Next? BiteInHand()
+    {
+        if (!Hands || Nausea.TooSickToEat(Body)) return null;
+        if (ReadyFood(pack, raw: _ => false) is Resource food) return Eat(food);
+        return PileHere is { } s && ReadyFood(s, raw: _ => false) is Resource piled
+            ? Take(piled, Math.Min(Items.Have(s, piled), MealKcal() / Items.Resources[piled].KcalPerKg), []) : null;
     }
 
     Next? Eat(Resource food)
@@ -108,7 +154,7 @@ internal sealed partial class Deciding
     const int WaitStepMinutes = 45;
 
     /// Nothing to eat nor roam to: a wait in force for a while, so it is not weighed again each minute.
-    Next WaitOn() => Idle() with { ForecastMinutes = WaitStepMinutes, Steps = [new PlanStep(StepVerb.Wait, Here, WorkMinutes: WaitStepMinutes)] };
+    Next WaitOn() => LieUpOrWait() with { ForecastMinutes = WaitStepMinutes, Steps = [new PlanStep(StepVerb.Wait, Here, WorkMinutes: WaitStepMinutes)] };
 
     /// Its kin's food trip beside it joined; a herd's follower eats here or leaves the weighing to its lead; else the
     /// planner's choice of where food lies, or a roam for a meat-eater nothing it senses keeps.
@@ -117,12 +163,11 @@ internal sealed partial class Deciding
         var hunting = Combat.Hunts(agent.Species) ? Fauna.Hunting(world, agent) with { Together = PackReady(priority) } : default;
         Source? FoodAt(TileId t, bool smallGame = true) => Fauna.FoodAt(world, agent, mind, t, hunting, smallGame && priority >= Priority.Need,
             failed: k => Runner.Failed(StepVerb.Eat, t, (int)k));
-        if (Stats.Cohesion > 0 && PackmatesTrip() is TileId joining && Planner.Toward(world, Id, View, Stat.Food, priority, joining) is { } join)
+        if (Stats.Cohesion > 0 && PackmatesTrip() is TileId joining && Planner.Toward(world, Id, View, Goal.Food, priority, joining) is { } join)
             return EatStep(join with { PerMinute = FoodAt(joining)?.PerMinute ?? 0 }, hunting);
-        var lead = only;
-        if (priority < Priority.Critical && Fauna.IsPrey(agent.Species) && Stats.Cohesion > 0 && lead == null && Led()) lead = Here;
+        TileId? lead = priority < Priority.Critical && Fauna.IsPrey(agent.Species) && Stats.Cohesion > 0 && Led() ? Here : null;
         double best = Math.Max(Math.Max(Stats.GrazeKcalPerMinute, Fauna.IsPrey(agent.Species) ? 0 : Fauna.FeedKcalPerMinute), Fauna.RichestBiteKcal(agent.Species));
-        var ask = Ask(Stat.Food, priority, Fauna.RoomKcal(agent)) with { BestPerMinute = best };
+        var ask = Ask(Goal.Food, priority, Fauna.RoomKcal(agent)) with { BestPerMinute = best };
         bool routeAway = CanMove && (Stats.GrazeKcalPerMinute > 0 || Fauna.FoodKnown(memory).Any());
         var pick = Planner.Choose(world, Id, View, ask, t => FoodAt(t), routeAway, lead);
         if ((pick.At == null || pick.PerMinute < Fauna.BurnKcalPerMinute(Body)) && CanMove && Roams && hunting.Together)
@@ -186,6 +231,8 @@ internal sealed partial class Deciding
         return null;
     }
 
+    Next? EatenHere() => WhereItLies && Fauna.Hunger(agent) > SatedHunger ? FeedHere() : null;
+
     /// A kill no predator holds, else a body, else the store Fauna.StoreAt picks.
     Next? FeedHere(bool stores = true)
     {
@@ -210,7 +257,7 @@ internal sealed partial class Deciding
     {
         if (priority == Priority.Critical || !Fauna.ShunsStrangers(agent.Species)) return true;
         foreach (var k in KinBeside())
-            if (!Fauna.FoodDue(k) || k.Mind.Plan is { Stat: not Stat.Food }) return false;
+            if (!Fauna.FoodDue(k) || k.Mind.Plan is { Goal: not Goal.Food }) return false;
         return !KinComing();
     }
 
@@ -234,7 +281,7 @@ internal sealed partial class Deciding
     TileId? PackmatesTrip()
     {
         foreach (var k in KinBeside())
-            if (k.Mind.Plan is { Stat: Stat.Food } && Company.Destination(k) is TileId at && at != Here) return at;
+            if (k.Mind.Plan is { Goal: Goal.Food } && Company.Destination(k) is TileId at && at != Here) return at;
         return null;
     }
 
@@ -261,35 +308,14 @@ internal sealed partial class Deciding
                 if (map.InBounds(t) && map.TerrainAt(t).IsPassable() && map.CaveAt(t) == Cave.None && !View.Threat(t)) target = t;
             }
         }
-        return target is TileId to ? Planner.Toward(world, Id, View, Stat.Food, priority, to) : null;
-    }
-
-    /// The wolf of a big hungry pack with the highest id on its side leaves it when its kill chance alone for the whole
-    /// kill, cut by its cohesion, beats its pack's for its share; it and they are strangers from then on. A pair stays a pack.
-    void Disperse()
-    {
-        if (!Fauna.ShunsStrangers(agent.Species) || !Combat.Hunts(agent.Species)) return;
-        double roomKcal = Math.Max(1, Fauna.RoomKcal(agent, Body));
-        var side = Combat.Side(world, agent);
-        if (side.Count < 3 || side.MaxBy(a => a.Id)!.Id != Id || !side.TrueForAll(Fauna.FoodDue)) return;
-        int pack = Math.Min(Fauna.MaxHunters, side.Count);
-        foreach (var (_, s) in memory.Sightings)
-        {
-            if (!Fauna.IsQuarrySighting(s)) continue;
-            double meat = Carcasses.MeatKcalOf(s.Species);
-            double with = Fauna.GatedKillChance(agent, pack, s.Species, s.Count) * Math.Min(1, meat / (pack * roomKcal));
-            double alone = Fauna.GatedKillChance(agent, 1, s.Species, s.Count) * Math.Min(1, meat / roomKcal) / (1 + Stats.Cohesion);
-            if (alone <= with) continue;
-            Opinion.Part(world, Id, side.Skip(1).Select(a => a.Id));
-            return;
-        }
+        return target is TileId to ? Planner.Toward(world, Id, View, Goal.Food, priority, to) : null;
     }
 
     /// A herd's follower: kin on its tile, lower in id order, already seeing to food.
     bool Led()
     {
         foreach (var k in Nearby.At(world, Here))
-            if (k.Id.CompareTo(Id) < 0 && k.Mind.Plan is { Stat: Stat.Food } && Company.IsKin(agent, k)) return true;
+            if (k.Id.CompareTo(Id) < 0 && k.Mind.Plan is { Goal: Goal.Food } && Company.IsKin(agent, k)) return true;
         return false;
     }
 
@@ -311,6 +337,6 @@ internal sealed partial class Deciding
         return false;
     }
 
-    Resource? ReadyFood(Inventory inv, bool cookable) => Items.KgByResource(inv).Where(x => x.Value > DustKg && FoodResources.Contains(x.Key) && (cookable || !Cookable(x.Key)))
+    Resource? ReadyFood(Inventory inv, Func<Resource, bool> raw) => Items.KgByResource(inv).Where(x => x.Value > DustKg && FoodResources.Contains(x.Key) && (!Cookable(x.Key) || raw(x.Key)))
         .Select(x => x.Key).OrderByDescending(r => Items.Resources[r].KcalPerKg).ThenBy(r => r).Cast<Resource?>().FirstOrDefault();
 }

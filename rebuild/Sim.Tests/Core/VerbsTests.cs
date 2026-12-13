@@ -77,7 +77,7 @@ public class VerbsTests
     /// the same words; and listing them changes nothing. A walk that can start runs its whole trip,
     /// to check the minutes it lists; every other verb runs one minute. That is all the check reads:
     /// a refusal comes before any minute passes, and Step does not read the minutes it is given
-    /// until a job has lived its first.
+    /// until an activity has lived its first.
     internal static void AssertEveryVerbIsTrue(World w, AgentId who)
     {
         string before = Save.ToJson(w);
@@ -94,9 +94,9 @@ public class VerbsTests
             copy.GroundCache = w.GroundCache == null ? null : new(w.GroundCache); // never saved: a scene's ground (TestKit.EditGround)
             int minutes = v.Activity is Travel && v.Allowed ? v.Minutes : 1; // a walk to its end; anything else its first minute
             var result = Sim.Step(copy, v.Activity, minutes);
-            if (v.Refused?.Reason != null) Assert.True(result.MinutesElapsed == 0 && result.InterruptedReason == v.Refused?.Reason,
-                $"{v.Label}: listed refused '{v.Refused}', Step said '{result.InterruptedReason}' after {result.MinutesElapsed} min");
-            else Assert.True(result.MinutesElapsed > 0, $"{v.Label}: listed allowed, Step refused '{result.InterruptedReason}'");
+            if (v.Refused?.Reason != null) Assert.True(result.MinutesElapsed == 0 && result.Reason == v.Refused?.Reason,
+                $"{v.Label}: listed refused '{v.Refused}', Step said '{result.Reason}' after {result.MinutesElapsed} min");
+            else Assert.True(result.MinutesElapsed > 0, $"{v.Label}: listed allowed, Step refused '{result.Reason}'");
             // A walk that can start says how long it takes: exactly the crossing Step makes.
             if (v.Activity is Travel && v.Allowed)
                 Assert.True(result.Stop != Traversal.Arrived && result.Stop != Traversal.CrossedThePassReason || result.MinutesElapsed == v.Trip!.TotalMinutes,

@@ -57,16 +57,14 @@ internal sealed partial class Deciding
     double StationMinutes(Recipe r) =>
         AtCamp && FireIdHere is FireId id && (BurningHere || PitHere!.HasEmbers) && Stations.FinishMinute(world, id, r, 0) is long f ? f - world.Minute : r.Minutes;
 
-    double CookMinutes(Leaf leaf)
-    {
-        Resource? raw = leaf.Via switch { Via.PickUp => (Resource)leaf.Index, Via.Butcher or Via.Hunt => Resource.RawMeat, _ => null };
-        return CookRecipes.FirstOrDefault(c => Stations.InputOf(c) == raw) is { } r ? StationMinutes(r) : 0;
-    }
+    double CookMinutes(Leaf leaf) => RawOf(leaf) is Resource r && CookFor(r) is { } cook ? StationMinutes(cook) : 0;
+
+    static Resource? RawOf(Leaf leaf) => leaf.Via switch { Via.PickUp => (Resource)leaf.Index, Via.Butcher or Via.Hunt => Resource.RawMeat, Via.Gather => null };
 
     /// Water no longer wanted: what the melt made is taken, then it is stopped, so it holds no place on the fire.
     Next? StopMelting()
     {
-        if (PrioritiesNow[Stat.Water] > Priority.None || StationHere is not { } st || !MeltSet(st)) return null;
+        if (PrioritiesNow[Goal.Water] > Priority.None || StationHere is not { } st || !MeltSet(st)) return null;
         return TakeWater(st) ?? StopWork(MeltRecipe);
     }
 }
