@@ -326,6 +326,12 @@ unlearns its opinion and drops the dead from company's sources, by the decision 
 Planning has no radius: a plan's routes, the planner's search and the explore job's way home go over all the ground the
 agent remembers, round the threats it knows of. Every explore reads one frontier rule, `Frontier.Is`, from memory alone.
 
+Critical and Need go strictly by the ladder. At the first Want, the **Want pick**, `Deciding.WantPick`, draws one of the
+Wants left on the agent's own stream, `World.Rng("want", id)`, each as likely as its goal's fixed weight in
+`Priorities.WantWeight`, which weighs provisioning over long work, and plans it; a Want with no step drops out and the
+draw is made again from the rest. A plan being
+remade on its own news is tried before the draw, and a plan drawn holds, so the draw comes only when no plan is in force.
+
 ```mermaid
 flowchart TD
     Look["Look about"] --> Detour{"A detour fires?"}
@@ -342,7 +348,7 @@ flowchart TD
     InForce -->|"yes, at its step,<br/>or a quick check speaks"| Interrupt{"An interrupt?"}
     Interrupt -->|no| Work["Walk to the head step's target,<br/>or do its verb there"]
     Interrupt -->|"a worse priority, the time limit,<br/>the goal met, news on the look"| Ladder
-    InForce -->|no| Ladder["The ladder: rank the goals,<br/>take the top one with a step"]
+    InForce -->|no| Ladder["The ladder: rank the goals,<br/>take the top one with a step at Critical or Need,<br/>at Want the Want pick's draw"]
     Ladder --> Make["Make the plan:<br/>its steps from that goal's planner"]
     Make --> Work
     Work -->|done test passes| Tick["Tick off the step"]
@@ -358,7 +364,7 @@ The ladder it chooses from:
 
 ```mermaid
 flowchart LR
-    Rank["Rank every goal by its priority:<br/>each stat's, the kit and the job;<br/>Critical, then Need, then Want"] --> Ties["Ties in the ladder's order"]
+    Rank["Rank every goal by its priority:<br/>each stat's, the kit and the job;<br/>Critical, then Need, then Want"] --> Ties["Ties at Critical and Need in the ladder's order;<br/>Wants drawn by the Want pick, by weight"]
     Ties --> Kit["Kit:<br/>a dull blade sharpened,<br/>never above Want"] --> Health["Health"] --> Warmth["Warmth:<br/>making camp first<br/>with none in reach tonight"] --> Water["Water"] --> Rest["Rest"] --> Food["Food:<br/>None once sated: fat at its target,<br/>the stomach fed, the camp's pile stocked"]
     Food --> Company["Company:<br/>drained apart from its kind by cohesion,<br/>filled by the root of what it thinks of each there,<br/>planned as every stat, never Critical;<br/>people beside it Talk;<br/>none made out: where it last saw one,<br/>then outward; remembering none, skipped"]
     Company --> Dirty["Dirty:<br/>never above Want"]

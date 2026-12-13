@@ -43,12 +43,13 @@ every other Want and after every Need.
 _Avoid_: maintenance, upkeep
 
 **Priority**:
-How urgent a goal is right now: Critical, Need or Want. Priority decides first; within a priority, goals
-rank in the ladder's order, `Priorities.Ladder`. An agent acts on its top-ranked goal.
+How urgent a goal is right now: Critical, Need or Want. Priority decides first; within Critical and Need, goals
+rank in the ladder's order, `Priorities.Ladder`, and an agent acts on its top-ranked goal with a step; among Wants,
+the **Want pick** chooses.
 _Avoid_: tier, level, urgency score
 
 **Ladder**:
-The order the mind's goals rank in within a priority, `Priorities.Ladder`.
+The order the mind's goals rank in within Critical and Need, `Priorities.Ladder`; Wants go to the **Want pick**.
 _Avoid_: hierarchy
 
 **Critical**:
@@ -61,8 +62,16 @@ _Avoid_: wanted, required
 
 **Want**:
 The priority for anything beyond the day's survival: stockpiling, a surplus, comfort. A stat with nothing to top up,
-its body sated and its camp's stock full, is at no priority at all, so the Wants below it on the ladder get their turn.
+its body sated and its camp's stock full, is at no priority at all, so the other Wants get their turn.
 _Avoid_: optional, luxury
+
+**Want pick**:
+How a mind with nothing at Need or worse chooses among its Wants: one is drawn at random, as likely as its goal's fixed
+weight is of theirs together, and planned; a Want its planner has no step for drops out and the draw is made again
+from the rest, so each planner runs at most once. Provisioning weighs more than long work, so it comes oftener. The draw is
+on the agent's own stream, so a run replays; a plan drawn holds until it ends, as every plan does. In code
+`Deciding.WantPick` and `Priorities.WantWeight`.
+_Avoid_: roulette, random Want
 
 **Source**:
 A place where a stat can be met right now, with what it offers there: grazing, open water, snow, a
@@ -82,8 +91,8 @@ _Avoid_: path, trip
 
 **Goal**:
 What the ladder ranks and a plan is for: a stat at a priority, or the job, or the kit. In code `Goal`; a stat's
-goal has the stat's number. A plan's goal is the top-ranked one with a step, met when it falls below that priority,
-which is the plan's done test.
+goal has the stat's number. A plan's goal is the top-ranked one with a step, or at Want the one the Want pick drew,
+met when it falls below that priority, which is the plan's done test.
 _Avoid_: aim, purpose, need
 
 **Plan**:

@@ -94,6 +94,16 @@ public static class Priorities
 
     public static readonly Goal[] Ladder = [Goal.Kit, Goal.Health, Goal.Warmth, Goal.Water, Goal.Rest, Goal.Food, Goal.Company, Goal.Dirty, Goal.Job];
 
+    /// The Want pick's odds for a goal against one of weight 1: provisioning comes oftener than long work.
+    public static double WantWeight(Goal goal) => goal switch
+    {
+        Goal.Water or Goal.Food => ProvisionWantWeight,
+        Goal.Kit => KitWantWeight,
+        Goal.Warmth or Goal.Rest or Goal.Dirty or Goal.Health or Goal.Company or Goal.Job => 1,
+    };
+
+    const double ProvisionWantWeight = 2, KitWantWeight = 0.5;
+
     /// A plan holds against a goal at its own priority, but the job holds against none: it is last at every tie.
     public static bool Displaces(Goal goal, Priority priority, Plan plan) =>
         goal != plan.Goal && (priority > plan.Priority || priority == plan.Priority && priority > Priority.None && plan.Goal == Goal.Job);
