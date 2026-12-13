@@ -124,7 +124,7 @@ let inspected = null,
   shownTile = null,
   /** Whom the menu follows, by id, from tile to tile: { id, name }, and lost, the host's words, once it can follow them no longer. */
   following = null,
-  /** Where the camera glides to keep the one followed in view; a drag or a wheel drops it. */
+  /** Where the camera glides to keep the one followed in view; a drag drops it. */
   glide = null;
 async function inspect(t, who = null) {
   const fresh = inspected?.x !== t.x || inspected?.y !== t.y || who != null;
