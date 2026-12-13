@@ -2,7 +2,7 @@ using Xunit.Abstractions;
 
 namespace Survival.Tests;
 
-/// The old forage screen restored (porting restore 1): one luck a search, Keep Walking, the
+/// The old forage screen restored (porting restore 1): Keep Walking, the
 /// discoveries that lay real things, search effort, the ground's word and the tutorials.
 public class ForageRestoreTests(ITestOutputHelper output)
 {
@@ -21,59 +21,60 @@ public class ForageRestoreTests(ITestOutputHelper output)
     static TileId Camp(World w) => Map.Of(w).Camp;
     static PoolId ForageId(World w) => new(Camp(w), 0);
 
-    // ---- one luck a search ----
+    // ---- yields from the ground, not a roll ----
 
     [Fact]
-    public void ASearch_RollsItsLuckOnce_HoweverItsStepsAreCut()
+    public void TwoSearches_OfOneLength_OnLikeGround_ExpectTheSameYield_TodaysMean()
+    {
+        // Two worlds whose dice differ, the same fresh ground at the same density: a search of the same length expects the same.
+        var a = WithPools(Forage);
+        var b = TestWorlds.Bare(18);
+        b.FixedWeather = Mild;
+        b.PoolCache = new() { [Map.Of(b).Camp] = [Forage] };
+        foreach (int minutes in new[] { 1, 30, 60 })
+        {
+            var expected = Pools.ExpectedForage(a, ForageId(a), minutes);
+            Assert.Equal(expected, Pools.ExpectedForage(b, new PoolId(Map.Of(b).Camp, 0), minutes));
+            var before = MeanOverTheOldLuck(Forage, minutes);
+            output.WriteLine($"{minutes} min: {expected.Values.Sum():0.0000} kg, before {before.Values.Sum():0.0000} kg");
+            foreach (var (r, kg) in before) Assert.Equal(kg, expected[r], kg * (minutes == 1 ? 1e-9 : 0.005));
+        }
+    }
+
+    /// The forecast as it stood with a luck rolled for each search, averaged over the rolls, on fresh ground with no
+    /// focus: the yield the ground's own find chance has to keep.
+    static Dictionary<Resource, double> MeanOverTheOldLuck(ForagePool def, int minutes)
+    {
+        (double Pct, double Factor)[] luck = [(0.15, 0.5), (0.60, 1.0), (0.20, 1.5), (0.04, 2.0), (0.01, 3.0)];
+        var kg = new Dictionary<Resource, double>();
+        double hours = 0;
+        for (int m = 0; m < minutes; m++)
+        {
+            double d = def.Density / (1 + 2 * hours), findsPct = 0;
+            foreach (var (pct, factor) in luck)
+            {
+                double nonePct = 1;
+                foreach (var item in def.Items)
+                {
+                    double chance = d * item.Abundance * factor / 60;
+                    kg[item.Resource] = kg.GetValueOrDefault(item.Resource) + pct * chance * (item.MinKg + item.MaxKg) / 2;
+                    nonePct *= chance >= 1 ? 0 : 1 - chance;
+                }
+                findsPct += pct * (1 - nonePct);
+            }
+            hours += findsPct / 60;
+        }
+        return kg;
+    }
+
+    [Fact]
+    public void ASearch_CutIntoSteps_IsToldOnce_WithItsGround()
     {
         var w = WithPools(Forage);
-        var luck = new HashSet<double>();
         var events = new List<WorldEvent>();
-        for (int i = 0; i < 6; i++)
-        {
-            var r = Sim.Step(w, new Gather(P, 0), 10, more: i < 5);
-            luck.Add(r.Work!.LuckFactor);
-            events.AddRange(r.Events);
-        }
-        Assert.Single(luck);
+        for (int i = 0; i < 6; i++) events.AddRange(Sim.Step(w, new Gather(P, 0), 10, more: i < 5).Events);
         var gathered = Assert.Single(events.OfType<Gathered>());
-        Assert.Equal(Pools.TierOf(luck.Single()), gathered.Luck);
-    }
-
-    [Fact]
-    public void Luck_IsSwingierBySearch_ThanMinuteByMinute()
-    {
-        // The same hour's ground, searched as one search or as sixty: one roll spreads the hauls wider.
-        double Spread(bool oneSearch)
-        {
-            var hauls = new List<double>();
-            var w = WithPools(Forage);
-            for (int seed = 0; seed < 400; seed++)
-            {
-                w.Tiles.Clear(); // fresh ground each time
-                var rng = Rng.ForSystem(seed, "luck spread");
-                double luck = Pools.RollLuck(rng), kg = 0;
-                for (int m = 0; m < 60; m++) kg += Pools.Forage(w, ForageId(w), 1 / 60.0, rng, oneSearch ? luck : null).Sum(x => x.Kg);
-                hauls.Add(kg);
-            }
-            double mean = hauls.Average();
-            return Math.Sqrt(hauls.Average(h => (h - mean) * (h - mean))) / mean;
-        }
-        double session = Spread(oneSearch: true), perMinute = Spread(oneSearch: false);
-        output.WriteLine($"an hour's haul, coefficient of variation: one luck a search {session:0.000}, a luck a minute {perMinute:0.000}");
-        Assert.True(session > perMinute);
-    }
-
-    [Fact]
-    public void TheMoodLine_ShowsLeanLuckAtOnce_AndGoodLuckOnlyOnceSomethingTurnsUp()
-    {
-        WorkSession Session(double luck) => new() { Activity = new Gather(P, 0), LuckFactor = luck };
-        Assert.Equal(Content.Tables.Foraging.Luck[LuckTier.Lean], Work.Mood(Session(0.5)));
-        Assert.Null(Work.Mood(Session(1.0)));
-        var good = Session(1.5);
-        Assert.Null(Work.Mood(good));
-        TestKit.Give(good.Got, Resource.Stick, 0.3);
-        Assert.Equal(Content.Tables.Foraging.Luck[LuckTier.Good], Work.Mood(good));
+        Assert.NotNull(gathered.Density);
     }
 
     // ---- keep walking ----

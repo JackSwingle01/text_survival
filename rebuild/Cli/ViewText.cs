@@ -160,7 +160,6 @@ static class ViewText
         yield return j.Outcome == "refused" ? $"  {j.Label}: refused: {j.Reason}"
             : $"  {j.Label}: {j.Outcome} after {j.DoneMinutes} min{(j.Reason != null ? $": {j.Reason}" : "")}";
         if (j.Finds is { Count: > 0 } finds) yield return $"  found: {string.Join(", ", finds.Select(f => $"{f.Name} {f.Quantity}"))}";
-        if (j.Mood != null) yield return $"  {j.Mood}{(j.Luck != null ? $" ({j.Luck} luck)" : "")}";
     }
 
     public static IEnumerable<string> Pack(PackDto p)
