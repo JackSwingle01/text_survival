@@ -259,6 +259,15 @@ public static class Effects
             || def.HealingDelta > 0 && (!Body.IsWhole(body) || body.BloodPct < 1);
     }
 
+    /// What one effect on this body does now beside its body functions, which BodyReadOut.TakenBy reads: each of its
+    /// definition's deltas times its severity and what masks leave of it, the numbers the body's own sums take from it.
+    public static EffectImpacts ImpactsOf(BodyState body, BodyEffect effect)
+    {
+        var def = DefOf(effect.Kind);
+        return new EffectImpacts(def.CoreTempFPerHour * effect.Severity * CoreTempPct(body, effect.Kind), def.WaterMlPerHour * effect.Severity,
+            def.MetabolicHeatDelta * effect.Severity, def.HealingDelta * effect.Severity);
+    }
+
     public static double MetabolicHeatFactor(BodyState body) => 1 + body.Effects.Sum(e => DefOf(e.Kind).MetabolicHeatDelta * e.Severity);
 
     public static double HealingFactor(BodyState body) => 1 + body.Effects.Sum(e => DefOf(e.Kind).HealingDelta * e.Severity);

@@ -45,6 +45,13 @@ import {
   DOUBLE_MS,
   DOUBLE_PX,
   vitalLevel,
+  vitalPctLine,
+  fireUrgency,
+  fireMinutes,
+  fireFuelText,
+  injuryClass,
+  effectTrend,
+  trendValues,
 } from '../App/wwwroot/util.js';
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 
@@ -1081,4 +1088,66 @@ test("a person's panel in the menu has a Company bar beside the others, coloured
   const html = tileMenuBody({ ...MENU, actors: [lonely] }, { now: 600, picked: 7, unseen: '' });
   assert.match(html, /tile-vital">Company<\/span><div class="bar bar--company"><div class="bar__fill danger"/);
   assert.match(html, /tile-vital">Food<\/span><div class="bar bar--food"><div class="bar__fill "/);
+});
+
+test("a vital's tooltip opens on its plain percentage, coloured by how low it stands (#1054)", () => {
+  assert.equal(vitalPctLine({ stat: 'food', pct: 0.8 }), 'g:80%');
+  assert.equal(vitalPctLine({ stat: 'food', pct: 0.3 }), 'w:30%');
+  assert.equal(vitalPctLine({ stat: 'food', pct: 0.1 }), 'b:10%');
+  assert.equal(vitalPctLine({ stat: 'company', pct: 0.4, wantPct: 0.5, needPct: 0.25 }), 'w:40%');
+});
+
+test("the fire's colour follows its minutes left, as the old fire panel's did, and embers count their own (#1054)", () => {
+  const lit = (hours) => ({ phase: 'Steady', burning: true, fuelHours: hours, emberHours: 0, fuel: [] });
+  assert.deepEqual([lit(2), lit(0.75), lit(0.25), lit(0.1)].map(fireUrgency), [
+    'fire-safe',
+    'fire-caution',
+    'fire-warning',
+    'fire-critical',
+  ]);
+  assert.equal(fireMinutes(lit(0.5)), 30);
+  assert.equal(fireUrgency({ phase: 'Cold', burning: false, fuelHours: 0, emberHours: 0, fuel: [] }), 'cold');
+  const embers = { phase: 'Embers', burning: false, fuelHours: 0, emberHours: 1.5, fuel: [] };
+  assert.equal(fireMinutes(embers), 90);
+  assert.equal(fireUrgency(embers), 'fire-safe');
+  assert.equal(fireUrgency({ ...embers, emberHours: 0.1 }), 'fire-critical');
+});
+
+test("the fire's fuel in kg: burning with the unlit beside it, or what is ready when it is out (#1054)", () => {
+  const kg = (kg, burning) => ({ name: 'Oak Branch', kg, burning, hours: 1 });
+  assert.equal(fireFuelText({ phase: 'Steady', fuel: [kg(0.5, true), kg(1.25, false)] }), '0.5 kg (+1.3 kg)');
+  assert.equal(fireFuelText({ phase: 'Steady', fuel: [kg(0.5, true), kg(0.05, false)] }), '0.6 kg');
+  assert.equal(fireFuelText({ phase: 'Cold', fuel: [kg(2, false)] }), '2.0 kg ready');
+  assert.equal(fireFuelText({ phase: 'Cold', fuel: [] }), 'None');
+});
+
+test("an injury's class is the old panel's, minor to critical, read off its severity (#1054)", () => {
+  assert.deepEqual([0.1, 0.3, 0.5, 0.79, 0.8, 1].map(injuryClass), [
+    'minor',
+    'moderate',
+    'severe',
+    'severe',
+    'critical',
+    'critical',
+  ]);
+});
+
+test('an effect worsens or improves by its sampled change an hour, and rounding is no trend (#1054)', () => {
+  assert.equal(effectTrend(undefined), '');
+  assert.equal(effectTrend(0.2), 'worsening');
+  assert.equal(effectTrend(-0.2), 'improving');
+  assert.equal(effectTrend(0.04), 'stable');
+});
+
+test("the trend sample holds the vitals and each effect's severity by name (#1054)", () => {
+  const v = {
+    body: {
+      coreTempF: 97,
+      caloriesKcal: 900,
+      hydrationMl: 1500,
+      restedPct: 0.5,
+      effects: [{ name: 'Shivering', severity: 0.3 }],
+    },
+  };
+  assert.deepEqual(trendValues(v), { warmth: 97, food: 900, water: 1.5, rest: 50, 'fx:Shivering': 0.3 });
 });

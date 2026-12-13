@@ -215,6 +215,52 @@ export const vitalLevel = (x) => {
   const [crit, low] = x.needPct != null ? [x.needPct, x.wantPct] : [0.15, 0.35];
   return x.pct < crit ? 'crit' : x.pct < low ? 'low' : '';
 };
+/** A vital's tooltip line: its plain percentage, green, amber or red by vitalLevel, as the old survival panel's numbers. */
+export const vitalPctLine = (x) => `${{ crit: 'b', low: 'w' }[vitalLevel(x)] ?? 'g'}:${pct(x.pct)}`;
+
+/** Minutes the fire has left: its flame's, or in Embers the embers' own, as the old fire panel timed it. */
+export const fireMinutes = (f) => (f.phase === 'Embers' ? f.emberHours : f.burning ? f.fuelHours : 0) * 60;
+/** The old fire status's class by minutes left: an hour green, half an hour amber, ten minutes orange, less pulsing red. */
+export const fireUrgency = (f) => {
+  if (f.phase === 'Cold') return 'cold';
+  const m = fireMinutes(f);
+  return m >= 60 ? 'fire-safe' : m >= 30 ? 'fire-caution' : m >= 10 ? 'fire-warning' : 'fire-critical';
+};
+/** The fire's fuel in kg as the old fire panel said it: burning, with the unlit beside it; out, what is ready to light. */
+export const fireFuelText = (f) => {
+  const sum = (burning) => f.fuel.filter((x) => x.burning === burning).reduce((a, x) => a + x.kg, 0);
+  const burning = sum(true),
+    unlit = sum(false);
+  if (f.phase === 'Cold') return unlit + burning > 0 ? `${(unlit + burning).toFixed(1)} kg ready` : 'None';
+  return unlit > 0.1 ? `${burning.toFixed(1)} kg (+${unlit.toFixed(1)} kg)` : `${(burning + unlit).toFixed(1)} kg`;
+};
+
+/** An injury's class by its severity: the old panel's lines on what was left of the part, turned to damage. */
+export const injuryClass = (severity) =>
+  severity >= 0.8 ? 'critical' : severity >= 0.5 ? 'severe' : severity >= 0.3 ? 'moderate' : 'minor';
+
+/** Under this change an hour an effect reads stable: severity comes rounded to 0.01, which over a 15-minute sample is 0.04. */
+const EFFECT_STEADY_PER_HOUR = 0.05;
+/** An effect's way by its sampled change an hour, as the old panel's rows; '' before there is a sample. */
+export const effectTrend = (perHour) =>
+  perHour == null
+    ? ''
+    : Math.abs(perHour) < EFFECT_STEADY_PER_HOUR
+      ? 'stable'
+      : perHour > 0
+        ? 'worsening'
+        : 'improving';
+/** What the trend sample holds: the four vitals that change by the minute, and each effect's severity under `fx:` and its name. */
+export const trendValues = (v) => {
+  const b = v.body;
+  return {
+    warmth: b.coreTempF,
+    food: b.caloriesKcal,
+    water: b.hydrationMl / 1000,
+    rest: b.restedPct * 100,
+    ...Object.fromEntries(b.effects.map((e) => [`fx:${e.name}`, e.severity])),
+  };
+};
 export const deg = (f) => `${Math.round(f)}°F`;
 export const signed = (n, unit = '') => `${n > 0 ? '+' : n < 0 ? '−' : ''}${Math.abs(n)}${unit}`;
 export const cap = (s) => (s ? s[0].toUpperCase() + s.slice(1) : s);

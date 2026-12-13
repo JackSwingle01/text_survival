@@ -62,6 +62,13 @@ import {
   KIND_ICON,
   pressGate,
   vitalLevel,
+  vitalPctLine,
+  fireUrgency,
+  fireMinutes,
+  fireFuelText,
+  injuryClass,
+  effectTrend,
+  trendValues,
 } from './util.js';
 
 const $ = (id) => document.getElementById(id);
@@ -523,14 +530,14 @@ function finishUnderway(verb, v, startMinute, logFrom) {
  *  idle clock's single minutes would turn rounding into arrows. A loaded save starts afresh. */
 const TREND_MINUTES = 15;
 function sampleTrend(v) {
-  const b = v.body,
-    now = { warmth: b.coreTempF, food: b.caloriesKcal, water: b.hydrationMl / 1000, rest: b.restedPct * 100 };
+  const now = trendValues(v);
   const last = S.sample;
   if (last && v.minute >= last.minute && v.minute - last.minute < TREND_MINUTES) return;
   S.trend =
     last && v.minute > last.minute
       ? Object.fromEntries(
-          Object.keys(now).map((k) => [k, ((now[k] - last.values[k]) * 60) / (v.minute - last.minute)]),
+          // An effect that was not there at the last sample rose from nothing.
+          Object.keys(now).map((k) => [k, ((now[k] - (last.values[k] ?? 0)) * 60) / (v.minute - last.minute)]),
         )
       : {};
   S.sample = { minute: v.minute, values: now };
@@ -539,7 +546,7 @@ function sampleTrend(v) {
 const TREND = { warmth: [0.2, '°F'], food: [10, ' kcal'], water: [0.02, ' L'], rest: [1, '%'] };
 const trendDir = (stat) => {
   const r = S.trend[stat];
-  return r == null || Math.abs(r) < TREND[stat][0] ? '' : r > 0 ? 'up' : 'down';
+  return r == null || !TREND[stat] || Math.abs(r) < TREND[stat][0] ? '' : r > 0 ? 'up' : 'down';
 };
 const trendRate = (stat) => {
   const r = S.trend[stat],
@@ -550,6 +557,13 @@ const trendMark = (stat) => {
   const d = trendDir(stat);
   return d ? `<span class="trend ${d}">${d === 'up' ? '▲' : '▼'}</span>` : '';
 };
+/** A vital's tip: its percentage coloured by its level, its lines, then its change an hour, or Stable once a sample shows none. */
+const vitalTip = (x) =>
+  tip(VITAL[x.stat][0], [
+    vitalPctLine(x),
+    ...x.details,
+    ...(trendDir(x.stat) ? [trendRate(x.stat)] : TREND[x.stat] && S.trend[x.stat] != null ? ['m:Stable'] : []),
+  ]);
 
 /** Shows a view. `tick`: the idle clock's minute, which leaves a pinned tip where it is, or each second would close it. */
 function apply(v, { tick = false } = {}) {
@@ -641,9 +655,7 @@ function renderStatus() {
   };
   const bars = v.vitals
     .map(
-      (
-        x,
-      ) => `<div class="vbar ${vitalLevel(x)} ${FINE(x.stat, x.pct)}" ${tip(VITAL[x.stat][0], [...x.details, ...(trendDir(x.stat) ? [trendRate(x.stat)] : [])])}>
+      (x) => `<div class="vbar ${vitalLevel(x)} ${FINE(x.stat, x.pct)}" ${vitalTip(x)}>
       ${img(VITAL[x.stat][1])}<span class="vtrack" style="--c:${color[x.stat]}"><i style="width:${Math.round(x.pct * 100)}%"></i></span>${trendMark(x.stat)}</div>`,
     )
     .join('');
@@ -674,14 +686,14 @@ const VITAL_BAR = {
   rest: ['energy', 'bolt'],
   company: ['company', 'groups'],
 };
-/** The old fire status's colours, read off the fire's own phase. */
-const FIRE_STATUS = { Cold: 'cold', Embers: 'fire-warning', Low: 'fire-critical' };
 const panel = (glyph, title, body, cls = '') =>
   `<div class="panel ${cls}"><div class="panel__header">${sym(glyph)}${esc(title)}</div>${body}</div>`;
 const statRow = (glyph, label, value, cls = '') =>
   `<div class="stat-row"><span class="stat-row__label">${sym(glyph)}${esc(label)}</span><span class="stat-row__value ${cls}">${value}</span></div>`;
 /** A bar's class by how full it is: a load warns only as it nears full, as LOW does as a store nears empty. */
 const FULL = (pct) => LOW(1 - pct);
+/** A panel bar. `mark`: a trend arrow, given a slot of its own that stays when the arrow goes, so the bar never moves; null for
+ *  a bar with no trend. */
 const statBar = (
   kind,
   glyph,
@@ -689,8 +701,21 @@ const statBar = (
   tipText,
   level = LOW(pct),
   quiet = '',
-) => `<div class="survival-stat ${quiet}" ${tipText}><span class="stat-icon">${sym(glyph, '')}</span>
-  <div class="bar bar--${kind}"><div class="bar__fill ${({ crit: 'danger', low: 'warning' })[level] ?? ''}" style="width:${Math.round(Math.min(1, Math.max(0, pct)) * 100)}%"></div></div></div>`;
+  mark = null,
+) => `<div class="survival-stat ${quiet}" data-stat="${kind}" ${tipText}><span class="stat-icon">${sym(glyph, '')}</span>
+  <div class="bar bar--${kind}"><div class="bar__fill ${({ crit: 'danger', low: 'warning' })[level] ?? ''}" style="width:${Math.round(Math.min(1, Math.max(0, pct)) * 100)}%"></div></div>${mark == null ? '' : `<span class="trend-slot">${mark}</span>`}</div>`;
+/** An effect's row as the old panel's: its severity's bar, coloured and arrowed by which way it is going, and what it does. */
+const EFFECT_ARROW = { worsening: '→', improving: '←', stable: '-' };
+const EFFECT_WORD = { worsening: 'b:Worsening', improving: 'g:Improving', stable: 'm:Stable' };
+const effectRow = (e) => {
+  const way = effectTrend(S.trend[`fx:${e.name}`]);
+  return `<div class="effect-item ${way}" ${tip(e.name, [pct(e.severity), ...e.lines, ...(way ? [EFFECT_WORD[way]] : [])])}><span class="effect-name">${esc(e.name)}</span>
+    <div class="effect-bar-container"><div class="effect-bar" style="width:${Math.max(1, Math.ceil(e.severity * 100))}%"></div></div><span class="effect-trend">${EFFECT_ARROW[way] ?? ''}</span></div>`;
+};
+/** An injury's row as the old panel's: minor to critical by its severity, with a bar of it. */
+const injuryRow = (i) =>
+  `<div class="injury-item ${injuryClass(i.severity)}${freshCls(i, S.hurt?.seen ?? -1)}"><span class="injury-name">${injuryText(i)}</span>
+    <div class="injury-bar-container"><div class="injury-bar" style="width:${Math.round(i.severity * 100)}%"></div></div></div>`;
 
 function renderPanels() {
   const v = S.view,
@@ -699,13 +724,12 @@ function renderPanels() {
     p = v.pack,
     c = v.clock;
   const vit = Object.fromEntries(v.vitals.map((x) => [x.stat, x]));
-  const vitalTip = (x) => tip(VITAL[x.stat][0], [...x.details, ...(trendDir(x.stat) ? [trendRate(x.stat)] : [])]);
   const heat = v.feels.terms.find((t) => t.name === 'Fire');
   const fireOpen = fireFeature(v) || lightVerb(v);
   const fire = f
-    ? `<button class="fire-status ${FIRE_STATUS[f.phase] ?? 'fire-safe'}" ${fireOpen ? 'data-open="fire"' : 'disabled'} ${tip(f.phase, [f.burning ? `${dur(f.fuelHours * 60)} of fuel` : 'Not burning', 'm:Press F'])}>
-      ${sym(f.burning ? 'local_fire_department' : 'fireplace')}<span class="fire-phase-text">${esc(f.phase)}</span></button>
-      ${statRow('layers', 'Fuel', f.burning ? dur(f.fuelHours * 60) : '–')}
+    ? `<button class="fire-status ${fireUrgency(f)}" ${fireOpen ? 'data-open="fire"' : 'disabled'} ${tip(f.phase, [f.burning ? `${dur(f.fuelHours * 60)} of fuel` : 'Not burning', 'm:Press F'])}>
+      ${sym(f.burning ? 'local_fire_department' : 'fireplace')}<span class="fire-phase-text">${esc(f.phase)}</span>${f.phase === 'Cold' ? '' : `<span class="num fire-left">${dur(fireMinutes(f))}</span>`}</button>
+      ${statRow('layers', 'Fuel', fireFuelText(f))}
       ${statRow('heat', 'Heat', heat ? signed(Math.round(heat.deltaF), '°F') : '–', heat ? 'stat-row__value--good' : '')}`
     : `<button class="fire-status cold" ${fireOpen ? 'data-open="fire"' : 'disabled'} ${fireOpen ? tip('Start a fire', ['m:Press F']) : ''}>${sym('local_fire_department')}<span class="fire-phase-text">No fire</span></button>`;
   const warm = vit.warmth;
@@ -718,7 +742,7 @@ function renderPanels() {
     ${panel(
       'thermostat',
       'Temperature',
-      `${statBar('temp', 'thermostat', warm.pct, tip('Body', [`${b.coreTempF.toFixed(1)}°F`, ...warm.details, ...(trendDir('warmth') ? [trendRate('warmth')] : [])]), LOW(warm.pct), FINE('warmth', warm.pct))}
+      `${statBar('temp', 'thermostat', warm.pct, vitalTip(warm), LOW(warm.pct), FINE('warmth', warm.pct), trendMark('warmth'))}
       ${statRow('air', 'Air', deg(c.airF))}
       ${statRow('device_thermostat', 'Feels like', `<button class="link" data-open="feels">${deg(v.feels.totalF)}</button>`, v.feels.totalF < 20 ? 'stat-row__value--cold' : '')}
       ${statRow('checkroom', 'Clothing', `${b.clothingClo} clo`)}`,
@@ -726,32 +750,19 @@ function renderPanels() {
     ${panel(
       'favorite',
       'Survival',
-      `${['vitality', 'food', 'water', 'rest', 'company'].map((k) => statBar(VITAL_BAR[k][0], VITAL_BAR[k][1], vit[k].pct, vitalTip(vit[k]), vitalLevel(vit[k]), FINE(k, vit[k].pct))).join('')}
+      `${['vitality', 'food', 'water', 'rest', 'company'].map((k) => statBar(VITAL_BAR[k][0], VITAL_BAR[k][1], vit[k].pct, vitalTip(vit[k]), vitalLevel(vit[k]), FINE(k, vit[k].pct), trendMark(k))).join('')}
       ${v.alerts.map((a) => `<button class="effect-item alert-line ${a.kind === 'danger' ? 'danger' : 'warning'}" data-open="body" ${tip(a.text, a.lines)}>${img(a.icon)}<span>${esc(a.text)}</span></button>`).join('')}`,
       'survival-section',
     )}
     ${panel(
       'error',
       'Effects',
-      `<div class="effects-list">${list(
-        b.effects.map(
-          (e) =>
-            `<div class="effect-item ${e.severity >= 0.5 ? 'danger' : 'warning'}"><span>${esc(e.name)}</span><span>${pct(e.severity)}</span></div>`,
-        ),
-        'None',
-        'effect-item',
-      )}</div>`,
+      `<div class="effects-list">${list(b.effects.map(effectRow), 'None', 'effect-item')}</div>`,
     )}
     ${panel(
       'healing',
       'Injuries',
-      `<div class="injuries-list">${list(
-        b.injuries.map(
-          (i) => `<div class="injury-item moderate${freshCls(i, S.hurt?.seen ?? -1)}">${injuryText(i)}</div>`,
-        ),
-        'None',
-        'injury-item',
-      )}</div>`,
+      `<div class="injuries-list">${list(b.injuries.map(injuryRow), 'None', 'injury-item')}</div>`,
     )}
     ${panel(
       'backpack',
@@ -2109,7 +2120,7 @@ function showTip(el) {
   const [title, ...lines] = el.dataset.tip.split('|');
   ftip.innerHTML = `<div class="t">${px(title)}</div>${lines
     .map((l) => {
-      const m = /^([gbm]):(.*)$/.exec(l);
+      const m = /^([gbmw]):(.*)$/.exec(l);
       return `<div class="${m ? m[1] : ''}">${esc(m ? m[2] : l)}</div>`;
     })
     .join('')}`;
@@ -2630,6 +2641,7 @@ async function start() {
 window.ui.ready = start();
 idleT = setTimeout(idleTick, IDLE_MS);
 window.ui.run = run;
+window.ui.apply = apply;
 window.ui.openDrawer = openDrawer;
 window.ui.hoverTile = hoverTile;
 window.ui.render = render;

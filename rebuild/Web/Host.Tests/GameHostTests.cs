@@ -528,6 +528,47 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         Assert.Contains(after.Body.Injuries, i => i.Text.Contains(", infected 2", StringComparison.Ordinal));
     }
 
+    /// Each effect carries what it does now, scaled by its severity, for the Effects panel's tooltip, as the old panel's rows did, #1054.
+    [Fact]
+    public void An_effect_carries_what_it_does_now_for_its_tooltip()
+    {
+        var h = new GameHost();
+        h.NewGame(Seed);
+        var body = h.World.Agent(AgentId.Player).Body;
+        Effects.Set(body, EffectKind.Shivering, 0.5);
+        Effects.Set(body, EffectKind.Fever, 0.5);
+        var v = Parse(h.View());
+        Assert.Equal(["Manipulation −10%", "Body heat +100%"], v.Body.Effects.Single(e => e.Name == "Shivering").Lines);
+        Assert.Equal(["Consciousness −10%", "Core +1.0°F an hour", "Water −20 ml an hour"], v.Body.Effects.Single(e => e.Name == "Feverish").Lines);
+    }
+
+    /// The scenarios the panels' shots load: a fire with minutes of flame left, and two cuts a severity class apart, #1054.
+    [Fact]
+    public void The_lowfire_and_wounds_scenarios_hold_what_their_shots_show()
+    {
+        var low = new GameHost();
+        low.NewGame(Seed);
+        var fire = Parse(Scenarios.Apply(low, "lowfire")).Fire!;
+        Assert.True(fire.Burning);
+        Assert.InRange(fire.FuelHours * 60, 1, 9.9);
+        var hurt = new GameHost();
+        hurt.NewGame(Seed);
+        var injuries = Parse(Scenarios.Apply(hurt, "wounds")).Body.Injuries.Select(i => i.Severity).Order().ToList();
+        Assert.Equal(2, injuries.Count);
+        Assert.InRange(injuries[0], 0, 0.29);
+        Assert.InRange(injuries[1], 0.5, 0.79);
+    }
+
+    /// The vitals' lines leave out the bare percentage: the page opens each tooltip on it, coloured by its level, #1054.
+    [Fact]
+    public void The_vitals_lines_leave_the_percentage_to_the_page()
+    {
+        var h = new GameHost();
+        h.NewGame(Seed);
+        var v = Parse(h.View());
+        Assert.All(v.Vitals, x => Assert.DoesNotContain(x.Details, d => d.EndsWith('%') && double.TryParse(d.TrimEnd('%'), out _)));
+    }
+
     /// Spoiled meat reads so in the pack; too sick, eating is refused; juniper is offered with what it would do.
     [Fact]
     public void A_nauseous_player_sees_meat_going_off_cannot_eat_and_is_offered_juniper()

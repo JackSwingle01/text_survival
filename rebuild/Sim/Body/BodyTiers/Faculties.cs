@@ -43,6 +43,13 @@ internal static class Faculties
             }
         }
 
+        /// One effect's share of EffectDeltas, by function.
+        internal static IReadOnlyList<(BodyFunction Function, double Delta)> EffectDeltasOf(BodyState body, BodyEffect effect)
+        {
+            double severity = effect.Severity * Effects.BodyFunctionsPct(body, effect.Kind);
+            return [.. Content.Tables.Effects[effect.Kind].BodyFunctions.Select(x => (x.Function, x.Delta * severity))];
+        }
+
         static Capacities Unscaled(BodyState body, ReadOnlySpan<double> effectDeltas, double consciousnessPct, double thirstBloodReadPct,
             out BloodAndBreath feed)
         {
@@ -279,6 +286,10 @@ internal static class Faculties
         ];
         return [.. shares.Where(s => s.Pct < 1)];
     }
+
+    /// One effect's share of the capacities' effect losses, by function: the screen's, through BodyReadOut.
+    internal static IReadOnlyList<(BodyFunction Function, double Delta)> EffectDeltasOf(BodyState body, BodyEffect effect) =>
+        Capacities.EffectDeltasOf(body, effect);
 
     internal static IReadOnlyList<(BodyFunction Function, double Pct)> ReadOut(BodyState body)
     {

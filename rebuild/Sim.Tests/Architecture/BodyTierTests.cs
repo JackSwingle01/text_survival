@@ -151,8 +151,8 @@ public class BodyTierTests
 
     // The read-out.
 
-    /// The screen's members that show a body's capacities, blood and breath: the health panel and its chips.
-    static readonly string[] ReadOutCallers = ["Web.ViewBuilder.Alerts", "Web.ViewBuilder.BodyOf"];
+    /// The screen's members that show a body's capacities, blood and breath: the health panel, its chips and the effects' tips.
+    static readonly string[] ReadOutCallers = ["Web.ViewBuilder.Alerts", "Web.ViewBuilder.BodyOf", "Web.ViewBuilder.EffectLines"];
 
     internal static IEnumerable<string> ReadOutCalls(IEnumerable<IType> types)
     {
