@@ -43,6 +43,9 @@ public static class Nausea
     public static double DrinkChance(double stagnant, double liters) =>
         stagnant <= 0 || liters <= 0 ? 0 : 1 - Math.Pow(1 - Def.StagnantChancePerLiter * Math.Min(stagnant, 1), liters);
 
+    /// The least water priority at which someone with hands drinks Stagnant water.
+    public static Priority StagnantDrunkFrom => Def.StagnantDrunkFrom;
+
     internal static bool AfterDrink(BodyState body, double stagnant, double liters, Rng rng) => Roll(body, DrinkChance(stagnant, liters), rng);
 
     /// Draws only when the meal or drink could bring it on. Only an onset empties the stomach; returns whether there was one.

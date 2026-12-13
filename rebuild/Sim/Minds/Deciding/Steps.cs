@@ -242,8 +242,8 @@ internal sealed partial class Deciding
     {
         Stat.Warmth => Hands && AtFireSite && Cold ? LightOrTend(HoursToDaylight()) : null,
         Stat.Water => !Hands ? null
-            : Allowed<Drink>() is { } drink ? new(drink, Work.DrinkMinutes, Work.DrinkMinutes)
-            : PileHere is { } s && Items.Have(s, Resource.Water) > DustKg ? Take(Resource.Water, Math.Min(KitWaterL, Items.Have(s, Resource.Water)), [])
+            : DrinkHere() is { } drink ? new(drink, Work.DrinkMinutes, Work.DrinkMinutes)
+            : PileHere is { } s && Items.Have(s, Resource.Water) > DustKg && (DrinksStillNow || !Stagnant(s)) ? Take(Resource.Water, Math.Min(KitWaterL, Items.Have(s, Resource.Water)), [])
             : MeltHere(),
         Stat.Food => Hands ? EatToHand() : null,
         Stat.Health => PrioritiesNow.Worst <= PrioritiesNow[Stat.Health] ? TreatFromPack() : null,

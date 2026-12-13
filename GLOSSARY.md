@@ -271,7 +271,9 @@ _Avoid_: spoilage, going off, decay
 The effect water holds when it was drawn from still water while that was not ice, 0 to 1 by the share of it that was,
 mixed by weight with the rest of a container's water. Which sources are still is content. Drinking Stagnant water,
 carried or straight from the source, can bring nausea, more the more of it; heat clears it. Running water, melted snow
-and melted ice are never Stagnant, and neither is the water standing on the ground.
+and melted ice are never Stagnant, and neither is the water standing on the ground. A drink takes fresh water where it
+stands over Stagnant water carried. Someone with hands neither drinks nor draws Stagnant water until thirst is bad
+enough, the level the nausea row names; before that it goes for fresh water. An animal drinks it as it comes.
 Read as "50% stagnant".
 _Avoid_: dirty water, foul, contaminated
 

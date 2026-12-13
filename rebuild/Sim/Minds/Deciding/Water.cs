@@ -19,9 +19,17 @@ internal sealed partial class Deciding
         if (water is TileId w && trip < Math.Min(meltMinutes, pileMinutes)) return WalkTo(w) is { } go ? go with { ForecastMinutes = trip, At = w, Steps = [DrinkStep(w)] } : null;
         if (pileMinutes < meltMinutes) return WalkTo(Camp) is { } back ? back with { ForecastMinutes = pileMinutes, At = Camp } : null;
         if (fire != null && meltMinutes < double.PositiveInfinity) return (Light(MeltFireHours) ?? NextLeaf(fire)) is { } step ? step with { ForecastMinutes = meltMinutes } : NoStep();
-        if (Allowed<Drink>() is { } snow) return new Next(snow, Work.DrinkMinutes, Work.DrinkMinutes, Here, Steps: [DrinkStep(Here)]);
+        if (DrinkHere() is { } snow) return new Next(snow, Work.DrinkMinutes, Work.DrinkMinutes, Here, Steps: [DrinkStep(Here)]);
         return LookFor("water", priority);
     }
+
+    /// Still water waits for its thirst to reach Nausea.StagnantDrunkFrom, as raw meat waits for eatenRawFrom; an animal drinks it as it comes.
+    bool DrinksStillNow => !Hands || PrioritiesNow[Stat.Water] >= Nausea.StagnantDrunkFrom;
+
+    /// A drink here, unless what it takes is Stagnant and the thirst not yet bad enough for that.
+    Drink? DrinkHere() => Allowed<Drink>() is { } drink && (DrinksStillNow || Work.DrinkStagnant(world, Here, pack) <= 0) ? drink : null;
+
+    static bool Stagnant(Inventory held) => Effects.Severity(Items.AmountEffectsOf(held, Resource.Water), EffectKind.Stagnant) > 0;
 
     static PlanStep DrinkStep(TileId at) => new(StepVerb.Drink, at, WorkMinutes: Work.DrinkMinutes);
 
@@ -109,7 +117,7 @@ internal sealed partial class Deciding
     (TileId? At, double Minutes) WaterSource(Priority priority)
     {
         Source? At(TileId t) => !Runner.Failed(StepVerb.Drink, t, 0) && Work.WaterAt(View, t, Body) is { } s
-            && (WhereItLies || s.KcalPerUnit == 0) ? s : null;
+            && (WhereItLies || s.KcalPerUnit == 0) && (DrinksStillNow || s.KcalPerUnit > 0 || !Work.StillWaterAt(map, t)) ? s : null;
         bool Passes(TileId t) => Survives(t, Work.DrinkMinutes, Activities.HoldOf<Drink>(), Camp);
         if (Sim.LivesTheFullBody(Kind)) ToSite(Camp);
         var ask = Ask(Stat.Water, priority, (WaterAgainPct - Body.HydrationPct) * Survival.Body.MaxHydrationMlOf(Body));

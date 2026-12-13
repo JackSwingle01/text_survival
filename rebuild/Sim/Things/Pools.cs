@@ -570,6 +570,9 @@ public static class Pools
         return s.Frozen is { } ice && WaterIsIce(world, id.Tile) ? ice : new(s.Name, s.Verb, s.Found);
     }
 
+    /// Water drawn from this pool now would be Stagnant: a still source's, while its water is not ice.
+    public static bool DrawsStagnant(World world, PoolId id) => Def(world, id) is StockPool { Stagnant: true } && !WaterIsIce(world, id.Tile);
+
     /// The map's test: the lake's ice or the ground's standing water's. Where no water stands, the lake's season.
     static bool WaterIsIce(World world, TileId tile)
     {
@@ -919,7 +922,7 @@ public static class Pools
         }
         for (int i = 0; i < now.Length; i++) s.Units[i] = now[i];
         if (!Enumerable.Range(0, now.Length).Any(Workable)) s.MinutesWorked = 0;
-        if (def.Stagnant && Items.Have(got, Resource.Water) > 0 && !WaterIsIce(world, id.Tile))
+        if (DrawsStagnant(world, id) && Items.Have(got, Resource.Water) > 0)
             Items.SetAmountEffects(got, Resource.Water, [new HeldEffect(EffectKind.Stagnant, 1, false)]);
         return got;
     }
