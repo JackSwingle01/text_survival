@@ -239,7 +239,7 @@ export const fireFuelText = (f) => {
 export const injuryClass = (severity) =>
   severity >= 0.8 ? 'critical' : severity >= 0.5 ? 'severe' : severity >= 0.3 ? 'moderate' : 'minor';
 
-/** Under this change an hour an effect reads stable: severity comes rounded to 0.01, which over a 15-minute sample is 0.04. */
+/** Under this change an hour an effect reads stable: above what the view's rounding of severity makes of main.js's shortest sample. */
 const EFFECT_STEADY_PER_HOUR = 0.05;
 /** An effect's way by its sampled change an hour, as the old panel's rows; '' before there is a sample. */
 export const effectTrend = (perHour) =>
@@ -250,10 +250,12 @@ export const effectTrend = (perHour) =>
       : perHour > 0
         ? 'worsening'
         : 'improving';
-/** What the trend sample holds: the four vitals that change by the minute, and each effect's severity under `fx:` and its name. */
+/** What the trend sample holds: each vital, the four with amounts in them, the rest as percentages, and each effect's
+ *  severity under `fx:` and its name. */
 export const trendValues = (v) => {
   const b = v.body;
   return {
+    ...Object.fromEntries(v.vitals.map((x) => [x.stat, x.pct * 100])),
     warmth: b.coreTempF,
     food: b.caloriesKcal,
     water: b.hydrationMl / 1000,

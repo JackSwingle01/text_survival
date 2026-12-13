@@ -1141,6 +1141,10 @@ test('an effect worsens or improves by its sampled change an hour, and rounding 
 
 test("the trend sample holds the vitals and each effect's severity by name (#1054)", () => {
   const v = {
+    vitals: [
+      { stat: 'warmth', pct: 0.9 },
+      { stat: 'vitality', pct: 0.8 },
+    ],
     body: {
       coreTempF: 97,
       caloriesKcal: 900,
@@ -1149,5 +1153,12 @@ test("the trend sample holds the vitals and each effect's severity by name (#105
       effects: [{ name: 'Shivering', severity: 0.3 }],
     },
   };
-  assert.deepEqual(trendValues(v), { warmth: 97, food: 900, water: 1.5, rest: 50, 'fx:Shivering': 0.3 });
+  assert.deepEqual(trendValues(v), {
+    vitality: 80,
+    warmth: 97,
+    food: 900,
+    water: 1.5,
+    rest: 50,
+    'fx:Shivering': 0.3,
+  });
 });

@@ -543,7 +543,14 @@ function sampleTrend(v) {
   S.sample = { minute: v.minute, values: now };
 }
 // Under these an hour, a vital reads as steady.
-const TREND = { warmth: [0.2, '°F'], food: [10, ' kcal'], water: [0.02, ' L'], rest: [1, '%'] };
+const TREND = {
+  warmth: [0.2, '°F'],
+  food: [10, ' kcal'],
+  water: [0.02, ' L'],
+  rest: [1, '%'],
+  vitality: [1, '%'],
+  company: [1, '%'],
+};
 const trendDir = (stat) => {
   const r = S.trend[stat];
   return r == null || !TREND[stat] || Math.abs(r) < TREND[stat][0] ? '' : r > 0 ? 'up' : 'down';
