@@ -232,6 +232,7 @@ public class CompanyTests(ITestOutputHelper output)
         var ended = Assert.Single(events.OfType<TalkEnded>());
         Assert.Equal((player.Id, person.Id, shared, why), (ended.Who, ended.With, ended.MinutesShared, ended.Why));
         Assert.Equal(string.Format(told, name), Narration.ForPlayer(w, ended)!.Text);
+        Assert.False(Journal.Files(ended), "the player's own tally, told as it happens, not again from camp's journal");
         // Each shared minute filled both by the talk's share, and the minute alone none: the person lives no minute of its own
         // here, so the talk is all it has; the player, living its body, may take a little more from being beside it.
         Assert.Equal(shared / (double)Talking.Minutes, person.Body.CompanyPct, 9);

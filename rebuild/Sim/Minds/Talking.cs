@@ -34,15 +34,13 @@ public static class Talking
         var talk = (Talk)d.Activity;
         if (Refusal(world, talk) != null)
         {
-            var why = world.Agents.TryGetValue(talk.With, out var other) && other.Tile == me.Tile && Sim.InTheWorld(world, other)
-                && !Sim.Looks(other, Sim.ActivityOf(other)) ? TalkEnd.FellAsleep : TalkEnd.Left;
+            var why = !world.Agents.TryGetValue(talk.With, out var other) || other.Tile != me.Tile ? TalkEnd.Left
+                : !Sim.IsAlive(other) ? TalkEnd.Died
+                : Sim.InTheWorld(world, other) && !Sim.Looks(other, Sim.ActivityOf(other)) ? TalkEnd.FellAsleep : TalkEnd.Left;
             events.Add(new TalkEnded(world.Minute, me.Id, talk.With, me.Tile, d.Lived, why));
-            return StopReason.Finished($"{Names.Cap(Cause.Describe(world, talk.With))} {Ended(why)}");
+            return StopReason.Finished($"{Names.Cap(Cause.Describe(world, talk.With))} {Narration.Ended(why)}");
         }
         foreach (var body in (ReadOnlySpan<BodyState>)[me.Body, world.Agent(talk.With).Body]) body.CompanyPct = Math.Min(1, body.CompanyPct + FillPctPerMinute);
         return null;
     }
-
-    /// How a talk the other walked out of ended, after their name.
-    public static string Ended(TalkEnd why) => why == TalkEnd.FellAsleep ? "fell asleep" : "left";
 }

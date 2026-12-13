@@ -51,3 +51,20 @@ after:
     Talk: finished after 6 min: Hesk left
 
 Fast suite 3361 passed; Host.Tests 201 passed; node suites 246 passed.
+
+## Review
+
+Revised: `TalkEnded` is left out of tile journals (`Journal.Files`): otherwise a talk cut short at camp came back in the
+morning receipt, "Hesk talked with you for 4 minutes; you fell asleep", and took a journal slot.
+
+Revised: a partner who died is told as `TalkEnd.Died`, "Hesk died", not "left".
+
+Revised: the words for how a talk ended moved from `Talking` to `Narration.Ended`, the one place player words live.
+
+Kept: the line counts shared minutes, though the CLI's step line counts the clock's (5 against 6 on seed 7); the minute
+the other was gone filled no company. Kept `Doing.Lived` on every `Doing`, saved, so a load mid-talk counts right.
+
+## Follow-ups
+
+- The page was not screenshotted; a talk ending has no `shots.mjs` state. The line reaches the page through the same
+  `GameHost` log the CLI prints.
