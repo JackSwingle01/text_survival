@@ -197,10 +197,8 @@ public sealed class BandHost
         if (at is { } tile && !Map.Of(W).InBounds(tile)) throw new ArgumentOutOfRangeException(nameof(d), at, "Send them to a tile on the map");
         var focus = d.Focus is { } f ? Enum.Parse<ForageFocus>(f, ignoreCase: true) : ForageFocus.General;
         if (d.Recipe != null) Recipes.Get(d.Recipe);
-        if (d.Technology != null) Technologies.Get(d.Technology);
         if (kind == JobKind.Build && d.Recipe == null) throw new ArgumentException("A build job names what to build");
-        if (kind == JobKind.Research && d.Technology == null) throw new ArgumentException("A research job names what to study");
-        return new Job(kind, at, focus, d.Recipe, d.Technology);
+        return new Job(kind, at, focus, d.Recipe);
     }
 
     bool Over => Band.Members(W).All(m => !Sim.IsAlive(W.Agent(m)));
@@ -214,7 +212,6 @@ public sealed class BandHost
             Math.Round(pile.FoodKcal), Math.Round(pile.FuelKg, 1), Math.Round(pile.WaterL, 1),
             [.. Band.Grounds(W).Select(g => new GroundDto(g.Tile.X, g.Tile.Y, Names.Of(g.Terrain)))],
             [.. Recipes.All.Where(r => r.Result.Placed && !r.Result.Camp).Select(r => new BandChoiceDto(r.Id, r.Name))],
-            [.. Technologies.All.Select(t => new BandChoiceDto(t.Id, t.Name))],
             _report, Over, Live()), HostJson.Default.BandViewDto);
     }
 
@@ -222,7 +219,7 @@ public sealed class BandHost
     {
         var a = W.Agent(id);
         var wants = Sim.IsAlive(a) ? BandWords.Wants(Priorities.Of(W, id)) : [];
-        return new MemberDto(id.Value, Names.Person(W, id), Sim.IsAlive(a), wants, [.. a.Mind.Knows ?? []], a.Tile.X, a.Tile.Y,
+        return new MemberDto(id.Value, Names.Person(W, id), Sim.IsAlive(a), wants, a.Tile.X, a.Tile.Y,
             ViewBuilder.ClothingHeat(a.Body));
     }
 }

@@ -9,10 +9,10 @@ sealed class BandFrontEnd
 {
     public const string Commands = """
         Band commands (--band), one to an argument (or a line of stdin):
-          band                 the day, the people and their needs, the grounds the band knows, what can be built and studied
+          band                 the day, the people and their needs, the grounds the band knows, what can be built
           day JOB...          sets each named person a job and plays the day to dusk and the night to dawn; JOB is
                                NAME=KIND[:ARG][@X,Y]. KIND forage (ARG food, fuel, materials...), trap, hunt, build (ARG any
-                               recipe, a camp's listed by band), process, research (ARG a technology), water (fetch water
+                               recipe, a camp's listed by band), process, water (fetch water
                                for the camp from wherever they know it), explore (ground they have never seen, back by
                                dusk; no X,Y). X,Y is where; left out, a forager, trapper or
                                hunter picks the ground, anyone else works at camp. Anyone not named is free for the day
@@ -78,7 +78,6 @@ sealed class BandFrontEnd
         {
             "forage" => new BandJobDto(who.Id, kind, x, y, Focus: arg.Length > 0 ? arg : null),
             "build" => new BandJobDto(who.Id, kind, x, y, Recipe: arg),
-            "research" => new BandJobDto(who.Id, kind, x, y, Technology: arg),
             _ => new BandJobDto(who.Id, kind, x, y),
         };
     }
@@ -87,10 +86,9 @@ sealed class BandFrontEnd
     {
         _out.WriteLine(_view.When);
         foreach (var p in _view.People)
-            _out.WriteLine($"  {p.Name}: {(p.Alive ? p.Wants.Count > 0 ? string.Join(", ", p.Wants) : "well" : "dead")}{(p.Knows.Count > 0 ? $", knows {string.Join(", ", p.Knows)}" : "")}");
+            _out.WriteLine($"  {p.Name}: {(p.Alive ? p.Wants.Count > 0 ? string.Join(", ", p.Wants) : "well" : "dead")}");
         _out.WriteLine("  Grounds: " + string.Join("; ", _view.Grounds.Select(g => $"{g.Terrain} @{g.X},{g.Y}")));
         _out.WriteLine("  Builds: " + string.Join(", ", _view.Builds.Select(b => b.Id)));
-        _out.WriteLine("  Study: " + string.Join(", ", _view.Technologies.Select(t => t.Id)));
     }
 
     static BandViewDto Read(string json) => JsonSerializer.Deserialize(json, HostJson.Default.BandViewDto) ?? throw new JsonException("The host gave no view");

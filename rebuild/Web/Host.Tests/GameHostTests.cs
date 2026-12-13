@@ -81,7 +81,7 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         Assert.Equal($"Give {person.Name} water", person.Menu[0].Label);
     }
 
-    /// The fire's menu offers Put on for carried raw meat, then Take once it is cooked.
+    /// The fire's menu offers carried raw meat cooked or smoked, each by its recipe's name, then Take once it is cooked.
     [Fact]
     public void The_fire_menu_puts_meat_on_and_takes_it_cooked()
     {
@@ -98,9 +98,9 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         Items.AddPiece(Items.Pack(w, AgentId.Player), Resource.RawMeat, 0.4);
         static IReadOnlyList<VerbDto> FireMenu(ViewDto v) => v.LocationFeatures.Single(t => t.Kind == "fire").Menu;
 
-        var putOn = FireMenu(Parse(h.View())).Single(x => x.Kind == "puton");
-        Assert.Equal("Put on raw meat", putOn.Label);
-        Run(h, putOn);
+        var putOns = FireMenu(Parse(h.View())).Where(x => x.Kind == "puton").ToList();
+        Assert.Equal(["Cook meat", "Smoke meat"], putOns.Select(x => x.Label));
+        Run(h, putOns.Single(x => x.Label == "Cook meat"));
         var back = FireMenu(Parse(h.View())).Single(x => x.Kind == "takeback");
         Assert.Null(back.Refused);
         WaitUntil(h, v => FireMenu(v).Any(x => x.Kind == "take"));
@@ -185,7 +185,7 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         static IReadOnlyList<VerbDto> FireMenu(ViewDto v) => v.LocationFeatures.Single(t => t.Kind == "fire").Menu;
         string? Mark(ViewDto v) => v.Map.Places.SingleOrDefault(p => (p.X, p.Y) == (me.Tile.X, me.Tile.Y))?.Station;
 
-        var v = Run(h, FireMenu(Parse(h.View())).Single(x => x.Kind == "puton"));
+        var v = Run(h, FireMenu(Parse(h.View())).Single(x => x.Kind == "puton" && x.Label == "Cook meat"));
         long setAt = v.Minute - 1;
         Assert.Equal(setAt + 15, FireMenu(v).Single(x => x.Kind == "takeback").Progress!.FinishMinute);
         Assert.Equal("working", Mark(v));

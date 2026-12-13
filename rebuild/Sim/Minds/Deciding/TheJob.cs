@@ -88,9 +88,6 @@ internal sealed partial class Deciding
             JobKind.Build => Build(job),
             JobKind.Process => Process(job),
             JobKind.Water => FetchWater(job),
-            JobKind.Research => Technologies.Knows(mind, job.Technology!)
-                ? Close(job, $"learned {Technologies.NameOf(job.Technology!)}")
-                : Do<Study>(job, st => st.Technology == job.Technology, Technologies.Get(job.Technology!).StudyMinutes, Technologies.NoRack),
             JobKind.Explore => ExploreLeg(job),
             JobKind.ComeAlong => throw new ArgumentOutOfRangeException(nameof(job), job.Kind, "Come along is followed, not worked"),
         };
@@ -210,7 +207,7 @@ internal sealed partial class Deciding
     }
 
     /// At the fire and racks here: what is finished taken off, then raw goods off the pile put on, each the way its result keeps
-    /// longest and, of those, the quickest; a way refused, unknown or full, is passed over for the next.
+    /// longest and, of those, the quickest; a way refused or full is passed over for the next.
     Pursuit Process(Job job)
     {
         if (Allowed<TakeFinished>() is { } take) return new Next(take, Stations.HandlingMinutes, Stations.HandlingMinutes);
