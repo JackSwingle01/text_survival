@@ -100,7 +100,7 @@ public static class Verbs
     public const int WaitMinutes = 10, SleepMinutes = 8 * 60, ForageMinutes = 30, WorkMinutes = 4 * 60,
         ImproveMinutes = 10;
     public const int UntilDoneMinutes = 24 * 60;
-    /// One go at a stock: a press works this long, or less if it is picked clean first.
+    /// One go at a stock: a press works this long, or less if it runs out first.
     public const int StockMinutes = 30;
     public static readonly IReadOnlyList<int> ForageDurations = [15, 30, 60];
     public static readonly IReadOnlyList<int> SleepDurations = [60, 2 * 60, 4 * 60, 6 * 60, SleepMinutes, 10 * 60];
@@ -187,7 +187,11 @@ public static class Verbs
                 foreach (var kind in pack.Gear.Where(g => Items.Def(g).Snare != null).Select(g => g.Kind).Distinct())
                     carried.Add(($"Set {Names.A(Names.GearWords(kind))}", new SetSnare(who, kind), Snares.SetMinutes));
                 foreach (var kind in pack.Gear.Select(g => g.Kind).Distinct())
+                {
                     carried.Add(($"Put down {Names.GearWords(kind)}", new PutDownGear(who, kind), 1));
+                    foreach (var c in Caches.At(world, agent.Tile))
+                        if (!Caches.IsBuried(world.Caches[c].Kind)) carried.Add(($"Put {Names.GearWords(kind)} in the {Names.Of(world.Caches[c].Kind)}", new PutDownGear(who, kind, c), 1));
+                }
             }
             foreach (var kind in agent.Body.Worn.Select(g => g.Kind).Distinct()) carried.Add(($"Take off {Names.GearWords(kind)}", new TakeOff(who, kind), 1));
             return new(world, agent, carried);
@@ -310,7 +314,7 @@ public static class Verbs
         LocationFeatureKind.Carcass => Snares.Holding(world, t.Tile, t.Index) == null,
         LocationFeatureKind.Snare => true,
         LocationFeatureKind.Pile or LocationFeatureKind.Fire or LocationFeatureKind.Shelter or LocationFeatureKind.Rack or LocationFeatureKind.Cache or LocationFeatureKind.Bedding => true,
-        LocationFeatureKind.Track or LocationFeatureKind.Trodden => world.Agent(who).Mind.Memory is Memory p
+        LocationFeatureKind.Track or LocationFeatureKind.Trodden or LocationFeatureKind.Grave => world.Agent(who).Mind.Memory is Memory p
             && p.Places.GetValueOrDefault(t.Tile)?.Signs?.Any(s => s.LocationFeature == t) == true,
     };
 
@@ -327,6 +331,7 @@ public static class Verbs
         LocationFeatureKind.Track => t.TrailDirection is Direction dir ? $"{Names.Of(Tracks.TierOf(world, t.Tile, Map.Step(t.Tile, dir)))} {Names.Of(dir)}"
             : $"{Names.Of((Species)t.Index)} prints",
         LocationFeatureKind.Trodden => "trodden ground",
+        LocationFeatureKind.Grave => "grave",
         LocationFeatureKind.Rack => "curing rack",
         LocationFeatureKind.Cache => Names.Of(world.Caches[new CacheId(t.Index)].Kind),
         LocationFeatureKind.Snare => Snares.NameOf(world.Snares[new SnareId(t.Index)]),
@@ -343,7 +348,7 @@ public static class Verbs
         {
             LocationFeatureKind.Agent => AgentVerbs(world, agent, new AgentId(t.Index), pack),
             LocationFeatureKind.Body => BodyVerbs(world, agent, t),
-            LocationFeatureKind.Track or LocationFeatureKind.Trodden or LocationFeatureKind.Bedding => [],
+            LocationFeatureKind.Track or LocationFeatureKind.Trodden or LocationFeatureKind.Bedding or LocationFeatureKind.Grave => [],
             LocationFeatureKind.Pool => PoolVerbs(world, agent, t),
             LocationFeatureKind.Carcass => Remains.IsPerson(agent) && Remains.IsAPersons(Carcasses.Find(world, t.Tile, t.Index)!) ? []
                 : [.. CarcassVerbs(world, who, t), ("Eat", EatAt(agent, t, Resource.RawMeat), 1)],
@@ -402,7 +407,7 @@ public static class Verbs
                 && Stations.FeatureWith(world, t.Tile, eats) == t => Stations.ExposedFood(world, t.Tile),
             LocationFeatureKind.Fire or LocationFeatureKind.Rack or LocationFeatureKind.Agent or LocationFeatureKind.Body or LocationFeatureKind.Pool
                 or LocationFeatureKind.Carcass or LocationFeatureKind.Shelter or LocationFeatureKind.Track or LocationFeatureKind.Trodden
-                or LocationFeatureKind.Bedding or LocationFeatureKind.Snare => null,
+                or LocationFeatureKind.Bedding or LocationFeatureKind.Snare or LocationFeatureKind.Grave => null,
         };
         if (store == null) return null;
         foreach (var r in eats) if (Items.Have(store, r) > 0) return r;
@@ -420,7 +425,11 @@ public static class Verbs
     static List<(string, Activity, int)> CacheVerbs(World world, AgentId who, CacheId id)
     {
         var c = world.Caches[id];
-        List<(string, Activity, int)> menu = [.. Items.Totals(c.Contents).Select(x => ($"Take {Names.Held(c.Contents, x.Resource)}", (Activity)new PickUp(who, x.Resource, x.Kg, id), 1))];
+        List<(string, Activity, int)> menu =
+        [
+            .. Items.Totals(c.Contents).Select(x => ($"Take {Names.Held(c.Contents, x.Resource)}", (Activity)new PickUp(who, x.Resource, x.Kg, id), 1)),
+            .. c.Contents.Gear.Select(g => g.Kind).Distinct().Select(kind => ($"Take {Names.GearWords(kind)}", (Activity)new PickUpGear(who, kind, id), 1)),
+        ];
         if (c.TornOpen) menu.Add(("Repair it", new RepairCache(who, id), 1));
         return menu;
     }

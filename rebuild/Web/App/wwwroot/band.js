@@ -3,7 +3,7 @@
 // every word but the job menu and the controls is the host's. The map is Observer mode's.
 import { createClient } from './client.js';
 import { clock, esc, img } from './util.js';
-import { followBar, pickOf, tileMenuBody, tileMenuChips } from './tile-menu.js';
+import { clothingBar, drawScrolled, followBar, pickOf, tileMenuBody, tileMenuChips } from './tile-menu.js';
 import { createObserverMap } from './observe-map.js';
 import { zoomAt, panBy, cellAt, createPacer, keepInView, glideStep } from './observe-core.js';
 
@@ -82,6 +82,7 @@ function person(p, i) {
   chosen.set(p.id, { kind: c.kind, target });
   return `<div class="band-person">
     <b>${esc(p.name)}</b>
+    ${clothingBar(p.clothingHeat)}
     ${p.wants.length ? p.wants.map((w) => `<div class="${w.startsWith('needs') ? 'band-need' : 'band-want'}">${esc(w)}</div>`).join('') : '<div class="muted">Well</div>'}
     ${p.knows.length ? `<div class="muted">Knows ${esc(p.knows.join(', '))}</div>` : ''}
     <select data-who="${p.id}" data-part="kind">${options(KINDS, c.kind)}</select>
@@ -208,12 +209,15 @@ function keepFollowedInView() {
   if (goal !== (glide ?? S.cam)) glide = goal;
 }
 
-/** The menu drawn again, scrolled where it was; fresh, on a tile it did not show, from its top. */
 function showInspect(fresh = false) {
-  const el = $('inspect'),
-    scroll = fresh ? 0 : (el.querySelector('.tile-menu')?.scrollTop ?? 0);
-  el.innerHTML = tileMenu(shownTile);
-  el.querySelector('.tile-menu').scrollTop = scroll;
+  const el = $('inspect');
+  drawScrolled(
+    () => el.querySelector('.tile-menu'),
+    () => {
+      el.innerHTML = tileMenu(shownTile);
+    },
+    fresh,
+  );
   el.hidden = false;
 }
 

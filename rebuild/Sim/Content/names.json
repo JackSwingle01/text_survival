@@ -118,6 +118,7 @@
   "CuredMammothHide": "cured mammoth hide",
   "HideStrip": "hide strip",
   "Feather": "feather",
+  "Beeswax": "beeswax",
   "BirchPolypore": "birch polypore",
   "RoseHip": "rose hip",
   "JuniperBerry": "juniper berry",
@@ -278,6 +279,10 @@
   "Wait": "wait", "Move": "move", "Advance": "advance", "Retreat": "retreat", "Attack": "attack", "Throw": "throw",
   "ThrowStone": "throw stone", "Shove": "shove", "Intimidate": "intimidate", "Flee": "flee", "CallHelp": "call help",
   "CallRetreat": "call retreat", "PickUp": "pick up", "Turn": "turn", "Chase": "chase"
+ },
+ "StationStage": {
+  "Working": "working",
+  "Ready": "ready"
  },
  "FirePhase": {
   "Cold": "cold",
@@ -504,6 +509,23 @@
   "Food": "food",
   "Medicine": "medicine",
   "Materials": "materials"
+ },
+ "SignKind": {
+  "Body": "body",
+  "Carcass": "carcass",
+  "Pile": "pile",
+  "FirePit": "fire pit",
+  "Shelter": "shelter",
+  "Prints": "prints",
+  "Trail": "trail",
+  "WorkedGround": "worked ground",
+  "Grazed": "grazed ground",
+  "Felled": "felled trees",
+  "Picked": "picked-over ground",
+  "Bones": "bones",
+  "Trodden": "trodden ground",
+  "Bedding": "bedding",
+  "Grave": "grave"
  },
  "CacheKind": {
   "BuriedInSnow": "food buried in snow",

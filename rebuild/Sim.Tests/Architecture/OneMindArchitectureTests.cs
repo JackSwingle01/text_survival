@@ -4,7 +4,7 @@ using Survival;
 
 namespace Survival.Tests;
 
-/// One mind for every agent (spec 2026-12-07-one-mind-for-every-agent, #845, widening #810): the rules that hold it.
+/// One mind for every agent: the rules that hold it.
 /// Each test names its rule; a person and an animal are driven through the same situations where the rule is behaviour.
 public class OneMindArchitectureTests
 {
@@ -34,9 +34,9 @@ public class OneMindArchitectureTests
     static IEnumerable<string> MindsFiles() => ArchitectureTests.DecidingFiles()
         .Concat(ArchitectureTests.SimFiles().Where(f => Name(f) is "Fauna.cs" or "Forecasts.cs" or "Kin.cs" or "Carrion.cs" or "Npc.cs" or "Minds.cs"));
 
-    /// One decide for every agent, pursuits written once by goal: the one class that decides (Deciding) is the one
-    /// stepper, Minds makes it for whoever decides, and nothing chooses a body's set of pursuits (no IPursuits, no body
-    /// switch). A source or rule a body lacks is gated where it is weighed, by the property (Hands, Feeding.WhereItLies).
+    /// One decide for every agent, pursuits written once by goal: Deciding is the one stepper, Minds makes it
+    /// for whoever decides, and nothing chooses a body's set of pursuits. A source or rule a body lacks is gated where it
+    /// is weighed, by the property it needs.
     [Fact]
     public void OneDecide_ForEveryBody()
     {
@@ -51,9 +51,8 @@ public class OneMindArchitectureTests
         foreach (var goal in new[] { "Warmth", "Water", "Rest", "Food", "Wash", "Health" }) Assert.Matches($@"\bFor{goal}\(priority\)", pursue);
     }
 
-    /// No rule asks what kind of mind an agent has: a rule reads the property that makes the difference (the body, the
-    /// memory, the camp, the company). Whether its choices come from input (Mind.FromInput) is read only where a choice is
-    /// handed to input or to the Sim, and by the code that speaks to the player.
+    /// No rule asks what kind of mind an agent has: a rule reads the property that makes the difference. Mind.FromInput
+    /// is read only where a choice is handed to input or to the Sim, and by the code that speaks to the player.
     [Fact]
     public void NoRule_AsksAMindsKind()
     {
@@ -70,8 +69,8 @@ public class OneMindArchitectureTests
 
     static readonly Regex MindKind = new(@"\bMind\s+(is|as)\s+(not\s+)?[A-Z]\w*Mind\b|\bMind:\s*[A-Z]\w*Mind\b|\(\w*Mind\)\s*\w+\.Mind\b|\bMind\.GetType\(\)");
 
-    /// Where a choice is handed to input or to the Sim: the minute loop (the player's minute is its own), the one decide
-    /// (never asked for the player), a bystander's mind choosing whether to help, a proposal's answer, and where the mind is made.
+    /// Where a choice is handed to input or to the Sim: the minute loop, the one decide, a bystander's mind choosing
+    /// whether to help, a proposal's answer, and where the mind is made.
     static readonly HashSet<string> InputReaders = ["Sim.cs", "Minds.cs", "Combat.cs", "Proposals.cs", "Mind.cs", "World.cs", "Agent.cs"];
 
     /// The rule above can see a kind check: a cast and a pattern of the shapes it forbids are found.
@@ -84,8 +83,8 @@ public class OneMindArchitectureTests
         Assert.DoesNotMatch(MindKind, "agent.Mind is { TravellingWith: not null } mind");
     }
 
-    /// Population (births, renewal, world placement) is its own module, outside the mouth's forecasts (#464): Fauna's partials
-    /// are exactly these files, none of them declares Population, and Fauna holds none of its members.
+    /// Population is its own module, outside the mouth's forecasts: Fauna's partials are exactly these files, none of them
+    /// declares Population, and Fauna holds none of its members.
     [Fact]
     public void Population_IsNotAmongTheMindsFiles()
     {
@@ -101,8 +100,8 @@ public class OneMindArchitectureTests
     // ---- one plan model ----
 
     /// One plan model, and only the runner moves a plan on: Mind alone holds a plan, its steps, its route and its failed
-    /// sources, and nothing but PlanRunner writes them. A mind's pursuit returns steps (Commit) and adopts a plan through
-    /// the runner (Adopt, Worked, ClearPlan).
+    /// sources, and nothing but PlanRunner writes them. A mind's pursuit returns steps and adopts a plan through the
+    /// runner.
     [Fact]
     public void OnlyThePlanRunner_WritesAPlan()
     {
@@ -135,8 +134,8 @@ public class OneMindArchitectureTests
         Assert.DoesNotMatch(PlanWrite, "if (mind.Plan == null) return;");
     }
 
-    /// No new plan without news: the runner takes a plan only once the one in force has ended for a reason (an interrupt,
-    /// its steps done or failed, company setting out), and refuses one taken over it.
+    /// No new plan without news: the runner takes a plan only once the one in force has ended for a reason, and refuses one
+    /// taken over it.
     [Fact]
     public void ANewPlanOverOneInForce_IsRefused()
     {
@@ -151,8 +150,8 @@ public class OneMindArchitectureTests
         runner.Adopt(new Plan(Goal.Rest, Priority.Need, w.Minute, 60));
     }
 
-    /// A busy valley lives a few hours: every person and animal in it takes each new plan only after its last one ended
-    /// (Adopt throws otherwise), and decides on its walks without weighing its goals.
+    /// A busy valley lives a few hours, its plans changing, and Adopt never throws: every person and animal in it takes each
+    /// new plan only after its last one ended.
     [Fact]
     [Trait("Category", TestCategories.LongRun)]
     public void InABusyValley_NoPlanIsReplacedWithoutNews()
@@ -177,7 +176,7 @@ public class OneMindArchitectureTests
     // ---- walking is not deciding ----
 
     /// No planner call while walking: from the minute a person and an animal set out until they arrive, each decision is
-    /// the walk's (Minds.Stage.InForce), never a weighing of goals, and the plan and its steps are the ones it set out with.
+    /// the walk's, never a weighing of goals, and the plan and its steps are the ones it set out with.
     [Fact]
     public void AWalkOfSeveralTiles_WeighsNoGoals_ForAPersonAndAnAnimal()
     {
@@ -205,7 +204,7 @@ public class OneMindArchitectureTests
         {
             var (at, weighed) = (agent.Tile, agent.Mind.LastDecision);
             Sim.Advance(w, 1);
-            // A decision made this minute (a new Choice) on a tile between: the walk's own, which ranks nothing.
+            // A decision made this minute, a new Choice, on a tile between: the walk's own, which ranks nothing.
             if (!ReferenceEquals(chose, agent.Mind.Choice) && at != from && at != to)
             {
                 stages.Add((at, agent.Mind.DecidedBy));

@@ -88,6 +88,49 @@ public class BuryBodyTests
         Assert.Equal(gearOnThePile, w.Tiles[camp].Pile!.Gear.Count);
     }
 
+    /// The grave holds whom the bones were, as it holds a body's.
+    [Fact]
+    public void BonesBuried_LeaveTheGraveOfWhoseTheyWere()
+    {
+        var (w, dead) = ADeadPersonAtCamp();
+        var camp = w.Agent(dead).Tile;
+        w.Agent(dead).Body.EffectiveHoursDead = Remains.SkeletalHours(w.Agent(dead).Body.WeightKg) + Remains.ScatterHours;
+        Sim.Advance(w, 60);
+        var bones = w.Tiles[camp].Carcasses!.Single(c => c.Animal == Remains.Human);
+
+        Sim.Step(w, BuryOffered(w, new LocationFeature(LocationFeatureKind.Carcass, camp, bones.Id)).Activity, Verbs.UntilDoneMinutes);
+
+        Assert.Equal(camp, w.Graves[dead].Tile);
+        Assert.Contains(LocationFeatures.At(w, camp), f => f == new LocationFeature(LocationFeatureKind.Grave, camp, dead.Value));
+    }
+
+    /// Who buries a body they knew has found it already: told once, of the body, and not again of the grave they stand on.
+    [Fact]
+    public void TheOneWhoBuriesABodyTheyKnew_LearnsOfTheDeathOnce()
+    {
+        var (w, dead) = ADeadPersonAtCamp();
+        var camp = w.Agent(dead).Tile;
+        Opinion.Set(w.Agent(P), w.Agent(dead), 0.5);
+        var events = new List<WorldEvent>();
+
+        events.AddRange(Sim.Step(w, BuryOffered(w, LocationFeatures.OfAgent(w, dead)).Activity, Verbs.UntilDoneMinutes).Events);
+        events.AddRange(Sim.Step(w, new Wait(P), 30).Events);
+
+        var found = Assert.Single(events.OfType<FoundRemains>());
+        Assert.Equal((P, dead, SignKind.Body), (found.Who, found.Dead, found.Remains));
+        Assert.Equal(camp, w.Graves[dead].Tile);
+        Assert.False(Opinion.Holds(w.Agent(P), dead));
+    }
+
+    [Fact]
+    public void TheDevReport_ListsAGrave()
+    {
+        var (w, dead) = ADeadPersonAtCamp();
+        var camp = w.Agent(dead).Tile;
+        Sim.Step(w, BuryOffered(w, LocationFeatures.OfAgent(w, dead)).Activity, Verbs.UntilDoneMinutes);
+        Assert.Contains(Report.Finds(w), f => f.Kind == "grave" && f.Tile == camp && f.Category == FindCategory.DeadMatter);
+    }
+
     [Fact]
     public void AnAnimalsCarcass_OffersNoBury()
     {

@@ -81,8 +81,12 @@ public static class Work
     /// Each opens a work session, lives it a minute at a time and settles it at the end, however it stopped.
     internal static readonly ActivityDef[] Activities =
     [
-        Worked<Gather>("gather", "gather", null, Chunking.HeldInChunks, (world, agent, g, v) =>
-            Pools.Def(world, new PoolId(agent.Tile, g.Pool)) is ForagePool ? v with { Durations = Verbs.ForageDurations } : v,
+        Worked<Gather>("gather", "gather", null, Chunking.HeldInChunks, (world, agent, g, v) => Pools.Def(world, new PoolId(agent.Tile, g.Pool)) switch
+            {
+                ForagePool => v with { Durations = Verbs.ForageDurations },
+                StockPool stock when StingOdds(world, agent, stock) is { } stings => v with { Odds = stings },
+                _ => v,
+            },
             (world, tile, g) => GatherHold(world, new PoolId(tile, g.Pool))),
         Worked<Butcher>("butcher", "butcher", Hold.Labouring, Chunking.HeldInChunks),
         Feeding.EatDef(offer: (world, agent, e, v) => e.From == null && Items.PackOf(agent) is { } pack ? v with
@@ -143,6 +147,21 @@ public static class Work
             Page = _ => page,
             Offer = offer,
         };
+    // ---- stings ----
+
+    /// A sting a cycle while the bees are awake, unless a flame is held or burns on the tile: its smoke calms them.
+    static Odds? StingOdds(World world, Agent agent, StockPool stock) => stock.Stings != null && !Pools.IsDormant(world, stock)
+        ? new("Stings", 1, Odds.Moving(OddsTerm.Scale("Smoke", Fire.HasLight(world, agent.Id) ? 0 : 1)))
+        : null;
+
+    static StopReason? Sting(World world, Agent agent, StockPool stock, List<WorldEvent> events)
+    {
+        if (StingOdds(world, agent, stock) is not { TotalPct: > 0 }) return null;
+        var stings = stock.Stings!;
+        var hit = world.Rng("stings", agent.Id).Pick(stings.Hits, h => h.Weight);
+        return Body.Injure(world, agent, agent.Tile, hit, new Cause(null, stings.By), events);
+    }
+
     /// Keep Walking: five minutes walking the ground, searching it for what lies hidden there.
     public const int WalkAboutMinutes = 5;
 
@@ -372,7 +391,7 @@ public static class Work
                         ShelterFind f => new($"the {f.Name} is shelter, not something to gather"),
                         CarcassFind or PileFind => new("nothing like that here"), // found, it lies on the tile as itself
                         SmallGameFind or SmallGameDen => new("nothing like that here"),
-                        StockPool when !Pools.HasStock(world, id) => new($"the {Pools.NameOf(world, id)} is picked clean"),
+                        StockPool when !Pools.HasStock(world, id) => new(NothingLeft(world, id)),
                         StockPool when Pools.MissingTool(world, id, pack) is ToolType t => new($"you need {Names.A(Names.Of(t))}", new MissingTool(t)),
                         StockPool when Pools.WaterFull(world, id, pack) => WaterFull(pack),
                         TreePool when ToolRefusal(def, pack) is { } noAxe => noAxe,
@@ -491,22 +510,48 @@ public static class Work
                 return Items.Def(gear).Slot == null ? new($"{Items.Def(gear).Name} is not something to wear") : null;
             case TakeOff t:
                 return agent.Body.Worn.Any(x => x.Kind == t.Gear) ? null : new($"you are not wearing {Names.GearWords(t.Gear)}");
+            case PutDownGear { Into: CacheId into } p:
+                {
+                    if (CacheHere(world, agent, into) is not { } gearIn) return new("no such cache here");
+                    if (Conditions.Refusal(world, agent.Id, gearIn) is { } gearInBarred) return gearInBarred;
+                    if (!pack.Gear.Any(x => x.Kind == p.Gear)) return new($"no {GearWords(p.Gear)} in your pack", new MissingGear(p.Gear));
+                    // The water the containers left can't hold goes in with it.
+                    var down = MostWorn(pack, p.Gear);
+                    double held = Items.Works(down) ? Items.Def(down).WaterLiters : 0;
+                    double spill = Math.Max(0, Items.Have(pack, Resource.Water) - (Items.WaterCapacityL(pack) - held));
+                    return Items.WeightKg(down) + spill > Caches.RoomKg(world.Caches[into]) + 1e-9
+                        ? new($"no room in the {Names.Of(world.Caches[into].Kind)} for {GearWords(p.Gear)}") : null;
+                }
             case PutDownGear p:
                 if (Conditions.PutDownRefusal(world, agent.Id, agent.Tile) is { } gearPileBarred) return gearPileBarred;
                 return pack.Gear.Any(x => x.Kind == p.Gear) ? null : new($"no {GearWords(p.Gear)} in your pack", new MissingGear(p.Gear));
+            case PickUpGear { From: CacheId from } u:
+                {
+                    if (CacheHere(world, agent, from) is not { } gearFrom) return new("no such cache here");
+                    if (LeastWorn(world.Caches[from].Contents, u.Gear) is not { } cached) return new($"no {GearWords(u.Gear)} in the {Names.Of(world.Caches[from].Kind)}");
+                    return Conditions.Refusal(world, agent.Id, gearFrom) ?? GearRoomRefusal(pack, cached);
+                }
             case PickUpGear u:
                 {
                     if (world.Tiles.GetValueOrDefault(agent.Tile)?.Pile is not { } gearPile || LeastWorn(gearPile, u.Gear) is not { } piled)
                         return new($"no {GearWords(u.Gear)} in the pile here");
                     if (Conditions.Refusal(world, agent.Id, LocationFeatures.PileAt(world, agent.Tile)!.Value) is { } takeBarred) return takeBarred;
-                    double room = Items.PackRoomKg(pack);
-                    return Items.WeightKg(piled) > room + 1e-9
-                        ? new($"no room in your pack for {GearWords(u.Gear)}", new MissingState(Lack.PackRoomKg, Items.WeightKg(piled), room))
-                        : null;
+                    return GearRoomRefusal(pack, piled);
                 }
             default:
                 throw new NotSupportedException($"{activity.GetType().Name} is not work");
         }
+    }
+
+    /// True of any stock run out: a picked bush, a worked-out outcrop, a fallen tree broken up.
+    static string NothingLeft(World world, PoolId id) => $"nothing is left to take from the {Pools.NameOf(world, id)}";
+
+    static Refusal? GearRoomRefusal(Inventory pack, Gear gear)
+    {
+        double room = Items.PackRoomKg(pack);
+        return Items.WeightKg(gear) > room + 1e-9
+            ? new($"no room in your pack for {GearWords(gear.Kind)}", new MissingState(Lack.PackRoomKg, Items.WeightKg(gear), room))
+            : null;
     }
 
     /// A felled tree's next piece the pack has no room for.
@@ -586,6 +631,25 @@ public static class Work
         var m = Map.Of(world);
         return OpenWaterAt(world, tile) is { River: false, Tile: var t } && m.SiteAt(t)?.Water is { Stagnant: true } && !Map.IsFrozen(m, t, world.Minute);
     }
+
+    enum DrinksFrom { Pack, Here, Fire }
+
+    /// What a drink here takes, and how Stagnant it is: the pack's water, or the water here where it is fresher or the pack
+    /// holds none, else the fire's melted snow, which is never Stagnant and so beats Stagnant water carried.
+    static (DrinksFrom From, double Stagnant) DrinkSource(World world, Agent agent, Inventory pack)
+    {
+        bool carried = Items.Have(pack, Resource.Water) > 0;
+        double packStagnant = carried ? Effects.Severity(Items.AmountEffectsOf(pack, Resource.Water), EffectKind.Stagnant) : 0;
+        if (CanDrinkHere(world, agent.Tile) && (StagnantHere(world, agent.Tile) ? 1 : 0) is var here && (!carried || here < packStagnant)) return (DrinksFrom.Here, here);
+        if (packStagnant > 0 && Stations.WaterHereKg(world, agent) > Items.SliverKg) return (DrinksFrom.Fire, 0);
+        return carried ? (DrinksFrom.Pack, packStagnant) : (DrinksFrom.Fire, 0);
+    }
+
+    /// How Stagnant the water a drink here would take is.
+    public static double DrinkStagnant(World world, Agent agent, Inventory pack) => DrinkSource(world, agent, pack).Stagnant;
+
+    /// A plan's test: the water a drink on this tile takes is a still site's, ice aside; a river beside it comes first.
+    public static bool StillWaterAt(GeneratedMap m, TileId tile) => !m.BesideRiver(tile) && m.SiteAt(tile)?.Water is { Stagnant: true };
 
     /// A wash takes off dirt and blood: it helps only while there is some.
     public static bool WashWouldHelp(BodyState body) => Effects.Severity(body, EffectKind.Dirty) > 0 || Effects.Severity(body, EffectKind.Bloody) > 0;
@@ -697,15 +761,9 @@ public static class Work
                 {
                     double room = (Body.MaxHydrationMl - body.HydrationMl) / 1000;
                     double liters = Math.Round(Math.Min(Math.Min(d.Liters, MaxDrinkLiters), room), 2);
-                    // Melted snow and ice are never stagnant.
-                    double stagnant = 0;
-                    if (Items.Have(pack, Resource.Water) > 0)
-                    {
-                        stagnant = Effects.Severity(Items.AmountEffectsOf(pack, Resource.Water), EffectKind.Stagnant);
-                        liters = Items.Take(pack, Resource.Water, liters);
-                    }
-                    else if (!CanDrinkHere(world, agent.Tile)) liters = Stations.DrinkWater(world, agent, liters);
-                    else if (StagnantHere(world, agent.Tile)) stagnant = 1;
+                    var (from, stagnant) = DrinkSource(world, agent, pack);
+                    if (from == DrinksFrom.Pack) liters = Items.Take(pack, Resource.Water, liters);
+                    else if (from == DrinksFrom.Fire) liters = Stations.DrinkWater(world, agent, liters);
                     Body.Drink(body, liters * 1000);
                     // Cold water takes the edge off overheating.
                     if (Effects.Has(body, EffectKind.Hyperthermia))
@@ -763,10 +821,20 @@ public static class Work
                 {
                     var down = MostWorn(pack, p.Gear);
                     pack.Gear.Remove(down);
-                    var pile = Items.PileAt(world, agent.Tile, new Cause(agent.Id, $"put down by {Cause.Describe(world, agent.Id)}"));
-                    pile.Gear.Add(down);
+                    var into = p.Into is CacheId c ? world.Caches[c].Contents
+                        : Items.PileAt(world, agent.Tile, new Cause(agent.Id, $"put down by {Cause.Describe(world, agent.Id)}"));
+                    into.Gear.Add(down);
                     // Water the containers left can't hold goes down with it.
-                    Items.Move(pack, pile, Resource.Water, Math.Max(0, -Items.WaterRoomKg(pack)));
+                    Items.Move(pack, into, Resource.Water, Math.Max(0, -Items.WaterRoomKg(pack)));
+                    return new WorkSession { Activity = activity };
+                }
+            case PickUpGear { From: CacheId from } u:
+                {
+                    var cached = world.Caches[from].Contents;
+                    var taken = LeastWorn(cached, u.Gear)!;
+                    cached.Gear.Remove(taken);
+                    pack.Gear.Add(taken);
+                    Caches.Tidy(world, from);
                     return new WorkSession { Activity = activity };
                 }
             case PickUpGear u:
@@ -861,10 +929,12 @@ public static class Work
                             if (Pools.WorksWith(world, id, pack, ToolType.Axe)) Items.UseFor(Items.Axe(pack)!, 1, ChopMinutesPerAxeUse);
                             {
                                 var drawn = Pools.WorkStock(world, id, effective, pack);
+                                if (!Items.IsEmpty(drawn) && Sting(world, agent, (StockPool)Pools.Def(world, id), events) is { } died) return died;
                                 // What the water containers can't take is spilled.
                                 Items.Take(drawn, Resource.Water, Math.Max(0, Items.Have(drawn, Resource.Water) - Math.Max(0, Items.WaterRoomKg(pack))));
                                 Keep(world, agent, s, drawn, events);
-                                if (!Pools.HasStock(world, id, pack)) return StopReason.Stopped($"the {Pools.NameOf(world, id)} is picked clean");
+                                if (!Pools.HasStock(world, id, pack))
+                                    return StopReason.Stopped(Pools.MissingTool(world, id, pack) is ToolType t ? $"you need {Names.A(Names.Of(t))}" : NothingLeft(world, id));
                                 return Pools.WaterFull(world, id, pack) ? StopReason.Stopped(WaterFull(pack).Reason) : null;
                             }
                         default:
@@ -898,7 +968,7 @@ public static class Work
             case BuryBody grave:
                 if (!Remains.IsHumanBody(world, grave.Body)) return StopReason.Stopped(NothingToBury);
                 if (s.Minutes < s.TargetMinutes) return null;
-                Remains.Bury(world, grave.Body);
+                Remains.Bury(world, grave.Body, agent.Id);
                 return BuriedBody;
             case SearchBody sb:
                 {

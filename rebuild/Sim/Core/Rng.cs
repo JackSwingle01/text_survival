@@ -24,6 +24,15 @@ public sealed class Rng
     /// Uniform in [0, 1).
     public double NextDouble() => (NextUlong() >> 11) * (1.0 / (1UL << 53));
 
+    /// One of the items, each as likely as its weight; the last where rounding runs the roll past them all.
+    public T Pick<T>(IReadOnlyList<T> items, Func<T, double> weight)
+    {
+        double roll = NextDouble() * items.Sum(weight);
+        foreach (var item in items)
+            if ((roll -= weight(item)) < 0) return item;
+        return items[^1];
+    }
+
     public int NextInt(int maxExclusive)
     {
         if (maxExclusive <= 0) throw new ArgumentOutOfRangeException(nameof(maxExclusive));

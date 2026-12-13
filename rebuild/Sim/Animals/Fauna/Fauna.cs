@@ -205,7 +205,7 @@ public static partial class Fauna
             LocationFeatureKind.Cache => () => BiteAt(world, animal, new CacheId(from.Index), events),
             LocationFeatureKind.Pile or LocationFeatureKind.Fire or LocationFeatureKind.Rack => () => BiteAt(world, animal, null, events),
             LocationFeatureKind.Agent or LocationFeatureKind.Shelter or LocationFeatureKind.Track or LocationFeatureKind.Trodden
-                or LocationFeatureKind.Bedding or LocationFeatureKind.Snare => throw new ArgumentException($"Nothing to eat at a {from.Kind}", nameof(from)),
+                or LocationFeatureKind.Bedding or LocationFeatureKind.Snare or LocationFeatureKind.Grave => throw new ArgumentException($"Nothing to eat at a {from.Kind}", nameof(from)),
         };
         feed();
     }
@@ -222,7 +222,7 @@ public static partial class Fauna
         LocationFeatureKind.Cache => StoreRefusal(world, animal, from, new CacheId(from.Index)),
         LocationFeatureKind.Pile or LocationFeatureKind.Fire or LocationFeatureKind.Rack => StoreRefusal(world, animal, from, null),
         LocationFeatureKind.Agent or LocationFeatureKind.Shelter or LocationFeatureKind.Track or LocationFeatureKind.Trodden
-            or LocationFeatureKind.Bedding or LocationFeatureKind.Snare => new("nothing to eat there", Never: true),
+            or LocationFeatureKind.Bedding or LocationFeatureKind.Snare or LocationFeatureKind.Grave => new("nothing to eat there", Never: true),
     };
 
     static Refusal? StoreRefusal(World world, Agent animal, LocationFeature from, CacheId? cache)
@@ -408,6 +408,7 @@ public static partial class Fauna
         LocationFeatureKind.Cache => Caches.Find(world, new CacheId(t.Index))?.Cause?.Who,
         LocationFeatureKind.Snare => world.Snares.GetValueOrDefault(new SnareId(t.Index))?.SetBy,
         LocationFeatureKind.Bedding => world.Beddings.GetValueOrDefault(t.Tile)?.Cause.Who,
+        LocationFeatureKind.Grave => world.Graves.GetValueOrDefault(new AgentId(t.Index))?.Cause.Who,
         LocationFeatureKind.Carcass => null, // a kill, which a pack takes from its killer
         LocationFeatureKind.Agent or LocationFeatureKind.Body or LocationFeatureKind.Pool or LocationFeatureKind.Track or LocationFeatureKind.Trodden
             or LocationFeatureKind.Rack => null,

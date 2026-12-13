@@ -132,7 +132,7 @@ public class WoodTests(ITestOutputHelper output)
         var w = WithPools(new ForagePool("forage", 1.0, Pools.MixedForest), Deadfall());
         Know(w, 1);
         var byHand = Sim.Step(w, new Gather(P, 1), 6 * 60);
-        Assert.Equal("the Deadfall is picked clean", byHand.Reason);
+        Assert.Equal("you need an axe", byHand.Reason); // the stop says what the refusal says
         Assert.True(Have(w, Branches) > 0 && Items.Have(Items.Pack(w, P), Resource.Stick) > 0);
         Assert.Equal(0, Have(w, Firewood));
         Assert.Equal("you need an axe", Sim.Refusal(w, new Gather(P, 1))?.Reason); // the firewood waits for an axe
@@ -141,11 +141,11 @@ public class WoodTests(ITestOutputHelper output)
         Axe(w);
         Items.Pack(w, P).Gear.Add(Items.Make("large_bag"));
         var withAxe = Sim.Step(w, new Gather(P, 1), 6 * 60);
-        Assert.Equal("the Deadfall is picked clean", withAxe.Reason);
+        Assert.Equal("nothing is left to take from the Deadfall", withAxe.Reason);
         Assert.True(Have(w, Firewood) > 0);
-        Assert.Equal("the Deadfall is picked clean", Sim.Refusal(w, new Gather(P, 1))?.Reason);
+        Assert.Equal("nothing is left to take from the Deadfall", Sim.Refusal(w, new Gather(P, 1))?.Reason);
         w.Minute += 365L * 24 * 60;
-        Assert.Equal("the Deadfall is picked clean", Sim.Refusal(w, new Gather(P, 1))?.Reason); // wood never regrows
+        Assert.Equal("nothing is left to take from the Deadfall", Sim.Refusal(w, new Gather(P, 1))?.Reason); // wood never regrows
     }
 
     [Fact]

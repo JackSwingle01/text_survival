@@ -5,7 +5,7 @@ namespace Survival;
 /// Switches over it have no default arm and CS8509 is an error in Sim, so a new kind fails the build
 /// wherever it is not handled.
 [JsonConverter(typeof(JsonStringEnumConverter<LocationFeatureKind>))]
-public enum LocationFeatureKind { Agent, Body, Carcass, Pool, Pile, Fire, Shelter, Track, Trodden, Rack, Cache, Bedding, Snare }
+public enum LocationFeatureKind { Agent, Body, Carcass, Pool, Pile, Fire, Shelter, Track, Trodden, Rack, Cache, Bedding, Snare, Grave }
 
 /// Index must survive save and load and never shift when another is removed. Track: (int)Species, or TrailIndexBase + (int)Direction
 /// for a desire path named from its west or north end. Bedding: (int)BeddingKind, which a bed made over it
@@ -78,6 +78,8 @@ public static class LocationFeatures
         foreach (var snare in Snares.At(world, tile)) found.Add(new(LocationFeatureKind.Snare, tile, snare.Value));
         if (ShelterAt(world, tile) is LocationFeature shelter) found.Add(shelter);
         if (BeddingAt(world, tile) is LocationFeature bedding) found.Add(bedding);
+        foreach (var (person, grave) in world.Graves)
+            if (grave.Tile == tile) found.Add(new(LocationFeatureKind.Grave, tile, person.Value));
         if (state?.Tracks != null)
             foreach (var sign in Tracks.Read(world, tile)) found.Add(new(LocationFeatureKind.Track, tile, (int)sign.Maker));
         foreach (var dir in (ReadOnlySpan<Direction>)[Direction.East, Direction.South])
@@ -111,6 +113,7 @@ public static class LocationFeatures
             LocationFeatureKind.Track => t.TrailDirection is Direction dir ? LocationFeature.Trail(t.Tile, dir) == t && TrailTo(world, t.Tile, dir) != TrailTier.None
                 : Enum.IsDefined((Species)t.Index) && Tracks.Read(world, t.Tile).Any(s => (int)s.Maker == t.Index),
             LocationFeatureKind.Trodden => t.Index == 0 && IsTrodden(world, t.Tile),
+            LocationFeatureKind.Grave => world.Graves.GetValueOrDefault(new AgentId(t.Index))?.Tile == t.Tile,
         };
     }
 

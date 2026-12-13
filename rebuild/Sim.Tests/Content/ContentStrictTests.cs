@@ -249,6 +249,13 @@ public class ContentStrictTests
     public void Loader_RefusesARowNothingUses(string file, string from, string to, string named) =>
         Assert.Contains(named, BrokenIn(file, from, to));
 
+    /// Found meat is a real carcass: no salvage, find or site stock holds raw meat.
+    [Theory]
+    [InlineData("loot.json", "\"TinderBundle\": [\n  { \"resource\": \"Tinder\"", "\"TinderBundle\": [\n  { \"resource\": \"RawMeat\"", "loot.json TinderBundle: raw meat comes only off a carcass")]
+    [InlineData("discoveries.json", "{ \"resource\": \"Berries\", \"units\": 5,", "{ \"resource\": \"RawMeat\", \"units\": 5,", "discoveries.json BerryBush: raw meat comes only off a carcass")]
+    public void Loader_RefusesRawMeat_AnywhereButACarcass(string file, string from, string to, string named) =>
+        Assert.Contains(named, BrokenIn(file, from, to));
+
     /// NPCs are handed a stone axe and a flint knife by name: a rename fails at load, not at the first spawn.
     [Theory]
     [InlineData("ground_stone_axe", "stone_hatchet")]
