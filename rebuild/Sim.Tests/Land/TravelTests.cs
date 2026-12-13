@@ -375,7 +375,7 @@ public class TravelTests
         var tile = world.Agent(P).Tile;
         var plan = new List<Activity>();
         Direction[] pattern = [Direction.East, Direction.East, Direction.North, Direction.East, Direction.South, Direction.East];
-        for (int leg = 0; leg < 120; leg++)
+        for (int leg = 0; leg < 130; leg++)
         {
             var dir = Enumerable.Range(0, 4).Select(k => (Direction)(((int)pattern[leg % pattern.Length] + k) % 4))
                 .First(d => Map.Blocked(m, tile, Map.Step(tile, d)) == null);

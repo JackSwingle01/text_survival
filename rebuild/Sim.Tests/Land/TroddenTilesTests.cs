@@ -21,7 +21,7 @@ public class TroddenTilesTests
     {
         foreach (var a in herd.In(w))
         {
-            Memories.BeforeDeciding(w, a); // the look it takes on choosing: the person in sight is not news mid-rest
+            Memories.BeforeDeciding(w, a, []); // the look it takes on choosing: the person in sight is not news mid-rest
             a.Doing = new Doing { Plain = activity(a.Id), MinutesLeft = minutes };
         }
     }
@@ -30,7 +30,7 @@ public class TroddenTilesTests
     {
         foreach (var a in herd.In(w))
         {
-            Memories.BeforeDeciding(w, a);
+            Memories.BeforeDeciding(w, a, []);
             Assert.Null(Sim.Start(w, activity(a.Id), minutes, [], out var doing));
             a.Doing = doing;
         }

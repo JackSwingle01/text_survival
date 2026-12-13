@@ -223,9 +223,8 @@ public sealed class PlanRunner(World world, Agent agent, WorldView view, ISteppe
     /// Into a threatened site, no way at all.
     RouteMap Routes(TileId? into, Func<TileId, int, bool>? until = null)
     {
-        var avoiding = view.Avoiding(Here);
         return Trip.Routes(world, agent.Id, into: into, until: into is TileId site && view.Threat(site) ? (_, _) => true : until,
-            refused: n => !view.InRange(n) || avoiding(n));
+            refused: view.Avoiding(Here));
     }
 
     public Move? WalkTo(TileId target)

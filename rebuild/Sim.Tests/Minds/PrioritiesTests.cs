@@ -4,6 +4,18 @@ namespace Survival.Tests;
 /// hysteresis, read off the person as they are. The UI's alerts show its Critical stats.
 public class PrioritiesTests
 {
+    /// A camp's store is wanted only once below its lower line, and, while a plan sees to it, until it is full.
+    [Theory]
+    [InlineData(0.6, false, Priority.None)]
+    [InlineData(0.4, false, Priority.Want)]
+    [InlineData(0.8, true, Priority.Want)]
+    [InlineData(1.0, true, Priority.None)]
+    public void AStore_IsAWantBelowItsLowerLine_AndSeenToUntilFull(double heldShare, bool seeingTo, Priority wanted)
+    {
+        Assert.InRange(Priorities.StockWantedPct, 0.41, 0.59);
+        Assert.Equal(wanted, Priorities.StockPriority(heldShare * Npc.WaterStockL, Npc.WaterStockL, seeingTo));
+    }
+
     [Fact]
     public void Of_ReadsEachStatsPriority_OffThePersonAsTheyAre()
     {

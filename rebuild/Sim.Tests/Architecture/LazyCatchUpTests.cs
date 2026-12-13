@@ -36,6 +36,7 @@ public class LazyCatchUpTests
         ["BodyState.DiedMinute"] = "when it died",
         ["BodyState.WoundsLivedThroughMinute"] = "the last minute a body lived, so no minute is lived twice",
         ["Carcass.DiedMinute"] = "when it died",
+        ["Grave.DugMinute"] = "when it was dug",
         ["SeenCarcass.DiedMinute"] = "when it died, as remembered",
         ["SeenBody.DiedMinute"] = "when they died, as remembered",
         ["OpinionCauseSeen.Minute"] = "when what moved an opinion happened",

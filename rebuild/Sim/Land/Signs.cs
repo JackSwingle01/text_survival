@@ -1,7 +1,7 @@
 namespace Survival;
 
 /// Trodden: ground a herd lies on.
-public enum SignKind { Body, Carcass, Pile, FirePit, Shelter, Prints, Trail, WorkedGround, Grazed, Felled, Picked, Bones, Trodden, Bedding }
+public enum SignKind { Body, Carcass, Pile, FirePit, Shelter, Prints, Trail, WorkedGround, Grazed, Felled, Picked, Bones, Trodden, Bedding, Grave }
 
 /// One piece of evidence on a tile (emergent-world-design §3.2). MadeMinute is null where the location feature keeps
 /// no clock of its making (pile, fire pit, shelter, bedding, body, stumps): adding one would be a new saved field.
@@ -51,6 +51,7 @@ public static class Signs
                 LocationFeatureKind.Cache => null,
                 LocationFeatureKind.Snare => null,
                 LocationFeatureKind.Trodden => new Sign(t, SignKind.Trodden, state!.Trodden!.Minute, null),
+                LocationFeatureKind.Grave => GraveOf(new AgentId(t.Index), world.Graves[new AgentId(t.Index)]),
             };
             if (sign != null) signs.Add(sign);
         }
@@ -67,6 +68,7 @@ public static class Signs
             if (f.CarriedBy == null) tiles.Add(f.Tile);
         tiles.UnionWith(world.Shelters.Keys);
         tiles.UnionWith(world.Beddings.Keys);
+        foreach (var g in world.Graves.Values) tiles.Add(g.Tile);
         foreach (var edge in world.Trails.Keys)
         {
             tiles.Add(edge.A);
@@ -85,6 +87,8 @@ public static class Signs
             return true;
         foreach (var (dx, dy) in MapGen.NeighborSteps)
             if (world.Trails.ContainsKey(new EdgeId(tile, new TileId(tile.X + dx, tile.Y + dy)))) return true;
+        foreach (var g in world.Graves.Values)
+            if (g.Tile == tile) return true;
         foreach (var a in Nearby.At(world, tile))
             if (!Sim.IsAlive(a)) return true;
         return false;
@@ -92,10 +96,12 @@ public static class Signs
 
     static bool MayHold(TileState s) => s.Tracks != null || s.Pools != null || s.Pile != null || s.Carcasses != null || s.Trodden != null;
 
-    static Sign Of(World world, LocationFeature t, Carcass c) =>
+    internal static Sign Of(World world, LocationFeature t, Carcass c) =>
         new(t, Remains.StageOf(world, t.Tile, c) == RemainsStage.Flesh ? SignKind.Carcass : SignKind.Bones, c.DiedMinute, c.Cause) { Name = c.Animal };
 
     public static Sign BodyOf(Agent dead) => OfBody(dead.Body, new(LocationFeatureKind.Body, dead.Tile, dead.Id.Value));
+
+    public static Sign GraveOf(AgentId person, Grave g) => new(new(LocationFeatureKind.Grave, g.Tile, person.Value), SignKind.Grave, g.DugMinute, g.Cause);
 
     static Sign OfBody(BodyState body, LocationFeature t) => new(t, SignKind.Body, body.DiedMinute, body.DeathCause);
 

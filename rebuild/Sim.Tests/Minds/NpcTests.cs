@@ -212,7 +212,7 @@ public class NpcTests(ITestOutputHelper output)
     }
 
     /// Remembering a pond fourteen tiles east, out of sight, that the world does not hold, a thirsty NPC sets out for it:
-    /// it acts on its memory, not on the world.
+    /// it acts on its memory, not on the world. It has seen the whole strip, mountains and all, so no frontier draws it.
     [Fact]
     public void AWrongMemoryOfAPond_IsWhatItActsOn()
     {
@@ -226,7 +226,7 @@ public class NpcTests(ITestOutputHelper output)
         Assert.Equal(0, Ground.Underfoot(w, pond).DrinkableWaterM);
         var explored = ((Memory)mind.Memory).Explored = new GroundMemory(PlannerTests.Width, 5);
         for (int x = 0; x < PlannerTests.Width; x++)
-            for (int y = 1; y <= 3; y++)
+            for (int y = 0; y <= 4; y++)
             {
                 var t = new TileId(x, y);
                 var s = SeenSurface.Of(Ground.Underfoot(w, t));
