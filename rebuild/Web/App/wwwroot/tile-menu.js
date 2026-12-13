@@ -85,9 +85,9 @@ const actorRow = (a, open) =>
 export const pickOf = (actors, picked) =>
   picked === null || actors.some((a) => a.id === picked) ? picked : actors.length === 1 ? actors[0].id : null;
 
-/** What trails the place's name in the header: its terrain where the name is not it, and where it is. */
+/** What trails the place's name in the header: its terrain where the name is not it. */
 export const tileMenuChips = (d) =>
-  `${d.terrain && d.place !== d.terrain ? `<span class="terrain-chip">${esc(d.terrain)}</span>` : ''}<span class="num muted">${d.x},${d.y}</span>`;
+  d.terrain && d.place !== d.terrain ? `<span class="terrain-chip">${esc(d.terrain)}</span>` : '';
 
 /** Draws a menu again in the box it scrolls in: where it was scrolled, or from the top when fresh, a tile or drawer the box did
  *  not show. The box keeps one height, style.css's --menu-h, so what changes in it as the clock runs scrolls inside it. */
