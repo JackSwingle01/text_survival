@@ -10,7 +10,7 @@ public static partial class Body
     /// Gut and glycogen before fat is touched; scales as Kleiber's M^0.75 so a hare's and a mammoth's both last about a day.
     public static double CaloriesCapacityKcal(BodyState body) => MaxCaloriesKcal * Math.Pow(body.WeightKg / BaselineWeightKg, 0.75);
 
-    /// Everything but sweat, which is modelled on its own (a real adult's 4000 total includes it).
+    /// A real adult's daily water loss of 4000 ml less sweat, which is modelled on its own.
     public const double BaseWaterLossMlPerDay = 2500;
     const double SleepWaterLossFactor = 0.7;
     static SpeciesStats Person => SpeciesTable.Of(Species.Human);
@@ -43,7 +43,7 @@ public static partial class Body
     public const double PhysicalKcalPerKgFat = 7700;
     public const double KcalPerKgFat = PhysicalKcalPerKgFat / SlowClock.Factor;
     public const double KcalPerKgMuscle = 1320 / SlowClock.Factor;
-    /// Forbes' rule: the muscle share of each kilogram a starving body loses is F₀ / (F₀ + fat kg).
+    /// Forbes' rule: the muscle share of each kilogram a starving body loses is F₀ over F₀ plus fat kg.
     public const double ForbesConstantKg = 10.4;
     public const double LethalMuscleOfFreshPct = 0.5;
 
@@ -65,18 +65,18 @@ public static partial class Body
 
     static double FireF(BodyState body, SurvivalContext ctx) => FireBonusTakenF(body, ctx.FireBonusF) + ctx.TorchHeatF;
 
-    /// The share of a fire's radiant heat the body takes (SurvivalContext.FireBonusF): all of it up to the setpoint, none at a sweat.
+    /// The share of a fire's radiant heat the body takes: all of it up to the setpoint, none at a sweat.
     internal static double FireBonusTakenF(BodyState body, double fireBonusF) =>
         fireBonusF * Math.Clamp((SweatingThresholdF - body.CoreTempF) / (SweatingThresholdF - BaseCoreTempF), 0, 1);
 
-    /// Wind is counted once, here and in the clothing, never in the air (fit: WindTests). From ISO 9920's still air.
+    /// Wind is counted once, here and in the clothing, never in the air. From ISO 9920's still air.
     internal static double ConvectiveCoefficient(SurvivalContext ctx) =>
         StillAirConvective * (1.0 + 3.5 * Math.Max(0, Math.Sqrt(ctx.WindLevel) - Math.Sqrt(StillWindLevel)));
 
     const double StillAirConvective = 5.0;
     const double StillWindLevel = 0.15 * 2.23694 / Weather.MaxWindMph;
 
-    /// Wind through clothing: linear up to a 45 mph gale (1), past it the square root.
+    /// Wind through clothing: linear up to a full gale, past it the square root.
     internal static double ClothingWind(double windLevel) => windLevel <= 1 ? windLevel : Math.Sqrt(windLevel);
 
     /// In series, as real resistances add: doubling clothing never halves heat loss. 1 clo is comfortable resting at 21C.
@@ -270,10 +270,10 @@ public static partial class Body
         d.ClothingHeatBufferDeltaPct += bufferDelta + fireFill;
     }
 
-    /// The one drying rule (Wetness.DryingPerHour), at the body: a fire's heat fades out toward sweating.
+    /// The one drying rule, at the body: a fire's heat fades out toward sweating.
     static double DryingPctPerHour(BodyState body, SurvivalContext ctx)
     {
-        // Wind speeds evaporation; it cannot create it. Beside a pit it is the wind past the pit's walls; anywhere else (a torch included) the sheltered wind.
+        // Wind speeds evaporation; it cannot create it. Beside a pit it is the wind past the pit's walls; by a torch or anywhere else, the sheltered wind.
         double windLevel = ctx.FireBonusF > 0 ? ctx.FireDryingWindLevel ?? ctx.WindLevel : ctx.WindLevel;
         return Wetness.DryingPerHour(FireF(body, ctx), ctx.AirTempF, windLevel, falling: ctx.Precipitation != Precipitation.None);
     }
@@ -347,7 +347,7 @@ public static partial class Body
         Drift(body, EffectKind.Sore, buildPerHour - fadePerHour, minutes, d);
     }
 
-    /// Per hour: gained per activity level above light work (walking +1%, chopping +1.9%); faded awake; faded asleep (8 hours clear 48%).
+    /// Per hour: gained per activity level above light work; faded awake; faded asleep.
     const double SorePerActivityHour = 0.006, SoreFadePerAwakeHour = 0.005, SoreFadePerSleepingHour = 0.06;
 
     static void ProcessStiff(BodyState body, SurvivalContext ctx, int minutes, SurvivalDelta d)
@@ -356,7 +356,7 @@ public static partial class Body
         Drift(body, EffectKind.Stiff, perHour, minutes, d);
     }
 
-    /// Per hour: gained asleep on bare ground (8 hours give 60%); faded awake.
+    /// Per hour: gained asleep on bare ground; faded awake.
     const double StiffPerGroundSleepingHour = 0.075, StiffFadePerAwakeHour = 0.6;
 
     public static void Wash(BodyState body)
@@ -444,7 +444,7 @@ public static partial class Body
         if (!healed) d.HealDays = minutes / 60.0 * pace * (ctx.IsSleeping ? SleepHealingFactor(body, ctx) : 1) / NormalDayHealingHours * SlowClock.Factor;
     }
 
-    /// The injuries.json day, in hours of waking healing: fed, watered, warm, awake 16 h (short of tired) and asleep 8 h in a NormalDayBedding.
+    /// The injuries.json day, in hours of waking healing: fed, watered, warm, never tired, and asleep its sleep hours in a NormalDayBedding.
     internal static double NormalDayHealingHours =>
         24 - Person.SleepHoursPerDay + Person.SleepHoursPerDay * SleepHealingPerHour / BaseHealingPerHour
             * ShallowSleepQualityPct * Shelters.Beddings[NormalDayBedding].QualityPct;
@@ -500,7 +500,7 @@ public static partial class Body
         if (d.HealDays > 0) Heal(body, d.HealDays);
     }
 
-    /// woundsLived: a headless fight already lived this minute's bleeding and fading (BodyState.WoundsLivedThroughMinute).
+    /// woundsLived: a headless fight already lived this minute's bleeding and fading.
     public static void Update(BodyState body, SurvivalContext ctx, Rng rng, bool woundsLived = false)
     {
         var d = Process(body, ctx, 1);
@@ -540,10 +540,10 @@ public static partial class Body
             SetAsleepMinutes(body, MinCollapseMinutes + rng.NextInt(MaxCollapseMinutes - MinCollapseMinutes + 1));
     }
 
-    /// The unit of a saved Asleep severity: changing MaxCollapseMinutes is a change of meaning (Save.MeaningChange).
+    /// The unit of a saved Asleep severity: changing MaxCollapseMinutes needs a new Save.MeaningChange.
     const int MinCollapseMinutes = 15, MaxCollapseMinutes = 90;
 
-    /// Dropped from exhaustion, not the chosen Sleep activity: it can only sleep it out (Sim).
+    /// Dropped from exhaustion, not the chosen Sleep activity: it can only sleep it out.
     public static bool IsAsleep(BodyState body) => AsleepMinutesLeft(body) > 0;
 
     public static int AsleepMinutesLeft(BodyState body) => (int)Math.Round(Effects.Severity(body, EffectKind.Asleep) * MaxCollapseMinutes);
@@ -564,7 +564,7 @@ public static partial class Body
         body.WoundedBy = null;
     }
 
-    /// For a body outside the human survival model (an animal member): effects fade, wounds clot and bleed, sprint reserve refills, nothing else.
+    /// Effects fade, wounds clot and bleed, sprint reserve refills; nothing else of the human survival model.
     public static void TickWounds(BodyState body, Rng rng)
     {
         Effects.Decay(body, 1);
@@ -597,7 +597,7 @@ public static partial class Body
         // Endings first: hunger that ends Well fed reads as the change it is, not as both at once.
         bool bleeds = Bleeding.IsBleeding(body);
         if (bledBefore && !bleeds) events.Add(new BleedingStopped(world.Minute, agent.Id, agent.Tile));
-        // Wet is told by its level, not its presence (damp ground always leaves a trace): past WetTold, and over below WetOver.
+        // Damp ground always leaves a trace of Wet, so it is told by its level: past WetTold, and over below WetOver.
         double wetAfter = Effects.Severity(body, EffectKind.Wet);
         foreach (var k in kindsBefore.Except(kindsAfter)) if (k != EffectKind.Wet) events.Add(new EffectEnded(world.Minute, agent.Id, agent.Tile, k));
         if (body.WetTold && wetAfter < WetOver) events.Add(new EffectEnded(world.Minute, agent.Id, agent.Tile, EffectKind.Wet));
@@ -612,7 +612,7 @@ public static partial class Body
         foreach (var r in OpenFrostbite(body).Except(bittenBefore))
         {
             var bite = r.FrostbiteInjury!;
-            bite.Dealt = world.Minute; // it lands when it breaks the skin, as a blow lands when it strikes (#878)
+            bite.Dealt = world.Minute; // it lands when it breaks the skin, as a blow lands when it strikes
             events.Add(new Frostbitten(world.Minute, agent.Id, agent.Tile, r.Name, bite.Site!.Value));
         }
 

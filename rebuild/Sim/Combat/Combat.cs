@@ -9,15 +9,15 @@ public enum Zone { Close, Near, Mid, Far }
 public enum CombatResult { Victory, Defeat, Fled, AnimalFled, AnimalDisengaged }
 
 /// Turn faces another target and costs the round. There is no Block or Dodge: every aware fighter
-/// defends itself when struck (Combat.DefenceChance).
+/// defends itself when struck.
 public enum CombatAction { Wait, Move, Advance, Retreat, Attack, Throw, ThrowStone, Shove, Intimidate, Flee, CallHelp, CallRetreat, PickUp, Turn, Chase }
 
 /// How an animal-initiated fight opens. Only an Approach spreads a pack into a formation.
 public enum Opening { Approach, CloseEncounter, Ambush }
 public enum Formation { Cluster, BroadFront, Pincer, Surround }
 
-/// One move a fighter could make now (Combat.Moves). Target is the enemy a Turn faces; Move names no cell, and goes
-/// to one within ReachM (Combat.MoveCells), chosen when it is made.
+/// One move a fighter could make now. Target is the enemy a Turn faces; Move names no cell, and goes to one within
+/// ReachM, chosen when it is made.
 public sealed record FightMove(CombatAction Action, int? Target, Refusal? Refused, int ReachM = 0);
 
 public sealed record CombatTarget(int Index, AgentId Agent, int Member, double DistanceM, bool Facing, Refusal? TurnRefusal);
@@ -176,10 +176,10 @@ public static partial class Combat
         return [new Fighter(lead), .. others.Take(extra).Select(id => new Fighter(id))];
     }
 
-    /// A herd of more fights as one of this many (SendSide's lead and three).
+    /// A herd larger than the most SendSide sends fights as one of this many.
     public const int KillChanceHerds = 4;
 
-    /// Measured from headless hunts (species.json killChances).
+    /// Measured from headless hunts.
     public static double KillChance(Species predator, int hunters, Species quarry, int herd) =>
         Chance(Content.Tables.KillChances, predator, hunters, quarry, herd);
 
@@ -200,7 +200,7 @@ public static partial class Combat
 
     const double ActiveHoursBoldnessDelta = 0.1;
 
-    /// Hunger and learned fear live on the mind and body (Fauna), so callers pass them in.
+    /// Hunger and learned fear live on the mind and body, so callers pass them in.
     public static double Boldness(World world, AgentId who, BodyState target, Species targetSpecies, bool defending = false,
         double hunger = 0, double fear = 0, int othersWithTarget = 0) =>
         Boldness(world, who, (target, targetSpecies), defending, hunger, fear, othersWithTarget);
@@ -347,11 +347,11 @@ public static partial class Combat
         return CombatResult.AnimalDisengaged;
     }
 
-    /// The moves open now that need no target or cell (Moves, without the facings and Move).
+    /// The moves in Moves that are open now and need no target or cell.
     public static IReadOnlyList<CombatAction> Actions(World world, Encounter enc, CombatUnit unit) =>
         Moves(world, enc, unit).Where(m => m.Target == null && m.Action != CombatAction.Move && m.Refused == null).Select(m => m.Action).ToList();
 
-    /// Every move a fighter could make now, each with its refusal: facing each enemy (nearest first), every move
+    /// Every move a fighter could make now, each with its refusal: facing each enemy from the nearest out, every move
     /// that needs neither a target nor a cell, then Move. The one list: Verbs offers the player's, the combat mind
     /// chooses among its own.
     public static IReadOnlyList<FightMove> Moves(World world, Encounter enc, CombatUnit unit)
@@ -538,7 +538,7 @@ public static partial class Combat
     {
         var enc = EncounterOf(world, fight.Who) ?? throw new InvalidOperationException($"{fight.Who} has no fight to finish");
         var me = UnitOf(enc, fight.Who);
-        // Everyone else in the field lived this minute already, on the scheduler (Sim.LiveBodies), before the player's.
+        // Everyone else in the field lived this minute already, on the scheduler, before the player's.
         Sweep(world, enc, events, by: null);
         foreach (var u in enc.Units.Where(u => u.SignalDelta != 0 && world.Minute >= u.SignalExpiresMinute))
         {
@@ -595,12 +595,12 @@ public static partial class Combat
                 if (unit.InField) RunDetection(world, enc, unit, huntingSkill: 0, ExposureMeters(before, unit.Position));
             }
             // Wounds tick without world.Minute moving. Each body lives its next unlived minute and marks it
-            // (WoundsLivedThroughMinute) for the scheduler to skip, so every body lives every minute once.
+            // for the scheduler to skip, so every body lives every minute once.
             foreach (var u in Field(enc).ToList())
             {
                 var body = BodyOf(world, u);
                 Body.TickWounds(body, world.Rng("body", u.Agent));
-                // An animal burns and mends in the minute it bleeds (Fauna.Tick).
+                // An animal burns and mends in the minute it bleeds.
                 if (world.Agent(u.Agent) is { } animal && !Sim.LivesTheFullBody(animal.Species) && Body.IsAlive(body)) Fauna.Live(world, animal, body, sleeping: false);
                 body.WoundsLivedThroughMinute = Math.Max(body.WoundsLivedThroughMinute, world.Minute - 1) + 1;
             }
@@ -642,10 +642,10 @@ public static partial class Combat
         }
     }
 
-    /// How enemies take it is read once a round (RoundBoldness), not off each step.
+    /// How enemies take it is read once a round, not off each step.
     internal static void Move(World world, Encounter enc, CombatUnit unit, Cell destination)
     {
-        // The grid's edge holds: a fighter leaves only by running (Flight) or breaking off.
+        // The grid's edge holds: a fighter leaves only by running or breaking off.
         unit.Position = ResolveDestination(world, enc, OnTheGrid(destination), unit);
     }
 
@@ -731,7 +731,7 @@ public static partial class Combat
         return new ActionResult(Hit: true, Damage: damage);
     }
 
-    /// Being hurt costs boldness through the wound itself (HealthPenalty), not here.
+    /// Being hurt costs boldness through the wound itself, not here.
     static void AfterHit(World world, Encounter enc, CombatUnit attacker, CombatUnit defender, List<WorldEvent> events)
     {
         ShiftBoldness(world, enc, attacker, BoldnessEvent.DealtDamage, defender);
@@ -911,14 +911,13 @@ public static partial class Combat
             OddsTerm.Add("Hands", -manipulationPenalty)), MinPct: 0.05, MaxPct: 0.95);
     }
 
-    /// The target's cross-section against a person's: mass to the power two-thirds (Body.SizeFactor is its length,
-    /// the cube root). 1 at a person's mass; a hare's about 0.13, a mammoth's about 17 (the throw's 95% holds it there).
+    /// The target's cross-section against a person's: mass to the power two-thirds.
     public static double TargetSizeFactor(double targetKg) => Math.Pow(targetKg / Body.BaselineWeightKg, 2.0 / 3);
 
     internal static double ExposedDetectionChance(World world, Encounter enc, CombatUnit mover, CombatUnit detector, int huntingSkill, double exposureMeters)
     {
         double chance = DetectionChance(mover.Position.DistanceTo(detector.Position), detector.Awareness, huntingSkill) * detector.DetectionFactor;
-        // Cover: up to 30% less on ground with nowhere to see far (visibility 0) than on open ground (2).
+        // Cover: up to 30% less on ground with nowhere to see far than on open ground.
         chance *= 1.0 - (1.0 - CoverVisibility(world, enc.Tile) / 2.0) * 0.3;
         return StepDetectionChance(Math.Clamp(chance, 0.05, 0.95), exposureMeters);
     }

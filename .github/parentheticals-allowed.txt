@@ -26,7 +26,6 @@
 6 rebuild/Sim.Tests/Animals/PackTests.cs
 3 rebuild/Sim.Tests/Animals/PredatorEngagementTests.cs
 3 rebuild/Sim.Tests/Architecture/ActivityDeclarationTests.cs
-16 rebuild/Sim.Tests/Architecture/ArchitectureTests.cs
 5 rebuild/Sim.Tests/Architecture/BodyTierTests.cs
 6 rebuild/Sim.Tests/Architecture/CapacityReadTests.cs
 4 rebuild/Sim.Tests/Architecture/CommentHygieneTests.cs
@@ -36,7 +35,6 @@
 3 rebuild/Sim.Tests/Architecture/LazyCatchUpTests.cs
 3 rebuild/Sim.Tests/Architecture/MindsBuildNoActivityTests.cs
 2 rebuild/Sim.Tests/Architecture/OneMemoryArchitectureTests.cs
-16 rebuild/Sim.Tests/Architecture/OneMindArchitectureTests.cs
 1 rebuild/Sim.Tests/Architecture/PlayerTextTests.cs
 2 rebuild/Sim.Tests/Architecture/RetiredWordsTests.cs
 10 rebuild/Sim.Tests/Architecture/WhereThingsGoTests.cs
@@ -65,7 +63,6 @@
 2 rebuild/Sim.Tests/Body/WastingTests.cs
 3 rebuild/Sim.Tests/Body/WetTests.cs
 6 rebuild/Sim.Tests/Combat/CombatFlightTests.cs
-18 rebuild/Sim.Tests/Combat/CombatGoldenTests.cs
 1 rebuild/Sim.Tests/Combat/CombatObserverTests.cs
 8 rebuild/Sim.Tests/Combat/CombatStateTests.cs
 15 rebuild/Sim.Tests/Combat/CombatTests.cs
@@ -111,14 +108,12 @@
 15 rebuild/Sim.Tests/Land/ForecastTests.cs
 11 rebuild/Sim.Tests/Land/GroundTests.cs
 1 rebuild/Sim.Tests/Land/LightTests.cs
-18 rebuild/Sim.Tests/Land/MapTests.cs
 5 rebuild/Sim.Tests/Land/ReportTests.cs
 2 rebuild/Sim.Tests/Land/RouteSearchTests.cs
 7 rebuild/Sim.Tests/Land/SightTests.cs
 1 rebuild/Sim.Tests/Land/SurfaceTests.cs
 2 rebuild/Sim.Tests/Land/SurfaceViewTests.cs
 13 rebuild/Sim.Tests/Land/TracksTests.cs
-17 rebuild/Sim.Tests/Land/TravelTests.cs
 4 rebuild/Sim.Tests/Land/TripTests.cs
 1 rebuild/Sim.Tests/Land/TroddenEdgesTests.cs
 2 rebuild/Sim.Tests/Land/TroddenTilesTests.cs
@@ -181,7 +176,6 @@
 6 rebuild/Sim.Tests/Things/WorkSlowingTests.cs
 8 rebuild/Sim.Tests/Things/WorkTests.cs
 14 rebuild/Sim.Tests/Verification/ActionGen.cs
-16 rebuild/Sim.Tests/Verification/ActionSequenceTests.cs
 13 rebuild/Sim.Tests/Verification/ConservationButcheringTests.cs
 6 rebuild/Sim.Tests/Verification/ConservationCaloriesTests.cs
 15 rebuild/Sim.Tests/Verification/ConservationFireTests.cs
@@ -204,7 +198,6 @@
 10 rebuild/Sim/Body/Body.cs
 1 rebuild/Sim/Body/BodyMotion.cs
 1 rebuild/Sim/Body/BodyState.cs
-17 rebuild/Sim/Body/BodySurvival.cs
 1 rebuild/Sim/Body/BodyTiers/Alive.cs
 1 rebuild/Sim/Body/BodyTiers/BloodAndBreath.cs
 1 rebuild/Sim/Body/BodyTiers/BodyReadOut.cs
@@ -231,7 +224,6 @@
 1 rebuild/Sim/Body/SurvivalContext.cs
 3 rebuild/Sim/Body/Tissue.cs
 4 rebuild/Sim/Body/Wetness.cs
-18 rebuild/Sim/Combat/Combat.cs
 6 rebuild/Sim/Combat/CombatAI.cs
 2 rebuild/Sim/Combat/CombatAftermath.cs
 1 rebuild/Sim/Combat/CombatUnit.cs
@@ -296,7 +288,6 @@
 2 rebuild/Sim/Minds/IStepper.cs
 2 rebuild/Sim/Minds/Interruption.cs
 6 rebuild/Sim/Minds/Memories.cs
-17 rebuild/Sim/Minds/Memory.cs
 1 rebuild/Sim/Minds/Minds.cs
 3 rebuild/Sim/Minds/NativeMemory.cs
 4 rebuild/Sim/Minds/Noticing.cs
@@ -318,7 +309,6 @@
 1 rebuild/Sim/Text/Tutorials.cs
 6 rebuild/Sim/Things/Carcass.cs
 5 rebuild/Sim/Things/ItemEffects.cs
-17 rebuild/Sim/Things/Items.cs
 2 rebuild/Sim/Things/Remains.cs
 12 rebuild/Sim/Things/SmallGame.cs
 6 rebuild/Sim/Things/Snares.cs
@@ -367,8 +357,8 @@
 1 rebuild/Web/Host.Tests/SettlingHostTests.cs
 9 rebuild/Web/Host.Tests/TileSheetTests.cs
 14 rebuild/Web/Host/GameHost.cs
-7 rebuild/Web/Host/MapView.cs
 2 rebuild/Web/Host/LiveView.cs
+7 rebuild/Web/Host/MapView.cs
 4 rebuild/Web/Host/Observer.cs
 7 rebuild/Web/Host/TileSheet.cs
 11 rebuild/Web/Host/ViewBuilder.cs
