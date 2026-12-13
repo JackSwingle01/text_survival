@@ -1,6 +1,7 @@
 // The band prototype, a Band in GLOSSARY terms: the leader sets each person a job at dawn, watches the day play out on the
 // valley's map, and reads the dusk report. It talks to the game only through client.js's band calls, which BandHost answers;
-// every word but the job menu and the controls is the host's. The map is Observer mode's.
+// every word but "Free for the day" and the controls is the host's. The map is Observer mode's.
+import { bandJob, dealtJob, jobMenu, jobOf } from './band-jobs.js';
 import { createClient } from './client.js';
 import { clock, esc, img } from './util.js';
 import { clothingBar, drawScrolled, followBar, pickOf, tileMenuBody, tileMenuChips } from './tile-menu.js';
@@ -10,20 +11,6 @@ import { zoomAt, panBy, cellAt, createPacer, keepInView, glideStep } from './obs
 const $ = (id) => document.getElementById(id);
 const band = createClient().band;
 const params = new URLSearchParams(location.search);
-
-/** What a person can be set to: the job kind, a forage focus, and which list the second choice comes from. */
-const KINDS = [
-  { id: 'free', label: 'Free for the day' },
-  { id: 'forage:Food', label: 'Forage for food', kind: 'Forage', focus: 'Food' },
-  { id: 'forage:Fuel', label: 'Forage for fuel', kind: 'Forage', focus: 'Fuel' },
-  { id: 'forage:Materials', label: 'Forage for materials', kind: 'Forage', focus: 'Materials' },
-  { id: 'trap', label: 'Set snares', kind: 'Trap' },
-  { id: 'hunt', label: 'Hunt small game', kind: 'Hunt' },
-  { id: 'build', label: 'Build', kind: 'Build', from: 'builds' },
-  { id: 'process', label: 'Process food at camp', kind: 'Process' },
-  { id: 'water', label: 'Fetch water', kind: 'Water' },
-  { id: 'explore', label: 'Explore new ground', kind: 'Explore' },
-];
 
 /** The fog follows each moment's sight; the valley's map is fetched again when the band has seen new ground, at most this
  * often, and otherwise this rarely, for the ground they watch change under snow and thaw. */
@@ -58,11 +45,6 @@ function busy(text) {
   $('skip').disabled = !!text;
 }
 
-function targets(kind) {
-  if (kind.from === 'builds') return view.builds;
-  return [];
-}
-
 function options(list, selected) {
   return list
     .map(
@@ -73,16 +55,15 @@ function options(list, selected) {
 
 function person(p, i) {
   if (!p.alive) return `<div class="band-person dead"><b>${esc(p.name)}</b><div class="muted">Dead</div></div>`;
-  const c = chosen.get(p.id) ?? { kind: KINDS[1 + (i % 5)].id };
-  const kind = KINDS.find((k) => k.id === c.kind);
-  const list = targets(kind);
+  const c = chosen.get(p.id) ?? { kind: dealtJob(view.jobs, i) };
+  const list = jobOf(view.jobs, c.kind)?.choices ?? [];
   const target = list.some((t) => t.id === c.target) ? c.target : list[i % Math.max(1, list.length)]?.id;
   chosen.set(p.id, { kind: c.kind, target });
   return `<div class="band-person">
     <b>${esc(p.name)}</b>
     ${clothingBar(p.clothingHeat)}
     ${p.wants.length ? p.wants.map((w) => `<div class="${w.startsWith('needs') ? 'band-need' : 'band-want'}">${esc(w)}</div>`).join('') : '<div class="muted">Well</div>'}
-    <select data-who="${p.id}" data-part="kind">${options(KINDS, c.kind)}</select>
+    <select data-who="${p.id}" data-part="kind">${options(jobMenu(view.jobs), c.kind)}</select>
     ${list.length ? `<select data-who="${p.id}" data-part="target">${options(list, target)}</select>` : ''}
   </div>`;
 }
@@ -369,12 +350,8 @@ function jobs() {
     .filter((p) => p.alive)
     .flatMap((p) => {
       const c = chosen.get(p.id);
-      const kind = KINDS.find((k) => k.id === c.kind);
-      if (!kind.kind) return [];
-      const d = { who: p.id, kind: kind.kind };
-      if (kind.focus) d.focus = kind.focus;
-      if (kind.from === 'builds') d.recipe = c.target;
-      return [d];
+      const d = bandJob(p.id, jobOf(view.jobs, c.kind), c.target);
+      return d ? [d] : [];
     });
 }
 

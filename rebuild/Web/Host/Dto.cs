@@ -294,10 +294,12 @@ public sealed record TileFeatureDto(string Kind, string Name, bool Undiscovered)
 /// An actor on the tile, and its insides in lines: stats by tier, effects, a herd's state and hunger.
 public sealed record ActorDetailDto(int Id, string Name, string Doing, IReadOnlyList<string> Lines);
 
-/// The band's view: its day, its people, the camp pile, where they can be sent and what they can build, the
+/// The band's view: its day, its people, the camp pile, where they can be sent, the jobs AskableJobs lets them be set, the
 /// last dusk report, and the valley live.
 public sealed record BandViewDto(string When, IReadOnlyList<MemberDto> People, double FoodKcal, double FuelKg, double WaterL, IReadOnlyList<GroundDto> Grounds,
-    IReadOnlyList<BandChoiceDto> Builds, IReadOnlyList<string> Report, bool Over, ObserverViewDto Live);
+    IReadOnlyList<AskableJobDto> Jobs, IReadOnlyList<string> Report, bool Over, ObserverViewDto Live);
+/// A job as the leader picks it: Kind and Focus as a BandJobDto sends them back; Choices, what a build makes, sent back as its Recipe.
+public sealed record AskableJobDto(string Label, string Kind, string? Focus, IReadOnlyList<BandChoiceDto> Choices);
 /// Id: what a job names; Name: what the leader reads.
 public sealed record BandChoiceDto(string Id, string Name);
 /// Wants: each stat at Want or above, in words, the most pressing first. X, Y: where they are. ClothingHeat: their
