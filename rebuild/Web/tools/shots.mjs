@@ -1,5 +1,5 @@
 // Headless checks of the web UI: drives the published page in Chrome over the DevTools protocol,
-// screenshots each step into rebuild/Web/shots/, and fails on any console error or uncaught exception.
+// screenshots each step into rebuild/Web/shots/, and fails on any console error, uncaught exception, or icon showing its name.
 //
 //   node shots.mjs <wwwroot> --run                 the scripted run: walk, fire, forage, make a staff, save, load
 //   node shots.mjs <wwwroot> --shot fire [--shot make ...] [--phone]   one state each, named in STATES
@@ -147,6 +147,10 @@ const SCREENS = [
 /** Waits for death.js to play a death out to its facts, their buttons awake. */
 const ENDED = `new Promise(r => { const t = setInterval(() => { if (document.querySelector('#veil .plate.end.died button:not([disabled])')) { clearInterval(t); r(true); } }, 100); })`;
 /** Each state: a URL scenario from Host's Scenarios and the steps that drive the page there. */
+/** A minute then this many waited at once, as the idle clock's minutes would: the first view is not sampled, so this gives the
+ *  trends their two samples. */
+const WAITED = (minutes = 20) =>
+  `window.ui.client.act({ wait: 1 }).then(v => (window.ui.apply(v), window.ui.client.act({ wait: ${minutes} }))).then(v => (window.ui.apply(v), true))`;
 const MEAT_OPEN = `(window.ui.S.openItem = 'r:RawMeat', window.ui.openDrawer({ kind: 'pack' }), true)`;
 const placeSheet = (which) =>
   `(() => { const q = window.ui.S.view.map.places.find(q => ${which}); return window.ui.openSheet(q.x, q.y).then(() => true); })()`;
@@ -579,6 +583,23 @@ const STATES = {
   winter: { scenario: 'winter', steps: [] },
   dusk: { scenario: 'dusk', steps: [] },
   nightfire: { scenario: 'nightfire', steps: [] },
+  // The desktop's left panels after a wait, so the trend arrows have two samples to read, #1054: warming by
+  // a fire, cooling on a winter night with no fire, waited long enough for the clothing's store to give out, a fire with minutes left, and a shallow and a deep cut.
+  'panels-warming': { scenario: 'warming', steps: [WAITED()] },
+  'panels-cooling': { scenario: 'freezing', steps: [WAITED(90)] },
+  'panels-lowfire': { scenario: 'lowfire', steps: [] },
+  // The body bar's tip in the cold: its percentage coloured by its level, the core and its fall an hour.
+  'panels-cooling-tip': {
+    scenario: 'freezing',
+    steps: [
+      WAITED(90),
+      `(document.querySelector('.panels [data-stat="temp"]').dispatchEvent(new PointerEvent('pointerover', { pointerType: 'mouse', bubbles: true })), true)`,
+    ],
+  },
+  'panels-hurt': {
+    scenario: 'wounds',
+    steps: [WAITED(), `(document.querySelector('.panels .injuries-list').scrollIntoView({ block: 'center' }), true)`],
+  },
   'nightfire-open': { scenario: 'nightfire', steps: [page.open('fire')] },
   // Winter beside routes worn out of camp and grazing ground, with fresh prints around the player.
   trails: { scenario: 'trails', steps: [] },
@@ -764,8 +785,21 @@ async function goto(cdp, url, { idle = false, ready = true } = {}) {
   await new Promise((r) => setTimeout(r, 600)); // icons decode, the camera settles
 }
 
+/** The icons on screen that show their name, or nothing, rather than a glyph: one the icon font's subset lacks draws its
+ *  name's letters in another face, wider than the 1em a glyph takes. tools/icon-font.mjs cuts the subset. */
+const NAMED_ICONS = `document.fonts.ready.then(() => [...document.querySelectorAll('.material-symbols-outlined')]
+  .filter((e) => e.getClientRects().length)
+  .filter((e) => {
+    const r = document.createRange();
+    r.selectNodeContents(e);
+    const w = r.getBoundingClientRect().width, em = parseFloat(getComputedStyle(e).fontSize);
+    return !w || w > em * 1.25;
+  })
+  .map((e) => e.textContent.trim()))`;
+
 async function shot(cdp, name) {
   await new Promise((r) => setTimeout(r, 350));
+  for (const n of new Set(await cdp.evaluate(NAMED_ICONS))) cdp.problems.push(`${name}: the icon "${n}" shows as text`);
   const r = await cdp.send('Page.captureScreenshot', { format: 'png' });
   const file = path.join(out, `${name}.png`);
   fs.writeFileSync(file, Buffer.from(r.result.data, 'base64'));
@@ -1949,7 +1983,7 @@ try {
 }
 for (const n of cdp.notes) console.log(`  ${n}`);
 if (cdp.problems.length) {
-  console.error('Console errors:');
+  console.error('Console errors, and icons showing their names:');
   for (const p of cdp.problems) console.error(`  ${p}`);
   failed = true;
 }

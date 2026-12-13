@@ -34,7 +34,7 @@ internal static class Faculties
             {
                 var losses = Content.Tables.Effects[e.Kind].BodyFunctions;
                 if (losses.Count == 0) continue;
-                double severity = e.Severity * Effects.BodyFunctionsPct(body, e.Kind);
+                double severity = FunctionsSeverity(body, e);
                 for (int i = 0; i < losses.Count; i++)
                 {
                     var (function, delta) = losses[i];
@@ -42,6 +42,9 @@ internal static class Faculties
                 }
             }
         }
+
+        /// An effect's severity as its body-function losses read it: what masks leave of it.
+        internal static double FunctionsSeverity(BodyState body, BodyEffect e) => e.Severity * Effects.BodyFunctionsPct(body, e.Kind);
 
         static Capacities Unscaled(BodyState body, ReadOnlySpan<double> effectDeltas, double consciousnessPct, double thirstBloodReadPct,
             out BloodAndBreath feed)
@@ -233,7 +236,7 @@ internal static class Faculties
 
     /// The effects on this body now that take from any of these functions, by name.
     static IEnumerable<string> EffectsTaking(BodyState body, params BodyFunction[] functions) =>
-        body.Effects.Where(e => e.Severity * Effects.BodyFunctionsPct(body, e.Kind) > 0
+        body.Effects.Where(e => Capacities.FunctionsSeverity(body, e) > 0
                 && Content.Tables.Effects[e.Kind].BodyFunctions.Any(x => functions.Contains(x.Function) && x.Delta < 0))
             .Select(e => Names.Of(e.Kind));
 
@@ -278,6 +281,13 @@ internal static class Faculties
             (Impairment.Thirst, limbs ? BloodAndBreath.CirculationPct(Deprivations.BloodReadPct(body)) : 1),
         ];
         return [.. shares.Where(s => s.Pct < 1)];
+    }
+
+    /// One effect's share of the capacities' effect losses, by function: the screen's, through BodyReadOut.
+    internal static IReadOnlyList<(BodyFunction Function, double Delta)> EffectDeltasOf(BodyState body, BodyEffect effect)
+    {
+        double severity = Capacities.FunctionsSeverity(body, effect);
+        return [.. Content.Tables.Effects[effect.Kind].BodyFunctions.Select(x => (x.Function, x.Delta * severity))];
     }
 
     internal static IReadOnlyList<(BodyFunction Function, double Pct)> ReadOut(BodyState body)

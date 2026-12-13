@@ -78,11 +78,11 @@ flowchart LR
     Health["Health"] --> Warmth["Warmth"] --> Water["Water"] --> Rest["Rest"] --> Food["Food"] --> Company["Company"]
     Company --> Dirty["Dirty:<br/>never above Want"]
     Dirty --> Store["A store:<br/>water, food, fuel or materials,<br/>for a camp, up to a line"]
-    Store --> Make["Make:<br/>a recipe made"] --> Learn["Learn:<br/>a technology known"] --> Explore["Explore:<br/>N new tiles"]
+    Store --> Make["Make:<br/>a recipe made"] --> Explore["Explore:<br/>N new tiles"]
     Explore --> Upkeep["Upkeep:<br/>a dull blade sharpened"] --> Camp["Camp:<br/>a leader's move,<br/>never above Want"]
 
     classDef planned stroke-dasharray: 5 5
-    class Store,Make,Learn,Explore,Upkeep,Camp planned
+    class Store,Make,Explore,Upkeep,Camp planned
 ```
 
 ## Every plan has at least one step
@@ -118,7 +118,7 @@ reports in 4-day explore runs said "still at it when night fell".
 
 **Rule.** A goal is a small record, not an enum: **what** it is for, **for whom**, **how much** and, optionally,
 **how**.
-- **What:** a stat, a store, a recipe, a technology, ground to explore or a person.
+- **What:** a stat, a store, a recipe, ground to explore or a person.
 - **For whom:** whose camp or store the work goes to, the drop-off. The person's own, unless another asked it.
 - **How much:** its satisfied line, where the goal is met.
 - **How:** a method limit, such as hunting only.
@@ -137,14 +137,13 @@ asking again replaces it. Its takings go to the asker's camp, and the person's o
 | Hunt | the food store, how: hunting only | the kills asked are home | one kill |
 | Explore | explore | N new tiles seen, or no frontier within a day's reach | 30 tiles |
 | Build or process | make: the recipe | the recipe made | made once |
-| Research | learn: the technology | the technology known | known |
 | Come along | company with the asker | the asker has arrived, and it is beside them | until they arrive |
 
 **What goes.** `Goal.Job`, `JobKind` and the `Job` record; most of `Deciding/TheJob.cs`: `JobPriority`, the job's
 clause in `Outranked` and in `Priorities.Displaces`, `JobInHand` and the dusk close, `NoteTheJob`; and `Band.Dawn`
 handing out jobs afresh each dawn. What `TheJob.cs` holds that a goal still needs moves to that goal's planner: the
-explore leg to explore's, fetching water to the water store's, trapping, building, processing and study to make's and
-learn's, the drop-off as the goal's for whom.
+explore leg to explore's, fetching water to the water store's, trapping, building and processing to make's, the
+drop-off as the goal's for whom.
 
 **The dusk report** becomes a progress report on each asked goal: "2 of 5 kg of fibre", "18 of 30 new tiles", with what
 explore found as it reads today.

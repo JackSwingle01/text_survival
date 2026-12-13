@@ -16,7 +16,7 @@ public class BandHostTests
         var host = new BandHost();
         var dawn = View(host.New(3));
         Assert.Equal(4, dawn.People.Count);
-        Assert.Contains(dawn.Builds, b => b.Id == "lean_to" && b.Name.Length > 0);
+        Assert.Contains(dawn.Jobs.Single(j => j.Kind == "Build").Choices, b => b.Id == "lean_to" && b.Name.Length > 0);
         var ground = dawn.Grounds[0];
         var jobs = new DayDto([
             new BandJobDto(dawn.People[0].Id, "Forage", ground.X, ground.Y, Focus: "Food"),
