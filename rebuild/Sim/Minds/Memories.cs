@@ -243,15 +243,25 @@ public static class Memories
         return Of(agent).Visit(world, agent, Noticing.Of(world, agent));
     }
 
-    static IEnumerable<List<Agent>> Noticed(World world, Agent person, Noticing noticing) =>
-        noticing.Agents(a => a.Id != person.Id && Sim.IsAlive(a)).Select(a => a.Tile).Distinct().Order()
-            .SelectMany(t => Company.GroupsAt(world, t)).Where(g => g[0].Id != person.Id && Sim.IsAlive(g[0]) && noticing.Notices(g[0]));
+    /// By tile, each tile's groups as Company.GroupsAt gives them. Loops, not a query: every person asks it every look.
+    static IEnumerable<List<Agent>> Noticed(World world, Agent person, Noticing noticing)
+    {
+        var tiles = new List<TileId>();
+        foreach (var a in noticing.Agents(a => a.Id != person.Id && Sim.IsAlive(a))) tiles.Add(a.Tile);
+        tiles.Sort();
+        for (int i = 0; i < tiles.Count; i++)
+        {
+            if (i > 0 && tiles[i] == tiles[i - 1]) continue;
+            foreach (var g in Company.GroupsAt(world, tiles[i]))
+                if (g[0].Id != person.Id && Sim.IsAlive(g[0]) && noticing.Notices(g[0])) yield return g;
+        }
+    }
 
     /// A look at a tile's signs: each noticed now is held as read now; a held one not made out from here stays unless its trace is gone.
     internal static List<SeenSign>? Look(World world, Noticing noticing, TileId tile, List<SeenSign>? held)
     {
         if (!noticing.Attends) return held;
-        var there = Signs.At(world, tile).ToList();
+        var there = Signs.At(world, tile);
         var signs = there.Where(noticing.Notices).Select(SeenSign.Of).ToList();
         foreach (var h in held ?? [])
             if (!signs.Any(s => s.IsOf(h.LocationFeature, h.Kind)) && there.Any(s => h.IsOf(s.LocationFeature, s.Kind))) signs.Add(h);

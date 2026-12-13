@@ -99,13 +99,14 @@ public static class Trip
     }
 
     /// Prices one agent's crossings under one sky: the same total Terms gives, without its breakdown. Given a
-    /// search's scratch, each bare tile's half is priced once however many crossings share it; a trodden edge's
-    /// halves are priced each time.
+    /// search's scratch, each bare tile's half is priced once however many crossings share it, and searches after it
+    /// at the same minute, speed and sky price none again; a trodden edge's halves are priced each time.
     sealed class Pricer(World world, Agent agent, WeatherSample sky, RouteScratch? scratch = null)
     {
         double? speed;
         double Speed => speed ??= SpeciesTable.WalkingSpeed(agent.Species, Traversal.PaceBody(agent), Items.EncumbrancePct(agent));
         readonly int? flight = Traversal.FlightMinutesPerTile(agent);
+        bool keyed;
 
         public int Minutes(TileId from, TileId to)
         {
@@ -118,19 +119,30 @@ public static class Trip
         Half HalfAt(TileId tile)
         {
             if (scratch == null) return HalfOf(world, tile, null, Speed, sky);
+            if (!keyed)
+            {
+                scratch.PriceHalves(new HalvesKey(world.Minute, Speed, sky, Ground.SurfacesNow(world)));
+                keyed = true;
+            }
             int i = scratch.Index(tile);
-            if (scratch.HalfStamp[i] != scratch.Generation)
-                (scratch.Halves[i], scratch.HalfStamp[i]) = (HalfOf(world, tile, null, Speed, sky), scratch.Generation);
+            if (scratch.HalfStamp[i] != scratch.HalfGeneration)
+                (scratch.Halves[i], scratch.HalfStamp[i]) = (HalfOf(world, tile, null, Speed, sky), scratch.HalfGeneration);
             return scratch.Halves[i];
         }
     }
 
+    /// What a bare tile's half is priced from, beside the tile: the minute, which sets the ground's step and open water; the
+    /// walker's speed; the sky; and the ground's surfaces as Ground keeps them, which only a test seam replaces mid-step.
+    internal readonly record struct HalvesKey(long Minute, double Speed, WeatherSample Sky, Dictionary<GroundClass, Surface> Ground);
+
     /// One search's working state, flat by tile and kept on World between searches, never saved.
     /// A cell counts for this search only where its stamp is this search's Generation, so starting a search clears nothing.
+    /// Halves are stamped apart, by HalfGeneration: they hold for every search priced from the same HalvesKey.
     internal sealed class RouteScratch(int width, int height)
     {
         public readonly int Width = width;
-        public int Generation;
+        public int Generation, HalfGeneration;
+        HalvesKey? halvesOf;
         public readonly int[] Minutes = new int[width * height], Previous = new int[width * height];
         public readonly int[] ReachedStamp = new int[width * height], SettledStamp = new int[width * height], HalfStamp = new int[width * height];
         public readonly Half[] Halves = new Half[width * height];
@@ -146,12 +158,25 @@ public static class Trip
         {
             if (Generation == int.MaxValue)
             {
-                Array.Clear(ReachedStamp); Array.Clear(SettledStamp); Array.Clear(HalfStamp);
+                Array.Clear(ReachedStamp); Array.Clear(SettledStamp);
                 Generation = 0;
             }
             Generation++;
             Settled.Clear();
             Queue.Clear();
+        }
+
+        /// Keeps the halves priced so far when they were priced from this key, and starts afresh when not.
+        public void PriceHalves(HalvesKey key)
+        {
+            if (halvesOf == key) return;
+            if (HalfGeneration == int.MaxValue)
+            {
+                Array.Clear(HalfStamp);
+                HalfGeneration = 0;
+            }
+            halvesOf = key;
+            HalfGeneration++;
         }
     }
 

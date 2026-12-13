@@ -205,9 +205,10 @@ public static partial class Body
         double sweatSeverity = Sweat(body, ctx).Severity;
         try
         {
+            var minute = new SurvivalDelta();
             for (int i = 0; i < minutes; i++)
             {
-                var minute = new SurvivalDelta();
+                (minute.CoreTempDeltaF, minute.HydrationDeltaMl, minute.ClothingHeatBufferDeltaPct) = (0, 0, 0);
                 ProcessTemperatureMinute(body, ctx, minute);
                 d.CoreTempDeltaF += minute.CoreTempDeltaF;
                 d.HydrationDeltaMl += minute.HydrationDeltaMl;

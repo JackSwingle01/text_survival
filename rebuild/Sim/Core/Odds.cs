@@ -44,6 +44,11 @@ public sealed record Odds(string Base, double BasePct, IReadOnlyList<OddsTerm> T
     }
 
     /// Drops terms that change nothing (adding 0, multiplying by 1) so the sheet lists only real factors.
-    internal static List<OddsTerm> Moving(params OddsTerm[] terms) =>
-        terms.Where(t => t.Op == OddsOp.Add ? t.Value != 0 : t.Value != 1).ToList();
+    internal static List<OddsTerm> Moving(params OddsTerm[] terms)
+    {
+        var moving = new List<OddsTerm>(terms.Length);
+        foreach (var t in terms)
+            if (t.Op == OddsOp.Add ? t.Value != 0 : t.Value != 1) moving.Add(t);
+        return moving;
+    }
 }

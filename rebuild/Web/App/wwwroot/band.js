@@ -117,7 +117,7 @@ function render() {
 const tileMenu = (d) =>
   `${following ? followBar(following) : ''}<div class="side-head">${img('ui/location', 'ico x2')}<h2>${esc(d.place)}</h2>${tileMenuChips(d)}
     <button class="xbtn" id="closeInspect" aria-label="Close">ESC</button></div>
-    ${tileMenuBody(d, { now: S.view?.minute ?? 0, picked, unseen: 'None of the band has seen this ground.', lead })}`;
+    ${tileMenuBody(d, { now: S.view?.minute ?? 0, picked, unseen: 'None of the band has seen this ground.', lead, pileOpen })}`;
 
 let inspected = null,
   inspectedAt = 0,
@@ -130,7 +130,9 @@ let inspected = null,
    *  there once let go until another tile is opened. */
   lead = null,
   /** Where the camera glides to keep the one followed in view; a drag drops it. */
-  glide = null;
+  glide = null,
+  /** Whether the player has opened a pile to its goods: it stays open, on every tile, until they shut it. */
+  pileOpen = false;
 async function inspect(t, who = null) {
   const fresh = inspected?.x !== t.x || inspected?.y !== t.y || who != null;
   if (fresh) {
@@ -473,6 +475,10 @@ $('inspect').addEventListener('click', (e) => {
   if (e.target.closest('#closeInspect')) return closeInspect();
   if (e.target.closest('#unfollow')) {
     unfollow();
+    return showInspect();
+  }
+  if (e.target.closest('[data-pile]')) {
+    pileOpen = !pileOpen;
     return showInspect();
   }
   const actor = e.target.closest('[data-actor]');

@@ -23,39 +23,47 @@ public static class Signs
 
     public static bool IsMade(SignKind kind) => kind is SignKind.Pile or SignKind.FirePit or SignKind.Shelter or SignKind.Bedding;
 
-    public static IEnumerable<Sign> At(World world, TileId tile)
+    public static List<Sign> At(World world, TileId tile)
     {
         var signs = new List<Sign>();
         var state = world.Tiles.GetValueOrDefault(tile);
         IReadOnlyList<TrackSign>? prints = null;
         foreach (var t in LocationFeatures.At(world, tile))
-            signs.AddRange(t.Kind switch
+        {
+            if (t.Kind == LocationFeatureKind.Pool)
             {
-                LocationFeatureKind.Agent => [], // the living are noticed, not read as signs
-                LocationFeatureKind.Body => [OfBody(world.Agent(new AgentId(t.Index)).Body, t)],
+                signs.AddRange(OfPool(world, t));
+                continue;
+            }
+            Sign? sign = t.Kind switch
+            {
+                LocationFeatureKind.Agent => null, // the living are noticed, not read as signs
+                LocationFeatureKind.Body => OfBody(world.Agent(new AgentId(t.Index)).Body, t),
                 // A snare's catch is learned by checking the snare.
-                LocationFeatureKind.Carcass => Snares.Holding(world, tile, t.Index) == null ? [Of(world, t, Carcasses.Find(world, tile, t.Index)!)] : [],
-                LocationFeatureKind.Pool => OfPool(world, t),
-                LocationFeatureKind.Pile => [new Sign(t, SignKind.Pile, null, state!.PileCause)],
-                LocationFeatureKind.Fire => [new Sign(t, SignKind.FirePit, null, world.Fires[new FireId(t.Index)].Cause)],
-                LocationFeatureKind.Shelter => [new Sign(t, SignKind.Shelter, null, Shelters.At(world, tile)!.Cause) { Name = Shelters.At(world, tile)!.Name }],
-                LocationFeatureKind.Bedding => [new Sign(t, SignKind.Bedding, null, world.Beddings[tile].Cause) { Name = Shelters.Bedding(world, t).Name }],
-                LocationFeatureKind.Track => [OfTrack(world, t, prints ??= Tracks.Read(world, tile))],
-                LocationFeatureKind.Rack => [],
-                LocationFeatureKind.Cache => [],
-                LocationFeatureKind.Snare => [],
-                LocationFeatureKind.Trodden => [new Sign(t, SignKind.Trodden, state!.Trodden!.Minute, null)],
-                LocationFeatureKind.Grave => [GraveOf(new AgentId(t.Index), world.Graves[new AgentId(t.Index)])],
-            });
+                LocationFeatureKind.Carcass => Snares.Holding(world, tile, t.Index) == null ? Of(world, t, Carcasses.Find(world, tile, t.Index)!) : null,
+                LocationFeatureKind.Pool => null,
+                LocationFeatureKind.Pile => new Sign(t, SignKind.Pile, null, state!.PileCause),
+                LocationFeatureKind.Fire => new Sign(t, SignKind.FirePit, null, world.Fires[new FireId(t.Index)].Cause),
+                LocationFeatureKind.Shelter => new Sign(t, SignKind.Shelter, null, Shelters.At(world, tile)!.Cause) { Name = Shelters.At(world, tile)!.Name },
+                LocationFeatureKind.Bedding => new Sign(t, SignKind.Bedding, null, world.Beddings[tile].Cause) { Name = Shelters.Bedding(world, t).Name },
+                LocationFeatureKind.Track => OfTrack(world, t, prints ??= Tracks.Read(world, tile)),
+                LocationFeatureKind.Rack => null,
+                LocationFeatureKind.Cache => null,
+                LocationFeatureKind.Snare => null,
+                LocationFeatureKind.Trodden => new Sign(t, SignKind.Trodden, state!.Trodden!.Minute, null),
+                LocationFeatureKind.Grave => GraveOf(new AgentId(t.Index), world.Graves[new AgentId(t.Index)]),
+            };
+            if (sign != null) signs.Add(sign);
+        }
         return signs;
     }
 
-    /// Every tile a sign may lie on: what a look over many tiles asks before it reads one.
+    /// Every tile a sign may lie on: what a look over the whole map asks before it reads one.
     public static IReadOnlySet<TileId> TilesWith(World world)
     {
         var tiles = new HashSet<TileId>();
         foreach (var (t, s) in world.Tiles)
-            if (s.Tracks != null || s.Pools != null || s.Pile != null || s.Carcasses != null || s.Trodden != null) tiles.Add(t);
+            if (MayHold(s)) tiles.Add(t);
         foreach (var f in world.Fires.Values)
             if (f.CarriedBy == null) tiles.Add(f.Tile);
         tiles.UnionWith(world.Shelters.Keys);
@@ -70,6 +78,23 @@ public static class Signs
             if (!Sim.IsAlive(a)) tiles.Add(a.Tile);
         return tiles;
     }
+
+    /// Whether a sign may lie on this one tile, fire pits aside: TilesWith's rule asked of a tile, for a look over a few
+    /// tiles, which would pay more to gather the whole world's. A look finds the pits in view from World.Fires itself.
+    public static bool MayLieOn(World world, TileId tile)
+    {
+        if (world.Tiles.TryGetValue(tile, out var s) && MayHold(s) || world.Shelters.ContainsKey(tile) || world.Beddings.ContainsKey(tile))
+            return true;
+        foreach (var (dx, dy) in MapGen.NeighborSteps)
+            if (world.Trails.ContainsKey(new EdgeId(tile, new TileId(tile.X + dx, tile.Y + dy)))) return true;
+        foreach (var g in world.Graves.Values)
+            if (g.Tile == tile) return true;
+        foreach (var a in Nearby.At(world, tile))
+            if (!Sim.IsAlive(a)) return true;
+        return false;
+    }
+
+    static bool MayHold(TileState s) => s.Tracks != null || s.Pools != null || s.Pile != null || s.Carcasses != null || s.Trodden != null;
 
     internal static Sign Of(World world, LocationFeature t, Carcass c) =>
         new(t, Remains.StageOf(world, t.Tile, c) == RemainsStage.Flesh ? SignKind.Carcass : SignKind.Bones, c.DiedMinute, c.Cause) { Name = c.Animal };

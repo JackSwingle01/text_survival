@@ -2,7 +2,7 @@
 //   node --test tools/page.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { followBar, pickOf, tileMenuBody } from '../App/wwwroot/tile-menu.js';
+import { followBar, pickOf, tileMenuBody, tileMenuChips } from '../App/wwwroot/tile-menu.js';
 import { createClient } from '../App/wwwroot/client.js';
 import {
   veilKey,
@@ -659,6 +659,57 @@ test('an entry with no opinion (a herd, a person elsewhere) has no bar', () => {
   assert.doesNotMatch(sheetHtml(withPerson(undefined), 600), /opbar|Opinion of you/);
 });
 
+// A pile, #1043: its weight and four totals, shut until the player opens it to its goods.
+const PILE = {
+  fact: fact('Pile', '9.2 kg', null, 'cache'),
+  lines: [],
+  parts: [
+    { fact: fact('Food', '0 kcal', null, 'ui/food'), lines: [] },
+    {
+      fact: fact('Fuel', '9.2 kg', null, 'ui/fuel'),
+      lines: [fact('Pine firewood', '5 kg', null, 'ui/fuel'), fact('Birch firewood', '4.2 kg', null, 'ui/fuel')],
+    },
+    { fact: fact('Water', '0 L', null, 'ui/water'), lines: [] },
+    { fact: fact('Other', '0 kg', null, 'ui/materials'), lines: [] },
+  ],
+};
+const withPile = {
+  ...SHEET,
+  groups: SHEET.groups.map((g) => (g.title === 'Here' ? { ...g, entries: [...g.entries, PILE] } : g)),
+};
+const totals = (html) =>
+  [...html.matchAll(/<div class="sf sub">[\s\S]*?<span class="k">([^<]*)<\/span><span class="v">([^<]*)/g)].map(
+    (m) => `${m[1]} ${m[2]}`,
+  );
+
+test('a pile shows shut: its row a disclosure with its weight, then its food, fuel, water and other, and none of its goods', () => {
+  const html = sheetHtml(withPile, 600);
+  assert.match(
+    html,
+    /<div class="se pile"><button class="pile-h" data-pile aria-expanded="false"><div class="sf">[\s\S]*?Pile<\/span><span class="v">9\.2 kg/,
+  );
+  assert.match(html, /aria-expanded="false">[\s\S]*?chevron_right/);
+  const pile = html.slice(html.indexOf('class="se pile"'));
+  assert.deepEqual(totals(pile).slice(0, 4), ['Food 0 kcal', 'Fuel 9.2 kg', 'Water 0 L', 'Other 0 kg']);
+  assert.doesNotMatch(html, /Pine firewood|Birch firewood/);
+});
+
+test('a pile opened shows each part with its goods beneath it, and the menu keeps it open as the page asks', () => {
+  const html = sheetHtml(withPile, 600, { pileOpen: true });
+  assert.match(html, /data-pile aria-expanded="true"/);
+  const order = ['Food', 'Fuel', 'Pine firewood', 'Birch firewood', 'Water', 'Other'].map((s) =>
+    html.indexOf(`<span class="k">${s}<`, html.indexOf('class="se pile"')),
+  );
+  assert.ok(
+    order.every((at, i) => at >= 0 && (i === 0 || at > order[i - 1])),
+    order.join(),
+  );
+  assert.match(html, /<div class="sf sub part">[\s\S]*?Pine firewood<\/span><span class="v">5 kg/);
+  const menu = { ...MENU, sheet: withPile };
+  assert.match(tileMenuBody(menu, { now: 600, unseen: '' }), /data-pile aria-expanded="false"/);
+  assert.match(tileMenuBody(menu, { now: 600, unseen: '', pileOpen: true }), /data-pile aria-expanded="true"/);
+});
+
 test('a death reads as facts, one to a row, under headings, and nothing more (#603)', () => {
   const death = {
     cause: 'Blood loss',
@@ -1081,7 +1132,20 @@ const actor = (id, name, extra = {}) => ({
   icon: 'animals/caribou',
   name,
   doing: 'Grazing',
-  panel: { id, name, vitals: [{ stat: 'food', pct: 0.5, details: [] }], alerts: [], body, mind: ['Doing: graze'] },
+  panel: {
+    id,
+    name,
+    vitals: [{ stat: 'food', pct: 0.5, details: [] }],
+    alerts: [],
+    body,
+    mind: [
+      { fact: fact('Fear', '20%', null, 'ui/warning'), lines: [] },
+      {
+        fact: fact('Plan', 'For food', null, 'ui/food'),
+        lines: [fact('Began', null, 590, 'ui/clock'), fact('Walking', 'Here', null, 'ui/follow')],
+      },
+    ],
+  },
   ...extra,
 });
 const MENU = {
@@ -1122,6 +1186,19 @@ test('ground never seen says so, and a person standing with you opens on their o
   const her = actor(5, 'Sura', { opinion: { value: 0.42, causes: [fact('You fed the fire at her camp', null, 570)] } });
   const html = tileMenuBody({ ...MENU, actors: [her] }, { now: 600, picked: 5, unseen: '' });
   assert.match(html, /Opinion of you[\s\S]*\+0\.42[\s\S]*class="opbar plus"[\s\S]*You fed the fire/);
+});
+
+test("a mind is the sheet's lines, one fact to a line, with the plan's steps beneath it and the opinion of you inside it", () => {
+  const her = actor(5, 'Sura', { opinion: { value: 0.42, causes: [] } });
+  const html = tileMenuBody({ ...MENU, actors: [her] }, { now: 600, picked: 5, unseen: '' });
+  const mind = html.slice(html.indexOf('>Mind<'), html.indexOf('>Survival<'));
+  assert.match(mind, /<div class="ses"><div class="se"><div class="sf">[\s\S]*?Fear<\/span><span class="v">20%/);
+  assert.match(
+    mind,
+    /Plan<\/span><span class="v">For food[\s\S]*?<div class="sf sub">[\s\S]*?Began[\s\S]*?10m ago[\s\S]*?Walking<\/span><span class="v">Here/,
+  );
+  assert.match(mind, /Opinion of you/);
+  assert.doesNotMatch(mind.replace(/<[^>]*>/g, ' '), /·|;/, 'no facts joined on a line');
 });
 
 test("a person's panel in the menu has the old web game's orange clothing bar, its store over its capacity in °F", () => {
@@ -1170,4 +1247,11 @@ test("a person's panel in the menu has a Company bar beside the others, coloured
   const html = tileMenuBody({ ...MENU, actors: [lonely] }, { now: 600, picked: 7, unseen: '' });
   assert.match(html, /tile-vital">Company<\/span><div class="bar bar--company"><div class="bar__fill danger"/);
   assert.match(html, /tile-vital">Food<\/span><div class="bar bar--food"><div class="bar__fill "/);
+});
+
+test('the place header names its terrain and never its coordinates', () => {
+  const html = tileMenuChips({ place: 'Old Camp', terrain: 'Forest', x: 6, y: 40 });
+  assert.match(html, /Forest/);
+  assert.doesNotMatch(html, /6,40/);
+  assert.equal(tileMenuChips({ place: 'Forest', terrain: 'Forest', x: 6, y: 40 }), '');
 });
