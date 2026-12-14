@@ -39,7 +39,7 @@ What a camp keeps on its pile for later, a goal that is no stat: water, food and
 materials, kept only when asked. Each has two lines, as a Need has: it is wanted once below the lower,
 `Priorities.StockWantedPct` of its top-up line, and a plan seeing to it holds the Want until the store is at the
 top-up line. It counts only what is on the camp's pile, so a stocking trip's Want lasts until the haul is home. The fuel
-store is the fire beyond tonight: warmth wants only tonight's fuel. Never above Want.
+store is the fire beyond tonight, of the fuel on the pile: warmth wants only tonight's fuel, and counts the pack's too. Never above Want.
 _Avoid_: hunger, calories, nutrition
 
 **Kit**:
@@ -74,7 +74,7 @@ _Avoid_: optional, luxury
 **Want pick**:
 How a mind with nothing at Need or worse chooses among its Wants: one is drawn at random, as likely as its goal's fixed
 weight is of theirs together, and planned; a Want its planner has no step for drops out and the draw is made again
-from the rest, so each planner runs at most once. Water and food, and their stores, weigh 2, the kit 0.5, and every other
+from the rest, so each planner runs at most once. Water and food, and the camp's water, food and fuel stores, weigh 2, the kit 0.5, and every other
 goal, a job included, 1. The draw is
 on the agent's own stream, so a run replays; a plan drawn holds until it ends, as every plan does. In code
 `Deciding.WantPick` and `Priorities.WantWeight`.

@@ -106,7 +106,7 @@ public static class Priorities
     public static double WantWeight(Goal goal) => goal.Asked ? 1 : goal.Kind switch
     {
         GoalKind.Water or GoalKind.Food => ProvisionWantWeight,
-        GoalKind.Store => goal.Store is StoreKind.Water or StoreKind.Food ? ProvisionWantWeight : 1,
+        GoalKind.Store => goal.Store is StoreKind.Water or StoreKind.Food or StoreKind.Fuel ? ProvisionWantWeight : 1,
         GoalKind.Kit => KitWantWeight,
         GoalKind.Warmth or GoalKind.Rest or GoalKind.Dirty or GoalKind.Health or GoalKind.Company or GoalKind.Make or GoalKind.Explore or GoalKind.March => 1,
     };

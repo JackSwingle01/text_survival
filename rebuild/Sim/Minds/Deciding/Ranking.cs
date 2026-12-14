@@ -46,8 +46,9 @@ internal sealed partial class Deciding
         Hands && !OnTheMarch && !Weather.IsDarkOut(world, world.Minute)
         && StockPriority(heldUnits(), topUpUnits, seeingTo: mind.Plan?.Goal == store) == Priority.Want ? Priority.Want : Priority.None;
 
-    /// In hours of fire beyond tonight's.
-    double FuelStoreHeld(TileId site) => Math.Max(0, RememberedLeftAt(site) + ForecastAt(site, 0).Hours - (TonightHours() - NightSlackHours));
+    /// In hours of fire beyond tonight's, of the fuel at the site alone, as every store reads its pile: the pack's fuel is a haul
+    /// still to bring home, and only its tinder counts, to light the pile with.
+    double FuelStoreHeld(TileId site) => Math.Max(0, RememberedLeftAt(site) + ForecastAt(site, 0, withPack: false).Hours - (TonightHours() - NightSlackHours));
 
     Priority OffHoursRest(Priority rest)
     {
@@ -93,25 +94,25 @@ internal sealed partial class Deciding
         return Weather.MinutesUntilDaylight(world, dusk);
     }
 
-    Dictionary<(TileId, double), (FireForecast Forecast, bool Lit)>? forecasts;
+    Dictionary<(TileId, double, bool), (FireForecast Forecast, bool Lit)>? forecasts;
 
-    FireForecast ForecastAt(TileId site, double hoursWanted) => SiteForecast(site, hoursWanted).Forecast;
+    FireForecast ForecastAt(TileId site, double hoursWanted, bool withPack = true) => SiteForecast(site, hoursWanted, withPack).Forecast;
 
     /// From away, a new pit and the pile as remembered, for the hours the fire remembered there leaves wanting; lit if it outlasts the walk back.
-    (FireForecast Forecast, bool Lit) SiteForecast(TileId site, double hoursWanted)
+    (FireForecast Forecast, bool Lit) SiteForecast(TileId site, double hoursWanted, bool withPack = true)
     {
         hoursWanted = Math.Max(0, hoursWanted - RememberedLeftAt(site));
-        if ((forecasts ??= []).TryGetValue((site, hoursWanted), out var known)) return known;
+        if ((forecasts ??= []).TryGetValue((site, hoursWanted, withPack), out var known)) return known;
         FireState? pit;
         Inventory fuel;
-        if (site == Here) (pit, fuel) = (PitHere, PackWith(PileHere));
-        else (pit, fuel) = (null, PackWithRemembered(memory.Place(world, site)));
+        if (site == Here) (pit, fuel) = (PitHere, PackWith(PileHere, withPack));
+        else (pit, fuel) = (null, PackWithRemembered(memory.Place(world, site), withPack));
         bool lit = pit != null ? Fire.IsActive(pit) || pit.HasEmbers : OutlastsTheWalk(site);
         var ask = new FireAsk(pit, PitType.Open, fuel, Starter ?? (lit && pit == null ? Fire.Starters[0] : null), hoursWanted, Reckoned: true);
         // Fuel goes on a fire still lit: the strike's tinder the forecast asks of a new pit is never lacked.
         if (lit && pit == null && FireForecasts.GetValue(mind, _ => new()).Of(ask with { HoursWanted = 1 }).Missing.FirstOrDefault(n => n.Kind == FireNeedKind.Tinder) is { } tinder)
             Items.AddKg(fuel, tinder.AnyOf[0], tinder.Kg);
-        return forecasts[(site, hoursWanted)] = (FireForecasts.GetValue(mind, _ => new()).Of(ask), lit);
+        return forecasts[(site, hoursWanted, withPack)] = (FireForecasts.GetValue(mind, _ => new()).Of(ask), lit);
     }
 
     ToolType? starter;
@@ -125,17 +126,32 @@ internal sealed partial class Deciding
         }
     }
 
-    Inventory PackWith(Inventory? pile)
+    Inventory PackWith(Inventory? pile, bool withPack = true)
     {
-        var all = Items.CopyResources(pack);
+        var all = Carried(withPack);
         if (pile != null) Items.AddAll(all, Items.CopyResources(pile));
         return all;
     }
 
-    /// The pack with a pile as remembered, its weights in the pieces they would be fetched in.
-    Inventory PackWithRemembered(TileMemory? seen)
+    /// The pack, or without it only its tinder: the pile's fuel is lit from what the pack carries to strike with.
+    Inventory Carried(bool withPack)
     {
         var all = Items.CopyResources(pack);
+        if (!withPack)
+            foreach (var r in Items.KgByResource(all).Keys.Where(r => !Fire.IsTinder(r)).ToList())
+            {
+                all.Amounts.Remove(r);
+                all.Pieces.Remove(r);
+                all.AmountEffects?.Remove(r);
+                all.PieceEffects?.Remove(r);
+            }
+        return all;
+    }
+
+    /// The pack with a pile as remembered, its weights in the pieces they would be fetched in.
+    Inventory PackWithRemembered(TileMemory? seen, bool withPack = true)
+    {
+        var all = Carried(withPack);
         foreach (var (r, kg) in seen?.Pile ?? new SortedDictionary<Resource, double>())
             Items.AddKg(all, r, kg, seen!.PileWet?.GetValueOrDefault(r) is double wet and > 0 ? [new HeldEffect(EffectKind.Wet, wet, false)] : null);
         return all;

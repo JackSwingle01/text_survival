@@ -1,4 +1,4 @@
-Last modified: 2026-12-13
+Last modified: 2026-12-14
 
 # Clean-Room Architecture
 
@@ -343,7 +343,7 @@ agent remembers, round the threats it knows of. Every explore reads one frontier
 
 Critical and Need go strictly by the ladder. At the first Want, the **Want pick**, `Deciding.WantPick`, draws one of the
 Wants left on the agent's own stream, `World.Rng("want", id)`, each as likely as its goal's fixed weight in
-`Priorities.WantWeight`, which weighs water, food and their stores at 2, the kit at 0.5 and every other goal, a job
+`Priorities.WantWeight`, which weighs water, food and the camp's water, food and fuel stores at 2, the kit at 0.5 and every other goal, a job
 included, at 1, and plans it; a Want with no step drops out and the
 draw is made again from the rest. A plan being
 remade on its own news is tried before the draw, and a plan drawn holds, so the draw comes only when no plan is in force.

@@ -200,6 +200,25 @@ public class NpcStockTests(ITestOutputHelper output)
         Assert.Equal(Priority.Want, Ranked(w, npc, Goal.WaterStore));
     }
 
+    /// Fuel carried is a haul still to bring home: the fuel store reads the pile alone, so oak and kindling that fill it on the
+    /// pile leave its Want standing in the pack.
+    [Fact]
+    public void Sated_FuelInThePackAtCamp_TheFuelStoreReadsThePileAlone()
+    {
+        var (w, npc) = Sated();
+        var pile = Items.PileAt(w, MindOf(npc).Camp!.Value);
+        foreach (var fuel in Items.KgByResource(pile).Keys.Where(Fire.IsFuel).ToList()) TestKit.Remove(pile, fuel);
+        Assert.Equal(Priority.Want, Ranked(w, npc, Goal.FuelStore));
+        foreach (var carried in new[] { MindOf(npc).Pack, pile })
+        {
+            TestKit.Give(carried, Resource.OakBranch, 40);
+            TestKit.Give(carried, Resource.Stick, 3);
+            MindOf(npc).Plan = null;
+            if (carried == MindOf(npc).Pack) Assert.Equal(Priority.Want, Ranked(w, npc, Goal.FuelStore));
+        }
+        Assert.Equal(Priority.None, Ranked(w, npc, Goal.FuelStore));
+    }
+
     /// A stocking plan taken below the lower line holds while the store fills past it, and ends once the store is full.
     [Fact]
     public void Sated_AStoreSeenTo_HoldsItsWantUntilFull()

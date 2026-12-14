@@ -38,6 +38,7 @@ public class WantPickTests(ITestOutputHelper output)
     {
         var (w, npc) = DirtyAndThirsty();
         Assert.Equal(2 * Priorities.WantWeight(Goal.Dirty), Priorities.WantWeight(Goal.Water));
+        Assert.All(new[] { Goal.Food, Goal.WaterStore, Goal.FoodStore, Goal.FuelStore }, g => Assert.Equal(Priorities.WantWeight(Goal.Water), Priorities.WantWeight(g)));
         var won = Draws(w, npc, 600);
         Assert.Equal(Priority.Want, RankedAt(npc, Goal.Water));
         Assert.Equal(Priority.Want, RankedAt(npc, Goal.Dirty));
