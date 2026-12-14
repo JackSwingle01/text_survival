@@ -91,8 +91,8 @@ public static class Report
                             string left = string.Join(", ", s.Items.Zip(units).Select(p => Invariant($"{p.First.Resource} {p.Second}/{p.First.Units}")));
                             Add(t, "stock", FindCategory.Resource, null, $"{s.Name} ({s.Kind}{(Pools.IsHidden(s) ? ", hidden" : "")}): {left}");
                             break;
-                        case ForagePool f when Pools.StateOf(w, id) is ForageState:
-                            double grazed = ((ForageState)Pools.StateOf(w, id)!).Grazed.Keys.Select(g => Pools.GrazedLevel(w, id, g)).DefaultIfEmpty(0).Max();
+                        case ForagePool f when Pools.StateOf(w, id) is ForageState worked:
+                            double grazed = worked.Grazed.Keys.Select(g => Pools.GrazedLevel(w, id, g)).DefaultIfEmpty(0).Max();
                             Add(t, "worked forage", FindCategory.Resource, null,
                                 Invariant($"forage density {Pools.ForageDensity(w, id):0.00} of {f.Density:0.00}, grazed {Names.Pct(grazed)}"));
                             break;
@@ -407,11 +407,7 @@ public static class Report
         .. new[] { Cave.Entrance, Cave.Floor }.Select(c => ($"Cave{c}", Pool(c.Row().Forage))),
     ];
 
-    static ForagePool Pool(ForageRef f)
-    {
-        var table = Content.Tables.Forage[f.Table];
-        return new("forage", f.Density, table.Items, table.Pasture);
-    }
+    static ForagePool Pool(ForageRef f) => Pools.Pool(f.Density, Content.Tables.Forage[f.Table]);
 
     /// What a first hour and a day bring in of each thing on each ground, fresh, General focus, a healthy unskilled
     /// searcher: the forecast (Pools.ExpectedForageByMinute) and a sample of hours on the seed's own draws.

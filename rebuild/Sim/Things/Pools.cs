@@ -244,7 +244,7 @@ public static class Pools
         return Pool(Math.Clamp(Normal(rng, forage.Density, 0.32), 0.1, 2.0), ForageTables[forage.Table]);
     }
 
-    static ForagePool Pool(double density, ForageTable table) => new("forage", density, table.Items, table.Pasture);
+    internal static ForagePool Pool(double density, ForageTable table) => new("forage", density, table.Items, table.Pasture);
 
     static ForageTable GroundOf(GeneratedMap m, TileId tile) =>
         ForageTables[(m.CaveAt(tile) is var c and not Cave.None ? c.Row().Forage : m.TerrainAt(tile).Row().Forage!).Table];
@@ -525,12 +525,12 @@ public static class Pools
         return Math.Min(def.Density, depleted + hoursSince / ForageRespawnHours * (def.Density - depleted));
     }
 
-    public static double GrazedLevel(World world, PoolId id, Fodder r) =>
-        StateOf(world, id) is ForageState s && s.Grazed.TryGetValue(r, out var g)
+    public static double GrazedLevel(World world, PoolId id, Fodder f) =>
+        StateOf(world, id) is ForageState s && s.Grazed.TryGetValue(f, out var g)
             ? Math.Max(0, g.Level - (world.Minute - g.Minute) / 60.0 / ForageRespawnHours) : 0;
 
-    public static void SetGrazed(World world, PoolId id, Fodder r, double level) =>
-        StateFor(world, id, () => new ForageState()).Grazed[r] = new Grazing(Math.Clamp(level, 0, 1), world.Minute);
+    public static void SetGrazed(World world, PoolId id, Fodder f, double level) =>
+        StateFor(world, id, () => new ForageState()).Grazed[f] = new Grazing(Math.Clamp(level, 0, 1), world.Minute);
 
     /// Drops grazing regrown to zero, then a forage state with nothing searched or grazed, then the tile's empty
     /// pools: each reads the same gone as kept, so the save holds only what differs.

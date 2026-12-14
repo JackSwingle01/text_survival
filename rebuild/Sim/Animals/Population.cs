@@ -330,7 +330,7 @@ public static class Population
     {
         if (Fauna.ForageHere(world, tile) is not (_, ForagePool pool)) return 0;
         var eats = Fauna.Grazes(species);
-        return eats.Sum(f => f.Field is Pasture p ? pool.Density * pool.Pasture[p] : 0)
+        return eats.Sum(f => pool.Density * pool.Pasture.Of(f))
             + pool.Items.Where(i => eats.Contains(i.Resource)).Sum(i => pool.Density * i.Abundance * (i.MinKg + i.MaxKg) / 2);
     }
 

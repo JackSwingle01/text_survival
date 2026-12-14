@@ -244,14 +244,14 @@ public static partial class Fauna
         if (ForageHere(world, animal.Tile) is not (PoolId id, ForagePool pool)) return;
         var eats = Grazes(animal.Species);
         double fieldsLeft = 0;
-        for (int i = 0; i < eats.Count; i++) if (eats[i].Field is Pasture p) fieldsLeft += pool.Pasture[p] * (1 - Pools.GrazedLevel(world, id, eats[i]));
+        for (int i = 0; i < eats.Count; i++) fieldsLeft += pool.Pasture.Of(eats[i]) * (1 - Pools.GrazedLevel(world, id, eats[i]));
         for (int i = 0; i < eats.Count; i++)
         {
             var f = eats[i];
             if (!Grows(pool, f)) continue;
             double level = Pools.GrazedLevel(world, id, f);
             if (level >= 0.95) continue;
-            double share = f.Field is Pasture p ? pool.Pasture[p] * (1 - level) / fieldsLeft : 1;
+            double share = f.Field != null ? pool.Pasture.Of(f) * (1 - level) / fieldsLeft : 1;
             Pools.SetGrazed(world, id, f, Math.Min(1.0, level + kcal * share * GrazedLevelPerKcal * (1 - level)));
         }
     }
@@ -270,7 +270,7 @@ public static partial class Fauna
         bool fields = false;
         for (int i = 0; i < eats.Count; i++)
         {
-            double weight = eats[i].Field is Pasture p ? pool.Pasture[p] : Grows(pool, eats[i]) ? 1 : 0;
+            double weight = eats[i].Field != null ? pool.Pasture.Of(eats[i]) : Grows(pool, eats[i]) ? 1 : 0;
             if (weight <= 0) continue;
             fields |= eats[i].Field != null;
             held += weight;
@@ -284,7 +284,7 @@ public static partial class Fauna
 
     static bool Grows(ForagePool pool, Fodder f)
     {
-        if (f.Field is Pasture p) return pool.Pasture[p] > 0;
+        if (f.Field != null) return pool.Pasture.Of(f) > 0;
         for (int i = 0; i < pool.Items.Count; i++) if (pool.Items[i].Resource == f.Item) return true;
         return false;
     }
