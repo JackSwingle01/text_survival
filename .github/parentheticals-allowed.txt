@@ -240,8 +240,9 @@
 2 rebuild/Sim/Core/Ids/SnareId.cs
 1 rebuild/Sim/Core/Ids/StreamName.cs
 3 rebuild/Sim/Core/Mind.cs
-6 rebuild/Sim/Core/Nearby.cs
-2 rebuild/Sim/Core/Odds.cs
+2 rebuild/Sim/Core/Nearby/Nearby.cs
+4 rebuild/Sim/Core/Nearby/NearbyIndex.cs
+2 rebuild/Sim/Core/Odds/Odds.cs
 2 rebuild/Sim/Core/Offers.cs
 5 rebuild/Sim/Core/Save.cs
 2 rebuild/Sim/Core/StopReason.cs
