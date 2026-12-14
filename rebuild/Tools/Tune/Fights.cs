@@ -137,7 +137,7 @@ public sealed class Fights
             switch (cond)
             {
                 case "healthy": break;
-                case "tired": b.SleepDebtMinutes = 43 * 60; break; // tiredness read from the debt past the tired onset, as the old store at 48 of 960
+                case "tired": b.SleepDebtMinutes = 43 * 60; break; // tiredness read from the debt between the species' tired onset and full hours, as the old store at 48 of 960
                 case "hungry":
                     b.CaloriesKcal = 0;
                     b.FatKg = 0.06 * b.WeightKg; // hunger is read from the stores: an empty stomach's pang, fat to spare

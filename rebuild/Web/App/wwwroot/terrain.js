@@ -132,8 +132,8 @@ export function createTerrain() {
     });
 
   /**
-   * What a cell's pixels depend on, all within REACH of it and its ground state within GROUND_REACH,
-   * or null when nothing in reach is known and the cell is blank.
+   * What a cell's pixels depend on: the terrain within REACH of it and the ground state within
+   * GROUND_REACH, or null when nothing in reach is known and the cell is blank.
    */
   function signature(m, ground, world, cx, cy) {
     const codes = around(W, H, cx, cy, (x, y) => m.known[y * W + x]).join('');

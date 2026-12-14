@@ -248,7 +248,7 @@ public class ConservationFireTests
 
     /// A gram more Amadou on 5 kg of it in a mound flamed 117 min against 118 without it: the gram kept
     /// the fire over 4 kg for one more minute, billed in full at the bigger band's rate, and it fell
-    /// behind. CsCheck seed 9E0gmYdnroU5 on Fire_MoreOfTheSameFuel_NeverShortensTheBurn_Many found it.
+    /// behind.
     [Fact]
     public void Fire_AGramMore_AcrossASizeBand_NeverShortensTheBurn() =>
         MoreFuel(new MoreScene(new FireScene(1, [.. FuelKinds.Select(r => r == Resource.Amadou ? 5.0 : 0)], new double[FuelKinds.Length], [], 1),
@@ -256,8 +256,7 @@ public class ConservationFireTests
 
     /// 3 g more pine on 2 kg of it in a stone pit stayed warm 145 min against 146 without it: the
     /// mean peak of one fuel came out a rounding error off its own peak, the embers' length sits on
-    /// a whole minute, and the error picked the side. CsCheck seed
-    /// cHFSEvDRgWP1 on Fire_MoreOfTheSameFuel_NeverShortensTheBurn_Many found it.
+    /// a whole minute, and the error picked the side.
     [Fact]
     public void Fire_AGramMore_OfOneFuel_LeavesTheEmbersTheirTime() =>
         MoreFuel(new MoreScene(new FireScene(2, [.. FuelKinds.Select(r => r == Resource.PineBranch ? 2.0 : 0)], new double[FuelKinds.Length], [], 1),

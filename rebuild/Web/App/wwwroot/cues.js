@@ -21,7 +21,7 @@ const crunch = (
 };
 const thud = (at, { f0 = 500, f1 = 150, gain = 0.25, dur = 0.12, pan = 0, bus = 'actions' } = {}) =>
   hit({ buf: 'brown', type: 'lowpass', f0, f1, gain, attack: 0.004, dur, at, pan, bus });
-/** The thud's one curve runs from a pebble to a pack loaded to its base capacity; lighter or heavier sounds as the end. */
+/** The thud's one curve runs from a pebble to a pack loaded to Items.BaseCapacityKg; lighter or heavier sounds as the end. */
 const PEBBLE_KG = 0.05,
   FULL_LOAD_KG = 15;
 /** How a thing of `kg` thuds as it is taken or put: lower and longer the heavier, by its weight's order of magnitude. */

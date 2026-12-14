@@ -355,7 +355,7 @@ public class ForecastTests
         w.Minute = Clock(9 * 60);
         Assert.Empty(Work.ExpectedGather(w, Me(w), new Gather(P, 0), 30)); // it comes down at 40 minutes
         var down = Work.ExpectedGather(w, Me(w), new Gather(P, 0), 45);
-        Assert.False(down.ContainsKey(Resource.BirchFirewood)); // down, but no piece cut yet
+        Assert.False(down.ContainsKey(Resource.BirchFirewood)); // down at 40 minutes, too soon after for a piece to be cut
         Assert.True(down[Resource.Stick] > 0);
         var felled = Work.ExpectedGather(w, Me(w), new Gather(P, 0), 120);
         Assert.Equal(Pools.ExpectedChop(w, new PoolId(Camp(w), 0), double.MaxValue), felled); // the whole tree
@@ -559,8 +559,8 @@ public class ForecastTests
 
     static double KcalHeld(BodyState b) => b.CaloriesKcal + b.FatKg * Body.KcalPerKgFat + b.MuscleKg * Body.KcalPerKgMuscle;
 
-    /// A hungry wolf on a pile of meat and berries eats what Fauna.StoreAt says: a minute's 0.1 kg of meat torn off a
-    /// cut, less its burn; the berries stay.
+    /// A hungry wolf on a pile of meat and berries eats what Fauna.StoreAt says: the richest food its diet takes there,
+    /// a minute's 0.1 kg torn off a cut of meat, less its burn; the berries stay.
     [Fact]
     public void APile_AgreesWithWhatTheAnimalEatsThere()
     {
