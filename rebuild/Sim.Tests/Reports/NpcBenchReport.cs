@@ -8,6 +8,7 @@ using Xunit.Abstractions;
 /// seeds can be split across processes and a seed that never ends hides no other. It runs only with
 /// NPC_BENCH set: NPC_BENCH=1 dotnet test rebuild/Sim.Tests -c Release --filter NpcBenchReport
 /// Threat drops and nowhere drops: needs dropped for a threat close by and for nowhere to look. Flees: flee detours begun.
+/// Gathering off forest: the share of its minutes gathering, of any focus, on a tile whose terrain is not Forest.
 /// Kills: Killed by it. Dirty: its Dirty at the end, death or the last day. Farthest camp: in tiles from the start camp.
 /// The nightly run keeps main's on the `baselines` branch (.github/workflows/nightly.yml).
 public class NpcBenchReport(ITestOutputHelper output)
@@ -42,7 +43,7 @@ public class NpcBenchReport(ITestOutputHelper output)
         var agent = w.Agent(npc);
         int decisions = 0, fires = 0, felled = 0, refused = 0, stuck = 0, dropped = 0, injuries = 0, coldNights = 0, hunts = 0, campMoves = 0, kills = 0, washes = 0, smallGame = 0, threatDrops = 0, nowhereDrops = 0, flees = 0;
         bool fleeing = false;
-        double kcal = 0, forageMinutes = 0, huntMinutes = 0, lowestCoreF = agent.Body.CoreTempF;
+        double kcal = 0, forageMinutes = 0, gatherMinutes = 0, gatherOffForest = 0, huntMinutes = 0, lowestCoreF = agent.Body.CoreTempF;
         var reversals = new Reversals(npc);
         var camp = Memories.CampOf(w, agent);
         var home = camp ?? agent.Tile;
@@ -62,8 +63,14 @@ public class NpcBenchReport(ITestOutputHelper output)
                 trace.WriteLine($"{w.Minute / 1440.0,6:0.00} {clock / 60:00}:{clock % 60:00} at {agent.Tile.X - mind.Camp!.Value.X:+0;-0;0},{agent.Tile.Y - mind.Camp.Value.Y:+0;-0;0} " +
                     $"camp {mind.Camp} plan {mind.Plan?.Goal}/{mind.Plan?.Priority} core {b.CoreTempF:0.0} water {b.HydrationPct:0.00} awake {b.SleepDebtMinutes / 60:0.0}h kcal {b.CaloriesKcal:0} steps {string.Join(" ; ", mind.Steps.Select(s => $"{s.Verb} {s.At.X},{s.At.Y}"))} | {now}");
             }
-            if (Sim.ActivityOf(agent) is Gather { Focus: ForageFocus.Food }) forageMinutes++;
-            if (Sim.ActivityOf(agent) is HuntSmallGame) huntMinutes++;
+            var doing = Sim.ActivityOf(agent);
+            if (doing is Gather { Focus: ForageFocus.Food }) forageMinutes++;
+            if (doing is Gather)
+            {
+                gatherMinutes++;
+                if (Map.Of(w).TerrainAt(agent.Tile) != Terrain.Forest) gatherOffForest++;
+            }
+            if (doing is HuntSmallGame) huntMinutes++;
             foreach (var e in Sim.Advance(w, 1))
             {
                 reversals.Read(e);
@@ -106,6 +113,7 @@ public class NpcBenchReport(ITestOutputHelper output)
         double lived = w.Minute / 1440.0;
         return $"seed {seed,7}: {(alive ? "alive" : "dead "),-5} day {lived,5:0.0}{(alive ? "" : $" ({Body.CauseOfDeath(agent.Body).What})"),-18} " +
                $"fat {agent.Body.FatKg,4:0.0} kg, lowest core {lowestCoreF:0.0}F, {kcal / Math.Max(1, lived),5:0} kcal/day, forage {forageMinutes / 60 / Math.Max(1, lived):0.0} h/day, " +
+               $"gathering off forest {gatherOffForest / Math.Max(1, gatherMinutes):0%}, " +
                $"small game {smallGame} in {huntMinutes / 60 / Math.Max(1, lived):0.0} h/day, " +
                $"fires {fires}, felled {felled}, fights {hunts}, injuries {injuries}, nights without a flame {coldNights}, " +
                $"camp moves {campMoves}, reversals {reversals.Count}, decisions {decisions}, refused {refused}, stuck {stuck}, dropped {dropped} (a threat close by {threatDrops}, nowhere to look {nowhereDrops}), flees {flees}, kills {kills}, washes {washes}, dirty {Effects.Severity(agent.Body, EffectKind.Dirty):0.00}, farthest camp {farthestCamp} tiles";
