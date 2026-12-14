@@ -240,7 +240,7 @@ internal sealed partial class Deciding(World world, Agent agent, List<WorldEvent
         return Chose(first, goal, remake?.Goal == goal ? "its plan remade on news of its own" : null);
     }
 
-    Next NoPlan() => (mind.Plan == null ? WorkSteps() : null) is { } detour ? Chose(detour, null, "nothing else to do") : Idle();
+    Next NoPlan() => (mind.Plan == null ? WorkSteps() : null) is { } onward ? Chose(onward, null, "nothing else to do") : Idle();
 
     (Goal Goal, Priority Priority)? remake;
 
