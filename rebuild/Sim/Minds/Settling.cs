@@ -27,23 +27,28 @@ public sealed class SettlingPass
     public int DaysLong => Math.Max(1, (LengthMinutes + 1439) / 1440);
     public int Day => Math.Min(ElapsedMinutes / 1440 + 1, DaysLong);
 
-    SettlingPass(World world, int lengthMinutes) => (this.world, LengthMinutes) = (world, lengthMinutes);
+    readonly int atCamp;
 
-    public static SettlingPass Begin(int seed, int days = Days, int people = People)
+    SettlingPass(World world, int lengthMinutes, int atCamp) => (this.world, LengthMinutes, this.atCamp) = (world, lengthMinutes, atCamp);
+
+    public static SettlingPass Begin(int seed, int days = Days, int people = People) => Begin(new GameStart(seed), days, people);
+
+    /// The pass begins on the start's season's morning, and the people it chose are at the camp when the player arrives.
+    public static SettlingPass Begin(GameStart start, int days = Days, int people = People)
     {
         if (days < 1) throw new ArgumentOutOfRangeException(nameof(days), days, "A settling pass lasts at least a day");
-        return Begin(World.New(seed), people, days * 1440);
+        return Begin(World.New(start.Seed, Weather.StartMinute(start.Season), null), people, days * 1440, start.AtCamp);
     }
 
     /// The player is taken out of the world until Finish: nothing eats, sees or starves someone who is not there yet.
-    public static SettlingPass Begin(World world, int people, int lengthMinutes)
+    public static SettlingPass Begin(World world, int people, int lengthMinutes, int atCamp = GameStart.Companions)
     {
         if (people < 1) throw new ArgumentOutOfRangeException(nameof(people), people, "A band has at least one person");
         if (lengthMinutes < 1) throw new ArgumentOutOfRangeException(nameof(lengthMinutes), lengthMinutes, "A settling pass lasts at least a minute");
         if (world.Settling != null) throw new InvalidOperationException("A settling pass is already under way in this world");
         Agents.Remove(world, AgentId.Player);
         (world.PlayerBeganMinute, world.WeatherCache) = (world.Minute + lengthMinutes, null);
-        var pass = new SettlingPass(world, lengthMinutes);
+        var pass = new SettlingPass(world, lengthMinutes, atCamp);
         var camp = Map.Of(world).Camp;
         var ids = Enumerable.Range(0, people).Select(_ => Npc.Spawn(world, camp, camp)).ToList();
         for (int i = 0, size = SmallestHousehold; i < ids.Count; i += size, size = size == LargestHousehold ? SmallestHousehold : size + 1)
@@ -95,7 +100,7 @@ public sealed class SettlingPass
         (world.PlayerBeganMinute, world.WeatherCache) = (world.Minute, null);
     }
 
-    /// The player's game begins: they and their companion arrive at the camp as in any new game.
+    /// The player's game begins: they and the people with them arrive at the camp as in any new game.
     public World Finish()
     {
         if (!Done) throw new InvalidOperationException($"The settling pass has {LengthMinutes - ElapsedMinutes} minutes left");
@@ -103,7 +108,7 @@ public sealed class SettlingPass
         world.Settling = null;
         world.Agents[AgentId.Player] = World.NewPlayer(world);
         Memories.Glance(world, world.Agents[AgentId.Player]);
-        return World.Arrive(world);
+        return World.Arrive(world, atCamp);
     }
 
     public static SettlingPass? MarchOf(World world, AgentId who) => world.Settling is { } pass && pass.band.Contains(who) ? pass : null;

@@ -14,9 +14,16 @@ namespace Survival.Web;
 public sealed record ActDto(string? Verb = null, int? Advance = null, bool? Stop = null, CellDto? To = null, int? Minutes = null, int? Choice = null,
     CellDto? Look = null, int? Wait = null);
 
+/// A new game as the new-game screen chooses it: its seed; whether a settling pass comes first, of Days with a band of People;
+/// Camp people at the player's camp, from none to GameStart.MostAtCamp; and the Season it opens in, by name. What is left
+/// out is the game's own start.
+public sealed record NewGameDto(int Seed, bool Settle = false, int Days = SettlingPass.Days, int People = SettlingPass.People,
+    int Camp = GameStart.Companions, string Season = nameof(Survival.Season.Summer));
+
 /// How far a settling pass has got: the share done, the day it is in of how many, and whether
 /// the player's game has begun. What became of the band is for a dev front end; the page shows the day alone.
-public sealed record SettlingDto(double DonePct, int Day, int Days, bool Done, int Crossed, int Dead, int InValley);
+/// Minutes: of the pass lived so far, which a replay stops it at.
+public sealed record SettlingDto(double DonePct, int Day, int Days, bool Done, int Crossed, int Dead, int InValley, int Minutes);
 
 public sealed record ViewDto(
     int Gen,
@@ -333,6 +340,7 @@ public sealed record BandJobDto(int Who, string Job, string? Recipe = null, doub
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase,
     DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull)]
 [JsonSerializable(typeof(ActDto))]
+[JsonSerializable(typeof(NewGameDto))]
 [JsonSerializable(typeof(SettlingDto))]
 [JsonSerializable(typeof(ViewDto))]
 [JsonSerializable(typeof(ObserverStartDto))]

@@ -188,12 +188,13 @@ public class NpcKitTests(ITestOutputHelper output)
         var pile = Items.PileAt(w, camp);
         TestKit.Remove(pile, Resource.Water);
         TestKit.Give(pile, Resource.Water, 3);
+        double pileWater = Items.Have(pile, Resource.Water);
         SetOut(w, npc, camp);
         double carried = Items.Have(pack, Resource.Water);
         Assert.True(carried > 0.1, $"it left with {carried} L");
         Assert.Equal(0, Effects.Severity(Items.AmountEffectsOf(pack, Resource.Water), EffectKind.Stagnant));
         Assert.Equal(0, Effects.Severity(Items.AmountEffectsOf(pile, Resource.Water), EffectKind.Stagnant));
-        Assert.Equal(3 - carried, Items.Have(pile, Resource.Water), 6);
+        Assert.Equal(pileWater - carried, Items.Have(pile, Resource.Water), 6);
     }
 
     /// Less fresh water on the pile than the Stagnant water carried: it keeps its reserve and leaves the pile's water alone.
@@ -208,9 +209,10 @@ public class NpcKitTests(ITestOutputHelper output)
         var pile = Items.PileAt(w, camp);
         TestKit.Remove(pile, Resource.Water);
         TestKit.Give(pile, Resource.Water, 0.3);
+        double pileWater = Items.Have(pile, Resource.Water);
         SetOut(w, npc, camp);
         Assert.Equal(1, Items.Have(pack, Resource.Water), 6);
-        Assert.Equal(0.3, Items.Have(pile, Resource.Water), 6);
+        Assert.Equal(pileWater, Items.Have(pile, Resource.Water), 6);
         Assert.Equal(0, Effects.Severity(Items.AmountEffectsOf(pile, Resource.Water), EffectKind.Stagnant));
     }
 }
