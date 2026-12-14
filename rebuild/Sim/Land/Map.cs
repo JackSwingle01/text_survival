@@ -199,7 +199,7 @@ public static class Map
         {
             EdgeType.Ravine => "a deep ravine blocks the way",
             EdgeType.Cliff => "a sheer cliff blocks the way",
-            _ => throw new InvalidOperationException($"No words for the blocking edge {e}"),
+            EdgeType.River or EdgeType.Climb or EdgeType.GameTrail or EdgeType.TrailMarker or EdgeType.CutTrail => throw new InvalidOperationException($"No words for the blocking edge {e}"),
         } : null;
     }
 
@@ -320,7 +320,7 @@ public static class Map
     {
         Cave.Entrance => Landform.CaveMouth,
         Cave.Floor => Landform.CavePassage,
-        _ => m.TerrainAt(t) switch
+        Cave.None => m.TerrainAt(t) switch
         {
             Terrain.Forest => Landform.Forest,
             Terrain.Clearing => Landform.Clearing,
@@ -331,7 +331,6 @@ public static class Map
             Terrain.Rock => Landform.Rock,
             Terrain.Mountain => Landform.Mountain,
             Terrain.DeepWater => Landform.DeepWater,
-            var other => throw new ArgumentOutOfRangeException(nameof(t), other, "A terrain with no landform"),
         },
     };
 
@@ -342,6 +341,6 @@ public static class Map
         {
             Cave.Entrance => "Cave Entrance",
             Cave.Floor => "Cave Passage",
-            _ => Names.Cap(Names.TerrainOf(m, t, minute)),
+            Cave.None => Names.Cap(Names.TerrainOf(m, t, minute)),
         }) + (m.BesideRiver(t) ? " (river)" : "");
 }
