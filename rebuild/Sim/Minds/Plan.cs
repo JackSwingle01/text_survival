@@ -4,7 +4,7 @@ namespace Survival;
 
 /// A plan's goal at the priority it was taken at, when it was made and its time limit (PlanRunner.TimeLimit).
 public sealed record Plan(
-    [property: JsonConverter(typeof(JsonStringEnumConverter<Goal>))] Goal Goal,
+    Goal Goal,
     [property: JsonConverter(typeof(JsonStringEnumConverter<Priority>))] Priority Priority,
     long StartedMinute, int TimeLimitMinutes);
 

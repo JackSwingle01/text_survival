@@ -72,8 +72,8 @@ public class SettlingTests(ITestOutputHelper output)
         Assert.All(People(w), a => Assert.True((a.Mind).Camp is TileId c && MapGen.Manhattan(a.Tile, c) <= 1, $"{a.Id} at {a.Tile} camps at {(a.Mind).Camp}"));
     }
 
-    /// A step of the march serves the job; any other walk a person takes with nothing hunting it serves a stat of its own.
-    static bool Walks(World w, Agent a) => Minds.Decide(w, a, []).Activity is Travel && (a.Mind).LastDecision!.Serves == Goal.Job;
+    /// A step of the march serves the march; any other walk a person takes with nothing hunting it serves a stat of its own.
+    static bool Walks(World w, Agent a) => Minds.Decide(w, a, []).Activity is Travel && (a.Mind).LastDecision!.Serves == Goal.March;
 
     /// The march halts for the dark and, short of dusk, for the camp it must make; on a pass tile it stops for nothing,
     /// and nobody starts into the pass too late to get through it.

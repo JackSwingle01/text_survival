@@ -118,13 +118,14 @@ internal sealed partial class Deciding(World world, Agent agent, List<WorldEvent
     bool WhereItLies => Feeding.WhereItLies(agent);
     bool CanMove => Survival.Body.Speed(Body) > 0;
 
-    /// Before anything else is weighed, its camp moves with the march, or to the leader's camp, never from a job's camp.
+    /// Before anything else is weighed: its camp moves with the march, or to the leader's camp, never while it works for another.
     void Settle()
     {
         if (settled) return;
         settled = true;
         if (march != null) mind.Camp = Here;
-        else if (mind.Job == null && LeadersCamp() is TileId leadersCamp) mind.Camp = leadersCamp;
+        else if (mind.AskedGoal == null && LeadersCamp() is TileId leadersCamp) mind.Camp = leadersCamp;
+        if (mind.AskedGoal is { Kind: not GoalKind.Company } asked && Hands && AskedMet(asked)) LetGo(asked, "met");
     }
 
     bool settled;
@@ -140,8 +141,8 @@ internal sealed partial class Deciding(World world, Agent agent, List<WorldEvent
         return AsMove(by.Verb switch
         {
             StepVerb.Stanch => Chose(next, Goal.Health, by.Why),
-            StepVerb.InHand => Chose(next, (Goal)mind.Steps[0].Index, MetFirst[(Goal)mind.Steps[0].Index]),
-            StepVerb.MakeRoom when mind.Plan is { } plan => Chose(next, plan.Goal, HeldTo[plan.Goal]),
+            StepVerb.InHand => Chose(next, Goals.Of((Stat)mind.Steps[0].Index), MetFirst(Goals.Of((Stat)mind.Steps[0].Index))),
+            StepVerb.MakeRoom when mind.Plan is { } plan => Chose(next, plan.Goal, HeldTo(plan.Goal)),
             StepVerb.Flee or StepVerb.MakeRoom => Chose(next, null, by.Why),
             StepVerb.Go or StepVerb.Pack or StepVerb.TopUp or StepVerb.Gather or StepVerb.PickUp or StepVerb.Butcher or StepVerb.Hunt
                 or StepVerb.Fire or StepVerb.Explore or StepVerb.Eat or StepVerb.Drink or StepVerb.Rest or StepVerb.Wait or StepVerb.Follow or StepVerb.Work
@@ -175,22 +176,15 @@ internal sealed partial class Deciding(World world, Agent agent, List<WorldEvent
             if (mind.Plan != null) ClearPlan(PlanRunner.StepsDone);
             return null;
         }
-        Chose(move, plan.Goal, HeldTo[plan.Goal]);
-        NoteTheJob();
+        Chose(move, plan.Goal, HeldTo(plan.Goal));
         return AsMove(move);
     }
 
-    bool Outranked(Plan plan) => plan.Priority < Priority.Critical && PrioritiesNow.Worst == Priority.Critical
-        || plan.Goal == Goal.Job && Survival.Priorities.Ladder.Any(s => Displaces(s, PrioritiesNow[s], plan) && !Skips(s));
+    bool Outranked(Plan plan) => plan.Priority < Priority.Critical && PrioritiesNow.Worst == Priority.Critical;
 
     Plan? heldAtItsStep;
 
-    public Move Ladder()
-    {
-        var next = Choose();
-        NoteTheJob();
-        return AsMove(next);
-    }
+    public Move Ladder() => AsMove(Choose());
 
     /// With no plan in force: a goal at Need or worse passed over is a NeedDropped, one with no answer a NeedStuck, and it explores.
     /// Critical and Need go by the ladder; at the first Want, the Want pick chooses among every Want left.

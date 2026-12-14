@@ -20,9 +20,10 @@ public sealed record Mind
     public Plan? Plan { get; set; }
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public Job? Job { get; set; }
-    /// Its last choice off the ladder served its job, or the job is newly set: a job held for a stat is told once, as it turns away.
-    [JsonIgnore] public bool OnTheJob { get; internal set; }
+    public Goal? AskedGoal { get; set; }
+    /// Kills taken and builds put up toward the asked goal: the world keeps no count of them.
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public int AskedDone { get; set; }
 
     public List<PlanStep> Steps { get; set; } = [];
 

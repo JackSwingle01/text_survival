@@ -633,7 +633,7 @@ public class TileSheetTests
     public void Every_step_and_activity_has_an_icon()
     {
         foreach (var step in Enum.GetValues<StepVerb>())
-            Assert.NotNull(Words.ActivityIcon(new Sighting(default, Species.Wolf, 1, 0) { Goal = Goal.Food, Step = step }));
+            Assert.NotNull(Words.ActivityIcon(new Sighting(default, Species.Wolf, 1, 0) { Goal = GoalKind.Food, Step = step }));
         foreach (var def in Activities.All) Assert.NotEmpty(Words.ActivityIcon(def.Save));
     }
 

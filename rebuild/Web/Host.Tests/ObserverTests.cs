@@ -125,7 +125,7 @@ public class ObserverTests
             var priority = decided.Ranked.FirstOrDefault(x => x.Goal == stat).Priority;
             Assert.Contains(person.Lines, l => l.StartsWith($"{stat}: {Words.Of(priority)}"));
         }
-        Assert.Contains(decided.Ranked, x => x.Goal == Goal.Warmth);
+        Assert.Contains(decided.Ranked, x => x.Goal == Goal.FuelStore); // the fire past tonight, the camp's store
     }
 
     /// Fires burn on the clock whoever is near: with nobody there the map still shows the fire as it is.

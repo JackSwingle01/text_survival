@@ -237,14 +237,14 @@ public class SettlingReplayRecorder(ITestOutputHelper output)
     static byte Doing(World w, Agent a, Mind mind)
     {
         if (a.Doing?.Activity is Sleep) return 15;
-        return mind.LastDecision?.Serves switch
+        return mind.LastDecision?.Serves?.Kind switch
         {
-            Goal.Warmth => 12,
-            Goal.Water => 13,
-            Goal.Food => 14,
-            Goal.Health => 16,
-            Goal.Rest => 17,
-            Goal.Dirty => 18,
+            GoalKind.Warmth => 12,
+            GoalKind.Water => 13,
+            GoalKind.Food => 14,
+            GoalKind.Health => 16,
+            GoalKind.Rest => 17,
+            GoalKind.Dirty => 18,
             _ => SettlingPass.MarchOf(w, a.Id) != null ? (byte)11 : (byte)19,
         };
     }

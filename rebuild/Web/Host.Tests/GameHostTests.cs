@@ -55,10 +55,14 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         var v = Parse(h.View());
         var wouldYou = v.LocationFeatures.SelectMany(t => t.Menu).Single(x => x.Kind == "work");
 
-        var page = band.Jobs.SelectMany(j => j.Choices.Count == 0 ? [j.Label] : j.Choices.Select(c => $"{j.Label} {Names.A(Names.Lower(c.Name))}"));
+        var page = band.Jobs.SelectMany(j => j.Choices.Count == 0 ? [j.Label] : j.Choices.Select(c => $"{j.Label} {Names.A(Names.Lower(c.Name))}")).ToList();
+        // "Would you...?" names each job's amount after a colon: its default, then twice that.
+        var offered = wouldYou.Variants!.Select(x => x.Label.Split(':')[0]).Distinct();
 
-        Assert.Equal(page, wouldYou.Variants!.Select(x => x.Label));
-        Assert.Contains(band.Jobs, j => j.Kind == "Build" && j.Choices.Any(c => c.Id == "lean_to"));
+        Assert.Equal(page, offered);
+        Assert.Contains(band.Jobs, j => j.Id == "build" && j.Choices.Any(c => c.Id == "lean_to"));
+        // Its default is the store full for everyone who keeps the asker's camp: the player and the companion.
+        Assert.Contains(wouldYou.Variants!, x => x.Label == "Fetch water: " + AskableJobs.Amount(2 * Npc.WaterStockL, "L"));
     }
 
     /// The companion at camp offers the proposals: each, taken, ends at once with its answer as a line in the log.

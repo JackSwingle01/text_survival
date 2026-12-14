@@ -17,15 +17,20 @@ body.band {
   border-bottom: 2px solid var(--seam);
 }
 .band-bar input,
-.band-person select {
+.band-person select,
+.band-amount input {
   font: inherit;
   color: var(--bone);
   background: var(--ink-3);
   border: 1px solid var(--seam);
   padding: 3px 6px;
 }
-.band-bar input[type="number"] {
+.band-bar input[type="number"],
+.band-amount input {
   width: 80px;
+}
+.band-amount {
+  color: var(--bone-2);
 }
 .band-sep {
   width: 1px;

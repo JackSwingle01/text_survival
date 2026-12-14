@@ -105,7 +105,7 @@ public sealed class PlanRunner(World world, Agent agent, WorldView view, ISteppe
     public Interruption? Interrupt(GoalPriorities now, Func<Goal, bool> hasAStepFor)
     {
         if (Mind.Plan is not { } plan) return null;
-        if (Priorities.Ladder.Any(s => Priorities.Displaces(s, now[s], plan) && hasAStepFor(s))) return WorsePriority;
+        if (now.Goals.Any(s => Priorities.Displaces(s, now[s], plan) && hasAStepFor(s))) return WorsePriority;
         if (world.Minute - plan.StartedMinute > plan.TimeLimitMinutes) return PastTimeLimit;
         if (now[plan.Goal] < plan.Priority) return Done;
         return Own(onTheWay: false);

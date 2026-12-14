@@ -24,7 +24,7 @@ public class SeenDoingTests
         lead.Mind.Choice = new Wait(lead.Id);
         lead.Doing = null;
         var seen = SeenBy(w, me, lead);
-        Assert.Equal((Goal.Food, StepVerb.Wait, (string?)null), (seen.Goal, seen.Step, seen.Activity));
+        Assert.Equal((GoalKind.Food, StepVerb.Wait, (string?)null), (seen.Goal, seen.Step, seen.Activity));
         Assert.Equal("Waiting for food", Names.Doing(seen));
     }
 
@@ -40,7 +40,7 @@ public class SeenDoingTests
         {
             lead.Mind.Choice = idle;
             var seen = SeenBy(w, me, lead);
-            Assert.Equal(((Goal?)null, (StepVerb?)null), (seen.Goal, seen.Step));
+            Assert.Equal(((GoalKind?)null, (StepVerb?)null), (seen.Goal, seen.Step));
             Assert.Equal("Resting", Names.Doing(seen));
         }
     }
@@ -55,7 +55,7 @@ public class SeenDoingTests
         lead.Mind.Steps = [new PlanStep(StepVerb.Eat, pasture)];
         lead.Doing = new Doing { Plain = new Travel(lead.Id, Direction.North), MinutesLeft = 20 };
         var seen = SeenBy(w, me, lead);
-        Assert.Equal((Goal.Food, StepVerb.Go), (seen.Goal, seen.Step));
+        Assert.Equal((GoalKind.Food, StepVerb.Go), (seen.Goal, seen.Step));
         Assert.Equal("Walking north for food", Names.Doing(seen));
     }
 

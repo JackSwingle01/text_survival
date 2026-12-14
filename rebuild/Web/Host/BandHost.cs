@@ -127,14 +127,16 @@ public sealed class BandHost
         return by == null ? null : TileSheet.Of(W, by, t);
     }
 
-    /// The job the leader set, in the report's words beneath it, then, once it is over, why.
+    /// The job the leader asked, in the report's words beneath it, then how far it has come.
     SheetEntryDto JobEntry(Agent a)
     {
-        if (a.Mind.Job is not { } d) return new(new("ui/project", "Job", "Free for the day"), []);
+        if (a.Mind.AskedGoal is not { } d) return new(new("ui/project", "Job", "Free for the day"), []);
         var lines = new List<SheetFactDto> { new("ui/project", Names.Cap(BandWords.Job(W, d))) };
-        if (d.Closed is { } why) lines.Add(new("ui/confirm", Names.Cap(why)));
-        return new(new("ui/project", "Job", d.Closed == null ? null : "Done"), lines);
+        if (ProgressOf(a) is { } progress) lines.Add(new("ui/confirm", Names.Cap(progress)));
+        return new(new("ui/project", "Job", null), lines);
     }
+
+    string? ProgressOf(Agent a) => a.Mind.AskedGoal is { } d && AskedGoals.Progress(W, a, d) is var (done, of) ? BandWords.Progress(d, done, of) : null;
 
     string Watched(bool dusk, bool firstLight) => JsonSerializer.Serialize(new BandWatchDto(Live(), dusk, firstLight), HostJson.Default.BandWatchDto);
 
@@ -157,8 +159,8 @@ public sealed class BandHost
     {
         if (!Band.Members(W).Contains(a.Id)) return null;
         string name = Names.Person(W, a.Id);
-        string job = a.Mind.Job is not { } d ? "Free for the day."
-            : d.Closed is { } why ? $"Done with {BandWords.Job(W, d)}: {why}." : $"To {BandWords.Job(W, d)}.";
+        string job = a.Mind.AskedGoal is not { } d ? "Free for the day."
+            : ProgressOf(a) is { } progress ? $"To {BandWords.Job(W, d)}: {progress}." : $"To {BandWords.Job(W, d)}.";
         return (name, $"{name}: {LiveView.Doing(a)}", job);
     }
 
@@ -168,37 +170,35 @@ public sealed class BandHost
         var near = Band.Members(W).Select(W.Agent).Where(Sim.IsAlive).Select(a => a.Tile).ToList();
         foreach (var e in events)
         {
-            var line = e is JobClosed c ? new LogDto(c.Minute, $"{Names.Person(W, c.Who)}: {BandWords.Job(W, W.Agent(c.Who).Mind.Job!)}: {c.Reason}.", "good", "")
+            var line = e is GoalMet { Goal.Asked: true } c ? new LogDto(c.Minute, $"{Names.Person(W, c.Who)}: {BandWords.Job(W, c.Goal)}: done.", "good", "")
                 : Journal.Files(e) && near.Exists(t => Math.Abs(t.X - e.Tile.X) + Math.Abs(t.Y - e.Tile.Y) <= 1) && Narration.Of(W, e) is { } told ? Words.Log(told) : null;
-            if (line != null) _log.Add(new ObserverLogDto(e.Tile.X, e.Tile.Y, line, (e as JobClosed)?.Who.Value));
+            if (line != null) _log.Add(new ObserverLogDto(e.Tile.X, e.Tile.Y, line, (e as GoalMet)?.Who.Value));
         }
         if (_log.Count > Observer.LogShown) _log.RemoveRange(0, _log.Count - Observer.LogShown);
     }
 
-    Dictionary<AgentId, Job> JobsOf(string json)
+    /// Each living member's ask: the job named, or none, free; asked the same again, a job carries on where it stands.
+    Dictionary<AgentId, Goal?> JobsOf(string json)
     {
         var day = JsonSerializer.Deserialize(json, HostJson.Default.DayDto) ?? throw new JsonException("No jobs");
         if (Over) throw new InvalidOperationException("The band is gone");
         if (_dawn != null) throw new InvalidOperationException("A day is under way: watch it to dusk first");
-        var jobs = new Dictionary<AgentId, Job>();
+        var jobs = Band.Members(W).Where(m => Sim.IsAlive(W.Agent(m))).ToDictionary(m => m, _ => (Goal?)null);
+        var named = new HashSet<AgentId>();
         foreach (var d in day.Jobs)
         {
             var who = new AgentId(d.Who);
             if (!Band.Members(W).Contains(who)) throw new ArgumentException($"No one in the band is {d.Who}");
-            if (!jobs.TryAdd(who, JobOf(d))) throw new ArgumentException($"{Names.Person(W, who)} has two jobs");
+            if (!named.Add(who)) throw new ArgumentException($"{Names.Person(W, who)} has two jobs");
+            jobs[who] = JobOf(d);
         }
         return jobs;
     }
 
-    Job JobOf(BandJobDto d)
+    Goal JobOf(BandJobDto d)
     {
-        var kind = Enum.Parse<JobKind>(d.Kind, ignoreCase: true);
-        TileId? at = d.X is int x && d.Y is int y ? new TileId(x, y) : null;
-        if (at is { } tile && !Map.Of(W).InBounds(tile)) throw new ArgumentOutOfRangeException(nameof(d), at, "Send them to a tile on the map");
-        var focus = d.Focus is { } f ? Enum.Parse<ForageFocus>(f, ignoreCase: true) : ForageFocus.General;
         if (d.Recipe != null) Recipes.Get(d.Recipe);
-        if (kind == JobKind.Build && d.Recipe == null) throw new ArgumentException("A build job names what to build");
-        return new Job(kind, at, focus, d.Recipe);
+        return AskableJobs.GoalOf(W, AskableJobs.ById(d.Job), Map.Of(W).Camp, d.Amount, d.Recipe);
     }
 
     bool Over => Band.Members(W).All(m => !Sim.IsAlive(W.Agent(m)));
@@ -211,7 +211,7 @@ public sealed class BandHost
             [.. Band.Members(W).Select(Member)],
             Math.Round(pile.FoodKcal), Math.Round(pile.FuelKg, 1), Math.Round(pile.WaterL, 1),
             [.. Band.Grounds(W).Select(g => new GroundDto(g.Tile.X, g.Tile.Y, Names.Of(g.Terrain)))],
-            [.. AskableJobs.All.Select(j => new AskableJobDto(j.Label, j.Kind.ToString(), j.Focus == ForageFocus.General ? null : j.Focus.ToString(),
+            [.. AskableJobs.All.Select(j => new AskableJobDto(j.Id, j.Label, j.Unit, AskableJobs.DefaultAmount(W, j, Map.Of(W).Camp),
                 [.. AskableJobs.Choices(j).Select(r => new BandChoiceDto(r.Id, r.Name))]))],
             _report, Over, Live()), HostJson.Default.BandViewDto);
     }
@@ -220,7 +220,8 @@ public sealed class BandHost
     {
         var a = W.Agent(id);
         var wants = Sim.IsAlive(a) ? BandWords.Wants(Priorities.Of(W, id)) : [];
+        var job = Sim.IsAlive(a) && a.Mind.AskedGoal is { } g && AskableJobs.Of(g) is { } j ? new BandJobDto(id.Value, j.Id, g.Recipe, j.Unit == null ? null : g.Amount) : null;
         return new MemberDto(id.Value, Names.Person(W, id), Sim.IsAlive(a), wants, a.Tile.X, a.Tile.Y,
-            ViewBuilder.Clothing(a.Body));
+            ViewBuilder.Clothing(a.Body), job, job == null ? null : ProgressOf(a));
     }
 }

@@ -741,8 +741,8 @@ public class AnimalTests(ITestOutputHelper output)
         var caribou = w.Agent(id[0]);
         var mind = caribou.Mind;
         caribou.Body.HydrationMl = 0.3 * Body.MaxHydrationMlOf(caribou.Body);
-        for (int i = 0; i < 60 && !(mind.Plan is { Goal: Goal.Water } && mind.Route.Count >= 3); i++) Idle(w, 1);
-        Assert.True(mind.Plan is { Goal: Goal.Water } && mind.Route.Count >= 3, $"no walk to water: {mind.Plan}");
+        for (int i = 0; i < 60 && !(mind.Plan is { Goal.Kind: GoalKind.Water } && mind.Route.Count >= 3); i++) Idle(w, 1);
+        Assert.True(mind.Plan is { Goal.Kind: GoalKind.Water } && mind.Route.Count >= 3, $"no walk to water: {mind.Plan}");
         var route = mind.Route.ToList();
         var water = TestKit.PlanTarget(caribou);
         var start = caribou.Tile;

@@ -1,7 +1,7 @@
 namespace Survival;
 
-/// GLOSSARY: Band. The people the player leads, from outside: the player is no agent in a band's world. Each is set a job at
-/// dawn; the day plays out by their own minds; the dusk report tells what came of it.
+/// GLOSSARY: Band. The people the player leads, from outside: the player is no agent in a band's world. Each is asked a job at
+/// dawn, held until met; the day plays out by their own minds; the dusk report tells how far each has come.
 public static class Band
 {
     public const int People = 4;
@@ -42,33 +42,34 @@ public static class Band
     public static IReadOnlyList<AgentId> Members(World world) =>
         [.. world.Agents.Values.Where(a => a.Species == Species.Human).Select(a => a.Id).Order()];
 
-    public static void Assign(World world, AgentId who, Job job)
+    /// Its takings for the band's camp, which is theirs too; null lets them go free.
+    public static void Ask(World world, AgentId who, Goal? goal)
     {
         var person = world.Agent(who);
         if (!Sim.IsAlive(person)) throw new InvalidOperationException($"{who} is dead and takes no job");
-        if (!Fauna.HasHands(person)) throw new InvalidOperationException($"{who} has no hands to take a job");
-        person.Mind.Job = job with { Closed = null };
-        person.Mind.Camp = Map.Of(world).Camp;
-        person.Mind.OnTheJob = true;
+        var camp = Map.Of(world).Camp;
+        person.Mind.Camp = camp;
+        if (goal is { } asked) AskedGoals.Ask(world, person, asked, camp);
+        else AskedGoals.Release(person);
     }
 
     /// The day lived whole: Dawn, the world on to the report, Dusk, then the night lived through to first light.
-    public static BandDay Day(World world, IReadOnlyDictionary<AgentId, Job> jobs)
+    public static BandDay Day(World world, IReadOnlyDictionary<AgentId, Goal?> asks)
     {
-        var dawn = Dawn(world, jobs);
+        var dawn = Dawn(world, asks);
         var day = Dusk(world, dawn, Sim.Advance(world, (int)(dawn.ReportMinute - world.Minute)));
         return Night(world, day, Sim.Advance(world, (int)(FirstLight(world) - world.Minute)));
     }
 
-    /// Sets each member alive their job, or none: free for the day. The report is an hour past dark, when those walking home are in.
-    public static BandDawn Dawn(World world, IReadOnlyDictionary<AgentId, Job> jobs)
+    /// Asks each member named their job, or lets one named with no job go free; one not named holds theirs. The report is an hour past
+    /// dark, when those walking home are in.
+    public static BandDawn Dawn(World world, IReadOnlyDictionary<AgentId, Goal?> asks)
     {
         var living = Members(world).Where(m => Sim.IsAlive(world.Agent(m))).ToList();
-        foreach (var who in living)
-            if (jobs.TryGetValue(who, out var job)) Assign(world, who, job);
-            else world.Agent(who).Mind.Job = null;
+        foreach (var who in living.Where(asks.ContainsKey)) Ask(world, who, asks[who]);
         return new BandDawn(world.Minute, living, Stores(world, Map.Of(world).Camp), world.Minute + Weather.MinutesUntilDark(world, world.Minute) + DuskMinutes,
-            living.ToDictionary(m => m, m => Seen(world, world.Agent(m).Mind.Memory)), Grounds(world).Select(g => g.Terrain).ToHashSet());
+            living.ToDictionary(m => m, m => Seen(world, world.Agent(m).Mind.Memory)), Grounds(world).Select(g => g.Terrain).ToHashSet(),
+            living.Where(m => world.Agent(m).Mind.AskedGoal != null).ToDictionary(m => m, m => world.Agent(m).Mind.AskedGoal!.Value));
     }
 
     /// At the report's minute, with the day's events: what each told came to.
@@ -76,7 +77,7 @@ public static class Band
     {
         if (world.Minute < dawn.ReportMinute) throw new InvalidOperationException($"The report is at minute {dawn.ReportMinute}, not {world.Minute}");
         var camp = Map.Of(world).Camp;
-        return new BandDay(dawn.Began, [.. dawn.Living.Select(m => Told(world, m, camp, events) with { Found = Found(world, world.Agent(m).Mind.Memory, dawn.Seen[m], dawn.Grounds) })],
+        return new BandDay(dawn.Began, [.. dawn.Living.Select(m => Told(world, m, camp, events, dawn.Asked.TryGetValue(m, out var asked) ? asked : null) with { Found = Found(world, world.Agent(m).Mind.Memory, dawn.Seen[m], dawn.Grounds) })],
             dawn.Before, Stores(world, camp));
     }
 
@@ -90,17 +91,19 @@ public static class Band
         var awake = day.People.Where(p => p.DiedOf == null).Select(p => p.Who).ToList();
         return day with
         {
-            Night = [.. awake.Where(m => !Sim.IsAlive(world.Agent(m))).Select(m => Told(world, m, camp, night))],
+            Night = [.. awake.Where(m => !Sim.IsAlive(world.Agent(m))).Select(m => Told(world, m, camp, night, null))],
             SleptBadly = [.. awake.Where(m => Sim.IsAlive(world.Agent(m)) && night.Any(e => e is SleptBadly s && s.Who == m))],
         };
     }
 
-    static PersonDay Told(World world, AgentId who, TileId camp, IReadOnlyList<WorldEvent> events)
+    static PersonDay Told(World world, AgentId who, TileId camp, IReadOnlyList<WorldEvent> events, Goal? atDawn)
     {
         var person = world.Agent(who);
-        var held = events.OfType<JobHeld>().LastOrDefault(h => h.Who == who);
+        var met = events.OfType<GoalMet>().LastOrDefault(m => m.Who == who)?.Goal;
+        var job = person.Mind.AskedGoal ?? met ?? atDawn;
         var brought = events.OfType<PutOnPile>().Where(p => p.Who == who && p.Tile == camp).Select(p => (p.Resource, p.Kg));
-        return new PersonDay(who, person.Mind.Job, held?.Stat, Sim.IsAlive(person) ? null : Body.CauseOfDeath(person.Body).What, person.Tile == camp, StoresOf(brought));
+        return new PersonDay(who, job, job is not { } held || held != person.Mind.AskedGoal ? null : AskedGoals.Progress(world, person, held), Met: job != null && job == met,
+            Sim.IsAlive(person) ? null : Body.CauseOfDeath(person.Body).What, person.Tile == camp, StoresOf(brought));
     }
 
     static IReadOnlySet<TileId> Seen(World world, IMemory memory)
