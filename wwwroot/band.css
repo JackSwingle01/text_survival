@@ -1,0 +1,256 @@
+/* The band prototype: band.html, on the game's tokens from style.css. */
+body.band {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  height: 100vh;
+  overflow: hidden;
+  font-family: var(--f-body);
+  color: var(--bone);
+}
+.band-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  padding: 8px 14px;
+  background: var(--ink-2);
+  border-bottom: 2px solid var(--seam);
+}
+.band-bar input,
+.band-person select,
+.band-amount input {
+  font: inherit;
+  color: var(--bone);
+  background: var(--ink-3);
+  border: 1px solid var(--seam);
+  padding: 3px 6px;
+}
+.band-bar input[type="number"],
+.band-amount input {
+  width: 80px;
+}
+.band-amount {
+  color: var(--bone-2);
+}
+.band-sep {
+  width: 1px;
+  align-self: stretch;
+  background: var(--seam);
+}
+.band-grow {
+  flex: 1;
+}
+.band-btn {
+  font-family: var(--f-pixel);
+  color: var(--bone);
+  background: var(--ink-3);
+  border: 1px solid var(--seam);
+  border-bottom-width: 2px;
+  padding: 4px 12px;
+  cursor: pointer;
+}
+.band-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.band-btn:hover:not(:disabled) {
+  border-color: var(--bone-3);
+}
+.band-go {
+  background: var(--ember);
+  color: var(--ink);
+  border-color: var(--ember);
+  margin-top: 12px;
+  font-size: 18px;
+}
+.band-main {
+  display: grid;
+  grid-template-columns: minmax(300px, 420px) minmax(0, 1fr);
+  gap: 18px;
+  padding: 14px;
+  min-height: 0;
+}
+.band-col {
+  min-height: 0;
+  overflow-y: auto;
+}
+.band-col h2 {
+  margin: 0 0 10px;
+  font-size: 16px;
+  color: var(--bone-2);
+}
+/* The tile menu keeps one size whatever it shows, and what it holds scrolls inside it: a tile's sections differ from tile to tile
+   and change as the day goes, and following someone changes the tile on its own: nothing below the menu may move with them. */
+.band-inspect {
+  display: flex;
+  flex-direction: column;
+  height: var(--menu-h);
+  margin-bottom: 14px;
+  background: var(--ink);
+  border: 1px solid var(--ember);
+}
+.band-inspect[hidden] {
+  display: none;
+}
+.band-inspect > * {
+  flex: none;
+}
+.band-inspect > .tile-menu {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  align-content: start;
+}
+.band-inspect .side-head {
+  padding: 10px 12px 8px;
+}
+.band-inspect .side-head h2 {
+  margin: 0;
+  font-size: 18px;
+  color: var(--bone);
+}
+.band-want {
+  color: var(--bone-2);
+}
+.band-person {
+  display: grid;
+  gap: 4px;
+  padding: 10px;
+  margin-bottom: 8px;
+  background: var(--ink);
+  border: 1px solid var(--seam);
+}
+.band-person.dead {
+  opacity: 0.5;
+}
+.band-need {
+  color: var(--warning-amber);
+}
+.band-report {
+  background: var(--ink);
+  border: 1px solid var(--seam);
+  padding: 10px 14px;
+}
+.band-report h3 {
+  margin: 0 0 10px;
+  font-size: 15px;
+  color: var(--bone-2);
+}
+.band-told {
+  display: grid;
+  gap: 2px;
+  padding: 6px 8px;
+  margin: 0 -8px 4px;
+}
+.band-told:nth-of-type(odd) {
+  background: var(--hover-bg-subtle);
+}
+.band-report p {
+  margin: 0 0 8px;
+  line-height: 1.45;
+}
+.band-busy {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: var(--overlay-bg);
+  font-family: var(--f-pixel);
+  font-size: 20px;
+}
+.band-map {
+  display: block;
+  width: 100%;
+  height: calc(100% - 28px);
+  min-height: 360px;
+  margin-bottom: 4px;
+  background: var(--night);
+  touch-action: none;
+  cursor: grab;
+}
+.band-world {
+  overflow: hidden;
+}
+.band-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.band-controls select {
+  font: inherit;
+  color: var(--bone);
+  background: var(--ink-3);
+  border: 1px solid var(--seam);
+}
+.band-doing {
+  padding: 6px 10px;
+  margin-bottom: 6px;
+  background: var(--ink);
+  border: 1px solid var(--seam);
+  cursor: pointer;
+}
+/* Each person's entry keeps its height as the day goes, or every entry below it would move: their job's sentence has two lines
+   kept for it, as "at a ground of their choosing" wraps and "at forest 7,36" does not, and what they are doing one, kept when
+   it is empty. */
+.band-doing > div {
+  min-height: 1lh;
+}
+.band-doing > .band-state {
+  min-height: 2lh;
+}
+.band-doing.followed {
+  border-color: var(--ember);
+}
+/* whom the tile menu follows, above its header (tile-menu.js followBar) */
+.follow-bar {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 8px;
+  align-items: center;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--seam);
+  color: var(--bone);
+}
+.follow-bar .ms {
+  color: var(--ember);
+}
+.follow-bar.lost .ms {
+  color: var(--bone-3);
+}
+.band-log {
+  list-style: none;
+  margin: 0 0 14px;
+  padding: 0;
+  height: 260px; /* its full height from the first line: a list that grew as it was heard would push the report down */
+  overflow-y: auto;
+  font-size: 14px;
+}
+.band-log li {
+  padding: 3px 0;
+  border-bottom: 1px solid var(--seam);
+  cursor: pointer;
+}
+.band-key {
+  margin: 0 0 14px;
+  font-size: 13px;
+}
+@media (max-width: 760px) {
+  body.band {
+    height: auto;
+    overflow: auto;
+  }
+  .band-main {
+    grid-template-columns: 1fr;
+  }
+  .band-col {
+    overflow: visible;
+  }
+  .band-world {
+    order: -1;
+  }
+  .band-map {
+    height: 55vh;
+  }
+}
