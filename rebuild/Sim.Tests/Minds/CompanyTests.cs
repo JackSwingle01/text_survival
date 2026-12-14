@@ -84,7 +84,7 @@ public class CompanyTests(ITestOutputHelper output)
         for (int i = 0; i < 120 && !Company.CompanyAt(w, straggler, straggler.Tile); i++)
         {
             Sim.Advance(w, 1);
-            followed |= straggler.Mind is { Plan.Goal: Goal.Company, Steps: [{ Verb: StepVerb.Follow }, ..] };
+            followed |= straggler.Mind is { Plan.Goal.Kind: GoalKind.Company, Steps: [{ Verb: StepVerb.Follow }, ..] };
         }
         output.WriteLine($"straggler {straggler.Tile}, herd {herd[0].Tile} and {herd[1].Tile}, minute {w.Minute}");
         Assert.True(followed, "no Follow step on a company plan");

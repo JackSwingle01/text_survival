@@ -38,7 +38,7 @@ public class PrioritiesTests
 
     [Theory]
     [InlineData(98.6, false, 30.0, 300, false, Priority.None)]
-    [InlineData(98.6, false, 20.0, 300, false, Priority.Want)]   // tonight's 16 h in, not a spare half-day
+    [InlineData(98.6, false, 20.0, 300, false, Priority.None)]   // tonight's 16 h in: the spare beyond is the fuel store's
     [InlineData(98.6, false, 4.0, 300, false, Priority.Want)]    // tonight's fuel short, with the light to gather it: a stock
     [InlineData(98.6, false, 4.0, 90, false, Priority.Need)]     // less light left than the gathering takes
     [InlineData(98.6, false, 4.0, 0, false, Priority.Need)]      // dark

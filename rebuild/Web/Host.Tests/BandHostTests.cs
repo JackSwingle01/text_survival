@@ -16,11 +16,10 @@ public class BandHostTests
         var host = new BandHost();
         var dawn = View(host.New(3));
         Assert.Equal(4, dawn.People.Count);
-        Assert.Contains(dawn.Jobs.Single(j => j.Kind == "Build").Choices, b => b.Id == "lean_to" && b.Name.Length > 0);
-        var ground = dawn.Grounds[0];
+        Assert.Contains(dawn.Jobs.Single(j => j.Id == "build").Choices, b => b.Id == "lean_to" && b.Name.Length > 0);
         var jobs = new DayDto([
-            new BandJobDto(dawn.People[0].Id, "Forage", ground.X, ground.Y, Focus: "Food"),
-            new BandJobDto(dawn.People[1].Id, "Build", Recipe: "lean_to"),
+            new BandJobDto(dawn.People[0].Id, "forage:food"),
+            new BandJobDto(dawn.People[1].Id, "build", Recipe: "lean_to"),
         ]);
         var dusk = View(host.Day(JsonSerializer.Serialize(jobs, HostJson.Default.DayDto)));
         Assert.StartsWith("Dusk. Day 1:", dusk.Report[0]);
@@ -59,7 +58,7 @@ public class BandHostTests
     {
         var host = new BandHost();
         var dawn = View(host.New(3));
-        var jobs = new DayDto([new BandJobDto(dawn.People[0].Id, "Water")]);
+        var jobs = new DayDto([new BandJobDto(dawn.People[0].Id, "water")]);
         Assert.Throws<InvalidOperationException>(() => host.Watch(60));
         var start = JsonSerializer.Deserialize(host.Dawn(JsonSerializer.Serialize(jobs, HostJson.Default.DayDto)), HostJson.Default.BandWatchDto)!;
         Assert.False(start.Dusk);
@@ -151,8 +150,7 @@ public class BandHostTests
     {
         var host = new BandHost();
         var dawn = View(host.New(3));
-        var ground = dawn.Grounds[^1];
-        var jobs = new DayDto([.. dawn.People.Select(p => new BandJobDto(p.Id, "Forage", ground.X, ground.Y, Focus: "Fuel"))]);
+        var jobs = new DayDto([.. dawn.People.Select(p => new BandJobDto(p.Id, "forage:fuel"))]);
         var live = JsonSerializer.Deserialize(host.Dawn(JsonSerializer.Serialize(jobs, HostJson.Default.DayDto)), HostJson.Default.BandWatchDto)!.Live;
         int startExplored = live.Explored!.Value;
         for (int i = 0; i < 6; i++) live = JsonSerializer.Deserialize(host.Watch(20), HostJson.Default.BandWatchDto)!.Live;

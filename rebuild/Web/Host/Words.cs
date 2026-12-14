@@ -36,7 +36,7 @@ static class Words
     /// The icon beside what a herd or a person was seen doing, on the map's hover and the tile sheet: by the
     /// step it was on, a predator's wait for food as the hunt it is; with no step, by its activity's own key.
     public static string? ActivityIcon(Sighting s) =>
-        s.Step is { } step ? StepIcon(step, s.Goal == Goal.Food && Fauna.IsPredator(s.Species))
+        s.Step is { } step ? StepIcon(step, s.Goal == GoalKind.Food && Fauna.IsPredator(s.Species))
         : s.Activity is { } save ? ActivityIcon(save) : null;
 
     internal static string StepIcon(StepVerb step, bool stalking) => step switch
@@ -156,7 +156,7 @@ static class Words
         Answered => "ui/part",
         Asked => "ui/ask",
         GoesFor => "ui/follow",
-        JobClosed => "ui/gear",
+        GoalMet => "ui/gear",
         _ => throw new ArgumentOutOfRangeException(nameof(e), e.GetType().Name, "Narration tells of it, but it has no icon"),
     };
 }

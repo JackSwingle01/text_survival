@@ -7,7 +7,7 @@ using Xunit.Abstractions;
 /// RAW_MEALS=1 dotnet test rebuild/Sim.Tests -c Release --filter RawMealsReport --logger "console;verbosity=detailed"
 public class RawMealsReport(ITestOutputHelper output)
 {
-    static readonly JobKind[] Jobs = [JobKind.Hunt, JobKind.Forage, JobKind.Trap, JobKind.Water];
+    static readonly string[] Jobs = ["hunt", "forage:food", "trap", "water"];
 
     [ReportFact("RAW_MEALS")]
     public void Print()
@@ -56,8 +56,8 @@ public class RawMealsReport(ITestOutputHelper output)
         for (int day = 0; day < days; day++)
         {
             var living = members.Where(m => Sim.IsAlive(w.Agent(m))).Order().ToList();
-            var jobs = kind == "jobs" ? living.Select((m, i) => (m, new Job(Jobs[i % Jobs.Length], null))).ToDictionary(x => x.m, x => x.Item2)
-                : new Dictionary<AgentId, Job>();
+            var jobs = kind == "jobs" ? living.Select((m, i) => (m, (Goal?)AskableJobs.GoalOf(w, AskableJobs.ById(Jobs[i % Jobs.Length]), Map.Of(w).Camp))).ToDictionary(x => x.m, x => x.Item2)
+                : new Dictionary<AgentId, Goal?>();
             var dawn = Band.Dawn(w, jobs);
             var evs = new List<WorldEvent>();
             while (w.Minute < dawn.ReportMinute)

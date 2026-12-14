@@ -28,16 +28,15 @@ public class OneStepPlanTests
         return step;
     }
 
-    /// Tired at camp after dark, a day's job still open: it sleeps on a one-step plan, and its step reads the job's dusk
-    /// close, which a plan worked in hand never read.
+    /// Tired at camp after dark, a day's job still open: it sleeps on a one-step plan, and the job stays held for the morning.
     [Fact]
-    public void ASleepAtCamp_IsAOneStepPlan_AndItsStepClosesTheDaysJobAtDusk()
+    public void ASleepAtCamp_IsAOneStepPlan_AndTheJobIsHeldForTheMorning()
     {
         var (w, npc) = NpcStockTests.Met();
         var camp = Map.Of(w).Camp;
         ClearResources(MindOf(npc).Pack);
         Burning(w, camp);
-        Band.Assign(w, npc.Id, new Job(JobKind.Forage, camp, ForageFocus.Materials));
+        Band.Ask(w, npc.Id, AskableJobs.GoalOf(w, AskableJobs.ById("forage:materials"), camp));
         ToDark(w);
         npc.Body.SleepDebtMinutes = SleepDebt.OnsetMinutes(SpeciesTable.Of(npc.Species)) + 60;
 
@@ -45,7 +44,7 @@ public class OneStepPlanTests
 
         Assert.Equal(Goal.Rest, MindOf(npc).Plan?.Goal);
         Assert.Equal(StepVerb.Work, OneStepHere(npc).Verb);
-        Assert.Equal(BandWords.BackAtDusk, MindOf(npc).Job?.Closed);
+        Assert.Equal(GoalKind.Store, MindOf(npc).AskedGoal?.Kind);
     }
 
     /// Cold by its fire: the warm-up is a one-step plan. A bite in hand, a Need beside it, is a detour read at that step,
@@ -78,23 +77,24 @@ public class OneStepPlanTests
         Assert.Equal(w.Minute, MindOf(npc).Plan?.StartedMinute);
     }
 
-    /// At camp on the day's hunting job, hunting there: its plan and the hunt it chose.
+    /// On the hunting job asked of it, at the ground it chose for small game and hunting there: its plan.
     static (World World, Agent Npc, Plan Plan) Hunting()
     {
         var (w, npc) = NpcStockTests.Met();
-        Band.Assign(w, npc.Id, new Job(JobKind.Hunt, Map.Of(w).Camp));
-        var (hunt, _) = Minds.Decide(w, npc, []);
-        Assert.IsType<HuntSmallGame>(hunt);
+        NpcStockTests.Stocked(w, Map.Of(w).Camp);
+        Band.Ask(w, npc.Id, AskableJobs.GoalOf(w, AskableJobs.ById("hunt"), Map.Of(w).Camp));
+        for (int i = 0; i < 180 && npc.Doing?.Activity is not HuntSmallGame; i++) Sim.Advance(w, 1);
+        Assert.True(npc.Doing?.Activity is HuntSmallGame, $"{npc.Doing?.Activity} for {MindOf(npc).Plan} at {npc.Tile}");
         return (w, npc, Assert.IsType<Plan>(MindOf(npc).Plan));
     }
 
-    /// A hunt from camp for the day's job is a one-step plan; a Critical bleed is stanched at its step, the plan kept, and a
+    /// A hunt on its ground for the job asked is a one-step plan; a Critical bleed is stanched at its step, the plan kept, and a
     /// Need of its own ends it.
     [Fact]
-    public void AHuntFromCamp_IsAOneStepPlan_WhoseStepReadsADetourAndAnInterrupt()
+    public void AHuntOnItsGround_IsAOneStepPlan_WhoseStepReadsADetourAndAnInterrupt()
     {
         var (w, npc, plan) = Hunting();
-        Assert.Equal(Goal.Job, plan.Goal);
+        Assert.Equal(MindOf(npc).AskedGoal, plan.Goal);
         Assert.Equal(StepVerb.Work, OneStepHere(npc).Verb);
 
         Body.Damage(npc.Body, new DamageInfo(0.4, DamageType.Sharp, BodyTarget.LeftArm), Rng.ForSystem(1, "npc-cut"));

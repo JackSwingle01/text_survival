@@ -74,7 +74,7 @@ public static class LiveView
             if (h.LastFedMinute > Mind.Never) lines.Add($"Last fed: {Ago(w.Minute - h.LastFedMinute)} ago");
             if (h.Camp is { } den) lines.Add($"Den: {den.X},{den.Y}");
             // A roam: a food plan walking to a tile that pays nothing there (Needs.Roam).
-            if (h.Plan is { Goal: Goal.Food } && h.Steps is [{ Verb: StepVerb.Go, At: var f }, ..]) lines.Add($"Ranging to {f.X},{f.Y}");
+            if (h.Plan is { Goal.Kind: GoalKind.Food } && h.Steps is [{ Verb: StepVerb.Go, At: var f }, ..]) lines.Add($"Ranging to {f.X},{f.Y}");
             return lines;
         }
         var b = a.Body;

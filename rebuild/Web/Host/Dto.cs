@@ -306,16 +306,17 @@ public sealed record ActorDetailDto(int Id, string Name, string Doing, IReadOnly
 /// last dusk report, and the valley live.
 public sealed record BandViewDto(string When, IReadOnlyList<MemberDto> People, double FoodKcal, double FuelKg, double WaterL, IReadOnlyList<GroundDto> Grounds,
     IReadOnlyList<AskableJobDto> Jobs, IReadOnlyList<string> Report, bool Over, ObserverViewDto Live);
-/// A job as the leader picks it: Kind and Focus as a BandJobDto sends them back; Choices, what a build makes, sent back as its Recipe.
-public sealed record AskableJobDto(string Label, string Kind, string? Focus, IReadOnlyList<BandChoiceDto> Choices);
+/// A job as the leader picks it: Id as a BandJobDto sends it back; Choices, what a build makes, sent back as its Recipe; Amount, the
+/// default asked in Unit, none for a job with no amount.
+public sealed record AskableJobDto(string Id, string Label, string? Unit, double? Amount, IReadOnlyList<BandChoiceDto> Choices);
 /// Id: what a job names; Name: what the leader reads.
 public sealed record BandChoiceDto(string Id, string Name);
 /// Wants: each stat at Want or above, in words, the most pressing first. X, Y: where they are. Clothing: their
-/// clothing's heat store and insulation, as the body view carries the player's.
+/// clothing's heat store and insulation, as the body view carries the player's. Job: the job they hold, as a BandJobDto would ask
+/// it again, and Progress, how far it has come in words; none, free.
 public sealed record MemberDto(int Id, string Name, bool Alive, IReadOnlyList<string> Wants, int X, int Y,
-    ClothingDto Clothing);
+    ClothingDto Clothing, BandJobDto? Job = null, string? Progress = null);
 public sealed record GroundDto(int X, int Y, string Terrain);
-/// The jobs a leader sets at dawn: Kind a JobKind's name; X and Y where it is done, the camp without them.
 /// A watched day's moment: the valley live, whether it has reached the dusk report and whether the night after it has reached first
 /// light; the band's view then holds the report.
 public sealed record BandWatchDto(ObserverViewDto Live, bool Dusk, bool FirstLight);
@@ -331,8 +332,10 @@ public sealed record TileMenuDto(int X, int Y, string Place, string? Terrain, Ti
 public sealed record TileActorDto(int Id, string Icon, string Name, string Doing, string? Group, PersonPanelDto Panel, OpinionDto? Opinion = null);
 /// Someone followed by id: the menu of the tile they are on now, or, as Lost, why in words they can be followed no longer.
 public sealed record FollowDto(int Id, TileMenuDto? Menu, string? Lost);
+/// The leader's asks at dawn; anyone not named is let go free.
 public sealed record DayDto(IReadOnlyList<BandJobDto> Jobs);
-public sealed record BandJobDto(int Who, string Kind, int? X = null, int? Y = null, string? Focus = null, string? Recipe = null);
+/// Job: an AskableJobDto's Id. Recipe: a build's choice. Amount: how much, in the job's Unit; none, its default.
+public sealed record BandJobDto(int Who, string Job, string? Recipe = null, double? Amount = null);
 
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase,
     DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull)]

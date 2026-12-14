@@ -9,7 +9,7 @@ internal sealed partial class Deciding
     /// A food trip at Need keeps the raw food it carries for the fire: ForFood counted it towards the meal when it planned the trip.
     Next? PackKit(IReadOnlyList<Leaf> trip)
     {
-        var keep = mind.Plan is { Goal: Goal.Food, Priority: >= Priority.Need } ? ForTheFire().ToHashSet() : [];
+        var keep = mind.Plan is { Goal.Kind: GoalKind.Food, Priority: >= Priority.Need } ? ForTheFire().ToHashSet() : [];
         if (PutDownSpare(keep) is { } spare) return spare;
         var kit = KitGear(trip);
         bool InKit(Gear g) => kit.Any(k => ReferenceEquals(k, g));

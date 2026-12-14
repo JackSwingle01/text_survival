@@ -24,7 +24,7 @@ public class OneMemoryTests(Xunit.Abstractions.ITestOutputHelper output)
         if (saw) TestKit.SeeThreat(w, agent, Predator);
         Minds.Decide(w, agent, []);
         output.WriteLine($"{agent.Mind.Plan}: {string.Join(", ", agent.Mind.Steps.Select(s => s.Verb + "@" + s.At))} via {string.Join(" ", agent.Mind.Route)}");
-        Assert.True(agent.Mind.Plan is { Goal: Goal.Water } && MapGen.Manhattan(agent.Mind.Steps[^1].At, Water) <= 1, "it makes for the water");
+        Assert.True(agent.Mind.Plan is { Goal.Kind: GoalKind.Water } && MapGen.Manhattan(agent.Mind.Steps[^1].At, Water) <= 1, "it makes for the water");
         Assert.Equal(!saw, agent.Mind.Route.Contains(Predator));
     }
 

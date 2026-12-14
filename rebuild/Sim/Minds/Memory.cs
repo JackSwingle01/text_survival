@@ -31,6 +31,8 @@ public sealed class Memory : IMemory
 
     public bool KnowsGround(TileId tile) => Explored?.Contains(tile) ?? false;
 
+    [JsonIgnore] public int GroundSeenCount => Explored?.Count ?? 0;
+
     public TileMemory? Place(World world, TileId tile) => Places.GetValueOrDefault(tile);
 
     IEnumerable<KeyValuePair<AgentId, Sighting>> IMemory.Sightings => Sightings;
@@ -372,7 +374,7 @@ public sealed record Sighting(TileId Tile, Species Species, int Count, long Minu
     /// A threat to the one who saw it, judged as it was seen.
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool Threat { get; init; }
     /// The goal its plan serves and the step it is on, or with no step to read, its activity's save key: Memories.DoingOf.
-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public Goal? Goal { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public GoalKind? Goal { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public StepVerb? Step { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? Activity { get; init; }
     /// Where it was headed on the move, shown only as which way.
@@ -407,7 +409,7 @@ public static class Journal
     public const long KeepMinutes = 7 * 1440;
 
     /// What is worth telling: things that happened to the place, not a body's own changes, a walk through, or a step's tally.
-    public static bool Files(WorldEvent e) => e is not (Moved or PlanRefused or NeedDropped or NeedStuck or JobHeld or JobClosed or EffectStarted or EffectEnded or BleedingStarted or BleedingStopped or Frostbitten or DeprivationStarted or DeprivationEnded or Exhausted or SleptBadly or FoundRemains
+    public static bool Files(WorldEvent e) => e is not (Moved or PlanRefused or NeedDropped or NeedStuck or GoalMet or EffectStarted or EffectEnded or BleedingStarted or BleedingStopped or Frostbitten or DeprivationStarted or DeprivationEnded or Exhausted or SleptBadly or FoundRemains
         or FullyRested or Gathered or Dropped or LeftBehind or Butchered or Drank or Washed or PouredOut or SkillLeveledUp or Noticed or Witnessed or TalkEnded);
 
     public static void File(World world, List<WorldEvent> events, ref int filed)
@@ -419,6 +421,7 @@ public static class Journal
             if (e is Injured hurt && world.Agents.TryGetValue(hurt.Who, out var who))
                 who.Mind.Memory.Hurt(hurt.Tile, hurt.Minute);
             OpinionWriters.Witnessed(world, e);
+            AskedGoals.Counted(world, e);
             if (!Files(e) || !Staked(world, e.Tile)) continue;
             if (!world.Journal.TryGetValue(e.Tile, out var list)) world.Journal[e.Tile] = list = [];
             // An animal feeding takes a little each minute: its run of takes of one thing is one entry, kept from its first minute.

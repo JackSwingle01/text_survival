@@ -15,7 +15,7 @@ if another one could be added by editing a content file alone, it is a member.
 One of the things a body must keep up or answer, in code `Stat`. Five are kept up: warmth, water, food, rest and
 company; every person has all five, an animal water, food, rest and company. Two are answered, not kept up: Health,
 ranked by `Priorities.HealthPriority`, and Dirty, last and never above Want. Each stat's priority is a goal on the
-ladder; the job and the kit are goals too, but no stat.
+ladder; a store, the kit, the march and a **job** are goals too, but no stat.
 
 **Company**:
 The stat for being with one's own kind. It drains apart from them, faster the higher the species'
@@ -32,16 +32,20 @@ _Avoid_: loneliness, morale, social need
 **Food**:
 The stat for what the body has eaten: its stomach and its fat, read against the fat it is used to, `Mind.FatUsedToKg`.
 Critical when starving, a Need when hungry or short of its fat, a Want until sated, and None once sated: the fat at its
-target, the stomach fed and, for hands by day, the camp's pile over its lower line, as water is None once it lasts the
-day and the camp's water is over its own. A camp's store has two lines, as a Need has: it is wanted once below the lower,
-`Priorities.StockWantedPct` of its stock, and a plan seeing to it holds the Want until the store is full. Food carried
-is not yet stocked, so a stocking trip's Want lasts until the haul is home.
+target and the stomach fed. What the camp keeps for later is the food **store**'s, a goal of its own.
+
+**Store**:
+What a camp keeps on its pile for later, a goal that is no stat: water, food and fuel, kept by its people unasked, and
+materials, kept only when asked. Each has two lines, as a Need has: it is wanted once below the lower,
+`Priorities.StockWantedPct` of its top-up line, and a plan seeing to it holds the Want until the store is at the
+top-up line. It counts only what is on the camp's pile, so a stocking trip's Want lasts until the haul is home. The fuel
+store is the fire beyond tonight, of the fuel on the pile: warmth wants only tonight's fuel, and counts the pack's too.
+Wanted only by day, with a camp to bring the haul home to tonight, and never above Want.
 _Avoid_: hunger, calories, nutrition
 
 **Kit**:
-The goal of keeping one's tools fit: a blade dull past `Deciding.SharpenAtPct` is sharpened. A goal that is no stat,
-like the job: it is of the tools, not the body. Never above Want, and first in the ladder, so it is seen to before
-every other Want and after every Need.
+The goal of keeping one's tools fit: a blade dull past `Deciding.SharpenAtPct` is sharpened. A goal that is no stat:
+it is of the tools, not the body. Never above Want, where it is upkeep: it weighs half in the **Want pick**.
 _Avoid_: maintenance, upkeep
 
 **Priority**:
@@ -51,7 +55,8 @@ the **Want pick** chooses.
 _Avoid_: tier, level, urgency score
 
 **Ladder**:
-The order the mind's goals rank in within Critical and Need, `Priorities.Ladder`; Wants go to the **Want pick**.
+The order the mind's goals rank in within Critical and Need, by their kinds, `Priorities.Ladder`; Wants go to the
+**Want pick**. It is the only chooser of goals: a detour is the only break-in that keeps the plan, and an interrupt ends it.
 _Avoid_: hierarchy
 
 **Critical**:
@@ -63,14 +68,15 @@ The priority for what it takes to survive the day, or to bring a stat back up to
 _Avoid_: wanted, required
 
 **Want**:
-The priority for anything beyond the day's survival: stockpiling, a surplus, comfort. A stat with nothing to top up,
-its body sated and its camp's store over its lower line, is at no priority at all, so the other Wants get their turn.
+The priority for anything beyond the day's survival: a camp's stores, comfort, upkeep and every **job** asked. A stat
+with nothing to top up, its body sated, is at no priority at all, so the other Wants get their turn.
 _Avoid_: optional, luxury
 
 **Want pick**:
 How a mind with nothing at Need or worse chooses among its Wants: one is drawn at random, as likely as its goal's fixed
 weight is of theirs together, and planned; a Want its planner has no step for drops out and the draw is made again
-from the rest, so each planner runs at most once. Provisioning weighs more than long work, so it comes oftener. The draw is
+from the rest, so each planner runs at most once. Water and food, and the camp's water, food and fuel stores, weigh 2, the kit 0.5, and every other
+goal, a job included, 1. The draw is
 on the agent's own stream, so a run replays; a plan drawn holds until it ends, as every plan does. In code
 `Deciding.WantPick` and `Priorities.WantWeight`.
 _Avoid_: roulette, random Want
@@ -92,9 +98,11 @@ The way an agent will walk to a source: the tiles in order, with the minutes and
 _Avoid_: path, trip
 
 **Goal**:
-What the ladder ranks and a plan is for: a stat at a priority, or the job, or the kit. In code `Goal`; a stat's
-goal has the stat's number. A plan's goal is the top-ranked one with a step, or at Want the one the Want pick drew,
-met when it falls below that priority, which is the plan's done test.
+What the ladder ranks and a plan is for: a small record of what it is for, whose camp gets its takings, how much
+satisfies it and, optionally, how. Its what is a stat, a **store**, a recipe, new ground, a person, the kit or the march;
+its how is said only of hunting. A stat's goal is its what alone. In code `Goal`, its what a `GoalKind`. A plan's goal is the
+top-ranked one with a step, or at Want the one the Want pick drew, met when it falls below that priority, which is the
+plan's done test.
 _Avoid_: aim, purpose, need
 
 **Plan**:
@@ -107,21 +115,22 @@ its detours and interrupts at a step. The plan in force is the one not yet ended
 _Avoid_: goal, errand, task
 
 **Job**:
-The work another sets a person: a band's leader for the day, or one who asked "would you...?" or "come with
-me": forage, trap, hunt, build, process or fetch water at a tile, **explore**, or **come along**. It is a goal
-on the ladder fixed at Need and last at every tie, so any Need of the person's own outranks it and every Want
-yields to it: a person on the job turns aside to drink or warm up and comes back to it. A job set by another
-works from the setter's camp and brings its takings there; the person's own camp stays where it was. Its steps are
-planned once and walked as one plan. At dusk, when it is done, when it cannot be done or when the one who
-set it releases it, it closes with a reason. The march of the settling pass is one, Critical while kin are
-ahead. In code, `Job`.
+A **goal** another asked of a person: a band's leader at dawn, or one who asked "would you...?" or "come with me":
+a store of water, food, fuel or materials stocked at the asker's camp, food by hunting or snares only, a recipe made, the
+racks fed, **explore**, or **come along**. The asker chooses how much: litres, kcal, kilograms, kills or new tiles,
+the default a store full for the camp's people, fuel for three nights, one kill or thirty tiles, listed in
+`AskableJobs`. It sits on the ladder at Want, goes through the **Want pick** at the normal weight, and is met at its
+amount, when it is let go. Any Need of the person's own outranks it. Nothing ends it at dusk: unmet, it carries on the
+next day, and the dusk report says how far it has come. A person holds one at a time; asking another replaces it,
+asking the same again carries it on. Its takings go to the asker's camp; the person's own camp stays where it was. In
+code, `Mind.AskedGoal`.
 _Avoid_: duty, order, assignment
 
 **Explore**:
 A job with no destination: the explorer goes for ground it has never seen, one leg at a time. Each leg is a walk to
 the nearest **frontier** tile from which it can still walk back to camp before dusk, and from which it would find its
-way home; on arrival it picks the next. When no frontier tile leaves that time, the leg is home, and the job closes at
-camp at dusk as every day job does. The dusk report says what each member found on ground new to them: kinds of
+way home; on arrival it picks the next. When no frontier tile leaves that time, the leg is home. It is met once it has
+seen the new tiles asked, or at camp with no frontier within a day's walk. The dusk report says what each member found on ground new to them: kinds of
 ground new to the band's list, water, herds, and the sign of what hunts. In band play a leader sets it at dawn; in the
 game a person is asked it through "would you...?".
 _Avoid_: scout, survey, wander
@@ -549,8 +558,9 @@ _Avoid_: herding instinct, sociality
 
 **Come along**:
 The job of travelling together, held by one person: asked "come with me" and agreed, it follows the one who asked
-until released. The job is at Need once the one it follows is on the move away from it, which interrupts
-it, asleep or not, and holds until it is beside them again; one standing still pulls it from nothing. Its
+until released. It is company with the one who asked, so unlike every other job it rises to Need once the one it follows
+is on the move away from it, which interrupts any plan of its own, asleep or not, and holds until it is beside them
+again; one standing still pulls it from nothing. It is never met: only a release ends it. Its
 company is the plain stat. Any Need of its own is seen to first. It ends when either thinks less than
 nothing of the other, when one dies or leaves the world, or when either ends it. Sharing a camp
 is not travelling together.
@@ -562,8 +572,8 @@ would you...?, go your own way. A person at Need for water or food asks too, bef
 is offered a give for ten minutes, and letting it lapse is the refusal. The other decides from its own needs and its opinion of the one proposing, at once, and
 its answer is a line in the log; when it says no, the line says why. A gift moves its opinion of the giver;
 asked, it hands over only what it holds beyond its camp's stock; it comes along, or takes on
-a job, only thinking well enough of the one asking, with nothing at Critical and knowing how; a job's takings
-go to the asker's camp. Going its own way releases any job, and needs no consent.
+a **job**, at the amount asked, only thinking well enough of the one asking, with nothing at Critical and knowing how;
+a job's takings go to the asker's camp. Going its own way releases any job, and needs no consent.
 _Avoid_: command, order, request, invite
 
 **Camp**:
@@ -622,8 +632,8 @@ _Avoid_: debug mode, god mode, spectator, fog-of-war off
 
 **Band**:
 The people who start out together at the camp. In the settling pass they are the marchers; in band
-play they are the people the player leads from outside, setting each a job at dawn and
-reading the dusk report. The player is no agent in a band's world.
+play they are the people the player leads from outside, asking each a **job** at dawn, which they hold until it is
+met, and reading the dusk report of how far each has come. The player is no agent in a band's world.
 _Avoid_: colony, clan
 
 **Playtest log**:

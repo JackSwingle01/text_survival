@@ -42,24 +42,17 @@ public sealed record PlanRefused(long Minute, AgentId Who, TileId Tile, string A
 /// An NPC's mind passed over a goal at Need or Critical, and why: what it lacks and cannot look for, what makes it
 /// impossible, or what it chose first. Not filed in tile journals, so never saved.
 public sealed record NeedDropped(long Minute, AgentId Who, TileId Tile,
-    [property: JsonConverter(typeof(JsonStringEnumConverter<Goal>))] Goal Goal,
+    Goal Goal,
     [property: JsonConverter(typeof(JsonStringEnumConverter<Priority>))] Priority Priority, string Reason) : WorldEvent(Minute, Tile);
 
 /// An NPC's pursuit of a goal at Need or Critical gave no step, named nothing it lacks, and gave no reason it is
 /// impossible: a hole in the mind. It explores instead. Plan is the plan it held. Not filed, so never saved.
 public sealed record NeedStuck(long Minute, AgentId Who, TileId Tile,
-    [property: JsonConverter(typeof(JsonStringEnumConverter<Goal>))] Goal Goal,
+    Goal Goal,
     [property: JsonConverter(typeof(JsonStringEnumConverter<Priority>))] Priority Priority, Plan? Plan) : WorldEvent(Minute, Tile);
 
-/// A person turned from its job to a stat at Need or Critical of its own. Not filed, so never saved.
-public sealed record JobHeld(long Minute, AgentId Who, TileId Tile,
-    [property: JsonConverter(typeof(JsonStringEnumConverter<JobKind>))] JobKind Kind,
-    [property: JsonConverter(typeof(JsonStringEnumConverter<Stat>))] Stat Stat,
-    [property: JsonConverter(typeof(JsonStringEnumConverter<Priority>))] Priority Priority) : WorldEvent(Minute, Tile);
-
-/// A person's job is over for the day, and why: its work done, back at camp at dusk, or what stopped it. Not filed.
-public sealed record JobClosed(long Minute, AgentId Who, TileId Tile,
-    [property: JsonConverter(typeof(JsonStringEnumConverter<JobKind>))] JobKind Kind, string Reason) : WorldEvent(Minute, Tile);
+/// A person's asked goal met, and let go: its store at its line, its kills home, its build up, or its ground all seen. Not filed.
+public sealed record GoalMet(long Minute, AgentId Who, TileId Tile, Goal Goal) : WorldEvent(Minute, Tile);
 
 public static class Sim
 {

@@ -100,7 +100,7 @@ public static class Narration
             Gave x => x.Who == me || x.To == me,
             Answered x => x.Who == me || x.To == me,
             TalkEnded x => x.Who == me,
-            JobClosed x => world.Agents.GetValueOrDefault(x.Who)?.Mind.Job?.AskedBy == me,
+            GoalMet x => x.Goal.By == me,
             Asked x => x.Of == me,
             _ => false,
         };
@@ -170,8 +170,7 @@ public static class Narration
             TalkEnded x => (x.MinutesShared > 0 ? $"{Who(x.Who)} talked with {Whom(x.With)} for {x.MinutesShared} minute{(x.MinutesShared == 1 ? "" : "s")}; {Who(x.With)} {Ended(x.Why)}."
                 : $"{Who(x.With)} {Ended(x.Why)} before {Whom(x.Who)} could talk.", Tone.Plain),
             Answered x => AnswerLine(world, x, Who(x.Who), Whom(x.To)),
-            JobClosed x when world.Agents.GetValueOrDefault(x.Who)?.Mind.Job is { } job
-                => ($"{Who(x.Who)} is done with the work: {BandWords.Job(world, job)}, {x.Reason}.", Tone.Plain),
+            GoalMet x when x.Goal.Asked => ($"{Who(x.Who)} has done what was asked: {BandWords.Job(world, x.Goal)}.", Tone.Good),
             Asked x => (Me(x.Of) ? $"{Who(x.Who)} asks if you can spare some {Asked(x.For)}." : $"{Who(x.Who)} asks {Who(x.Of)} for {Asked(x.For)}.", Tone.Plain),
             GoesFor x => ($"{Who(x.Who)} {GoesLine(x.For)}.", Tone.Plain),
             Washed x => ($"{Does(x.Who, "wash")} {x.In switch { WashedIn.Snow => "with snow", WashedIn.CarriedWater => "with carried water", WashedIn.Water => "in the water", _ => throw new NotSupportedException($"No words for washing in {x.In}") }}, and {(Me(x.Who) ? "are" : "is")} left damp.", Tone.Plain),
@@ -317,7 +316,7 @@ public static class Narration
     static (string, Tone) AnswerLine(World world, Answered x, string who, string to) => (x.Proposal, x.Answer) switch
     {
         (Proposal.GoYourOwnWay, _) => ($"{Names.Cap(to)} and {who} go separate ways.", Tone.Plain),
-        (Proposal.WouldYou, Answer.Agreed) => ($"{who} agrees to {BandWords.Job(world, x.Job!)}.", Tone.Good),
+        (Proposal.WouldYou, Answer.Agreed) => ($"{who} agrees to {BandWords.Job(world, x.Goal!.Value)}.", Tone.Good),
         (Proposal.ComeWithMe, Answer.Agreed) => ($"{who} agrees to come with {to}.", Tone.Good),
         (_, Answer.Agreed) => throw new NotSupportedException($"An agreed {x.Proposal} is told by its gift"),
         _ => ($"{who} refuses {WhatWasAsked(world, x, to)}: {Because(x, to)}.", Tone.Bad),
@@ -325,7 +324,7 @@ public static class Narration
 
     static string WhatWasAsked(World world, Answered x, string to) => x.Proposal switch
     {
-        Proposal.WouldYou => $"to {BandWords.Job(world, x.Job!)}",
+        Proposal.WouldYou => $"to {BandWords.Job(world, x.Goal!.Value)}",
         Proposal.ComeWithMe => $"to come with {to}",
         Proposal.AskForWater or Proposal.AskForFood => $"{to} {Asked(x.Proposal)}",
         Proposal.GoYourOwnWay => throw new NotSupportedException("Parting is never refused"),

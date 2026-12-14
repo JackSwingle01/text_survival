@@ -213,6 +213,7 @@ public class NpcHealthTests
         TestKit.Give(pack, Resource.PlantFiber, 0.05); // one fibre wrap's worth carried
         TestKit.Give(Items.PileAt(w, Map.Of(w).Camp), Resource.PlantFiber, 0.15); // and three on the camp pile
         TestKit.Give(Items.PileAt(w, Map.Of(w).Camp), Resource.OakFirewood, 60); // wood for days: warmth is no Need
+        NpcStockTests.Stocked(w, Map.Of(w).Camp); // and the camp's stores full: the dressings are the one Want
 
         var log = NpcDriver.Live(w, npc.Id, w.Minute + 120);
 

@@ -370,7 +370,7 @@ public class NpcTests(ITestOutputHelper output)
         b.Worn.Clear();
         b.CoreTempF = 97.7;
         Minds.Decide(w, w.Agent(npc), []);
-        Assert.Equal(Goal.Warmth, MindOf(w.Agent(npc)).Plan?.Goal);
+        Assert.Contains((Goal.Warmth, Priority.Want), MindOf(w.Agent(npc)).LastDecision!.Ranked);
     }
 
     // ---- a day lived on the scheduler ----

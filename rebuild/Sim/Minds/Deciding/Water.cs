@@ -5,10 +5,9 @@ namespace Survival;
 internal sealed partial class Deciding
 {
     /// Water here first; then, with hands, snow melted on a fire at camp or the camp's pile, or, to drink now, a walk to water
-    /// it remembers (the planner's choice). At Want with the body content, hands stock the camp.
+    /// it remembers (the planner's choice).
     Pursuit ForWater(Priority priority)
     {
-        if (priority == Priority.Want && BodyWants.Stats.Water == Priority.None) return Hands ? StockCamp(WaterStock, Goal.Water) : default;
         if ((InHand(Goal.Water) ?? AskHere(Stat.Water, priority)) is { } quick) return quick;
         var fire = Hands ? FirePlan(Camp, MeltFireHours) : null;
         double meltMinutes = fire != null ? MeltTripMinutes(fire) : double.PositiveInfinity;
@@ -45,7 +44,7 @@ internal sealed partial class Deciding
         Next? home = Units(stock, StockableKg()) > 1e-6 ? Home() : null;
         double shortUnits = StockShort(stock);
         if (shortUnits <= 1e-6 || Weather.IsDarkOut(world, world.Minute)) return home;
-        var fire = goal == Goal.Water ? FirePlan(Camp, MeltFireHours) : null;
+        var fire = stock.AnyOf.Contains(Resource.Water) ? FirePlan(Camp, MeltFireHours) : null;
         double meltMinutes = fire != null ? MeltTripMinutes(fire) : double.PositiveInfinity;
         // Water comes away only in the water containers: with none to fill, or Stagnant water in them that would make the fill Stagnant, it is melted at camp.
         double roomKg = stock.AnyOf.Max(r => r == Resource.Water && Stagnant(pack) ? 0 : RoomFor(r));
@@ -76,11 +75,11 @@ internal sealed partial class Deciding
     Next? GoTo(TileId site, StepVerb verb = StepVerb.Go) => Here != site && WalkTo(site) is { } go
         ? go with { At = site, ForecastMinutes = ToSite(site).MinutesTo(Here, double.PositiveInfinity), Steps = [new PlanStep(verb, site)] } : null;
 
-    /// The camp's shortfalls in ladder order (warmth's fuel while warmth wants it, water, food); CampShort leaves out what is carried.
+    /// The camp's shortfalls in ladder order (warmth's fuel while warmth or the fuel store wants it, water, food); CampShort leaves out what is carried.
     IEnumerable<(Goal Goal, Req Req, double ShortUnits, double CampShortUnits)> CampShortfalls()
     {
         var carried = Items.KgByResource(pack);
-        var fuel = PrioritiesNow[Goal.Warmth] > Priority.None ? ForecastAt(Camp, HoursWanted(Priority.Want)).Missing : [];
+        var fuel = PrioritiesNow[Goal.Warmth] > Priority.None || PrioritiesNow[Goal.FuelStore] > Priority.None ? ForecastAt(Camp, HoursWanted(Priority.Want)).Missing : [];
         foreach (var need in fuel.Where(n => n.Kind != FireNeedKind.Starter))
         {
             var req = NeedReq(need, need.Kg, 0);
@@ -96,7 +95,7 @@ internal sealed partial class Deciding
     {
         if (PileHere is not { } pile) return null;
         var shortfalls = CampShortfalls().ToList();
-        int RungOf(Resource r) => shortfalls.Where(x => x.CampShortUnits > 1e-6 && x.Req.AnyOf.Contains(r)).Select(x => Array.IndexOf(Survival.Priorities.Ladder, x.Goal)).DefaultIfEmpty(int.MaxValue).Min();
+        int RungOf(Resource r) => shortfalls.Where(x => x.CampShortUnits > 1e-6 && x.Req.AnyOf.Contains(r)).Select(x => Array.IndexOf(Survival.Priorities.Ladder, x.Goal.Kind)).DefaultIfEmpty(int.MaxValue).Min();
         foreach (var (goal, req, shortUnits, _) in shortfalls.Where(x => x.ShortUnits > 1e-6))
             foreach (var r in req.AnyOf.Where(r => Items.Have(pile, r) > DustKg).OrderByDescending(req.PerKg).ThenBy(r => r))
             {
@@ -109,7 +108,7 @@ internal sealed partial class Deciding
                 if (Pick<PickUp>(p => p.Resource == r && p.From == null, p => p with { Kg = kg }) is not var (take, refused)) continue;
                 if (refused == null && RoomFor(r) > DustKg) return new(take, 1, 1);
                 if ((refused != null && refused.Missing is not MissingState { Lack: Lack.PackRoomKg }) || Items.InContainers(r)) continue;
-                int rung = Array.IndexOf(Survival.Priorities.Ladder, goal);
+                int rung = Array.IndexOf(Survival.Priorities.Ladder, goal.Kind);
                 var lower = StockableKg().Where(x => SpareKg(x.Key) > DustKg && !Fire.IsStrikeMaking(x.Key) && RungOf(x.Key) > rung)
                     .OrderByDescending(x => RungOf(x.Key)).ThenByDescending(x => x.Value).ThenBy(x => x.Key).Select(x => x.Key).Cast<Resource?>().FirstOrDefault();
                 if (lower is not Resource down) continue;
@@ -135,7 +134,7 @@ internal sealed partial class Deciding
     /// For a plan away from water: its time limit's water, at least a draught, from camp or a fire already burning.
     Next? WaterForTrip()
     {
-        if (mind.Plan is not { } plan || plan.Goal == Goal.Water || mind.Steps.Skip(1).FirstOrDefault() is { } to && memory.Place(world, to.At)?.Water == true) return null;
+        if (mind.Plan is not { } plan || plan.Goal.Kind == GoalKind.Water || plan.Goal.Store == StoreKind.Water || mind.Steps.Skip(1).FirstOrDefault() is { } to && memory.Place(world, to.At)?.Water == true) return null;
         double shortL = TripWaterL(plan) - (Stagnant(pack) ? 0 : Items.Have(pack, Resource.Water));
         if (shortL <= DustKg) return null;
         if (PileHere is { } s && Items.Have(s, Resource.Water) > DustKg) return Take(Resource.Water, Math.Min(shortL, Items.Have(s, Resource.Water)), []);

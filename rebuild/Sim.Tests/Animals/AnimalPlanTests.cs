@@ -235,7 +235,7 @@ public class AnimalPlanTests(ITestOutputHelper output)
         {
             Sim.Advance(w, 1);
             apart |= MapGen.Chebyshev(thirsty.Tile, stayer.Tile) > 2;
-            followed |= new[] { thirsty, stayer }.Any(a => a.Mind is { Plan.Goal: Goal.Company, Steps: [{ Verb: StepVerb.Follow }, ..] });
+            followed |= new[] { thirsty, stayer }.Any(a => a.Mind is { Plan.Goal.Kind: GoalKind.Company, Steps: [{ Verb: StepVerb.Follow }, ..] });
         }
         output.WriteLine($"thirsty {thirsty.Tile}, stayer {stayer.Tile}, minute {w.Minute}");
         Assert.True(apart, "they never parted");

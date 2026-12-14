@@ -16,7 +16,7 @@ public static class Names
         typeof(MakeCategory), typeof(Requirement), typeof(TrailTier), typeof(Season), typeof(WindDirection), typeof(FrontType),
         typeof(Direction), typeof(EquipSlot), typeof(ForageFocus), typeof(CacheKind), typeof(SignKind), typeof(InjuryKind), typeof(InjurySite), typeof(DeathLook),
         typeof(ResourceCategory), typeof(GearCategory), typeof(CombatAction),
-        typeof(Landform), typeof(FootingGrade), typeof(SurfaceKind), typeof(Impairment), typeof(Goal), typeof(StepVerb),
+        typeof(Landform), typeof(FootingGrade), typeof(SurfaceKind), typeof(Impairment), typeof(GoalKind), typeof(StepVerb),
         typeof(StationStage),
     ];
 
@@ -43,8 +43,8 @@ public static class Names
     }
 
     /// A stanch is for its wound, whatever plan it waits on.
-    static bool Says(StepVerb? step, Goal goal) =>
-        (step, goal) is (StepVerb.Eat, Goal.Food) or (StepVerb.Drink, Goal.Water) or (StepVerb.Rest, Goal.Rest) or (StepVerb.Stanch, _);
+    static bool Says(StepVerb? step, GoalKind goal) =>
+        (step, goal) is (StepVerb.Eat, GoalKind.Food) or (StepVerb.Drink, GoalKind.Water) or (StepVerb.Rest, GoalKind.Rest) or (StepVerb.Stanch, _);
 
     /// As the body screen lists it (Wound, without the bleeding): "a deep cut on the left forearm, bleeding", "a fracture of the right shin, bleeding inside", "harm to the liver".
     public static string Injury(Region region, Injury injury) =>
