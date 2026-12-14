@@ -8,7 +8,7 @@ public class TerrainForageTests
         new Dictionary<Resource, double>(Pools.ExpectedForageByMinute(pool, pool.Density).Skip(59).First());
 
     [Fact]
-    public void PlainTile_AtItsBaseDensity_ForecastsOpensTableAtDensityOne()
+    public void PlainTile_AtItsBaseDensity_ForecastsTheOpenTableAtDensityOne()
     {
         var plain = Terrain.Plain.Row().Forage!;
         var open = Content.Tables.Forage["Open"];

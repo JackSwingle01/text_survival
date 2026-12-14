@@ -29,7 +29,10 @@ public class GrazeMovesReport(ITestOutputHelper output)
                         if (living.ContainsKey(m.Who)) living[m.Who]++;
                     foreach (var id in living.Keys)
                         if (w.Agents.TryGetValue(id, out var a) && Sim.ActivityOf(a) is Eat { From: { Kind: LocationFeatureKind.Pool } from } eat && Fauna.Grazes(a.Species).Contains(eat.Food))
-                            grazing[Map.Of(w).TerrainAt(from.Tile)] = grazing.GetValueOrDefault(Map.Of(w).TerrainAt(from.Tile)) + 1;
+                        {
+                            var terrain = Map.Of(w).TerrainAt(from.Tile);
+                            grazing[terrain] = grazing.GetValueOrDefault(terrain) + 1;
+                        }
                 }
                 foreach (var (id, moves) in living)
                     if (w.Agents.TryGetValue(id, out var a) && Sim.IsAlive(a))

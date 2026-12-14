@@ -1,12 +1,9 @@
 // What searching the ground turns up, by table (old FeatureFactory forage tables). A terrain or cave
 // names its table in terrain.json; a named place carries its own in locations.json. Finds per hour
 // are density x abundance; each find weighs between minKg and maxKg. Loaded once by Content.
-// Every terrain's base density is 1, so a table's abundances are its ground's own yield: a table
-// is written for density 1, and a poorer ground is a poorer table, not a lower density.
-// Rates are what a person really gathers (#152): a first hour on fresh good ground gives about 300 g of
-// fibre, 200 g of birch bark and 30 g of resin on forest, 100 g of willow bark on marsh and 50 g of flint
-// on rock, the last two set when marsh and rock were drawn around about half forest's density; at base 1
-// they give about twice that, and Report.HaulTargets flags them HIGH. Each resource rose by one factor in every row of it, here and in locations.json, so a place
+// A table's abundances are its ground's own yield: terrain.json's base densities cut no table, so a
+// poorer ground is a poorer table, not a lower density.
+// Rates are what a person really gathers (#152), against Report.HaulTargets. Each resource rose by one factor in every row of it, here and in locations.json, so a place
 // keeps its edge over plain ground (flint_seam's flint and Birch Stand's bark set apart); stone, shale,
 // branches are as they were. Food (#286): berries, nuts and roots weigh 2.16 times what they did in every
 // row of them, so seven food-focused forest hours feed a day of foraging and rest at real burn (Hold). Food is a

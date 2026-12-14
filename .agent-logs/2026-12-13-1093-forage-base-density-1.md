@@ -14,3 +14,7 @@ Revised: the unattended run has no person to confirm seams → seams are the con
 Follow-up: Marsh WillowBark and Rock Flint read twice their HaulTargets at base 1: either the targets or the Wetland/Rocky rows want a decision
 Follow-up: named sites set at the old 0.52 base (plain, standing_stones, herd_crossing, eagles_crag, young_growth, dry_chamber, damp_passage) and rich-named sites below 1 (tall_grass 0.92, deer_meadow 0.6, game_trail 0.6) now read poorer than ordinary ground of their terrain
 Follow-up: seed 606 in the NPC bench now starves on day 45.7 where main keeps it alive; seed 42 starves later (day 33 vs 18.5)
+Revised: the test class shipped as TerrainForageTests, not ForageBaseDensityTests → kept, it covers terrains and caves
+Revised (review): forage.json and terrain.json comments copied measurements and history, with parentheticals → cut to the rule and named homes
+Revised (review): the density field that must be 1 everywhere reads as dead configuration → kept: the acceptance criteria name every forage density in terrain.json, and caves and the report read it
+Revised (review): GrazeMovesReport read the terrain twice and NpcBenchReport ActivityOf three times a minute → each read once

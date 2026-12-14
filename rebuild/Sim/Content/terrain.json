@@ -7,9 +7,9 @@
 //   hazard 0-1: how bad the footing is (footing turns it into a chance of a fall), and how much the ground slows you. wind 0-2: how much of the
 //   wind reaches you. cover 0-1: canopy overhead. visibility 0-2: how far you can see.
 //   substrate: the ground under the snow (a name in substrates). forage: its table in forage.json and
-//   the base density a tile's is drawn around (Pools.TerrainForage), 1 on every terrain and cave: the
-//   table alone says what a ground grows, so the spread around the base and the quality words (foraging.json)
-//   read a tile against its own terrain. smallGame (land: every passable row but
+//   the base density Pools.TerrainForage draws a tile's around, 1 on every terrain and cave: the table
+//   alone says what a ground grows, so the spread around the base and foraging.json's quality words read a
+//   tile against its own terrain. smallGame (land: every passable row but
 //   Water): the density of small game drawn around (SmallGame.Ground) and its species by weight (forest and marsh richest,
 //   rock poorest; hare in forest and at its edges, ptarmigan on open and high ground and marsh, ground squirrel on plain
 //   and hills). A named place's smallGame replaces both. trees: standing timber, stated
