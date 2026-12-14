@@ -41,14 +41,12 @@ internal sealed partial class Deciding
 
     static Priority NoWant(Priority p) => p == Priority.Want ? Priority.None : p;
 
-    /// By day off the march, with a camp to bring it home to tonight; each counts only what is on the pile, so a stocking trip's
-    /// Want holds until its haul is unloaded.
+    /// GLOSSARY: Store.
     Priority StoreWanted(Goal store, Func<double> heldUnits, double topUpUnits) =>
         Hands && !OnTheMarch && !NoCampTonight && !Weather.IsDarkOut(world, world.Minute)
         && StockPriority(heldUnits(), topUpUnits, seeingTo: mind.Plan?.Goal == store) == Priority.Want ? Priority.Want : Priority.None;
 
-    /// In hours of fire beyond tonight's, of the fuel at the site alone, as every store reads its pile: the pack's fuel is a haul
-    /// still to bring home, and only its tinder counts, to light the pile with.
+    /// In hours of fire beyond tonight's, of the site's fuel lit with the pack's tinder.
     double FuelStoreHeld(TileId site) => Math.Max(0, RememberedLeftAt(site) + ForecastAt(site, 0, withPack: false).Hours - (TonightHours() - NightSlackHours));
 
     Priority OffHoursRest(Priority rest)
@@ -134,7 +132,6 @@ internal sealed partial class Deciding
         return all;
     }
 
-    /// The pack, or without it only its tinder: the pile's fuel is lit from what the pack carries to strike with.
     Inventory Carried(bool withPack)
     {
         var all = Items.CopyResources(pack);
