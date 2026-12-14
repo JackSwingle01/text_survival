@@ -187,10 +187,10 @@ public static class Population
     /// Judgments read off the curves of a simulated year, against finds an hour; each carries its diet's finds a kg.
     static RenewalRow? RenewalOf(Species s) => s switch
     {
-        Species.Caribou => new(135, 190, 0.030, 0.0035 * BrowseFindsPerKg, new(0.0035 * BrowseFindsPerKg, 5, 15)),
-        Species.Bison => new(130, 190, 0.020, 0.011 * GrassFindsPerKg, new(0.0066 * GrassFindsPerKg, 3, 8)),
-        Species.Megaloceros => new(140, 190, 0.020, 0.0026 * BrowseFindsPerKg, new(0.0014 * BrowseFindsPerKg, 1, 3)),
-        Species.Mammoth => new(120, 200, 0.004, 0.0019 * BrowseFindsPerKg, null),
+        Species.Caribou => new(135, 190, 0.030, 0.0035 * CaribouFindsPerPasture, new(0.0035 * CaribouFindsPerPasture, 5, 15)),
+        Species.Bison => new(130, 190, 0.020, 0.011 * BisonFindsPerPasture, new(0.0066 * BisonFindsPerPasture, 3, 8)),
+        Species.Megaloceros => new(140, 190, 0.020, 0.0026 * MegalocerosFindsPerPasture, new(0.0014 * MegalocerosFindsPerPasture, 1, 3)),
+        Species.Mammoth => new(120, 200, 0.004, 0.0019 * MammothFindsPerPasture, null),
         Species.Wolf => new(110, 150, 0.020, 1.0 / 2500, new(1.0 / 3500, 3, 8)),
         Species.Hyena => new(110, 170, 0.015, 1.0 / 1150, new(1.0 / 3200, 3, 6)),
         Species.Raven => new(100, 180, 0.020, 0.0057 * ForagerFindsPerKg, new(0.0040 * ForagerFindsPerKg, 3, 6)),
@@ -325,15 +325,18 @@ public static class Population
     public static double Capacity(World world, Species species) =>
         RenewalOf(species) is RenewalRow row ? ValleyScore(world, species) * row.CapacityPerScore : 0;
 
-    /// Generation's kg an hour of what the species eats, not today's grass nor how a table splits it into finds.
+    /// Generation's food of what it eats, not today's: density times a herbivore's pasture, or an omnivore's kg an hour.
     public static double ForageScore(World world, TileId tile, Species species)
     {
         if (Fauna.ForageHere(world, tile) is not (_, ForagePool pool)) return 0;
         var eats = Fauna.Grazes(species);
-        return pool.Items.Where(i => eats.Contains(i.Resource)).Sum(i => pool.Density * i.Abundance * (i.MinKg + i.MaxKg) / 2);
+        return eats.Sum(f => pool.Density * pool.Pasture.Of(f))
+            + pool.Items.Where(i => eats.Contains(i.Resource)).Sum(i => pool.Density * i.Abundance * (i.MinKg + i.MaxKg) / 2);
     }
 
-    /// The valley's finds an hour of a diet over its kg an hour, on the tables the judgments were read on: the same on
-    /// every map to within a third of a percent.
-    const double BrowseFindsPerKg = 2.948, GrassFindsPerKg = 11.97, ForagerFindsPerKg = 2.567;
+    /// An omnivore's finds an hour over its kg an hour, on the tables the judgments were read on: within 0.3% on every map.
+    const double ForagerFindsPerKg = 2.567;
+
+    /// Its finds an hour before it grazed pasture, over its pasture: within 4% on every map, so a valley carries the herds it did.
+    const double CaribouFindsPerPasture = 1.3385, BisonFindsPerPasture = 1.6129, MegalocerosFindsPerPasture = 2.7126, MammothFindsPerPasture = 2.6427;
 }

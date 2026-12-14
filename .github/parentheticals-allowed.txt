@@ -16,7 +16,7 @@
 5 rebuild/Sim.Tests/Animals/AnimalBudgetTests.cs
 5 rebuild/Sim.Tests/Animals/AnimalGoldenTests.cs
 2 rebuild/Sim.Tests/Animals/AnimalPlanTests.cs
-11 rebuild/Sim.Tests/Animals/FoodTests.cs
+10 rebuild/Sim.Tests/Animals/FoodTests.cs
 7 rebuild/Sim.Tests/Animals/HuntGateTests.cs
 14 rebuild/Sim.Tests/Animals/KillChainTests.cs
 1 rebuild/Sim.Tests/Animals/OccupiedTests.cs
@@ -162,7 +162,7 @@
 15 rebuild/Sim.Tests/Things/MakeTests.cs
 1 rebuild/Sim.Tests/Things/PackOverflowTellsTests.cs
 1 rebuild/Sim.Tests/Things/PieceChoiceTests.cs
-14 rebuild/Sim.Tests/Things/RenewalTests.cs
+13 rebuild/Sim.Tests/Things/RenewalTests.cs
 3 rebuild/Sim.Tests/Things/RepairTests.cs
 3 rebuild/Sim.Tests/Things/RotSmellTests.cs
 3 rebuild/Sim.Tests/Things/SmallGameTests.cs

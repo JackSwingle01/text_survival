@@ -301,8 +301,8 @@ static class TestKit
 
     public static Drink Drink(World w, AgentId who) => Offered<Drink>(w, who);
 
-    /// A grazing or feeding choice for a watcher to read, whatever lies on the tile.
-    public static Eat Grazing(AgentId who, TileId tile) => new(who, Fauna.Grazes(Species.Caribou)[0], 1, From: new LocationFeature(LocationFeatureKind.Pool, tile, 0));
+    /// A grazing or feeding choice for a watcher to read, whatever lies on the tile. A pool's food is only the meal's name.
+    public static Eat Grazing(AgentId who, TileId tile) => new(who, Resource.Usnea, 1, From: new LocationFeature(LocationFeatureKind.Pool, tile, 0));
     public static Eat Feeding(AgentId who, TileId tile) => new(who, Resource.RawMeat, 1, From: new LocationFeature(LocationFeatureKind.Carcass, tile, 0));
 
     static readonly System.Runtime.CompilerServices.ConditionalWeakTable<World, SkyTimeline> erosionClocks = [];

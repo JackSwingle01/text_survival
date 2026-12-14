@@ -319,9 +319,16 @@ _Avoid_: smell radius, signal
 
 **Diet**:
 Which foods an animal eats from piles, caches and carcasses: carnivore, omnivore or herbivore. What an
-animal grazes from the ground is its species' own grazing list: every herbivore has one, and so do the
-omnivores that forage.
+animal grazes from the ground is its species' own grazing list: every herbivore has one, naming pasture
+fields, and so do the omnivores that forage, naming the forage table's foods.
 _Avoid_: browser and grazer as diets
+
+**Pasture**:
+A herbivore's food on a forage pool that no person sees or forages, in two fields: grass, the ground's
+growth, and shrub, twigs, buds and leaves. Each forage table says how much of each a tile of it holds; a tile's
+grazing capacity for a herbivore is that, times the tile's density, times what is left of each field it
+eats after grazing. Grazing a field never thins a person's finds.
+_Avoid_: browse and grass as items; fodder, which in code is anything grazed, a field or an item
 
 ## Items
 

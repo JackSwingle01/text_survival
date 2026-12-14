@@ -336,19 +336,20 @@ public class RenewalTests
         Assert.False(w.Fires.ContainsKey(second));
     }
 
-    /// A tile's forage scores for a species by its own grazing list, in kg an hour: lichen for caribou and hare, grass
-    /// for bison, berries for a bear, nothing for a wolf (#122, #1078).
+    /// A tile's forage scores for a species by its own grazing list: a herbivore by its density times the pasture of its
+    /// fields, grass and shrub for caribou, shrub for a hare, grass for bison; an omnivore in kg an hour of its
+    /// items, berries for a bear; nothing for a wolf.
     [Theory]
-    [InlineData(Species.Caribou, 0.15)]
-    [InlineData(Species.Hare, 0.15)]
-    [InlineData(Species.Bison, 0.3)]
+    [InlineData(Species.Caribou, 1.0)]
+    [InlineData(Species.Hare, 0.6)]
+    [InlineData(Species.Bison, 0.4)]
     [InlineData(Species.Bear, 0.45)]
     [InlineData(Species.Wolf, 0)]
     public void ATilesForage_ScoresForASpecies_ByItsGrazingList(Species species, double score)
     {
         var w = PlannerTests.Strip();
         var tile = new TileId(20, 1);
-        w.PoolCache![tile] = [new ForagePool("pasture", 1.0, [new(Resource.Usnea, 1, 0.1, 0.2), new(Resource.Tinder, 2, 0.1, 0.2), new(Resource.Berries, 3, 0.1, 0.2)])];
+        w.PoolCache![tile] = [new ForagePool("pasture", 1.0, [new(Resource.Usnea, 1, 0.1, 0.2), new(Resource.Tinder, 2, 0.1, 0.2), new(Resource.Berries, 3, 0.1, 0.2)], new PastureShares(0.4, 0.6))];
         Assert.Equal(score, Population.ForageScore(w, tile, species), 9);
     }
 }

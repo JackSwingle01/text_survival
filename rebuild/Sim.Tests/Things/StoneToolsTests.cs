@@ -188,7 +188,7 @@ public class StoneToolsTests
     /// Every place a table names a resource, by where it is.
     static IEnumerable<(string Where, Resource Resource)> Sources()
     {
-        foreach (var (table, items) in Content.Tables.Forage) foreach (var i in items) yield return ($"forage {table}", i.Resource);
+        foreach (var (table, t) in Content.Tables.Forage) foreach (var i in t.Items) yield return ($"forage {table}", i.Resource);
         foreach (var l in Content.Locations)
         {
             foreach (var f in l.All.OfType<SiteForage>()) foreach (var i in f.Items) yield return (l.Id, i.Resource);

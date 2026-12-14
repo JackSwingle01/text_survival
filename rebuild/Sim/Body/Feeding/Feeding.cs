@@ -56,7 +56,7 @@ public static class Feeding
         ? Items.Resources[eat.Food].Category == ResourceCategory.Food ? null : new($"{Names.Cap(Names.Of(eat.Food))} is not food")
         : from.Kind switch
         {
-            LocationFeatureKind.Pool => Takes(Fauna.Grazes(agent.Species), eat.Food, "its gut takes no forage: it grazes nothing", "it does not graze"),
+            LocationFeatureKind.Pool => Fauna.Grazes(agent.Species).Count == 0 ? new("its gut takes no forage: it grazes nothing", Never: true) : null,
             LocationFeatureKind.Carcass or LocationFeatureKind.Body => Fauna.Eats(agent.Species).Contains(Resource.RawMeat) ? null
                 : new("its gut takes no meat", Never: true),
             LocationFeatureKind.Pile or LocationFeatureKind.Cache or LocationFeatureKind.Fire or LocationFeatureKind.Rack
