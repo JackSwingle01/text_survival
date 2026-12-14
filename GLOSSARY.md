@@ -39,7 +39,8 @@ What a camp keeps on its pile for later, a goal that is no stat: water, food and
 materials, kept only when asked. Each has two lines, as a Need has: it is wanted once below the lower,
 `Priorities.StockWantedPct` of its top-up line, and a plan seeing to it holds the Want until the store is at the
 top-up line. It counts only what is on the camp's pile, so a stocking trip's Want lasts until the haul is home. The fuel
-store is the fire beyond tonight, of the fuel on the pile: warmth wants only tonight's fuel, and counts the pack's too. Never above Want.
+store is the fire beyond tonight, of the fuel on the pile: warmth wants only tonight's fuel, and counts the pack's too.
+Wanted only by day, with a camp to bring the haul home to tonight, and never above Want.
 _Avoid_: hunger, calories, nutrition
 
 **Kit**:
