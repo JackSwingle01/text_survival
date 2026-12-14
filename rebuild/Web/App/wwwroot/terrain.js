@@ -1,12 +1,10 @@
 // The map's ground, baked from terrain-core.js a cell at a time in a pool of workers
-// (terrain-worker.js) and drawn at one screen pixel per art pixel. A cell's pixels depend only on its
-// neighbourhood (terrain-core.js's REACH), so each cell is rebaked only when that neighbourhood
+// and drawn at one screen pixel per art pixel. A cell's pixels depend only on the cells within REACH
+// of it, so each cell is rebaked only when that neighbourhood
 // changes - a step reveals a strip of ground and rebakes only the cells it can reach - and keeps
 // showing its last image until the new one comes back. Cells nearest the camera are baked first.
 //
-// Ground state: draw() takes ground (ground-state.js's memory: each cell's state and its key) and
-// world (palette and snowline). Snow settling on one tile rebakes only the cells around it; so does a
-// trail worn deeper.
+// Ground state: snow settling on one tile rebakes only the cells around it; so does a trail worn deeper.
 import { src } from './util.js';
 import {
   createBaker,
@@ -22,7 +20,7 @@ import {
   GROUND_REACH,
 } from './terrain-core.js';
 
-/** Terrain names by the map's known-tile codes (MapDto.Known). */
+/** Terrain names by the map's known-tile codes. */
 export const TERRAIN = {
   F: 'forest',
   C: 'clearing',
@@ -42,8 +40,8 @@ const CHUNK = 8; // cells per canvas side: fewer, larger draws per frame
 const NO_TRAILS = { list: [], at: new Map(), key: '' };
 const trailCache = new WeakMap();
 /**
- * A map's trails (MapDto.Trails), worked out once per view: the list for the bakes, each cell's trails
- * as one string for signatures (at: cell index -> code), and a key for them all.
+ * A map's trails, worked out once per view: the list for the bakes, each cell's trails
+ * as one string for signatures, and a key for them all.
  */
 export function trailsOf(m) {
   if (!m.trails?.length) return NO_TRAILS;
@@ -60,7 +58,7 @@ export function trailsOf(m) {
   return r;
 }
 
-/** The part of cell (cx, cy)'s signature its trails make: every trail with an end within REACH. */
+/** The part of a cell's signature its trails make: every trail with an end within REACH of it. */
 export function trailsSignature(trails, width, height, cx, cy) {
   if (!trails.at.size) return '';
   let sig = '';
@@ -98,7 +96,7 @@ export function createTerrain() {
     asked,
     sigs = new Map(),
     sigsFor = null;
-  // The map's ravines and cliffs as pieces (a piece depends on its whole chain), per edge list.
+  // The map's ravines and cliffs as pieces, per edge list.
   let pieces = [],
     piecesFor = null;
   const near = new Map(); // cell index -> the pieces in its reach, for the current pieces
@@ -134,8 +132,8 @@ export function createTerrain() {
     });
 
   /**
-   * What a cell's pixels depend on (terrain-core.js's REACH: terrain three cells around, ground state
-   * two), or null when nothing in reach is known and the cell is blank.
+   * What a cell's pixels depend on: the terrain within REACH of it and the ground state within
+   * GROUND_REACH, or null when nothing in reach is known and the cell is blank.
    */
   function signature(m, ground, world, cx, cy) {
     const codes = around(W, H, cx, cy, (x, y) => m.known[y * W + x]).join('');
@@ -182,8 +180,8 @@ export function createTerrain() {
   }
 
   /**
-   * Draws the ground of cells [x0..x1] x [y0..y1] with the map's origin at (ox, oy), one cell CELL
-   * pixels wide. m: MapDto (width, height, known); camera: cell the camera centres on;
+   * Draws the ground of cells [x0..x1] x [y0..y1] with the map's origin at ox, oy, one cell CELL
+   * pixels wide. m: MapDto; camera: cell the camera centres on;
    * ground: { stateAt(x, y), keyAt(i), version }; world: { palette, snowline, key }.
    */
   function draw(ctx, { m, ox, oy, x0, y0, x1, y1, camera, ground, world }) {
@@ -268,7 +266,7 @@ export function createTerrain() {
   }
 
   // Prints are laid over the drawn ground per frame; which of their pixels land on open ground is
-  // asked of a baker of the same map on the page (classify, covered), made when first asked.
+  // asked of a baker of the same map on the page, made when first asked.
   let probeFor = null,
     probe = null,
     probeKey = null,
@@ -312,8 +310,8 @@ export function createTerrain() {
   }
 
   /**
-   * Presses the map's prints (MapDto.Tracks) on cells [x0..x1] x [y0..y1] into ground already drawn,
-   * with the map's origin at (ox, oy), one cell CELL pixels wide: the frame draw used.
+   * Presses the map's prints on cells [x0..x1] x [y0..y1] into ground already drawn,
+   * with the map's origin at ox, oy, one cell CELL pixels wide: the frame draw used.
    */
   function drawPrints(ctx, { m, ox, oy, x0, y0, x1, y1, ground }) {
     for (const t of m.tracks) {
