@@ -1,6 +1,6 @@
 namespace Survival.Tests;
 
-/// Making things (emergent-world-design §3.7): recipes as data, one outcome rolled per finished piece
+/// Making things: recipes as data, one outcome rolled per finished piece
 /// of work, skill on the odds, projects that keep their progress in the pack.
 public class MakeTests
 {
@@ -57,7 +57,7 @@ public class MakeTests
     [InlineData("fail:melt:Flint:1=.1")] // no such effect
     [InlineData("fail:waste_material:Flint=.1")] // a missing parameter
     [InlineData("fail:waste_material:Stoned:1=.1")] // no such resource
-    [InlineData("fail:waste_material:Flint:0=.1")] // no amount (pieces or a share: the loader checks which)
+    [InlineData("fail:waste_material:Flint:0=.1")] // no amount
     [InlineData("fail:injury:Tail:0.1=.1")] // no such body part
     [InlineData("fail:break_tool:Cutting:0=.1")] // no uses lost is not an amount
     [InlineData("fail=1.5")] // odds above 1
@@ -250,7 +250,7 @@ public class MakeTests
         Assert.Equal("stone_club", Assert.Single(step.Events.OfType<Made>()).Recipe);
         Assert.Null(pack.Projects);
 
-        // The plain result, named: one branch, the first alternative held (birch), the very piece in the club.
+        // The plain result, named: one branch, the first alternative held, the very piece in the club.
         var again = Begun("stone_club", p => { p.Gear.Add(Items.Make("flint_knife")); ClubKit(p); });
         Assert.Equal(Making.MadeIt, Making.Complete(again, again.Agent(P), Recipes.Get("stone_club"), null, []));
         var club = Assert.Single(Items.Pack(again, P).Gear, g => g.Kind == "stone_club");
@@ -269,7 +269,7 @@ public class MakeTests
     }
 
     /// Any piece of the kind will do: two branches of different weights each satisfy a recipe asking for one, and
-    /// the parts record holds the very piece that went in (#142).
+    /// the parts record holds the very piece that went in.
     [Fact]
     public void TwoBranchesOfDifferentWeights_EachMakeAClub_AndItsPartsAreTheOneUsed()
     {
@@ -545,10 +545,10 @@ public class MakeTests
         Assert.Equal(0.8, made.Produced[Resource.ScrapedHide], 9);
     }
 
-    // ---- hides, strips and clothing (#146) ----
+    // ---- hides, strips and clothing ----
 
-    /// Scraping keeps a share of the hide's own weight: a big hide gives more than a small one. Curing is the
-    /// rack's (RackTests).
+    /// Scraping keeps a share of the hide's own weight: a big hide gives more than a small one. RackTests covers
+    /// curing.
     [Theory]
     [InlineData(3.0, 2.4)]
     [InlineData(1.0, 0.8)]
@@ -657,7 +657,7 @@ public class MakeTests
             Assert.Equal(0, Items.Count(pack, r));
     }
 
-    /// A mammoth hide is scraped like any hide, and cured on the rack (RackTests); nothing is sewn from it raw.
+    /// A mammoth hide is scraped like any hide, and cured on the rack; nothing is sewn from it raw.
     [Fact]
     public void AMammothHide_IsNotSewnRaw_AndScrapesToEightTenths()
     {
@@ -672,10 +672,10 @@ public class MakeTests
         Assert.Equal(2.4, Assert.Single(pack.Pieces[Resource.ScrapedMammothHide]), 9);
     }
 
-    // ---- processing, lighting and carrying (#150) ----
+    // ---- processing, lighting and carrying ----
 
     /// Each recipe from the spec's inputs, written "Resource=pieces" or "Resource=grams g": made with its tool, refused
-    /// without it, its inputs all used. Render fat is the fire's (StationTests).
+    /// without it, its inputs all used. StationTests covers rendering fat at the fire.
     [Theory]
     [InlineData("willow_fibre", "WillowBark=100g", null, "PlantFiber", 10)]
     [InlineData("cordage", "PlantFiber=300g", null, "Rope", 15)]
@@ -737,8 +737,8 @@ public class MakeTests
         var w = Noon(out var pack);
         TestKit.Give(pack, Resource.Stone, 0.3);
         TestKit.Give(pack, Resource.Stick, 1.0);
-        var make = Verbs.At(w, P).Make.Where(v => v.Activity is Make { Target: null }).ToList(); // then abandoning; a repair names its piece (the worn leg wraps)
-        Assert.Equal(Recipes.ByHand.Where(r => r.Result.Repair == null).Select(r => r.Id), make.Select(v => ((Make)v.Activity).Recipe)); // repairs: per piece held (RepairTests)
+        var make = Verbs.At(w, P).Make.Where(v => v.Activity is Make { Target: null }).ToList(); // then abandoning; a repair names its piece
+        Assert.Equal(Recipes.ByHand.Where(r => r.Result.Repair == null).Select(r => r.Id), make.Select(v => ((Make)v.Activity).Recipe)); // RepairTests covers repairs, one per piece held
         var rock = make.Single(v => v.Activity == new Make(P, "crude_edge"));
         Assert.Equal("Make crude edge", rock.Label);
         Assert.Null(rock.Refused);
@@ -765,11 +765,11 @@ public class MakeTests
 
         // What the land gives: everything any forage table or named place's forage and harvest finds.
         // What a kill gives: butcher a caribou.
-        var land = Content.Tables.Forage.Values.SelectMany(t => t).Select(i => i.Resource)
+        var land = Content.Tables.Forage.Values.SelectMany(t => t.Items).Select(i => i.Resource)
             .Concat(Content.Locations.SelectMany(l => l.All).OfType<SiteForage>().SelectMany(f => f.Items).Select(i => i.Resource))
             .Concat(Content.Locations.SelectMany(l => l.All).OfType<SiteStock>().SelectMany(f => f.Items ?? []).Select(i => i.Resource))
             .Concat(Content.Loot.Values.SelectMany(Rolled))
-            .Append(Resource.Water) // snow melted at the fire (melt_snow, a station recipe with no input)
+            .Append(Resource.Water) // snow melted at the fire by a station recipe with no input
             .ToHashSet();
         // Gear no recipe makes comes from the loot.
         var lootGear = Content.Loot.Values.SelectMany(RolledGear).ToHashSet();
@@ -793,7 +793,7 @@ public class MakeTests
 
         var made = new HashSet<string>();
         var producers = Recipes.ByHand.Where(r => r.Result.Resource != null).ToDictionary(r => r.Result.Resource!.Value);
-        // A hide is cured only on a rack (#191): its scraped hide is made by hand, put on a rack at camp, and taken
+        // A hide is cured only on a rack: its scraped hide is made by hand, put on a rack at camp, and taken
         // two days on. The rack's own recipe is RackTests'.
         var onRack = Stations.RecipesOf(StationKind.Rack).ToDictionary(r => r.Result.Resource!.Value);
         RackId? rack = null;
@@ -873,7 +873,7 @@ public class MakeTests
                 made.Add(r.Id);
                 progress = true;
                 // Keep the pack light: what no recipe uses as a tool or input goes on the camp pile, and what the land gives
-                // goes back to it, with what no carried recipe takes (a scraped hide, which only a rack does).
+                // goes back to it, with what no carried recipe takes.
                 foreach (var g in pack.Gear.Where(g => !Recipes.All.Any(x => x.Items.Contains(g.Kind) || x.Tools.Concat(x.Faster).Any(cap => Items.Def(g).Capabilities.Contains(cap)))).ToList())
                 {
                     pack.Gear.Remove(g);
@@ -928,7 +928,7 @@ public class MakeTests
     [Fact]
     public void Odds_NeverAddUpToMoreThanACertainty()
     {
-        // As risky as the loader allows, with no dexterity (a foggy head is in it): 0.5 x 2 = 1.
+        // As risky as the loader allows, at zero dexterity: 0.5 x 2 = 1.
         var risky = Recipes.Get("hand_drill") with { Outcomes = [.. Outcomes.Parse("fail=.3"), .. Outcomes.Parse("fail:break_tool:Striking=.2")] };
         var odds = Making.Odds(risky, craftingLevel: 0, dexterityPct: 0);
         Assert.Equal(1.0, odds.Outcomes.Sum(o => o.Odds.TotalPct), 12);

@@ -1,7 +1,7 @@
-// The page's one-shot sounds, by name. Callers ask for a name (cue, play); this file decides what it sounds like,
+// The page's one-shot sounds, by name. Callers ask for a name; this file decides what it sounds like,
 // so a sound can change, or become a recorded file, without touching its callers. Every press makes a sound:
-// one with no cue of its own gets the tick (cueForVerb, drawerCue), and the more particular cue asked for in the
-// same press wins over it (chooseCue).
+// one with no cue of its own gets the tick, and chooseCue lets the more particular cue asked for in the
+// same press win over it.
 import { hit, tone, swell, rand, unlock } from './sound.js';
 
 const crunch = (
@@ -21,11 +21,10 @@ const crunch = (
 };
 const thud = (at, { f0 = 500, f1 = 150, gain = 0.25, dur = 0.12, pan = 0, bus = 'actions' } = {}) =>
   hit({ buf: 'brown', type: 'lowpass', f0, f1, gain, attack: 0.004, dur, at, pan, bus });
-/** A pebble and a full load (Items.BaseCapacityKg): the ends of the thud's one curve; lighter or heavier sounds as the end. */
+/** The thud's one curve runs from a pebble to a pack loaded to Items.BaseCapacityKg; lighter or heavier sounds as the end. */
 const PEBBLE_KG = 0.05,
   FULL_LOAD_KG = 15;
-/** How a thing of `kg` thuds as it is taken or put: lower and longer the heavier, by its weight's order of magnitude
- *  (a stone to a log is as far as a log to a load). */
+/** How a thing of `kg` thuds as it is taken or put: lower and longer the heavier, by its weight's order of magnitude. */
 export function thudOf(kg) {
   const t = Math.min(
     1,
@@ -57,7 +56,7 @@ const rustle = (at, { len = 0.35, f = 1200, gain = 0.14 } = {}) => {
   for (let i = 0; i < 4; i++) hit({ f0: rand(f, f * 2.5), q: 3, gain: gain * 0.4, dur: 0.02, at: at + rand(0, len) });
 };
 
-/** Every one-shot, by name. 'none' is a press whose sound is made elsewhere (a walk's steps, the fire popup's strike). */
+/** Every one-shot, by name. 'none' is a press whose sound is made elsewhere. */
 export const CUES = {
   none: () => {},
   // A pitched knock with a noise edge: a tone stands out of the wind and the fire, which are noise, where a noise click is lost in them.
@@ -73,7 +72,7 @@ export const CUES = {
     }),
   packOpen: () => rustle(0, { len: 0.38, f: 1300, gain: 0.16 }),
   packClose: () => rustle(0, { len: 0.22, f: 850, gain: 0.13 }),
-  // The thing taken or put, by the kg it moved (thudOf); set down, it lands a little lower than it is lifted.
+  // The thing taken or put, by the kg it moved; set down, it lands a little lower than it is lifted.
   take: (kg = PEBBLE_KG) => weighed(kg, 1),
   put: (kg = PEBBLE_KG) => weighed(kg, 0.7),
   eat: () => {
@@ -97,7 +96,7 @@ export const CUES = {
         at,
       });
     }),
-  // A find dropped in the pack, heard as it turns up in the search (hearFinds): a soft knock and a small bright note.
+  // A find dropped in the pack, heard as it turns up in the search: a soft knock and a small bright note.
   forageFind: (at = 0) => {
     thud(at, { f0: 750 * rand(0.92, 1.08), f1: 260, gain: 0.16, dur: 0.08 });
     tone({ f0: 660 * rand(0.97, 1.03), gain: 0.06, dur: 0.16, at, lp: 3000 });
@@ -116,14 +115,14 @@ export const CUES = {
     crunch(0, { n: 6, lo: 3000, hi: 6000, gain: [0.03, 0.07], span: 0.14 });
     tone({ wave: 'sine', f0: 1500, f1: 700, gain: 0.12, attack: 0.02, dur: 0.45, at: 0.03, partials: [1, 3] });
   },
-  // A footstep on the ground underfoot (ambience.js, stepOf): its thud and its crunch.
+  // A footstep on the ground underfoot: its thud and its crunch.
   step: (pan, ground) => {
     thud(0, { ...ground.thud, f0: ground.thud.f0 * rand(0.85, 1.15), pan, bus: 'ambient' });
     crunch(0.03, { ...ground.crunch, pan, bus: 'ambient' });
   },
 };
 
-/** A verb's own sound, by its kind (VerbDto.Kind, as KIND_ICON in util.js); a kind not listed gets the tick. */
+/** A verb's own sound, by its kind; a kind not listed gets the tick. */
 export const KIND_CUE = {
   eat: 'eat',
   drink: 'drink',
@@ -149,20 +148,20 @@ export function cueForVerb(verb, { firePopup = false } = {}) {
   return KIND_CUE[verb.kind] ?? 'tick';
 }
 
-/** Cues weighed by what they moved: the press ticks, and the cue sounds when the move lands (kgMoved). */
+/** Cues weighed by what they moved: the press ticks, and the cue sounds when the move lands. */
 const WEIGHED = new Set(['take', 'put']);
 export const isWeighed = (name) => WEIGHED.has(name);
 /** What a press sounds of a verb whose own cue is `name`: the tick, for a cue that waits to land. */
 export const pressCue = (name) => (isWeighed(name) ? 'tick' : name);
-/** The kg a take or put moved, from the pack before it (PackDto) and the view it ended on: the pack's change. A move that
- *  failed and changed nothing moved null (no thud); one that finished and changed nothing (a stack swapped for its
- *  like) moved 0, a pebble's thud. */
+/** The kg a take or put moved, from the pack before it and the view it ended on: the pack's change. A move that
+ *  failed and changed nothing moved null and makes no thud; one that finished and changed nothing moved 0,
+ *  a pebble's thud. */
 export function kgMoved(before, after) {
   const kg = Math.abs(after.pack.packKg - before.packKg);
   return kg > 0 || after.underway.outcome === 'finished' ? Math.round(kg * 1000) / 1000 : null;
 }
 
-/** The sound of the drawer changing from one to another (either may be null): the pack's own, or the tick. */
+/** The sound of a drawer opening, closing or giving way to another: the pack's own, or the tick. */
 export function drawerCue(from, to) {
   const was = from?.kind === 'pack',
     is = to?.kind === 'pack';
@@ -177,7 +176,7 @@ const TICK_GAP_MS = 120;
 let asked = [],
   lastMs = -Infinity;
 
-/** Plays a cue now; its arguments may start it a moment later (forageFind's at). */
+/** Plays a cue now; its arguments may start it a moment later. */
 export function play(name, ...args) {
   const fn = CUES[name];
   if (!fn) throw new Error(`No sound named "${name}"`);

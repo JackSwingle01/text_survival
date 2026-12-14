@@ -72,7 +72,6 @@ public sealed record ShelterTakenDown(long Minute, AgentId Who, TileId Tile, str
 
 public static class Shelters
 {
-    /// A material as a shelter takes it: how well it insulates and keeps out the wet.
     public static IEnumerable<Fact> Facts(Resource r)
     {
         if (!Materials.TryGetValue(r, out var m) || !m.Shelter) yield break;
@@ -271,7 +270,6 @@ public static class Shelters
         world.Beddings[tile] = new(kind, cause);
     }
 
-    /// The bedding on the tile, read through its location feature.
     public static BeddingProps? BeddingOn(World world, TileId tile) =>
         LocationFeatures.BeddingAt(world, tile) is { } bedding ? Bedding(world, bedding) : null;
 
@@ -283,7 +281,6 @@ public static class Shelters
 
     public static double GroundProtectionLevel(BeddingProps? bedding) => bedding == null ? 0 : Math.Clamp(0.5 + bedding.QualityPct * 0.4, 0, 0.95);
 
-    /// Work on the shelter here, a minute at a time.
     internal static readonly ActivityDef[] Activities =
     [
         new ActivityDef<ImproveShelter>("improveshelter")
@@ -314,7 +311,6 @@ public static class Shelters
     public static readonly StopReason BuiltReason = StopReason.Finished("built"), Packed = StopReason.Finished("packed"),
         AsGoodAsItGets = StopReason.Finished("as good as it gets");
 
-    /// Building something placed, as Make's placed recipes: on the legs and with the hands.
     static Refusal? BodyRefusal(World world, Agent agent) => Crippled.Refusal(world, agent, Faculty.Speed, Faculty.Dexterity);
 
     public static Refusal? Refusal(World world, Activity activity)
@@ -361,7 +357,6 @@ public static class Shelters
         }
     }
 
-    /// Returns why the work stops, if it does.
     public static StopReason? Minute(World world, Agent agent, Activity activity, List<WorldEvent> events)
     {
         var tile = agent.Tile;

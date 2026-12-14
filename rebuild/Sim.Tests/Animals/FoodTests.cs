@@ -10,14 +10,17 @@ public class FoodTests
 
     static double KcalHeld(BodyState b) => b.CaloriesKcal + b.FatKg * Body.KcalPerKgFat + b.MuscleKg * Body.KcalPerKgMuscle;
 
-    /// Lichen, grass and berries on every tile of the strip: what browsers, grazers and bears eat.
+    /// Grass and shrub, half an average tile's intake each, and berries on every tile of the strip: what grazers, browsers
+    /// and bears eat. A caribou, eating both fields, has an average tile's intake.
     internal static World Pasture(params TileId[] water)
     {
         var w = PlannerTests.Strip(water: water);
-        var pool = new ForagePool("pasture", 1.0, [new(Resource.Usnea, 1, 0.1, 0.2), new(Resource.Tinder, 1, 0.1, 0.2), new(Resource.Berries, 1, 0.1, 0.2)]);
+        var pool = new ForagePool("pasture", 1.0, [new(Resource.Usnea, 1, 0.1, 0.2), new(Resource.Tinder, 1, 0.1, 0.2), new(Resource.Berries, 1, 0.1, 0.2)], HalfAndHalf);
         foreach (var t in w.PoolCache!.Keys.ToList()) w.PoolCache[t] = [pool];
         return w;
     }
+
+    static readonly PastureShares HalfAndHalf = new(0.5, 0.5);
 
     static Agent Hungry(World w, Species species, TileId at)
     {
@@ -55,7 +58,7 @@ public class FoodTests
         Assert.Equal(0, caribou.Body.CaloriesKcal);
     }
 
-    /// A hare is a herbivore: it grazes what its list names where that grows, and finds nothing on bare ground (#122).
+    /// A hare is a herbivore: it browses shrub where that grows, and finds nothing on bare ground.
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
@@ -67,17 +70,93 @@ public class FoodTests
         Assert.Equal(pasture, Fauna.GrazeHere(w, hare) != null);
         Sim.Advance(w, 30);
         Assert.Equal(pasture, hare.Body.CaloriesKcal > 0);
-        Assert.Equal(pasture, Pools.GrazedLevel(w, new PoolId(T(20), 0), Resource.Usnea) > 0);
+        Assert.Equal(pasture, Pools.GrazedLevel(w, new PoolId(T(20), 0), Survival.Pasture.Shrub) > 0);
+        Assert.Equal(0, Pools.GrazedLevel(w, new PoolId(T(20), 0), Survival.Pasture.Grass));
     }
 
-    /// A pair of hungry caribou on a lichen tile: grazed down, going on beats staying; fresh, staying does.
+    static void GrazeDown(World w, TileId tile, double level)
+    {
+        foreach (var field in Enum.GetValues<Pasture>()) Pools.SetGrazed(w, new PoolId(tile, 0), field, level);
+    }
+
+    /// A forage table's pasture on a tile of density 1, on a strip with no other forage.
+    static World TwoTables(TileId a, string tableA, TileId b, string tableB)
+    {
+        var w = PlannerTests.Strip();
+        foreach (var t in w.PoolCache!.Keys.ToList()) w.PoolCache[t] = [];
+        foreach (var (at, name) in new[] { (a, tableA), (b, tableB) })
+        {
+            var table = Content.Tables.Forage[name];
+            w.PoolCache[at] = [new ForagePool("forage", 1.0, table.Items, table.Pasture)];
+        }
+        return w;
+    }
+
+    /// A herd over any tile's capacity, so each one's grazing is its rate x capacity / load: what it gets reads the capacity.
+    static Agent Crowd(World w, Species species, TileId at, int count)
+    {
+        var first = Hungry(w, species, at);
+        for (int i = 1; i < count; i++) Hungry(w, species, at);
+        return first;
+    }
+
+    /// Ground of one density under open land's table and under forest's: a crowd of grass grazers gets more on the open
+    /// one, a crowd of browsers more in the forest, each by the ratio of its field's pasture in the two tables.
+    /// One crowd on one tile, its table swapped, so the bodies weighing on it are the same.
+    [Theory]
+    [InlineData(Species.Mammoth, 10, Survival.Pasture.Grass, "Open", "MixedForest")]
+    [InlineData(Species.Megaloceros, 30, Survival.Pasture.Shrub, "MixedForest", "Open")]
+    public void AGrazersCapacity_IsItsFieldsPasture_HigherWhereItsTableHoldsMore(Species species, int count, Pasture field, string richer, string poorer)
+    {
+        var w = TwoTables(T(10), richer, T(30), poorer);
+        var crowd = Crowd(w, species, T(10), count);
+        double onRicher = Fauna.GrazeHere(w, crowd)!.Value.PerMinute;
+        w.PoolCache![T(10)] = w.PoolCache[T(30)];
+        double onPoorer = Fauna.GrazeHere(w, crowd)!.Value.PerMinute;
+        Assert.True(onRicher < SpeciesTable.Of(species).GrazeKcalPerMinute, $"{count} {species} are under the {richer} tile's capacity");
+        Assert.True(onRicher > onPoorer, $"{species} gets {onRicher:F2} on {richer}, {onPoorer:F2} on {poorer}");
+        Assert.Equal(Content.Tables.Forage[richer].Pasture[field] / Content.Tables.Forage[poorer].Pasture[field], onRicher / onPoorer, 9);
+    }
+
+    /// Mammoths grazing a forest tile's grass take it down, and a crowd of grass grazers there gets less; the shrub is
+    /// untouched, and a crowd of browsers there gets what it did. A person's items there are not grazed.
+    [Fact]
+    public void GrazingGrass_LowersTheTilesGrassCapacity_AndLeavesItsShrub()
+    {
+        var w = TwoTables(T(20), "MixedForest", T(40), "Open");
+        var mammoth = Crowd(w, Species.Mammoth, T(20), 10);
+        var deer = Crowd(w, Species.Megaloceros, T(20), 30);
+        double grassBefore = Fauna.GrazeHere(w, mammoth)!.Value.PerMinute, shrubBefore = Fauna.GrazeHere(w, deer)!.Value.PerMinute;
+        var pool = new LocationFeature(LocationFeatureKind.Pool, T(20), 0);
+        for (int i = 0; i < 600; i++) Fauna.FeedMinute(w, mammoth, pool, []);
+        var id = new PoolId(T(20), 0);
+        Assert.True(Pools.GrazedLevel(w, id, Survival.Pasture.Grass) > 0, "the grass was not grazed");
+        Assert.Equal(0, Pools.GrazedLevel(w, id, Survival.Pasture.Shrub));
+        Assert.All(Content.Tables.Forage["MixedForest"].Items, i => Assert.Equal(0, Pools.GrazedLevel(w, id, i.Resource)));
+        Assert.True(Fauna.GrazeHere(w, mammoth)!.Value.PerMinute < grassBefore, "the grass grazers get what they did");
+        Assert.Equal(shrubBefore, Fauna.GrazeHere(w, deer)!.Value.PerMinute, 9);
+    }
+
+    /// A grass grazer on a forest tile eats its grass as the world steps it: the meal's food names a forest item, but
+    /// the gut and the grazing ask only what it grazes.
+    [Fact]
+    public void AGrassGrazer_OnAForestTile_GrazesItsGrass()
+    {
+        var w = TwoTables(T(20), "MixedForest", T(40), "Open");
+        var bison = Hungry(w, Species.Bison, T(20));
+        Sim.Advance(w, 30);
+        Assert.True(bison.Body.CaloriesKcal > 0, "it never ate");
+        Assert.True(Pools.GrazedLevel(w, new PoolId(bison.Tile, 0), Survival.Pasture.Grass) > 0);
+    }
+
+    /// A pair of hungry caribou on a pasture tile: grazed down, going on beats staying; fresh, staying does.
     [Theory]
     [InlineData(0.9, true)]
     [InlineData(0.0, false)]
     public void AHerd_LeavesATile_OnceItIsGrazedDown(double grazed, bool leaves)
     {
         var w = Pasture();
-        Pools.SetGrazed(w, new PoolId(T(20), 0), Resource.Usnea, grazed);
+        GrazeDown(w, T(20), grazed);
         var herd = new[] { Hungry(w, Species.Caribou, T(20)), Hungry(w, Species.Caribou, T(20)) };
         bool left = false;
         for (int i = 0; i < 120; i++)
@@ -98,7 +177,7 @@ public class FoodTests
     public void AHerdGrazing_WhileFoodIsNoNeed_LeavesATile_OnceItIsGrazedDown(double grazed, bool leaves)
     {
         var w = Pasture();
-        Pools.SetGrazed(w, new PoolId(T(20), 0), Resource.Usnea, grazed);
+        GrazeDown(w, T(20), grazed);
         var herd = new[] { PlannerTests.Animal(w, Species.Caribou, T(20)), PlannerTests.Animal(w, Species.Caribou, T(20)) };
         foreach (var a in herd) a.Body.CaloriesKcal = 0.4 * Body.CaloriesCapacityKcal(a.Body);
         bool left = false;
@@ -210,6 +289,7 @@ public class FoodTests
     {
         var w = Pasture();
         foreach (var t in w.PoolCache!.Keys.Where(t => t != T(20)).ToList()) w.PoolCache[t] = []; // nowhere better to go
+        w.PoolCache[T(20)] = [new ForagePool("grassland", 1.0, [new(Resource.Tinder, 1, 0.1, 0.2)], new PastureShares(1, 0))]; // grass, what both eat
         var mammoth = Hungry(w, Species.Mammoth, T(20));
         for (int i = 0; i < 3; i++) Hungry(w, Species.Mammoth, T(20));
         var caribou = Hungry(w, Species.Caribou, T(20));
@@ -231,7 +311,7 @@ public class FoodTests
         double mKcal = Fauna.GrazeHere(w, mammoth)!.Value.PerMinute, cKcal = Fauna.GrazeHere(w, caribou)!.Value.PerMinute;
         Sim.Advance(w, 1);
         Assert.Equal((T(30), T(5)), (mammoth.Tile, caribou.Tile));
-        double Grazed(Agent a) => Fauna.Grazes(a.Species).Max(r => Pools.GrazedLevel(w, new PoolId(a.Tile, 0), r));
+        double Grazed(Agent a) => Fauna.Grazes(a.Species).Sum(r => Pools.GrazedLevel(w, new PoolId(a.Tile, 0), r));
         Assert.Equal(Grazed(mammoth) / mKcal, Grazed(caribou) / cKcal, 9);
         Assert.True(Grazed(mammoth) / Grazed(caribou) < 10, "the mammoth grazed its tile down by its mass");
     }
@@ -247,7 +327,7 @@ public class FoodTests
         double bKcal = Fauna.GrazeHere(w, bear)!.Value.PerMinute, cKcal = Fauna.GrazeHere(w, caribou)!.Value.PerMinute;
         Sim.Advance(w, 1);
         Assert.Equal((T(30), T(5)), (bear.Tile, caribou.Tile));
-        double Grazed(Agent a) => Fauna.Grazes(a.Species).Max(r => Pools.GrazedLevel(w, new PoolId(a.Tile, 0), r));
+        double Grazed(Agent a) => Fauna.Grazes(a.Species).Sum(r => Pools.GrazedLevel(w, new PoolId(a.Tile, 0), r));
         Assert.True(Grazed(bear) > 0, "the bear grazed nothing");
         Assert.Equal(Grazed(bear) / bKcal, Grazed(caribou) / cKcal, 9);
     }
@@ -258,7 +338,7 @@ public class FoodTests
     public void ACaribou_NextToATileWithKin_PaysNoCohesionCostThere()
     {
         var w = PlannerTests.Strip();
-        var pool = new ForagePool("pasture", 1.0, [new(Resource.Usnea, 1, 0.1, 0.2)]);
+        var pool = new ForagePool("pasture", 1.0, [new(Resource.Usnea, 1, 0.1, 0.2)], HalfAndHalf);
         w.PoolCache![T(13)] = [pool];
         w.PoolCache[T(18)] = [pool];
         foreach (var _ in Enumerable.Range(0, 2)) PlannerTests.Animal(w, Species.Caribou, T(18, 2)); // fed, on bare ground beside it

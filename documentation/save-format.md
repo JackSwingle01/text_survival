@@ -1,4 +1,4 @@
-Last modified: 2026-12-13
+Last modified: 2026-12-14
 
 # The rebuild's save format
 
@@ -65,6 +65,8 @@ lives in code, and changing any of them is a `MeaningChange`:
 - An `Asleep` severity is the sleep left in ninetieths of the longest collapse (`MaxCollapseMinutes`).
 - `Tissue.Toughness` is units of damage to destroy the tissue whole; `BodyState.BloodPct` is of 70 ml a kilo.
 - Ids (`AgentId`, `TileId`, `FireId`, `EdgeId`, `PoolId`, `StreamName`) are written by their own converters.
+- A `Fodder`, the key of a forage pool's grazing, is written by `FodderConverter`: an item by its `Resource` name,
+  a pasture field by its `Pasture` name in lower case, so renaming a `Pasture` member is a `MeaningChange`.
 - An encounter's `FireCell` is always written, since (0,0) is a cell.
 
 ## After the rebuild is finished

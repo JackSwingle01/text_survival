@@ -33,12 +33,14 @@ public class ContentStrictTests
     [Theory]
     // Comma lists: the stock reader ORs them together ("Prey, Predator" was Predator; "Pine, Oak" was RawFish).
     [InlineData("species.json", "\"role\": \"Predator\"", "\"role\": \"Prey, Predator\"", "no Role 'Prey, Predator'")]
-    [InlineData("species.json", "\"grazes\": [ \"Tinder\" ]", "\"grazes\": [ \"Pine, Oak\" ]", "no Resource 'Pine, Oak'")]
-    [InlineData("species.json", "\"grazes\": [ \"Tinder\" ]", "\"grazes\": [ \"SphagnumMoss, Usnea\" ]", "no Resource 'SphagnumMoss, Usnea'")]
+    [InlineData("species.json", "\"grazes\": [ \"grass\" ]", "\"grazes\": [ \"Pine, Oak\" ]", "no fodder 'Pine, Oak'")]
+    [InlineData("species.json", "\"grazes\": [ \"BirchPolypore\"", "\"grazes\": [ \"SphagnumMoss, Usnea\"", "no fodder 'SphagnumMoss, Usnea'")]
+    [InlineData("species.json", "\"grazes\": [ \"grass\" ]", "\"grazes\": [ \"Grass\" ]", "no fodder 'Grass'")]
     // Case: the stock reader matches names ignoring it.
     [InlineData("items.json", "\"slot\": \"Chest\"", "\"slot\": \"chest\"", "no EquipSlot 'chest'")]
     [InlineData("recipes.json", "\"of\": \"Stick\", \"count\": 4", "\"of\": \"stick\", \"count\": 4", "no Resource 'stick'")]
     [InlineData("forage.json", "\"resource\": \"Usnea\"", "\"resource\": \"usnea\"", "no Resource 'usnea'")]
+    [InlineData("forage.json", "\"pasture\": { \"grass\": 2.4,", "\"pasture\": { \"grass\": -1,", "forage.json Open: pasture below 0")]
     [InlineData("accidents.json", "\"effect\": \"Dazed\"", "\"effect\": \"dazed\"", "no EffectKind 'dazed'")]
     [InlineData("discoveries.json", "\"work\": \"Salvage\"", "\"work\": \"salvage\"", "no StockKind 'salvage'")]
     [InlineData("locations.json", "\"placement\": \"Named\"", "\"placement\": \"named\"", "no Placement 'named'")]
@@ -210,8 +212,9 @@ public class ContentStrictTests
     // ---- 2b. three diets, each with its foods; every herbivore with its grazing list (#122) ----
 
     [Theory]
-    [InlineData("\"diet\": \"Herbivore\", \"grazes\": [ \"Tinder\" ],", "\"diet\": \"Herbivore\",", "species.json Bison: a herbivore needs a grazing list")]
-    [InlineData("\"grazes\": [ \"Tinder\" ]", "\"grazes\": []", "species.json Bison: a herbivore needs a grazing list")]
+    [InlineData("\"diet\": \"Herbivore\", \"grazes\": [ \"grass\" ],", "\"diet\": \"Herbivore\",", "species.json Bison: a herbivore needs a grazing list")]
+    [InlineData("\"grazes\": [ \"grass\" ]", "\"grazes\": []", "species.json Bison: a herbivore needs a grazing list")]
+    [InlineData("\"grazes\": [ \"grass\" ]", "\"grazes\": [ \"grass\", \"Berries\" ]", "species.json Bison: a grazing list names pasture fields or forage items, not both")]
     [InlineData("\"grazeKcalPerMinute\": 35", "\"grazeKcalPerMinute\": 0", "species.json Bison: a grazing list needs grazeKcalPerMinute above 0")]
     // No meat-eater lives on an abstract rate: small game is hunted (#697).
     [InlineData("\"grazeKcalPerMinute\": 0, \"strikeBackResolve\": -0.2, \"chaseLimitSeconds\": 240", "\"grazeKcalPerMinute\": 15, \"strikeBackResolve\": -0.2, \"chaseLimitSeconds\": 240", "species.json Wolf: a grazing list needs grazeKcalPerMinute above 0, and a rate needs a list")]
@@ -240,7 +243,7 @@ public class ContentStrictTests
         Assert.Contains(named, BrokenIn(file, from, to));
 
     [Theory]
-    [InlineData("forage.json", "\"MixedForest\": [", "\"Orphan\": [ { \"resource\": \"Stone\", \"abundance\": 1, \"minKg\": 0.1, \"maxKg\": 0.2 } ],\n \"MixedForest\": [", "forage.json Orphan: no terrain or cave forages it")]
+    [InlineData("forage.json", "\"MixedForest\": {", "\"Orphan\": { \"pasture\": { \"grass\": 0, \"shrub\": 0 }, \"items\": [ { \"resource\": \"Stone\", \"abundance\": 1, \"minKg\": 0.1, \"maxKg\": 0.2 } ] },\n \"MixedForest\": {", "forage.json Orphan: no terrain or cave forages it")]
     [InlineData("discoveries.json", "\"finds\": {", "\"finds\": {\n  \"Orphan\": { \"name\": \"Orphan\", \"work\": \"Salvage\", \"minutes\": 5, \"items\": [ { \"resource\": \"Stone\", \"kgPerUnit\": 0.2 } ] },", "discoveries.json finds Orphan: no draw finds it")]
     [InlineData("discoveries.json", "\"details\": {", "\"details\": {\n  \"orphan\": { \"name\": \"Orphan\", \"work\": \"Detail\", \"minutes\": 5, \"items\": [ { \"resource\": \"Stone\", \"kgPerUnit\": 0.2 } ] },", "discoveries.json details orphan: no terrain draws it")]
     [InlineData("accidents.json", "\"Sprains\": [", "\"Orphan\": [ { \"target\": \"Chest\", \"type\": \"Blunt\", \"amount\": 0.1 } ],\n \"Sprains\": [", "accidents.json Orphan: no crossing draws from it")]
@@ -311,8 +314,8 @@ public class ContentStrictTests
 
         // The cases the review named, cast back the way a careless caller would.
         Assert.False(Content.Tables.Diets[Diet.Omnivore] is List<Resource>);
-        Assert.False(SpeciesTable.Of(Species.Caribou).Grazes is List<Resource>);
-        Assert.False(Content.Tables.Forage["MixedForest"] is List<ForageItem>);
+        Assert.False(SpeciesTable.Of(Species.Caribou).Grazes is List<Fodder>);
+        Assert.False(Content.Tables.Forage["MixedForest"].Items is List<ForageItem>);
         Assert.False(Content.Tables.Accidents["Sprains"] is List<Accident>);
         Assert.False(Content.Tables.StartingClothes is List<KitGear>);
         Assert.False(Content.Tables.Sightings.Alert is List<double>);

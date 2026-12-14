@@ -13,8 +13,8 @@ public class TerrainForageTests
         var plain = Terrain.Plain.Row().Forage!;
         var open = Content.Tables.Forage["Open"];
         Assert.Equal("Open", plain.Table);
-        var atBase = FirstHour(new ForagePool("forage", plain.Density, open));
-        var atOne = FirstHour(new ForagePool("forage", 1.0, open));
+        var atBase = FirstHour(Pools.Pool(plain.Density, open));
+        var atOne = FirstHour(Pools.Pool(1.0, open));
         Assert.Equal(atOne.Keys, atBase.Keys);
         foreach (var (r, kg) in atOne) Assert.Equal(kg, atBase[r], 12);
     }

@@ -455,7 +455,8 @@ public static class Verbs
         return verb is { } v ? [v] : [];
     }
 
-    /// The first thing growing there it grazes; for a body that grazes none of it, the first thing growing there.
+    /// The first item growing there it grazes, else the first item growing there: only the meal's name, as grazing
+    /// takes what the body grazes, a herbivore's pasture or an omnivore's items.
     static Resource Grazed(Agent agent, ForagePool forage)
     {
         var grazes = Fauna.Grazes(agent.Species);

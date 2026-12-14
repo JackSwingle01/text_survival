@@ -22,7 +22,7 @@ public sealed record SpeciesStats(
     Temperament Temperament,
     SpeciesBehavior Behavior,
     Diet Diet,
-    IReadOnlyList<Resource> Grazes,
+    IReadOnlyList<Fodder> Grazes,
     Motion Motion,
     double GrazeKcalPerMinute,
     /// Giving ground with the enemy in reach, it strikes instead of backing off at this resolve or above.

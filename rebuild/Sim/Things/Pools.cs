@@ -6,7 +6,8 @@ namespace Survival;
 /// been drawn from is a delta, in TileState.Pools.
 public abstract record PoolDef(string Name);
 
-public sealed record ForagePool(string Name, double Density, IReadOnlyList<ForageItem> Items) : PoolDef(Name);
+public sealed record ForagePool(string Name, double Density, IReadOnlyList<ForageItem> Items, PastureShares Pasture = default) : PoolDef(Name);
+public sealed record ForageTable(PastureShares Pasture, IReadOnlyList<ForageItem> Items);
 public sealed record ForageItem(Resource Resource, double Abundance, double MinKg, double MaxKg);
 
 public sealed record TreePool(string Name, Resource? Wood, double MinutesToFell, int? Trees = null, double RespawnHoursPerTree = 168) : PoolDef(Name);
@@ -102,8 +103,8 @@ public sealed class ForageState : PoolState
 {
     public double HoursForaged { get; set; }
     public long LastForagedMinute { get; set; }
-    /// Grazing per resource: level 0-1 as of Minute, regrowing linearly after. Sorted, as DropRegrown drops records.
-    public SortedList<Resource, Grazing> Grazed { get; init; } = [];
+    /// Grazing per item or pasture field: level 0-1 as of Minute, regrowing linearly after. Sorted, as DropRegrown drops records.
+    public SortedList<Fodder, Grazing> Grazed { get; init; } = [];
 }
 public readonly record struct Grazing(double Level, long Minute);
 
@@ -200,13 +201,13 @@ public static class Pools
 
         if (tile == m.Camp)
         {
-            pools.Add(new ForagePool("forage", 0.38, MixedForest));
+            pools.Add(Pool(0.38, MixedForestTable));
             return (pools, rng);
         }
         // Open-land sites also keep the terrain's hidden finds, and cave sites the passage's, skipping what the site has.
         if (m.SiteAt(tile) is LocationDef site)
         {
-            pools.AddRange(SitePools(Map.SiteFeatures(seed, m, tile), rng));
+            pools.AddRange(SitePools(Map.SiteFeatures(seed, m, tile), GroundOf(m, tile).Pasture, rng));
             if (site.Placement == Placement.Named) pools.AddRange(Discoveries(terrain, rng, SmallGameAnimals));
             else if (site.Placement == Placement.Cave)
                 pools.AddRange(CaveDiscoveries(rng).Where(d => pools.All(p => p.Name != d.Name) && site.All.OfType<SiteShelter>().All(s => s.Name != d.Name)));
@@ -217,7 +218,7 @@ public static class Pools
         if (m.CaveAt(tile) != Cave.None)
         {
             var forage = m.CaveAt(tile).Row().Forage;
-            pools.Add(new ForagePool("forage", forage.Density, ForageTables[forage.Table]));
+            pools.Add(Pool(forage.Density, ForageTables[forage.Table]));
             pools.AddRange(CaveDiscoveries(rng));
             return (pools, rng);
         }
@@ -240,18 +241,23 @@ public static class Pools
     static ForagePool TerrainForage(Terrain terrain, Rng rng)
     {
         var forage = terrain.Row().Forage ?? throw new InvalidOperationException($"{terrain} has no forage");
-        return new ForagePool("forage", Math.Clamp(Normal(rng, forage.Density, 0.32), 0.1, 2.0), ForageTables[forage.Table]);
+        return Pool(Math.Clamp(Normal(rng, forage.Density, 0.32), 0.1, 2.0), ForageTables[forage.Table]);
     }
+
+    internal static ForagePool Pool(double density, ForageTable table) => new("forage", density, table.Items, table.Pasture);
+
+    static ForageTable GroundOf(GeneratedMap m, TileId tile) =>
+        ForageTables[(m.CaveAt(tile) is var c and not Cave.None ? c.Row().Forage : m.TerrainAt(tile).Row().Forage!).Table];
 
     /// A named site's features as pools, in order. Frozen water is a travel hazard, and a feature with no case below
     /// lays no pool.
-    static IEnumerable<PoolDef> SitePools(IReadOnlyList<SiteFeature> features, Rng rng)
+    static IEnumerable<PoolDef> SitePools(IReadOnlyList<SiteFeature> features, PastureShares pasture, Rng rng)
     {
         foreach (var f in features)
         {
             switch (f)
             {
-                case SiteForage fo: yield return new ForagePool("forage", fo.Density, fo.Items); break;
+                case SiteForage fo: yield return new ForagePool("forage", fo.Density, fo.Items, pasture); break;
                 case SiteTrees t: yield return new TreePool(t.Name, t.Wood, t.MinutesToFell, t.Trees, t.RespawnHoursPerTree); break;
                 case SiteStock { Work: StockKind.Salvage } s:
                     var (items, gear) = RollLoot(Content.Loot[s.Loot!], rng);
@@ -315,8 +321,9 @@ public static class Pools
         return mean + sd * Math.Sqrt(-2.0 * Math.Log(u1)) * Math.Sin(2.0 * Math.PI * u2);
     }
 
-    static readonly IReadOnlyDictionary<string, IReadOnlyList<ForageItem>> ForageTables = Content.Tables.Forage;
-    internal static readonly IReadOnlyList<ForageItem> MixedForest = ForageTables["MixedForest"];
+    static readonly IReadOnlyDictionary<string, ForageTable> ForageTables = Content.Tables.Forage;
+    static readonly ForageTable MixedForestTable = ForageTables["MixedForest"];
+    internal static readonly IReadOnlyList<ForageItem> MixedForest = MixedForestTable.Items;
 
     /// Exponential around the expected hours, so finds vary, capped at MaxRevealFactor times.
     static double RevealAt(Rng rng, double expectedHours)
@@ -518,12 +525,12 @@ public static class Pools
         return Math.Min(def.Density, depleted + hoursSince / ForageRespawnHours * (def.Density - depleted));
     }
 
-    public static double GrazedLevel(World world, PoolId id, Resource r) =>
-        StateOf(world, id) is ForageState s && s.Grazed.TryGetValue(r, out var g)
+    public static double GrazedLevel(World world, PoolId id, Fodder f) =>
+        StateOf(world, id) is ForageState s && s.Grazed.TryGetValue(f, out var g)
             ? Math.Max(0, g.Level - (world.Minute - g.Minute) / 60.0 / ForageRespawnHours) : 0;
 
-    public static void SetGrazed(World world, PoolId id, Resource r, double level) =>
-        StateFor(world, id, () => new ForageState()).Grazed[r] = new Grazing(Math.Clamp(level, 0, 1), world.Minute);
+    public static void SetGrazed(World world, PoolId id, Fodder f, double level) =>
+        StateFor(world, id, () => new ForageState()).Grazed[f] = new Grazing(Math.Clamp(level, 0, 1), world.Minute);
 
     /// Drops grazing regrown to zero, then a forage state with nothing searched or grazed, then the tile's empty
     /// pools: each reads the same gone as kept, so the save holds only what differs.
