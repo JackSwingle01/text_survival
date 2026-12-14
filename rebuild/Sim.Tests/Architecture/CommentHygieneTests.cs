@@ -51,6 +51,7 @@ public class CommentHygieneTests
         ["SiteFeature.cs"] = 23,
         ["Skills.cs"] = 15,
         ["SurvivalContext.cs"] = 15,
+        ["NearbyIndex.cs"] = 13,
         ["Priorities.cs"] = 14,
         ["Tissue.cs"] = 23,
         ["TissueReads.cs"] = 11,
