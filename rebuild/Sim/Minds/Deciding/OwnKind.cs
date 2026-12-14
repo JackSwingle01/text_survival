@@ -59,14 +59,16 @@ internal sealed partial class Deciding
         return new Next(WaitHere, 1, minutes, to, Steps: [new PlanStep(StepVerb.Follow, to, Follows: lead.Id)], Route: [.. routes.RouteTo(to)], RouteMinutes: minutes);
     }
 
+    Next? TalkHere()
+    {
+        if (!Hands) return null;
+        foreach (var other in Nearby.At(world, Here))
+            if (other.Id != Id && Allowed<Talk>(t => t.With == other.Id) is { } talk) return new(talk, Talking.Minutes, Talking.Minutes);
+        return null;
+    }
+
     bool ComingTo(Agent lead) => lead.Mind.Steps is [{ Verb: StepVerb.Follow, Follows: var follows }, ..] && follows == Id;
 
     /// Beside its company: a talk with a person here who will, else waiting on, for the minutes its company takes to fill.
-    Next Beside(double minutes)
-    {
-        if (Hands)
-            foreach (var other in Nearby.At(world, Here))
-                if (other.Id != Id && Allowed<Talk>(t => t.With == other.Id) is { } talk) return new(talk, Talking.Minutes, Talking.Minutes);
-        return LieUpOrWait() with { ForecastMinutes = Math.Max(1, Math.Min(minutes, 24 * 60)) };
-    }
+    Next Beside(double minutes) => TalkHere() ?? Waiting() with { ForecastMinutes = Math.Max(1, Math.Min(minutes, 24 * 60)) };
 }

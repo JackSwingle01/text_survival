@@ -26,7 +26,8 @@ public class FoodTests
         return a;
     }
 
-    /// Sated, its fat at what its kind carries and its stomach full: food is None, as for a person, and it makes no plan for food.
+    /// Sated, its fat at what its kind carries and its stomach full: food is None, as for a person, and it makes no plan for food
+    /// at a priority; a snack is the idle tier's, at none.
     [Theory]
     [InlineData(Species.Caribou)]
     [InlineData(Species.Wolf)]
@@ -40,7 +41,7 @@ public class FoodTests
         Assert.Equal(Priority.None, Priorities.FoodPriority(a, seeingTo: false));
         Minds.Decide(w, a, []);
         Assert.Equal(Priority.None, a.Mind.LastDecision!.Ranked.Where(x => x.Goal == Goal.Food).Select(x => x.Priority).FirstOrDefault());
-        Assert.NotEqual(Goal.Food, a.Mind.Plan?.Goal);
+        Assert.False(a.Mind.Plan is { Goal.Kind: GoalKind.Food, Priority: > Priority.None }, $"{a.Mind.Plan}");
     }
 
     [Fact]
@@ -129,7 +130,7 @@ public class FoodTests
         {
             Sim.Advance(w, 1);
             Assert.True(Priorities.FoodPriority(animal, seeingTo: false) < Priority.Need, "food became a Need");
-            Assert.True(animal.Mind.Plan is null or { Priority: Priority.Want }, $"a plan above Want: {animal.Mind.Plan}");
+            Assert.True(animal.Mind.Plan is null or { Priority: Priority.Want or Priority.None }, $"a plan above Want: {animal.Mind.Plan}");
             left |= animal.Tile != T(20);
         }
         Assert.Equal(leaves, left);

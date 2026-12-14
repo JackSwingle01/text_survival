@@ -15,8 +15,9 @@ public enum GoalKind
     Store,
     Make,
     Explore,
-    Kit,
+    Upkeep,
     March,
+    Kit,
 }
 
 public enum StoreKind { Water, Food, Fuel, Materials }
@@ -37,9 +38,11 @@ public readonly record struct Goal(
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] double Base = 0)
 {
     public static readonly Goal Warmth = new(GoalKind.Warmth), Water = new(GoalKind.Water), Food = new(GoalKind.Food), Rest = new(GoalKind.Rest),
-        Dirty = new(GoalKind.Dirty), Health = new(GoalKind.Health), Company = new(GoalKind.Company), Kit = new(GoalKind.Kit), March = new(GoalKind.March);
+        Dirty = new(GoalKind.Dirty), Health = new(GoalKind.Health), Company = new(GoalKind.Company), Upkeep = new(GoalKind.Upkeep), March = new(GoalKind.March);
 
     /// A camp's own stores, kept by its people unasked.
+    public static readonly Goal Kit = new(GoalKind.Kit), Make = new(GoalKind.Make), Explore = new(GoalKind.Explore);
+
     public static readonly Goal WaterStore = new(GoalKind.Store, StoreKind.Water), FoodStore = new(GoalKind.Store, StoreKind.Food),
         FuelStore = new(GoalKind.Store, StoreKind.Fuel);
 

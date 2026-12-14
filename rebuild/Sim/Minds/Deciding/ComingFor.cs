@@ -19,9 +19,9 @@ internal sealed partial class Deciding
     bool QuarrySensed(PlanStep head) => ComesForPeople
         && (HuntHere() != null || Fauna.Hunger(agent) > StalksHunger && CanMove && PeopleSensed() is { Count: > 0 } people && !people.Contains(head.At));
 
-    /// What its last look turned up that its planners would set out for: someone to come for, or carrion.
+    /// What its last look turned up that its planners would set out for: someone to come for, or carrion while it idles or waits.
     internal bool SawSomethingToGoFor() => CanMove && (ComesForPeople && !HeadedForPeople && (PersonHere() != null || Fauna.Hunger(agent) > StalksHunger && PeopleSensed().Count > 0)
-        || (mind.Plan == null && mind.Steps.Count == 0 || mind.Steps is [{ Verb: StepVerb.Wait }, ..]) && Scavenges && Fauna.Attractor(world, agent) is TileId t && t != Here);
+        || (mind.Plan == null && mind.Steps.Count == 0 || mind.Plan is { Priority: Priority.None } || mind.Steps is [{ Verb: StepVerb.Wait }, ..]) && Scavenges && Fauna.Attractor(world, agent) is TileId t && t != Here);
 
     bool HeadedForPeople => mind.Plan?.Goal == Goal.Food && mind.Steps is [{ Verb: StepVerb.Go } head, ..] && PeopleSensed().Contains(head.At);
 
