@@ -21,10 +21,8 @@ public sealed class Rng
         return z ^ (z >> 31);
     }
 
-    /// Uniform in [0, 1).
     public double NextDouble() => (NextUlong() >> 11) * (1.0 / (1UL << 53));
 
-    /// One of the items, each as likely as its weight; the last where rounding runs the roll past them all.
     public T Pick<T>(IReadOnlyList<T> items, Func<T, double> weight)
     {
         double roll = NextDouble() * items.Sum(weight);
