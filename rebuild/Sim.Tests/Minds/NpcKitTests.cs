@@ -186,6 +186,7 @@ public class NpcKitTests(ITestOutputHelper output)
         TestKit.Give(pack, Resource.Tinder, 0.25);
         Items.Add(pack, Resource.Water, stagnantL, [new HeldEffect(EffectKind.Stagnant, 1, false)]);
         var pile = Items.PileAt(w, camp);
+        TestKit.Remove(pile, Resource.Water);
         TestKit.Give(pile, Resource.Water, 3);
         SetOut(w, npc, camp);
         double carried = Items.Have(pack, Resource.Water);
@@ -205,6 +206,7 @@ public class NpcKitTests(ITestOutputHelper output)
         TestKit.Give(pack, Resource.Tinder, 0.25);
         Items.Add(pack, Resource.Water, 1, [new HeldEffect(EffectKind.Stagnant, 1, false)]);
         var pile = Items.PileAt(w, camp);
+        TestKit.Remove(pile, Resource.Water);
         TestKit.Give(pile, Resource.Water, 0.3);
         SetOut(w, npc, camp);
         Assert.Equal(1, Items.Have(pack, Resource.Water), 6);
