@@ -19,7 +19,7 @@ then those two describe the code as it is, and this spec is the only place the p
 |---|---|---|
 | [Every plan has at least one step](#every-plan-has-at-least-one-step) | #1035 | built in #1087 |
 | [A job is a goal](#a-job-is-a-goal), with [the Want pick](#the-want-pick) and [two-line camp stores](#two-line-camp-stores) | #1036 | the Want pick: built in 693f81f6; two-line camp stores for water and food: built in 8121f85c; the rest built in #1096: goals as records, asked goals at Want with amounts through `AskableJobs`, stores as goals of their own read from the pile alone, the fuel store, the materials store when asked, the dusk report's progress |
-| [The idle tier](#the-idle-tier) | #1037 | built in #PRNUM: the night fire is kept by the night's sleep, through the rest planner; the wait is no plan |
+| [The idle tier](#the-idle-tier) | #1037 | built in #1114: the night fire is kept by the night's sleep, through the rest planner; the wait is no plan |
 | [Camp moves](#camp-moves), with [the radius removed](#the-radius-is-removed) | #1038 | the radius removed: built in bb749034; camp moves planned, blocked by #1037 |
 
 The band's day count, #1039, is a fix of its own outside this spec and blocked by nothing.
