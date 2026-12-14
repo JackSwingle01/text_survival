@@ -35,15 +35,16 @@ internal sealed partial class Deciding
         },
         WaterStore = StoreWanted(Goal.WaterStore, () => Units(WaterStock, CampPile), WaterStock.Amount),
         FoodStore = StoreWanted(Goal.FoodStore, () => Units(FoodStock, CampPile), FoodStock.Amount),
-        FuelStore = StoreWanted(Goal.FuelStore, () => NoCampTonight ? 0 : FuelStoreHeld(Camp), SpareFireHours),
+        FuelStore = StoreWanted(Goal.FuelStore, () => FuelStoreHeld(Camp), SpareFireHours),
         Kit = Hands && KitWanted() ? Priority.Want : Priority.None,
     };
 
     static Priority NoWant(Priority p) => p == Priority.Want ? Priority.None : p;
 
-    /// By day off the march; each counts only what is on the pile, so a stocking trip's Want holds until its haul is unloaded.
+    /// By day off the march, with a camp to bring it home to tonight; each counts only what is on the pile, so a stocking trip's
+    /// Want holds until its haul is unloaded.
     Priority StoreWanted(Goal store, Func<double> heldUnits, double topUpUnits) =>
-        Hands && !OnTheMarch && !Weather.IsDarkOut(world, world.Minute)
+        Hands && !OnTheMarch && !NoCampTonight && !Weather.IsDarkOut(world, world.Minute)
         && StockPriority(heldUnits(), topUpUnits, seeingTo: mind.Plan?.Goal == store) == Priority.Want ? Priority.Want : Priority.None;
 
     /// In hours of fire beyond tonight's, of the fuel at the site alone, as every store reads its pile: the pack's fuel is a haul
