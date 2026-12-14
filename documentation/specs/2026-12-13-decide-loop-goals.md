@@ -1,4 +1,4 @@
-Last modified: 2026-12-13
+Last modified: 2026-12-14
 
 # The decide loop's goals
 

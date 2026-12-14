@@ -131,6 +131,10 @@
           "HoursForaged": 0.04988333293247536,
           "LastForagedMinute": 8,
           "Grazed": {
+            "grass": {
+              "Level": 0.3,
+              "Minute": 166
+            },
             "PineBranch": {
               "Level": 0.5,
               "Minute": 166

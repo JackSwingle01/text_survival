@@ -14,11 +14,6 @@ public class EnumCatchAllTests
     /// enums they switch on.
     static readonly Dictionary<string, (int Count, string Why)> EnumCatchAll = new()
     {
-        ["Injuries.cs:InjuryFor"] = (1, "DamageType"),
-        ["Injuries.cs:SetCondition"] = (1, "TissueKind"),
-        ["Map.cs:Blocked"] = (1, "EdgeType"),
-        ["Map.cs:Describe"] = (1, "Cave"),
-        ["Map.cs:LandformOf"] = (2, "Cave, Terrain"),
         ["Map.cs:Step"] = (1, "Direction"),
         ["Names.cs:Wound"] = (1, "InjuryKind"),
         ["Narration.cs:Change"] = (1, "ChangeKind"),

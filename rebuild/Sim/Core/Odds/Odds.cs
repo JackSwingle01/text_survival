@@ -2,12 +2,6 @@ namespace Survival;
 
 public enum OddsOp { Add, Scale }
 
-public readonly record struct OddsTerm(string Factor, OddsOp Op, double Value)
-{
-    public static OddsTerm Add(string factor, double pct) => new(factor, OddsOp.Add, pct);
-    public static OddsTerm Scale(string factor, double multiplier) => new(factor, OddsOp.Scale, multiplier);
-}
-
 /// A chance (or yield multiplier) as its factors, for the odds sheet. TotalPct is one fold over the
 /// terms in order, so the terms always add up to the total exactly: it is the formula itself.
 public sealed record Odds(string Base, double BasePct, IReadOnlyList<OddsTerm> Terms, double MinPct = 0, double MaxPct = 1)

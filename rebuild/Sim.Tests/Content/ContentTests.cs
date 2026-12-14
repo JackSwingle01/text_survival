@@ -39,8 +39,11 @@ public class ContentTests
         Assert.Empty(t.Diets[Diet.Herbivore]);
         Assert.All(new[] { Species.Fox, Species.Raven, Species.Bear, Species.CaveBear }, s => Assert.Equal(Diet.Omnivore, t.Species[s].Diet));
         Assert.All(new[] { Species.Caribou, Species.Megaloceros, Species.Mammoth, Species.Bison, Species.Hare }, s => Assert.Equal(Diet.Herbivore, t.Species[s].Diet));
-        Assert.All(new[] { Species.Caribou, Species.Megaloceros, Species.Mammoth }, s => Assert.Equal([Resource.Usnea, Resource.Stick, Resource.BirchPolypore], t.Species[s].Grazes));
-        Assert.Equal([Resource.Tinder], t.Species[Species.Bison].Grazes);
+        // Herbivores graze the hidden pasture fields, never an item a person forages.
+        Assert.Equal([Pasture.Grass, Pasture.Shrub], t.Species[Species.Caribou].Grazes);
+        Assert.All(new[] { Species.Mammoth, Species.Bison, Species.GroundSquirrel }, s => Assert.Equal([Pasture.Grass], t.Species[s].Grazes));
+        Assert.All(new[] { Species.Megaloceros, Species.Hare, Species.Ptarmigan }, s => Assert.Equal([Pasture.Shrub], t.Species[s].Grazes));
+        Assert.All(t.Species.Values.Where(r => r.Diet == Diet.Herbivore), r => Assert.All(r.Grazes, f => Assert.Null(f.Item)));
         Assert.All(Enum.GetValues<ShelterKind>(), k => Assert.True(t.ShelterKinds.ContainsKey(k), $"{k} has no shelter kind row"));
         // Every shelter and bedding the old Build path made has a camp recipe placing it.
         var camp = t.MakeRecipes.Where(r => r.Result.Placed).ToList();
@@ -324,7 +327,7 @@ public class ContentTests
     [InlineData("shelters.json", "\"mammoth_hide_tent\": { \"name\"", "\"no_tent\": { \"name\"", "no tent gear kind 'no_tent'")]
     [InlineData("terrain.json", "\"substrate\": \"peat\"", "\"substrate\": \"bog\"", "no substrate 'bog'")]
     [InlineData("terrain.json", "\"table\": \"Wetland\"", "\"table\": \"Swamp\"", "no forage table 'Swamp'")]
-    [InlineData("forage.json", "\"MixedForest\": [", "\"MixedWoods\": [", "no table 'MixedForest', which the code names")]
+    [InlineData("forage.json", "\"MixedForest\": {", "\"MixedWoods\": {", "no table 'MixedForest', which the code names")]
     [InlineData("discoveries.json", "{ \"find\": \"IceSource\"", "{ \"find\": \"IceSauce\"", "no find 'IceSauce'")]
     [InlineData("discoveries.json", "\"gear\": \"wooden_spear\"", "\"gear\": \"iron_spear\"", "no gear kind 'iron_spear'")]
     [InlineData("discoveries.json", "\"Rock\": [ \"stone_pile\", \"stone_pile\"", "\"Rock\": [ \"stone_pile\", \"gold_nugget\"", "no detail 'gold_nugget'")]
@@ -338,7 +341,7 @@ public class ContentTests
         Assert.Contains(named, BrokenIn(file, from, to));
 
     [Theory]
-    [InlineData("forage.json", "\"Rocky\": [", "\"Rocky\": [ null,", "forage.json.Rocky[0] is null")]
+    [InlineData("forage.json", "\"Rocky\": {\n  \"pasture\": { \"grass\": 0.8, \"shrub\": 0.2 },\n  \"items\": [", "\"Rocky\": {\n  \"pasture\": { \"grass\": 0.8, \"shrub\": 0.2 },\n  \"items\": [ null,", "forage.json.Rocky.items[0] is null")]
     [InlineData("items.json", "\"startingClothes\": [", "\"startingClothes\": [ null,", "items.json.startingClothes[0] is null")]
     [InlineData("discoveries.json", "\"Water\": [ \"puddle\"", "\"Water\": [ null, \"puddle\"", "discoveries.json.detailDraws.Water[0] is null")]
     [InlineData("effects.json", "\"Sweating\": { \"severityPerHour\": -2, \"treatmentAboveSeverity\": null, \"holders\": [\"Body\"] }", "\"Sweating\": null", "effects.json.Sweating is null")]
