@@ -31,6 +31,8 @@ public sealed class Memory : IMemory
 
     public bool KnowsGround(TileId tile) => Explored?.Contains(tile) ?? false;
 
+    [JsonIgnore] public bool KnowsAllGround => false;
+
     [JsonIgnore] public int GroundSeenCount => Explored?.Count ?? 0;
 
     public TileMemory? Place(World world, TileId tile) => Places.GetValueOrDefault(tile);

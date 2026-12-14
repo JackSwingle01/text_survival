@@ -182,11 +182,13 @@ public class PlannerTests
         return (double)resting / counted;
     }
 
+    /// Fed, with nothing to do in their hours, they nap once past the idle tier's line, so dusk is not all waking: it is the less asleep.
     [Fact]
     public void Wolves_RestInTheMiddleOfTheDay_AndAreUpAtDusk()
     {
-        Assert.True(RestShare(Species.Wolf, 11, 15) > 0.8, "wolves are up at midday");
-        Assert.True(RestShare(Species.Wolf, 19, 23) < 0.5, "wolves lie up at dusk");
+        double midday = RestShare(Species.Wolf, 11, 15), dusk = RestShare(Species.Wolf, 19, 23);
+        Assert.True(midday > 0.8, $"wolves are up at midday: {midday:0.00}");
+        Assert.True(dusk < midday - 0.15, $"wolves lie up at dusk as at midday: {dusk:0.00} against {midday:0.00}");
     }
 
     [Fact]

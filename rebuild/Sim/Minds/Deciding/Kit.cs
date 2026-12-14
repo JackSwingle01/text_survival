@@ -97,10 +97,10 @@ internal sealed partial class Deciding
 
     /// A Want, never more, and first in the ladder: seen to before every Want and after every Need. A blade at or below
     /// SharpenAtPct, or a sharpen begun whose project holds the blade.
-    bool KitWanted() => (pack.Projects ?? []).Any(p => p.Recipe == Sharpening.Id) || DullBlades().Any();
+    bool UpkeepWanted() => (pack.Projects ?? []).Any(p => p.Recipe == Sharpening.Id) || DullBlades().Any();
 
-    /// The Kit goal: a sharpen begun goes on, else the dullest blade is sharpened.
-    Pursuit ForKit() => GoOnSharpening() ?? BladeToSharpen();
+    /// The Upkeep goal: a sharpen begun goes on, else the dullest blade is sharpened.
+    Pursuit ForUpkeep() => GoOnSharpening() ?? BladeToSharpen();
 
     IEnumerable<string> DullBlades()
     {

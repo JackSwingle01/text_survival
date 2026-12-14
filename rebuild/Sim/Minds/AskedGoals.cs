@@ -43,6 +43,6 @@ public static class AskedGoals
         GoalKind.Make when goal.Recipe != null => (person.Mind.AskedDone, goal.Amount),
         GoalKind.Explore => (Explored(person) - goal.Base, goal.Amount),
         GoalKind.Make or GoalKind.Company or GoalKind.Warmth or GoalKind.Water or GoalKind.Food or GoalKind.Rest or GoalKind.Dirty or GoalKind.Health
-            or GoalKind.Kit or GoalKind.March => null,
+            or GoalKind.Upkeep or GoalKind.March or GoalKind.Kit => null,
     };
 }

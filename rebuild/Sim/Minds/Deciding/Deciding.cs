@@ -168,8 +168,8 @@ internal sealed partial class Deciding(World world, Agent agent, List<WorldEvent
         heldAtItsStep = mind.Plan;
         var plan = heldAtItsStep!;
         var next = WorkSteps() is { } onward ? onward
-            : mind.Plan != null && mind.Steps is [{ Verb: StepVerb.Wait }, ..] ? NothingWanted()
-            : mind.Plan != null && Answer(plan).Step is { } step ? Commit(step)
+            : mind.Plan != null && mind.Steps is [{ Verb: StepVerb.Wait }, ..] ? Waiting()
+            : mind.Plan != null && plan.Priority > Priority.None && Answer(plan).Step is { } step ? Commit(step)
             : (Next?)null;
         if (next is not { } move)
         {
@@ -208,7 +208,7 @@ internal sealed partial class Deciding(World world, Agent agent, List<WorldEvent
             if (Explore() is { } look) return Chose(SetOut(Adopt(new Plan(goal, priority, world.Minute, TimeLimit(look.ForecastMinutes)), look), goal, priority), goal, null);
             Drop(goal, priority, "stuck, with nowhere to explore");
         }
-        return Chose(NoPlan(), null, "nothing else to do");
+        return NoPlan();
     }
 
     /// GLOSSARY: Want pick. One Want is drawn on the agent's own stream, as likely as its goal's weight, Priorities.WantWeight, is
@@ -222,7 +222,7 @@ internal sealed partial class Deciding(World world, Agent agent, List<WorldEvent
             if (PlanFor(goal, Priority.Want).Step is { } step) return Adopted(goal, Priority.Want, step);
             left.Remove(goal);
         }
-        return Chose(NoPlan(), null, "nothing else to do");
+        return NoPlan();
     }
 
     Goal Drawn(List<Goal> wants)
@@ -240,7 +240,7 @@ internal sealed partial class Deciding(World world, Agent agent, List<WorldEvent
         return Chose(first, goal, remake?.Goal == goal ? "its plan remade on news of its own" : null);
     }
 
-    Next NoPlan() => (mind.Plan == null ? WorkSteps() : null) ?? NothingWanted();
+    Next NoPlan() => (mind.Plan == null ? WorkSteps() : null) is { } onward ? Chose(onward, null, "nothing else to do") : Idle();
 
     (Goal Goal, Priority Priority)? remake;
 

@@ -2411,7 +2411,7 @@
           "WaterStore": "None",
           "FoodStore": "None",
           "FuelStore": "None",
-          "Kit": "None",
+          "Upkeep": "None",
           "March": "None",
           "Asked": {
             "Kind": "Company",
@@ -2714,6 +2714,14 @@
         "LearnedOpinions": {
           "3": 0.3
         },
+        "Plan": {
+          "Goal": {
+            "Kind": "Rest"
+          },
+          "Priority": "None",
+          "StartedMinute": 166,
+          "TimeLimitMinutes": 60
+        },
         "Memory": {
           "kind": "native",
           "Sightings": {
@@ -2760,7 +2768,7 @@
           "WaterStore": "None",
           "FoodStore": "None",
           "FuelStore": "None",
-          "Kit": "None",
+          "Upkeep": "None",
           "March": "None",
           "Asked": null,
           "AskedPriority": "None"
@@ -3069,6 +3077,14 @@
         "LearnedOpinions": {
           "2": 0.3
         },
+        "Plan": {
+          "Goal": {
+            "Kind": "Rest"
+          },
+          "Priority": "None",
+          "StartedMinute": 166,
+          "TimeLimitMinutes": 60
+        },
         "Memory": {
           "kind": "native",
           "LastSeen": {
@@ -3108,7 +3124,7 @@
           "WaterStore": "None",
           "FoodStore": "None",
           "FuelStore": "None",
-          "Kit": "None",
+          "Upkeep": "None",
           "March": "None",
           "Asked": null,
           "AskedPriority": "None"
@@ -3471,7 +3487,7 @@
           "WaterStore": "None",
           "FoodStore": "None",
           "FuelStore": "None",
-          "Kit": "None",
+          "Upkeep": "None",
           "March": "None",
           "Asked": null,
           "AskedPriority": "None"

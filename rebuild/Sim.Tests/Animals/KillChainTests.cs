@@ -452,6 +452,7 @@ public class KillChainTests
         var c = Caribou(w, tile);
         double meat = Carcasses.MeatKg(c);
         var start = new TileId(tile.X, tile.Y + 6);
+        (w.PoolCache ??= [])[start] = []; // no berries to snack on, so hunger, not a snack, decides
         var ravens = Animals.Spawn(w, Species.Raven, start, 5);
         Assert.Null(Fauna.RavensAt(w, tile));
         for (int i = 0; i < 6 * 60 && w.Agent(ravens).Tile != tile; i++) Sim.Advance(w, 1);
@@ -585,6 +586,7 @@ public class KillChainTests
         var tile = Map.Step(Map.Step(camp, Direction.East), Direction.East);
         var wolves = Animals.Spawn(w, Species.Wolf, tile, 3);
         var start = new TileId(tile.X - 5, tile.Y);
+        (w.PoolCache ??= [])[start] = []; // no berries to snack on, so hunger, not a snack, decides
         var ravens = Animals.Spawn(w, Species.Raven, start, 4);
         for (int i = 0; i < 6 * 60 && w.Agent(ravens).Tile != w.Agent(wolves).Tile; i++) Sim.Advance(w, 1);
         Assert.Equal(w.Agent(wolves).Tile, w.Agent(ravens).Tile);
