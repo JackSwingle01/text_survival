@@ -24,9 +24,11 @@ import {
   idleOn,
   IDLE_MS,
   sameVerb,
-  WORLD_GEN,
   WORLD_GEN_MAX,
+  CAMP_MAX,
+  SEASONS,
   worldGenNumber,
+  worldGenFrom,
   settlingProgress,
   settleTimeLeft,
   img,
@@ -1830,7 +1832,6 @@ function forageSearch(d, v, f) {
             (l) => (l.kind !== 'rare' && l.icon !== 'ui/foraging') || (l.icon === 'ui/foraging' && finds.length === 0),
           )
         : [];
-  const mood = underway?.mood;
   return `
     <div class="row">${
       running
@@ -1840,15 +1841,13 @@ function forageSearch(d, v, f) {
     <div class="run">
       <div class="runbar ${!running && d.done ? 'ok' : ''}"><span class="fill" style="width:${done * 100}%"></span><span class="ticks10"></span></div>
       <div class="runmeta">${
-        mood
-          ? `<span class="mood ${underway.luck === 'lean' ? 'thin' : 'good'}">${esc(mood)}</span>`
-          : running
-            ? '<span class="mood wait">Searching</span>'
-            : underway?.outcome === 'stopped'
-              ? '<span class="mood wait">Stopped</span>'
-              : underway && (underway.outcome === 'interrupted' || underway.outcome === 'refused') && underway.reason
-                ? `<span class="mood thin">${esc(cap(underway.reason))}</span>`
-                : '<span></span>'
+        running
+          ? '<span class="mood wait">Searching</span>'
+          : underway?.outcome === 'stopped'
+            ? '<span class="mood wait">Stopped</span>'
+            : underway && (underway.outcome === 'interrupted' || underway.outcome === 'refused') && underway.reason
+              ? `<span class="mood thin">${esc(cap(underway.reason))}</span>`
+              : '<span></span>'
       }<span class="num"><span class="${full ? 'minus' : ''}">pack ${pack.packKg.toFixed(1)} / ${pack.capacityKg} kg</span></span></div>
     </div>
     ${ended && finds.length && full ? '<p class="note">Your pack is full: what did not fit is on the ground.</p>' : ''}
@@ -2500,7 +2499,7 @@ async function startNew(seed) {
 
 /** A new game's first view. With the Advanced option on, the settling pass runs first, on the generation screen. */
 async function firstView(seed) {
-  if (!worldGen.settle) return client.newGame(seed);
+  if (!worldGen.settle) return client.newGame({ seed, ...worldGen });
   $('loading').hidden = false;
   $('loadingTitle').textContent = 'Settling the valley';
   $('loadingNote').textContent = 'Making the world';
@@ -2518,9 +2517,8 @@ async function firstView(seed) {
   };
   let began = null;
   try {
-    return await client.newSettledGame(
-      seed,
-      worldGen,
+    return await client.newGame(
+      { seed, ...worldGen },
       (p) => {
         began ??= performance.now(); // the clock starts with the pass, not with building the world
         const lines = settlingProgress(p);
@@ -2586,16 +2584,18 @@ async function resume() {
   );
 }
 
-/** The new-game screen's world-generation choices, kept for every new game this page starts. */
-const worldGen = { ...WORLD_GEN };
+/** The new-game screen's world-generation choices, kept for every new game this page starts: the URL's to begin with. */
+const worldGen = worldGenFrom(params);
 
 /** The Advanced section: shut until opened, as a first-time player has no need of it. */
 const advanced = () =>
   `<div class="adv"><button class="mi adv-row" data-act="advanced" aria-expanded="false"><span></span><span>Advanced</span>${sym('chevron_right', 'adv-chev')}</button>
   <div class="adv-body" id="advBody" hidden>
+    <label class="adv-opt"><span>People at your camp<small>Who made it through the crossing with you.</small></span><input type="number" min="0" max="${CAMP_MAX}" inputmode="numeric" data-gen="camp" value="${worldGen.camp}"></label>
+    <label class="adv-opt"><span>Starting season</span><select data-gen="season">${SEASONS.map((s) => `<option value="${s}"${s === worldGen.season ? ' selected' : ''}>${s}</option>`).join('')}</select></label>
     <label class="adv-opt"><input type="checkbox" data-gen="settle" ${worldGen.settle ? 'checked' : ''}><span>Settle the valley first<small>A band marches for the crossing before you arrive. Takes minutes.</small></span></label>
-    <label class="adv-opt"><span>Days to settle</span><input type="number" min="1" max="${WORLD_GEN_MAX}" inputmode="numeric" data-gen="days" value="${worldGen.days}" ${worldGen.settle ? '' : 'disabled'}></label>
-    <label class="adv-opt"><span>Band size</span><input type="number" min="1" max="${WORLD_GEN_MAX}" inputmode="numeric" data-gen="people" value="${worldGen.people}" ${worldGen.settle ? '' : 'disabled'}></label>
+    <label class="adv-opt"><span>Days to settle</span><input type="number" min="1" max="${WORLD_GEN_MAX}" inputmode="numeric" data-gen="days" data-settle value="${worldGen.days}" ${worldGen.settle ? '' : 'disabled'}></label>
+    <label class="adv-opt"><span>Band size</span><input type="number" min="1" max="${WORLD_GEN_MAX}" inputmode="numeric" data-gen="people" data-settle value="${worldGen.people}" ${worldGen.settle ? '' : 'disabled'}></label>
   </div></div>`;
 
 function openAdvanced(row) {
@@ -2609,8 +2609,10 @@ $('veil').addEventListener('change', (e) => {
   if (!key) return;
   if (key === 'settle') {
     worldGen.settle = e.target.checked;
-    for (const n of $('veil').querySelectorAll('input[type="number"][data-gen]')) n.disabled = !worldGen.settle;
-  } else e.target.value = worldGen[key] = worldGenNumber(e.target.value, worldGen[key]);
+    for (const n of $('veil').querySelectorAll('[data-settle]')) n.disabled = !worldGen.settle;
+  } else if (key === 'season') worldGen.season = e.target.value;
+  else if (key === 'camp') e.target.value = worldGen.camp = worldGenNumber(e.target.value, worldGen.camp, 0, CAMP_MAX);
+  else e.target.value = worldGen[key] = worldGenNumber(e.target.value, worldGen[key]);
 });
 
 async function showStart(note = '') {

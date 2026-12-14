@@ -583,6 +583,19 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         Assert.Equal(["Consciousness −10%", "Core +1.0°F an hour", "Water −20 ml an hour"], v.Body.Effects.Single(e => e.Name == "Feverish").Lines);
     }
 
+    /// Wet below the level that tells the alert over is left out of the effects list, so the list never reads Wet after "You are no longer wet", #1092.
+    [Fact]
+    public void Wet_below_the_level_told_over_is_left_out_of_the_effects_list()
+    {
+        var h = new GameHost();
+        h.NewGame(Seed);
+        var body = h.World.Agent(AgentId.Player).Body;
+        Effects.Set(body, EffectKind.Wet, Body.WetOver - 0.001);
+        Assert.DoesNotContain(Parse(h.View()).Body.Effects, e => e.Name == "Wet");
+        Effects.Set(body, EffectKind.Wet, Body.WetOver);
+        Assert.Contains(Parse(h.View()).Body.Effects, e => e.Name == "Wet");
+    }
+
     /// The scenarios the panels' shots load: a fire with minutes of flame left, and two cuts a severity class apart, #1054.
     [Fact]
     public void The_lowfire_and_wounds_scenarios_hold_what_their_shots_show()

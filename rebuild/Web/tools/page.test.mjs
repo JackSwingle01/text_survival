@@ -3,6 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { followBar, pickOf, tileMenuBody, tileMenuChips } from '../App/wwwroot/tile-menu.js';
+import { createClient } from '../App/wwwroot/client.js';
 import {
   veilKey,
   paceMs,
@@ -24,7 +25,10 @@ import {
   sameVerb,
   WORLD_GEN,
   WORLD_GEN_MAX,
+  CAMP_MAX,
+  SEASONS,
   worldGenNumber,
+  worldGenFrom,
   settleTimeLeft,
   settlingProgress,
   stackIcon,
@@ -122,11 +126,71 @@ test('a verb pressed in one view is found again in the next, by what it is and i
 });
 
 test('the settling pass is off unless the Advanced options turn it on, and a typed number falls back when it is no count', () => {
-  assert.deepEqual(WORLD_GEN, { settle: false, days: 10, people: 20 });
+  assert.deepEqual(WORLD_GEN, { settle: false, days: 10, people: 20, camp: 1, season: 'Summer' });
   assert.equal(worldGenNumber('3', 10), 3);
   assert.equal(worldGenNumber('2.7', 10), 2);
   assert.equal(worldGenNumber('5000', 10), WORLD_GEN_MAX);
   for (const bad of ['', '0', '-2', 'ten']) assert.equal(worldGenNumber(bad, 10), 10, bad);
+});
+
+test('the people at camp take none to ten, and the season one of the four', () => {
+  assert.equal(worldGenNumber('0', 1, 0, CAMP_MAX), 0);
+  assert.equal(worldGenNumber('25', 1, 0, CAMP_MAX), 10);
+  assert.equal(worldGenNumber('-1', 1, 0, CAMP_MAX), 1);
+  assert.deepEqual(SEASONS, ['Winter', 'Spring', 'Summer', 'Fall']);
+});
+
+test('a URL that starts a game at once names the people at camp and the season, over the defaults', () => {
+  assert.deepEqual(worldGenFrom(new URLSearchParams('seed=7')), WORLD_GEN);
+  assert.deepEqual(worldGenFrom(new URLSearchParams('seed=7&camp=10&season=winter')), {
+    ...WORLD_GEN,
+    camp: 10,
+    season: 'Winter',
+  });
+  assert.deepEqual(worldGenFrom(new URLSearchParams('seed=7&camp=0&season=Fall')), {
+    ...WORLD_GEN,
+    camp: 0,
+    season: 'Fall',
+  });
+  assert.deepEqual(worldGenFrom(new URLSearchParams('camp=99&season=monsoon')), { ...WORLD_GEN, camp: 10 });
+  assert.deepEqual(worldGenFrom(new URLSearchParams('camp=ten')), WORLD_GEN);
+});
+
+/** client.js against a stand-in worker: what reaches the game is what was posted. */
+function fakeWorker(answer) {
+  const posted = [];
+  globalThis.Worker = class {
+    postMessage({ id, op, arg }) {
+      posted.push({ op, arg });
+      queueMicrotask(() => this.onmessage({ data: { id, ok: true, value: answer(op, arg) } }));
+    }
+  };
+  return posted;
+}
+
+test('client.newGame posts the one record to the game, and with settle runs the pass to its first view', async () => {
+  let lived = 0;
+  const posted = fakeWorker((op, arg) => {
+    if (op === 'newGame' && !arg.settle) return { minute: 0 };
+    if (op === 'settle') lived += 0.5;
+    if (op === 'newGame' || op === 'settle')
+      return { donePct: lived, days: 1, done: lived >= 1, minutes: lived * 1440 };
+    return { minute: 1440 };
+  });
+  const client = createClient('worker.js');
+  const options = { seed: 7, ...WORLD_GEN, camp: 10, season: 'Winter' };
+  assert.deepEqual(await client.newGame(options), { minute: 0 });
+  assert.deepEqual(posted, [{ op: 'newGame', arg: options }]);
+  posted.length = 0;
+  const heard = [];
+  const settled = { ...options, settle: true, days: 1, people: 4 };
+  assert.deepEqual(await client.newGame(settled, (p) => heard.push(p.donePct)), { minute: 1440 });
+  assert.deepEqual(
+    posted.map((p) => p.op),
+    ['newGame', 'settle', 'settle', 'view'],
+  );
+  assert.deepEqual(posted[0].arg, settled);
+  assert.deepEqual(heard, [0, 0.5, 1]);
 });
 
 test('the generation screen shows the day, who still marches, has crossed and has died, and a bar', () => {

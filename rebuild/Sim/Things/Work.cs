@@ -17,9 +17,6 @@ public sealed class WorkSession
     public Inventory Dropped { get; init; } = new();
     public PoolId? Pool { get; init; }
     public double TargetMinutes { get; init; }
-    /// A forage's luck, rolled once when it begins; 0 for other work.
-    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
-    public double LuckFactor { get; init; }
     /// Every find as it turned up, after focus and yield, for the forage screen; not saved, as the host saves no activity part-way.
     [System.Text.Json.Serialization.JsonIgnore] public List<Find> Finds { get; } = [];
 }
@@ -723,13 +720,6 @@ public static class Work
         var body = agent.Body;
         switch (activity)
         {
-            case Gather g when Pools.Def(world, new PoolId(agent.Tile, g.Pool)) is ForagePool:
-                return new WorkSession
-                {
-                    Activity = activity,
-                    Pool = new PoolId(agent.Tile, g.Pool),
-                    LuckFactor = Pools.RollLuck(world.Rng("work", agent.Id)),
-                };
             case Gather g:
                 return new WorkSession { Activity = activity, Pool = new PoolId(agent.Tile, g.Pool) };
             case WalkAbout:
@@ -897,7 +887,7 @@ public static class Work
                                 double perception = Body.Perception(agent.Body, Fire.AbilityContextFor(world, agent));
                                 double yieldFactor = ForageYield(agent, pack, perception).TotalPct;
                                 var rng = world.Rng("work", agent.Id);
-                                var finds = Pools.Forage(world, id, effective / 60.0, rng, s.LuckFactor, g.Focus);
+                                var finds = Pools.Forage(world, id, effective / 60.0, rng, g.Focus);
                                 var got = new Inventory();
                                 var pieceRng = world.Rng("yield", agent.Id);
                                 foreach (var (r, kg) in Focus(finds, g.Focus, world.Rng("focus", agent.Id)))
@@ -1010,17 +1000,18 @@ public static class Work
             Body.Perception(agent.Body, context), string.Join(", ", Body.PerceptionCosts(agent.Body, context)));
     }
 
+    public static bool IsForage(World world, WorkSession s) => s.Pool is PoolId p && Pools.Def(world, p) is ForagePool;
+
     public static void End(World world, Agent agent, WorkSession s, List<WorldEvent> events)
     {
         if (s.Activity is Butcher b) EndButcher(world, agent, b, s, events);
-        bool foraged = s.Minutes > 0 && s.Pool is PoolId searched && Pools.Def(world, searched) is ForagePool;
+        bool foraged = s.Minutes > 0 && IsForage(world, s);
         if (foraged) EndForage(world, agent, s, events);
-        LuckTier? luck = foraged ? Pools.TierOf(s.LuckFactor) : null;
         double? density = foraged ? Pools.ForageDensity(world, s.Pool!.Value) : null;
         if (!Items.IsEmpty(s.Got))
-            Items.TellReceived(world, agent, s.Got, s.Dropped, events, luck, density);
+            Items.TellReceived(world, agent, s.Got, s.Dropped, events, density);
         else if (foraged)
-            events.Add(new Gathered(world.Minute, agent.Id, agent.Tile, "", luck, density));
+            events.Add(new Gathered(world.Minute, agent.Id, agent.Tile, "", density));
     }
 
     /// Cuts at the carcass's Spoiling and this minute's hands; what is ready goes in the pack now, the rest waits on the carcass.
@@ -1105,12 +1096,4 @@ public static class Work
 
     public const double DayOneFuelKg = 8.0;
 
-    /// The forage's mood line as it stands: lean luck shows at once, good luck once it finds something.
-    public static string? Mood(WorkSession s)
-    {
-        if (s.LuckFactor <= 0) return null;
-        var tier = Pools.TierOf(s.LuckFactor);
-        bool shows = tier == LuckTier.Lean || (tier != LuckTier.Normal && (Items.HasResources(s.Got) || Items.HasResources(s.Dropped)));
-        return shows ? Content.Tables.Foraging.Luck[tier] : null;
-    }
 }

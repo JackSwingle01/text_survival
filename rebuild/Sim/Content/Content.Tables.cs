@@ -97,7 +97,7 @@ public static partial class Content
     sealed record DiscoveriesFile(Dictionary<string, FindDef> Finds, Dictionary<string, FindDef> Details,
         Dictionary<string, IReadOnlyList<DiscoveryDraw>> Terrains, IReadOnlyList<DiscoveryDraw> Cave, IReadOnlyList<DealtFind> CavePerMap,
         Dictionary<string, IReadOnlyList<string>> DetailDraws, IReadOnlyList<string> ExamineOnly);
-    sealed record ForagingFile(IReadOnlyList<QualityRow> Quality, string Failure, Dictionary<string, string> Luck,
+    sealed record ForagingFile(IReadOnlyList<QualityRow> Quality, string Failure,
         Dictionary<string, string> Hints, Dictionary<string, string> Tutorials, IReadOnlyList<SearchBand> SearchBands);
     sealed record RecipeFileRow(string Name, MakeCategory Category, IReadOnlyList<InputRow> Inputs, IReadOnlyList<Capability> Tools,
         IReadOnlyList<Requirement> Requires, int Minutes, ResultRow Result, IReadOnlyList<string> Outcomes, IReadOnlyList<Capability>? Faster = null,
@@ -188,7 +188,6 @@ public static partial class Content
         var names = NameTable(nameRows, problems);
         var personNames = PersonNames(nameRows, problems);
         var activityNames = ActivityNameTable(nameRows, problems);
-        var luck = Keyed<LuckTier, string>(foraging.Luck, "foraging.json luck", problems);
         var hints = Keyed<Resource, string>(foraging.Hints, "foraging.json hints", problems, complete: true);
         var tutorials = Keyed<Tutorial, string>(foraging.Tutorials, "foraging.json tutorials", problems, complete: true);
         var healDays = Keyed<InjuryKind, double>(injuries.HealDays, "injuries.json healDays", problems, complete: true);
@@ -211,7 +210,7 @@ public static partial class Content
         problems.AddRange(ForageProblems(forage));
         problems.AddRange(DiscoveryProblems(discoveries, draws, detailDraws, terrains, items.Gear, loot, locations));
         problems.AddRange(AccidentProblems(accidents));
-        problems.AddRange(ForagingProblems(foraging, luck));
+        problems.AddRange(ForagingProblems(foraging));
         problems.AddRange(InjuryProblems(healDays, skinDays));
         problems.AddRange(InfectionProblems(injuries.Infection));
         problems.AddRange(WeatherProblems(conditions));
@@ -260,7 +259,7 @@ public static partial class Content
                 ReadOnly(draws), discoveries.Cave, discoveries.CavePerMap, ReadOnly(detailDraws), discoveries.ExamineOnly),
             new ReadOnlyDictionary<string, IReadOnlyList<Accident>>(accidents),
             makeRecipes, ReadOnly(names), ReadOnly(pieceWords), ReadOnly(groupWords), personNames, ReadOnly(activityNames),
-            new ForagingTables(foraging.Quality, foraging.Failure, ReadOnly(luck), ReadOnly(hints), ReadOnly(tutorials), foraging.SearchBands),
+            new ForagingTables(foraging.Quality, foraging.Failure, ReadOnly(hints), ReadOnly(tutorials), foraging.SearchBands),
             new InjuryHealing(ReadOnly(healDays), ReadOnly(skinDays)),
             injuries.Infection,
             ReadOnly(conditions));
@@ -322,16 +321,13 @@ public static partial class Content
         }
     }
 
-    /// foraging.json: words for every band, highest first; a failure line; a mood for every
-    /// luck but Normal; search bands rising.
-    static IEnumerable<string> ForagingProblems(ForagingFile f, Dictionary<LuckTier, string> luck)
+    /// foraging.json: words for every band, highest first; a failure line; search bands rising.
+    static IEnumerable<string> ForagingProblems(ForagingFile f)
     {
         for (int i = 1; i < f.Quality.Count; i++)
             if (f.Quality[i].AtLeast >= f.Quality[i - 1].AtLeast) yield return $"foraging.json quality: {f.Quality[i].Word} is not below {f.Quality[i - 1].Word}";
         if (f.Quality.Count == 0 || f.Quality[^1].AtLeast != 0) yield return "foraging.json quality: the last word starts at 0";
         if (string.IsNullOrWhiteSpace(f.Failure)) yield return "foraging.json failure: no line";
-        foreach (var t in Enum.GetValues<LuckTier>())
-            if ((t == LuckTier.Normal) == luck.ContainsKey(t)) yield return $"foraging.json luck: {t} {(t == LuckTier.Normal ? "says nothing" : "needs its line")}";
         for (int i = 1; i < f.SearchBands.Count; i++)
             if (f.SearchBands[i].BelowPct <= f.SearchBands[i - 1].BelowPct) yield return "foraging.json searchBands: not rising";
     }

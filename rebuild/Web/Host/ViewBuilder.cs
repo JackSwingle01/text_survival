@@ -301,7 +301,7 @@ sealed class ViewBuilder(World world, int gen, AgentId? who = null)
 
     static IEnumerable<EffectDto> EffectsOf(BodyState b) =>
     [
-        .. b.Effects.Where(e => e.Severity > 0.01).Select(e => new EffectDto(Names.Title(e.Kind), Math.Round(e.Severity, 2), EffectLines(b, e))),
+        .. b.Effects.Where(e => e.Severity > 0.01 && (e.Kind != EffectKind.Wet || e.Severity >= Body.WetOver)).Select(e => new EffectDto(Names.Title(e.Kind), Math.Round(e.Severity, 2), EffectLines(b, e))),
         .. Bleeding.Level(b) is var bleeding and > 0.01 ? [new EffectDto("Bleeding", Math.Round(bleeding, 2), [$"Blood {Names.Pct(b.BloodPct)}"])] : Array.Empty<EffectDto>(),
     ];
 
@@ -453,13 +453,12 @@ sealed class ViewBuilder(World world, int gen, AgentId? who = null)
         }
         if (underway.Activity is Gather g && !underway.Finished && Work.StockMinutesLeft(world, _player, g) is int stockLeft) total = Math.Min(total ?? int.MaxValue, underway.Done + stockLeft);
         var session = underway.Session;
-        var finds = session?.LuckFactor > 0
+        var finds = session != null && Work.IsForage(world, session)
             ? session.Finds.GroupBy(x => x.Resource).OrderBy(g => g.Min(x => x.Minute))
                 .Select(g => new FindDto(g.Key.ToString(), Names.Of(g.Key), StackKind(g.Key), g.Count(), Math.Round(g.Sum(x => x.Kg), 2), Items.IsDiscrete(g.Key) ? $"×{g.Count()}" : Names.Measure(g.Key, g.Sum(x => x.Kg)))).ToList()
             : null;
         return new UnderwayDto(underway.Label, underway.Kind, underway.Done, total, underway.Finished, underway.Outcome, underway.Reason, underway.From.X, underway.From.Y, underway.Dir is { } dir ? Words.Code(dir) : null,
-            finds, session == null ? null : Work.Mood(session),
-            finds == null ? null : Words.Code(Pools.TierOf(session!.LuckFactor)));
+            finds);
     }
 
     static string Ago(long minutes) => minutes < 60 ? $"{minutes} min ago" : $"{minutes / 60} h ago";

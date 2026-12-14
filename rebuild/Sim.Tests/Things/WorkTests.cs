@@ -360,7 +360,7 @@ public class WorkTests
 
     /// Perception, light and tools are read every minute of foraging, as impairment is: two hours
     /// from 16:00 or into the dusk from 19:00 come out the same in one step, four, or a hundred and twenty,
-    /// the search held between its steps so it is one search with one luck.
+    /// the search held between its steps so it is one search.
     [Theory, InlineData(16), InlineData(19)]
     public void Foraging_InOneStepOrMany_ComesOutTheSame(int startHour)
     {

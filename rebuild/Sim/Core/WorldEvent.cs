@@ -107,7 +107,6 @@ public sealed record Frostbitten(long Minute, AgentId Who, TileId Tile, string R
 public sealed record CrossedThePass(long Minute, AgentId Who, TileId Tile) : WorldEvent(Minute, Tile);
 
 public sealed record Gathered(long Minute, AgentId Who, TileId Tile, string What,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] LuckTier? Luck = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] double? Density = null) : WorldEvent(Minute, Tile);
 public sealed record TutorialShown(long Minute, AgentId Who, TileId Tile, Tutorial Tutorial,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] double? Kg = null) : WorldEvent(Minute, Tile);

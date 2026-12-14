@@ -431,7 +431,7 @@ public static class Report
         return rows;
     }
 
-    /// The mean of HaulSampleHours fresh first hours through Pools.Forage, one luck each, as a search rolls it.
+    /// The mean of HaulSampleHours fresh first hours through Pools.Forage.
     static Dictionary<Resource, double> SampledHour(ForagePool pool, int seed, string ground, ForageFocus focus = ForageFocus.General)
     {
         var (w, id) = HaulWorld(pool, seed);
@@ -440,9 +440,8 @@ public static class Report
         for (int h = 0; h < HaulSampleHours; h++)
         {
             w.Tiles.Clear();
-            double luck = Pools.RollLuck(rng);
             for (int m = 0; m < 60; m++, w.Minute++)
-                foreach (var (r, found) in Pools.Forage(w, id, 1 / 60.0, rng, luck, focus)) kg[r] = kg.GetValueOrDefault(r) + found / HaulSampleHours;
+                foreach (var (r, found) in Pools.Forage(w, id, 1 / 60.0, rng, focus)) kg[r] = kg.GetValueOrDefault(r) + found / HaulSampleHours;
         }
         return kg;
     }
