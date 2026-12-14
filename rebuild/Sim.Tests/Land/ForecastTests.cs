@@ -4,7 +4,7 @@ using static Survival.Tests.Verification.ConservationWorlds;
 
 namespace Survival.Tests;
 
-/// The forecasts the NPC planner reads (GLOSSARY: Forecast): each moves the right way with what it reads,
+/// The forecasts the NPC planner reads: each moves the right way with what it reads,
 /// and agrees with what its own system then does.
 public class ForecastTests
 {
@@ -20,7 +20,7 @@ public class ForecastTests
 
     static Agent Me(World w) => w.Agent(P);
 
-    /// The world minute of this time of day on the first day (minute 0 is 09:00).
+    /// The world minute of this time of day on the first day.
     static long Clock(int minuteOfDay) => ((minuteOfDay - Weather.MinuteOfDay(0)) % 1440 + 1440) % 1440;
 
     static void Give(World w, params (Resource Resource, double Kg)[] kgs)
@@ -98,7 +98,7 @@ public class ForecastTests
 
     static FireState Clone(FireState f) => new() { Tile = f.Tile, Pit = f.Pit, BurningKg = new(f.BurningKg), UnburnedKg = new(f.UnburnedKg) };
 
-    /// A piece of tinder goes into the pit whole, so a strike is held to the pit's room as a top-up is (#142 review).
+    /// A piece of tinder goes into the pit whole, so a strike is held to the pit's room as a top-up is.
     [Fact]
     public void AStrike_NeverPutsMoreTinderInThePit_ThanItHasRoomFor()
     {
@@ -136,7 +136,7 @@ public class ForecastTests
         var w = At();
         Give(w, (Resource.BirchBranch, 5), (Resource.Stick, 0.05), (Resource.Tinder, 1));
         var pit = w.Fires[PitWith(w, Resource.BirchBranch, Fire.MaxFuelKg(PitType.Open) - 0.1)];
-        // A log goes on whole or not at all: a nearly full fire refuses it, naming the room a log needs (#142).
+        // A log goes on whole or not at all: a nearly full fire refuses it, naming the room a log needs.
         var refused = Sim.Refusal(w, new AddFuel(P, Resource.BirchBranch, 1));
         Assert.Equal("the fire has no room for a whole birch branch", refused?.Reason);
         var room = Assert.IsType<MissingState>(refused!.Missing);
@@ -237,7 +237,7 @@ public class ForecastTests
     }
 
     /// On any ground, under any focus, for any search length, the forecast and the mean of searches agree on what is
-    /// brought in of the focus's category and of the rest (#286: a focus turns up more of its category). Each case
+    /// brought in of the focus's category and of the rest. Each case
     /// searches the same hours in all, and a side is judged only on enough finds that 20% is about four spreads.
     [Fact]
     [Trait("Category", TestCategories.LongRun)]
@@ -355,7 +355,7 @@ public class ForecastTests
         w.Minute = Clock(9 * 60);
         Assert.Empty(Work.ExpectedGather(w, Me(w), new Gather(P, 0), 30)); // it comes down at 40 minutes
         var down = Work.ExpectedGather(w, Me(w), new Gather(P, 0), 45);
-        Assert.False(down.ContainsKey(Resource.BirchFirewood)); // down, but no piece cut yet (60 minutes over 9 pieces)
+        Assert.False(down.ContainsKey(Resource.BirchFirewood)); // down, but no piece cut yet
         Assert.True(down[Resource.Stick] > 0);
         var felled = Work.ExpectedGather(w, Me(w), new Gather(P, 0), 120);
         Assert.Equal(Pools.ExpectedChop(w, new PoolId(Camp(w), 0), double.MaxValue), felled); // the whole tree
@@ -433,7 +433,7 @@ public class ForecastTests
     }
 
     /// Settled snow near camp under a dry sky, with every east-west edge near camp trodden hard, where a trail still
-    /// pays a little. A crossing goes at each minute's price (#288): snow falling into a trail, or loose snow settling,
+    /// pays a little. A crossing goes at each minute's price: snow falling into a trail, or loose snow settling,
     /// changes the ground on the way, so this snow is packed nearly hard and barely settles.
     static World TroddenSnow()
     {
@@ -550,7 +550,7 @@ public class ForecastTests
         var corner = new TileId(start.X - 1, start.Y + 1);
         var raven = Agents.SpawnGroup(w, Species.Raven, start, 3)[0];
         var path = Trip.Routes(w, raven).RouteTo(corner);
-        Assert.Equal([new TileId(start.X - 1, start.Y), corner], path); // (x-1, y) sorts before (x, y+1)
+        Assert.Equal([new TileId(start.X - 1, start.Y), corner], path); // the step along x sorts before the step along y
         var again = TestWorlds.Load(Save.ToJson(w));
         Assert.Equal(path, Trip.Routes(again, raven).RouteTo(corner));
     }
@@ -559,8 +559,8 @@ public class ForecastTests
 
     static double KcalHeld(BodyState b) => b.CaloriesKcal + b.FatKg * Body.KcalPerKgFat + b.MuscleKg * Body.KcalPerKgMuscle;
 
-    /// A hungry wolf on a pile of meat and berries eats what Fauna.StoreAt says: a minute's 0.1 kg of the richest food its
-    /// diet takes there (the meat, torn off a cut), less its burn; the berries stay.
+    /// A hungry wolf on a pile of meat and berries eats what Fauna.StoreAt says: a minute's 0.1 kg of meat torn off a
+    /// cut, less its burn; the berries stay.
     [Fact]
     public void APile_AgreesWithWhatTheAnimalEatsThere()
     {
@@ -647,7 +647,7 @@ public class ForecastTests
         Assert.Equal(before - Body.WaterLossMlPerMinute(caribou.Body, sleeping: false) + water.PerMinute, caribou.Body.HydrationMl, 6);
     }
 
-    /// Snow pays water slower, and every ml costs what melting and warming it costs (Work.SnowKcalPerMl): a wolf, which
+    /// Snow pays water slower, and every ml costs what melting and warming it costs: a wolf, which
     /// does not graze, loses its burn and the snow's kcal and nothing else.
     [Fact]
     public void Water_FromSnow_AgreesWithWhatTheAnimalDrinks_AndWhatItCosts()
@@ -666,8 +666,7 @@ public class ForecastTests
     }
 
     /// Fourteen hungry caribou on the only half-grazed lichen tile, over its capacity: each takes what Fauna.GrazeHere says,
-    /// its full rate x what is left x capacity ÷ load (decision on #83, 2026-11-24: twenty caribou's intake on an average
-    /// tile, x what is left; load by intake), less its minute's burn.
+    /// its full rate x what is left x capacity ÷ load, less its minute's burn.
     [Fact]
     public void Grazing_WithCrowding_AgreesWithWhatTheAnimalEats()
     {
@@ -706,7 +705,7 @@ public class ForecastTests
         Assert.Equal(before - rest, wolf.Body.SleepDebtMinutes, 6);
     }
 
-    /// Combat.KillChance and Combat.InjuryChance against fresh headless pack hunts (trials the tables were not measured on): each
+    /// Combat.KillChance and Combat.InjuryChance hold on fresh headless pack hunts the tables were not measured on: each
     /// within three standard deviations of 100 hunts. A pair against a herd of bison, three and six against it, a lone wolf on
     /// caribou, hyenas on megaloceros, a lone hyena on megaloceros, a lone sabre-tooth on caribou.
     [Theory]
@@ -824,7 +823,7 @@ public class ForecastTests
 
     // ---- Stations: the finish of a transformation ----
 
-    /// The finish the fire's menu shows for the piece on it (its Take back), and the minute it then finishes, if
+    /// The finish the fire's menu shows for the piece on it, and the minute it then finishes, if
     /// within a day. Nobody tends the fire: the forecast assumes everything else stays as it is.
     static (long? Forecast, long? Finished) CookOn(Resource fuel, double burningKg)
     {
@@ -932,7 +931,7 @@ public class ForecastTests
         Assert.Null(finished);
     }
 
-    /// A wet hide dries on the rack before it cures (Wetness.TooWetToWork), and the forecast counts those hours.
+    /// A wet hide dries on the rack before it cures, and the forecast counts those hours.
     [Theory]
     [InlineData(0.0)]
     [InlineData(0.25)]

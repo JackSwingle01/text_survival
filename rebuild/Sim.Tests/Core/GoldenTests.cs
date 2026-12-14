@@ -1,17 +1,16 @@
 namespace Survival.Tests;
 
-/// Exact outputs of the old game (HeatSourceFeature, SurvivalProcessor.Process, Location.GetTemperature
-/// plus SurvivalContext), captured by running the old code on the same inputs. A port drift shows here first.
+/// Exact outputs of the old game, captured by running the old code on the same inputs. A port drift shows here first.
 public class GoldenTests
 {
     const int Digits = 6;
 
     // Old HeatSourceFeature(Stone): 0.05 kg birch bark + 1 kg kindling lit, 3 kg pine at minute 8,
-    // 4 kg birch at 40, 3 kg oak at 90. (minute, temp °F, burning kg, unburned kg, charcoal kg, phase)
-    // Two departures from the old capture, both old bugs: the fire burns at the old total rate but shares it by table
-    // rate times mass, so the bark and kindling go first and the logs after (old game: every fuel lost the same fraction
-    // of itself); and a minute that takes the fire past a size band burns at the bigger band's rate only until the edge
-    // (old game: the whole minute).
+    // 4 kg birch at 40, 3 kg oak at 90. Columns: minute, temp °F, burning kg, unburned kg, charcoal kg, phase.
+    // Two departures from the old capture, both old bugs. The old fire lost the same fraction of every fuel; this
+    // one burns at the old total rate but shares it by table rate times mass, so the bark and kindling go first and
+    // the logs after. The old fire burned a whole minute that took it past a size band at the bigger band's rate;
+    // this one does so only until the edge.
     public static readonly TheoryData<int, double, double, double, double, string> FireTrajectory = new()
     {
         { 5, 416.87113450156596, 0.9491438760539646, 0, 0, "Low" },
@@ -44,14 +43,15 @@ public class GoldenTests
         Assert.Equal(phase, Fire.Phase(f).ToString());
     }
 
-    // Old SurvivalProcessor.Process(body, ctx, 1 minute) on a baseline human. Inputs, then
-    // (core °F delta, hydration ml delta, calories kcal delta, clothing buffer delta, wetness after).
+    // Old SurvivalProcessor.Process(body, ctx, 1 minute) on a baseline human. Inputs, then the
+    // core °F delta, hydration ml delta, calories kcal delta, clothing buffer delta and wetness after.
     public static readonly TheoryData<string, double[], bool, double[]> ProcessCases = new()
     {
         // inputs: air °F, wind level, fire bonus °F, clo, clothing kg, core °F, wetness, buffer, activity
         // Departures from the old capture: with no wind chill in the air, the wind's convection and its push through
-        // clothing are re-fitted (WindTests), so each case in wind loses more through the skin than the old body did; and
-        // wet clothing dries a little in any weather, slower the colder. Still air (sweating) is the old body's.
+        // clothing are re-fitted, so each case in wind loses more through the skin than the old body did; and
+        // wet clothing dries a little in any weather, slower the colder. The sweating case has no wind, so its skin
+        // loses what the old body's did.
         { "cold still", [14, 0.15, 0, 2.0, 3.0, 98.6, 0, 0.3, 1.0], false,
             [0, -1.7361111111111112, -1.2131944444444445, -0.0037304187803896944, 0] },
         { "cold windy wet", [0, 0.6, 0, 1.0, 3.0, 97.5, 0.6, 0.0, 1.0], false,
@@ -92,15 +92,15 @@ public class GoldenTests
         Assert.True(Math.Abs(expected[4] - wet) < 1e-6, $"{name}: wetness {wet} vs old {expected[4]}");
     }
 
-    /// Old effective temperature at a fire, through the whole old path: Location.GetTemperatureBreakdown
-    /// on an exposed tile (NWS wind chill, sun, then the pit's heat at 40% for open air), then SurvivalContext
-    /// adding the pit again at FireProximity 2 against that warmed air. Open pit, bark + kindling + 3 kg birch,
-    /// 30 minutes of burning, -10°C clear, wind 0.149, cloud 0.3, at 09:00 July 1 (world minute 0). Captured from the old code.
+    /// Old effective temperature at a fire, through the whole old path. Location.GetTemperatureBreakdown on an exposed
+    /// tile applied NWS wind chill, sun, then the pit's heat at 40% for open air; SurvivalContext then added the pit
+    /// again at FireProximity 2 against that warmed air. Open pit, bark + kindling + 3 kg birch, 30 minutes of burning,
+    /// -10°C clear, wind 0.149, cloud 0.3, at world minute 0, 09:00 July 1. Captured from the old code.
     [Fact]
     public void EffectiveHeatOnAnExposedTile_MatchesOld()
     {
         // Departures from the old capture: the bark and kindling burn first, so a little more birch is left at minute 30;
-        // and the exposed air holds no wind chill, and the fire warms it from there (its constants unchanged).
+        // and the exposed air holds no wind chill, and the fire warms it from there with the old constants.
         const double ExposedF = 21.742819253992693, WarmedAirF = 33.22736122787278, EffectiveF = 89.80027169639317;
         var world = TestWorlds.New(1);
         world.FixedWeather = new WeatherSample(0, WeatherCondition.Clear, -10, 3 / 20.1, 0, 0.3, WindDirection.North);
@@ -113,7 +113,7 @@ public class GoldenTests
         for (int m = 1; m <= 30; m++) Fire.Tick(f, new FireId(0), m, events);
         world.Fires[new FireId(world.NextFireId++)] = f;
 
-        // An exposed tile: WeatheredAirF's defaults. (The camp tile's own air is the next test.)
+        // An exposed tile: WeatheredAirF's defaults.
         var w = TestKit.WarmthFor(world, AgentId.Player);
         var sky = Weather.At(world, world.Minute);
         double airF = Exposure.WeatheredAirF(sky);
@@ -123,13 +123,13 @@ public class GoldenTests
         Assert.Equal(EffectiveF, warmedF + 2.0 * Fire.HeatOutputF(f, warmedF), Digits);
     }
 
-    /// The same fire and sky at the camp tile itself (old Location with WindFactor 0.4 and
-    /// OverheadCoverLevel 0.3, no shelter), and the open air there and at The Pass Proper (wind 2,
-    /// -15 °F). Captured from the old Location.GetTemperatureBreakdown (tmp harness p2fix/oldcamp).
+    /// The same fire and sky at the camp tile itself, and the open air there and at The Pass Proper. The old camp
+    /// Location had WindFactor 0.4, OverheadCoverLevel 0.3 and no shelter; The Pass Proper had wind 2 and -15 °F.
+    /// Captured from the old Location.GetTemperatureBreakdown.
     [Fact]
     public void EffectiveHeatAtTheCampTile_MatchesOld()
     {
-        // The Pass Proper's air holds no wind chill. Camp's wind (under 3 mph) was below the old chill's, so camp is still the old air.
+        // The Pass Proper's air holds no wind chill. Camp's wind was under 3 mph, where the old chill began, so camp is still the old air.
         const double OldCampAirF = 19.419973477794883, PassProperAirF = 6.7428192539926934;
         // The bark and kindling burn first, as above.
         const double CampWarmedAirF = 30.93889127534193, CampEffectiveF = 87.68113722097718;

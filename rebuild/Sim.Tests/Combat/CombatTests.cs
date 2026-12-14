@@ -1,7 +1,5 @@
 namespace Survival.Tests;
 
-/// Ported from text_survival.Tests/Combat (HeadlessCombatTests, PreyBehaviorTests, EncounterTacticsTests)
-/// and the mechanical part of Companions/CompanionCombatTests, plus the agent-model rules the rebuild adds.
 public class CombatTests
 {
     internal static (World World, TileId Tile) Field(int seed = 1) => Field(TestWorlds.Bare(seed));
@@ -18,7 +16,7 @@ public class CombatTests
         return (world, tile);
     }
 
-    /// Animals spawned together on a tile (Agents.SpawnGroup), in id order: one agent each.
+    /// Animals spawned together on a tile, in id order: one agent each.
     internal static Animals Group(World world, Species species, int count, TileId tile) => new(Agents.SpawnGroup(world, species, tile, count));
 
     /// Average-sized animals, every one of them.
@@ -65,7 +63,7 @@ public class CombatTests
             distance, Awareness.Engaged, b);
     }
 
-    // ---- setup (old HeadlessCombatTests) ----
+    // ---- setup ----
 
     [Fact]
     public void Create_PutsTeamsAtRequestedDistance()
@@ -180,7 +178,7 @@ public class CombatTests
         }
     }
 
-    // ---- prey (old PreyBehaviorTests) ----
+    // ---- prey ----
 
     [Theory]
     [InlineData(Species.Hare)]
@@ -204,7 +202,7 @@ public class CombatTests
         Assert.Equal(fitness, Body.Fitness(w.Agent(AgentId.Player).Body, Species.Human));
     }
 
-    /// Block and Dodge are no longer actions (combat round 1): every aware fighter defends itself when struck.
+    /// Block and Dodge are no longer actions: every aware fighter defends itself when struck.
     [Fact]
     public void NoFighterChoosesToBlockOrDodge()
     {
@@ -265,7 +263,7 @@ public class CombatTests
         Assert.Equal(Awareness.Unaware, B(e).Awareness); // nothing moving, nothing to notice
     }
 
-    // ---- placement and pursuit (old EncounterTacticsTests) ----
+    // ---- placement and pursuit ----
 
     static (World W, Encounter E) Tactics(int wolves = 1, int allies = 0)
     {
@@ -437,7 +435,7 @@ public class CombatTests
         Assert.Empty(events.OfType<Injured>());
     }
 
-    // ---- companions (old CompanionCombatTests, the mechanical part) ----
+    // ---- companions ----
 
     [Fact]
     public void RepeatedRetreatCallsCannotStackBoldnessPenalties()
@@ -522,7 +520,7 @@ public class CombatTests
     }
 
     [Theory]
-    // Flee at any distance, and Intimidate from Near out (combat round 1).
+    // Flee at any distance, and Intimidate from Near out.
     [InlineData(1, new[] { CombatAction.Wait, CombatAction.Advance, CombatAction.Retreat, CombatAction.Attack, CombatAction.Shove, CombatAction.Flee })]
     [InlineData(2, new[] { CombatAction.Wait, CombatAction.Advance, CombatAction.Retreat, CombatAction.Attack, CombatAction.Intimidate, CombatAction.Flee })]
     [InlineData(10, new[] { CombatAction.Wait, CombatAction.Advance, CombatAction.Retreat, CombatAction.Throw, CombatAction.ThrowStone, CombatAction.Intimidate, CombatAction.Flee })]
@@ -560,7 +558,7 @@ public class CombatTests
     {
         var (w, t) = Field();
         var e = PlayerVs(w, t, Species.Wolf, 20);
-        Me(e).Position = new Cell(25, 25); // the middle of the field: no edge needed (combat round 1)
+        Me(e).Position = new Cell(25, 25); // the middle of the field: no edge needed
         B(e).BoldnessDelta = -2; // nothing gives chase: the run is the whole cost
         var body = w.Agent(AgentId.Player).Body;
         double debt = body.SleepDebtMinutes, kcal = body.CaloriesKcal;
@@ -725,13 +723,13 @@ public class CombatTests
     [Fact]
     public void AUnitIsNotItsOwnAlly()
     {
-        // Old game: a lone wolf counted itself as an ally (2.51), and its own wound made it bolder.
+        // Old game: a lone wolf counted itself as an ally, and its own wound made it bolder.
         var (w, t) = Field();
         var e = PlayerVs(w, t, Species.Wolf, 1);
         Normalize(w, B(e).Agent);
-        Assert.Equal(1.3, Combat.UnitBoldness(w, e, B(e)), 9); // no opening optimism (round 2)
+        Assert.Equal(1.3, Combat.UnitBoldness(w, e, B(e)), 9); // no opening optimism
         var pack = PlayerVsPack(3);
-        // Every member average-sized: fitness is a share of a fresh wolf, so a spawned size moves it (#200).
+        // Every member average-sized: fitness is a share of a fresh wolf, so a spawned size moves it.
         foreach (var u in pack.E.Units.Where(u => u.Team == 1)) Normalize(pack.W, u.Agent);
         Assert.Equal(1.3 + 0.15 * 2 * (0.7 * 2), Combat.UnitBoldness(pack.W, pack.E, B(pack.E)), 9);
     }
@@ -778,9 +776,9 @@ public class CombatTests
         Assert.NotEqual(new Cell(25, 40), hunter.Position);
     }
 
-    // ---- review 2: fled fighters, and fights that outlive their player ----
+    // ---- fled fighters, and fights that outlive their player ----
 
-    /// Review 2 J1: a fight holds only who is in its field (Sim.Held), so an NPC that fled the
+    /// A fight holds only who is in its field, so an NPC that fled the
     /// player's fight lives on its own mind; when that mind hunts, the hunt admits it and releases it
     /// from the fight it ran from.
     [Fact]
@@ -802,7 +800,7 @@ public class CombatTests
         var events = Sim.Step(w, new Hunt(npc, bison), Verbs.UntilDoneMinutes).Events; // the hunt a mind would choose
         Assert.Contains(events, e => e is EncounterEnded f && f.Agent == bison); // the NPC's hunt was fought out
         Assert.True(fled.Released);
-        // The player's fight goes on (or ended) without reading the NPC again: it hears nothing of it.
+        // Whether the player's fight goes on or has ended, it never reads the NPC again: it hears nothing of it.
         for (int i = 0; i < 600 && w.Encounters.Contains(enc); i++) events.AddRange(Sim.Advance(w, 1));
         Assert.DoesNotContain(w.Encounters, e => e == enc);
         Assert.Single(events.OfType<EncounterEnded>(), f => f.Agent == AgentId.Player);
@@ -830,7 +828,7 @@ public class CombatTests
     }
 
     /// Releasing a fled fighter settles it out of the old fight: its weapon comes back to its pack,
-    /// and the old fight's aftermath leaves its body alone (it may be dead, or reordered, by then).
+    /// and the old fight's aftermath leaves its body alone, since by then it may be dead or reordered.
     [Fact]
     public void AdmittingAFledFighter_ReleasesItFromTheFightItRanFrom()
     {

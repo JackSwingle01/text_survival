@@ -4,13 +4,13 @@ using static Survival.Tests.Verification.ConservationWorlds;
 
 namespace Survival.Tests.Verification;
 
-/// Law 3: fire fuel. Every kilogram put on a pit is, at every minute, either still on it (unburned
-/// or burning) or burned:
+/// Law 3: fire fuel. Every kilogram put on a pit is, at every minute, either unburned on it, burning
+/// on it, or burned:
 ///
 ///   Σ added = Fire.TotalKg + burned,   burned = BurnedSinceLitKg + Σ what each dead fire turned to charcoal from
-///   CharcoalKg = 4% (CharcoalYieldPct) of every burned mass a dead fire settled
+///   CharcoalKg = CharcoalYieldPct of every burned mass a dead fire settled
 ///
-/// Burned is the fire's own tally (Fire.Consume adds to BurnedSinceLitKg); mass that leaves the
+/// Burned is the tally Fire.Consume keeps in BurnedSinceLitKg; mass that leaves the
 /// pit without being tallied is the leak this law looks for, a last gram included. Temperatures stay
 /// in 0..the hottest fuel's peak at the largest size factor. Each fuel burns at its own rate, and more
 /// fuel shortens the burn only by speeding the fire up, by no more than its size can.
@@ -53,7 +53,7 @@ public class ConservationFireTests
     static HashSet<(bool Burning, Resource Fuel)> Stacks(FireState f) =>
         [.. f.BurningKg.Keys.Select(r => (true, r)), .. f.UnburnedKg.Keys.Select(r => (false, r))];
 
-    /// Fire.Transfer and Fire.Consume take a stack under a gram (0.001 kg) with the rest of it: that
+    /// Fire.Transfer and Fire.Consume take a stack under a gram with the rest of it: that
     /// mass must have gone somewhere counted, like any other.
     static void Vanished(FireState f, double vanished, HashSet<(bool, Resource)> stacksBefore, string at)
     {
@@ -108,7 +108,7 @@ public class ConservationFireTests
         }
     }
 
-    /// Fire.Transfer and Fire.Consume once deleted a stack under a gram uncounted (fixed): no dust sink.
+    /// Fire.Transfer and Fire.Consume delete no stack under a gram uncounted: no dust sink.
     [Fact]
     public void Fire_FuelAdded_IsOnThePitOrBurned() => Scenes.Check(Ledger, iter: 150);
 
@@ -154,9 +154,8 @@ public class ConservationFireTests
     }
 
     /// More fuel never shortens the flames. The embers after them start from whichever fuel burned
-    /// last (Fire.ToEmbers), so they may lose a little: at most 1% of the whole burn (120k samples
-    /// lost at most 0.4%). Old game: tinder dragged oak down to the mixed mean rate, a 31% loss
-    /// (2 kg of oak in an open pit, 217 min alone, 149 with 0.5 kg of tinder), now caught.
+    /// last, so they may lose a little: at most 1% of the whole burn, where 120k samples lost at most
+    /// 0.4%. This catches the old game's tinder dragging oak down to the mixed mean rate.
     const double EmbersKeptPct = 0.99;
 
     static void MoreFuel(MoreScene s, double warmKeptPct)
@@ -206,9 +205,9 @@ public class ConservationFireTests
         return f;
     }
 
-    /// (a) The old game's burn for one fuel, restated: the size factor's rate over the pit's
+    /// The old game's burn for one fuel, restated: the size factor's rate over the pit's
     /// efficiency, the stack scaled down by that fraction, a last gram counted burned. A minute that
-    /// takes the fire down past a size band's edge (1.5, 4 or 7 kg) burns at the band it leaves until it
+    /// takes the fire down past a size band's edge burns at the band it leaves until it
     /// reaches the edge and at the next for the rest; the old game billed it all at the band it left.
     static (double Left, double Burned) OldMinute(Resource fuel, double kg, PitType pit)
     {
@@ -249,7 +248,7 @@ public class ConservationFireTests
 
     /// A gram more Amadou on 5 kg of it in a mound flamed 117 min against 118 without it: the gram kept
     /// the fire over 4 kg for one more minute, billed in full at the bigger band's rate, and it fell
-    /// behind (CsCheck seed 9E0gmYdnroU5, Fire_MoreOfTheSameFuel_NeverShortensTheBurn_Many).
+    /// behind. CsCheck seed 9E0gmYdnroU5 on Fire_MoreOfTheSameFuel_NeverShortensTheBurn_Many found it.
     [Fact]
     public void Fire_AGramMore_AcrossASizeBand_NeverShortensTheBurn() =>
         MoreFuel(new MoreScene(new FireScene(1, [.. FuelKinds.Select(r => r == Resource.Amadou ? 5.0 : 0)], new double[FuelKinds.Length], [], 1),
@@ -257,15 +256,15 @@ public class ConservationFireTests
 
     /// 3 g more pine on 2 kg of it in a stone pit stayed warm 145 min against 146 without it: the
     /// mean peak of one fuel came out a rounding error off its own peak, the embers' length sits on
-    /// a whole minute, and the error picked the side (CsCheck seed cHFSEvDRgWP1,
-    /// Fire_MoreOfTheSameFuel_NeverShortensTheBurn_Many).
+    /// a whole minute, and the error picked the side. CsCheck seed
+    /// cHFSEvDRgWP1 on Fire_MoreOfTheSameFuel_NeverShortensTheBurn_Many found it.
     [Fact]
     public void Fire_AGramMore_OfOneFuel_LeavesTheEmbersTheirTime() =>
         MoreFuel(new MoreScene(new FireScene(2, [.. FuelKinds.Select(r => r == Resource.PineBranch ? 2.0 : 0)], new double[FuelKinds.Length], [], 1),
             Array.IndexOf(FuelKinds, Resource.PineBranch), 0.0033670508448069274), 1.0);
 
-    /// One minute of a mix with nothing waiting: what each fuel lost, or null where a stack burned out
-    /// or the fire burned everything (the share then is the stack, not the rate).
+    /// One minute of a mix with nothing waiting: what each fuel lost. A minute where a stack burned out or
+    /// the fire burned everything shows the stack, not the rate, so it gives null.
     static Dictionary<Resource, double>? LostInAMinute(FireState f)
     {
         var before = new Dictionary<Resource, double>(f.BurningKg);
@@ -275,7 +274,7 @@ public class ConservationFireTests
         return before.ToDictionary(x => x.Key, x => x.Value - f.BurningKg[x.Key]);
     }
 
-    /// (b) A mix burns no faster than its fastest fuel and no slower than its slowest would, alone,
+    /// A mix burns no faster than its fastest fuel and no slower than its slowest would, alone,
     /// at the same burning mass in the same pit.
     static void Between(MixScene s)
     {
@@ -295,7 +294,7 @@ public class ConservationFireTests
     [Fact]
     public void Fire_AMix_BurnsBetweenItsFuels() => Mixes.Check(Between, iter: 400);
 
-    /// (c) Within a mix, a faster fuel loses a larger share of itself each minute than a slower one.
+    /// Within a mix, a faster fuel loses a larger share of itself each minute than a slower one.
     static void FasterGoesFirst(MixScene s)
     {
         var kg = FuelKinds.Select((r, i) => new KeyValuePair<Resource, double>(r, s.BurningKg[i])).Where(x => x.Value > 0).ToList();

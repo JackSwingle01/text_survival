@@ -63,7 +63,6 @@
 6 rebuild/Sim.Tests/Combat/CombatFlightTests.cs
 1 rebuild/Sim.Tests/Combat/CombatObserverTests.cs
 8 rebuild/Sim.Tests/Combat/CombatStateTests.cs
-15 rebuild/Sim.Tests/Combat/CombatTests.cs
 1 rebuild/Sim.Tests/Content/ContentOverrideTests.cs
 11 rebuild/Sim.Tests/Content/ContentStrictTests.cs
 5 rebuild/Sim.Tests/Content/ContentTests.cs
@@ -71,7 +70,6 @@
 9 rebuild/Sim.Tests/Content/NarrationTests.cs
 2 rebuild/Sim.Tests/Core/CoreTests.cs
 4 rebuild/Sim.Tests/Core/DirtyTests.cs
-15 rebuild/Sim.Tests/Core/GoldenTests.cs
 6 rebuild/Sim.Tests/Core/OddsTests.cs
 2 rebuild/Sim.Tests/Core/Phase3GateTests.cs
 1 rebuild/Sim.Tests/Core/StepOutcomeTests.cs
@@ -103,7 +101,6 @@
 1 rebuild/Sim.Tests/Land/CrossingTests.cs
 9 rebuild/Sim.Tests/Land/ExposureTests.cs
 2 rebuild/Sim.Tests/Land/FootingTests.cs
-15 rebuild/Sim.Tests/Land/ForecastTests.cs
 11 rebuild/Sim.Tests/Land/GroundTests.cs
 1 rebuild/Sim.Tests/Land/LightTests.cs
 5 rebuild/Sim.Tests/Land/ReportTests.cs
@@ -118,7 +115,6 @@
 2 rebuild/Sim.Tests/Land/WindTests.cs
 4 rebuild/Sim.Tests/Minds/CampTests.cs
 1 rebuild/Sim.Tests/Minds/MemoryContractTests.cs
-15 rebuild/Sim.Tests/Minds/MemoryTests.cs
 9 rebuild/Sim.Tests/Minds/NoticingTests.cs
 3 rebuild/Sim.Tests/Minds/NpcHealthTests.cs
 1 rebuild/Sim.Tests/Minds/NpcKitTests.cs
@@ -159,7 +155,6 @@
 2 rebuild/Sim.Tests/Things/ForageRestoreTests.cs
 1 rebuild/Sim.Tests/Things/FrozenTests.cs
 12 rebuild/Sim.Tests/Things/ItemsTests.cs
-15 rebuild/Sim.Tests/Things/MakeTests.cs
 1 rebuild/Sim.Tests/Things/PackOverflowTellsTests.cs
 1 rebuild/Sim.Tests/Things/PieceChoiceTests.cs
 14 rebuild/Sim.Tests/Things/RenewalTests.cs
@@ -176,7 +171,6 @@
 14 rebuild/Sim.Tests/Verification/ActionGen.cs
 13 rebuild/Sim.Tests/Verification/ConservationButcheringTests.cs
 6 rebuild/Sim.Tests/Verification/ConservationCaloriesTests.cs
-15 rebuild/Sim.Tests/Verification/ConservationFireTests.cs
 4 rebuild/Sim.Tests/Verification/ConservationGroundTests.cs
 12 rebuild/Sim.Tests/Verification/ConservationItemsTests.cs
 6 rebuild/Sim.Tests/Verification/ConservationMakeTests.cs
@@ -226,7 +220,6 @@
 2 rebuild/Sim/Combat/CombatAftermath.cs
 1 rebuild/Sim/Combat/CombatUnit.cs
 3 rebuild/Sim/Combat/ICombatObserver.cs
-15 rebuild/Sim/Content/Content.Tables.cs
 2 rebuild/Sim/Content/Content.cs
 1 rebuild/Sim/Content/LocationDef.cs
 3 rebuild/Sim/Content/SiteFeature.cs
@@ -315,7 +308,6 @@
 1 rebuild/Tools/Tune.Tests/ProgressTests.cs
 1 rebuild/Tools/Tune.Tests/RunTests.cs
 3 rebuild/Tools/Tune/Cmaes.cs
-15 rebuild/Tools/Tune/Fights.cs
 3 rebuild/Tools/Tune/Program.cs
 4 rebuild/Tools/Tune/Progress.cs
 1 rebuild/Tools/Tune/Provenance.cs
@@ -334,7 +326,6 @@
 9 rebuild/Web/App/wwwroot/body-sound.js
 4 rebuild/Web/App/wwwroot/client.js
 1 rebuild/Web/App/wwwroot/combat.js
-16 rebuild/Web/App/wwwroot/cues.js
 7 rebuild/Web/App/wwwroot/fire-fx.js
 4 rebuild/Web/App/wwwroot/fire-sound.js
 7 rebuild/Web/App/wwwroot/ground-state.js
@@ -347,7 +338,6 @@
 1 rebuild/Web/App/wwwroot/saves.js
 8 rebuild/Web/App/wwwroot/sound.js
 1 rebuild/Web/App/wwwroot/terrain-worker.js
-15 rebuild/Web/App/wwwroot/terrain.js
 1 rebuild/Web/App/wwwroot/worker.js
 1 rebuild/Web/Host.Tests/BodyFeelNamesTests.cs
 5 rebuild/Web/Host.Tests/CliTests.cs

@@ -1,19 +1,18 @@
 namespace Survival.Tune;
 
-/// One way a fight is set up and fought: the setup (who meets whom, how it opens), the person's
-/// weapon and condition, the policy that fights the person's side, and any fire: a strong campfire on
-/// the tile (at Encounter.FireCell, where the person starts) or a lit torch in the person's
-/// hand. Named in the band spec.
+/// One way a fight is set up and fought: who meets whom and how it opens, the person's weapon and
+/// condition, the policy that fights the person's side, and any fire: a strong campfire on the cell
+/// where the person starts or a lit torch in the person's hand. Named in the band spec.
 public sealed record Scenario(string Setup, string Weapon = "none", string Cond = "healthy", string Policy = "ai", string Fire = "none")
 {
     public override string ToString() => $"{Setup}/{Weapon}/{Cond}/{Policy}" + (Fire == "none" ? "" : $"/{Fire}");
 }
 
-/// What one fight came to, from team A's side (the person, or the hunters in an animal-only fight).
+/// What one fight came to, from team A's side.
 public sealed record FightOutcome(string Result, bool ADied, bool BKilled, bool AFled, int Rounds)
 {
-    /// Each metric a band can name, for one fight. "a" is team A (the person, or the pack in an
-    /// animal-only fight), "b" is team B (the animal, or the prey).
+    /// Each metric a band can name, for one fight. Team A is the person, or the hunting pack in an
+    /// animal-only fight; team B is the animal they meet.
     public double Metric(string name) => name switch
     {
         "aDies" => ADied ? 1 : 0,
@@ -22,7 +21,7 @@ public sealed record FightOutcome(string Result, bool ADied, bool BKilled, bool 
         "bFled" => Result == nameof(CombatResult.AnimalFled) ? 1 : 0,
         // B is gone and A lived: killed or driven off.
         "aWinsOrDrivesOff" => !ADied && (Result is nameof(CombatResult.Victory) or nameof(CombatResult.AnimalFled)) ? 1 : 0,
-        // B left (ran or broke off) alive, and A lived.
+        // B ran or broke off alive, and A lived.
         "bLeaves" => !ADied && !BKilled && Result is nameof(CombatResult.AnimalFled) or nameof(CombatResult.AnimalDisengaged) ? 1 : 0,
         "rounds" => Rounds,
         _ => throw new ArgumentException($"No metric '{name}' (aDies, bKilled, aFled, bFled, aWinsOrDrivesOff, bLeaves, rounds)"),
@@ -43,8 +42,8 @@ public sealed record FightOutcome(string Result, bool ADied, bool BKilled, bool 
         ["?"] = '?',
     };
 
-    /// One fight in a few characters: ending letter, a digit of flags (1 A died, 2 B killed, 4 A fled),
-    /// a dot and the rounds. "D1.12" is a defeat in which A died, after 12 rounds.
+    /// One fight in a few characters: ending letter, a digit that adds 1 if A died, 2 if B was
+    /// killed and 4 if A fled, a dot and the rounds. "D1.12" is a defeat in which A died, after 12 rounds.
     public string Code() => $"{EndingCodes[Result]}{(ADied ? 1 : 0) + (BKilled ? 2 : 0) + (AFled ? 4 : 0)}.{Rounds}";
 
     public static FightOutcome Parse(string code)
@@ -58,8 +57,8 @@ public sealed record FightOutcome(string Result, bool ADied, bool BKilled, bool 
 
 /// Runs single fights, each in a world of its own made from one shared map: nothing carries from one
 /// fight to the next, so a fight is a function of its scenario, its seed and the content tables, and
-/// fights can run on many threads at once. Scenarios and policies are the combat survey's probe
-/// (documentation/rebuild/2026-11-21-combat-survey.md), less its instrumentation, plus the bear stances.
+/// fights can run on many threads at once. Scenarios and policies are the probe in
+/// documentation/rebuild/2026-11-21-combat-survey.md, less its instrumentation, plus the bear stances.
 public sealed class Fights
 {
     static readonly AgentId P = AgentId.Player;
@@ -75,7 +74,7 @@ public sealed class Fights
         tile = Quiet(map);
     }
 
-    /// A plain tile far from camp with nothing blocking its edges (the survey's fight ground).
+    /// A plain tile far from camp with nothing blocking its edges.
     static TileId Quiet(GeneratedMap m) =>
         Enumerable.Range(3, m.Width - 6).SelectMany(x => Enumerable.Range(3, m.Height - 6).Select(y => new TileId(x, y)))
             .First(t => m.TerrainAt(t) == Terrain.Plain && m.CaveAt(t) == Cave.None && MapGen.Manhattan(t, m.Camp) > 30
@@ -106,8 +105,8 @@ public sealed class Fights
         if (headless && s.Policy != "ai") throw new ArgumentException($"{s}: an animal or NPC-only fight is fought by the AI");
     }
 
-    /// One fight. A watcher, if given, sees the grid at the opening and after every round, through Sim's
-    /// round observer (Combat.Watch), headless fights too; it only reads, so a watched fight is the same fight.
+    /// One fight. A watcher, if given, sees the grid at the opening and after every round, through
+    /// Combat.Watch, headless fights too; it only reads, so a watched fight is the same fight.
     public FightOutcome Run(Scenario s, int seed, Action<TraceFrame>? watch = null)
     {
         var w = new World { Seed = seed, GeneratedMap = map };
@@ -138,7 +137,7 @@ public sealed class Fights
             switch (cond)
             {
                 case "healthy": break;
-                case "tired": b.SleepDebtMinutes = 43 * 60; break; // tiredness read from the debt: (43 - 18) / (48 - 18), as the old store at 48 of 960
+                case "tired": b.SleepDebtMinutes = 43 * 60; break; // tiredness read from the debt past the tired onset, as the old store at 48 of 960
                 case "hungry":
                     b.CaloriesKcal = 0;
                     b.FatKg = 0.06 * b.WeightKg; // hunger is read from the stores: an empty stomach's pang, fat to spare
@@ -305,9 +304,9 @@ public sealed class Fights
                     if (Combat.WoundLevel(body) > 0.3 || body.BloodPct < 0.85 || Bleeding.Level(body) > 0.4)
                         return (CombatAction.Flee, null, null);
                     break;
-                // Running for it: Flee works at any distance (combat round 1).
+                // Running for it: Flee works at any distance.
                 case "run": return (CombatAction.Flee, null, null);
-                // Stand your ground and shout (Standoff): Intimidate from Near out, keep still up close.
+                // Stand your ground and shout: Intimidate from Near out, keep still up close.
                 // Every aware fighter defends itself when struck, so standing is a stance of its own.
                 case "stand_intimidate":
                     if (acts.Contains(CombatAction.Intimidate)) return (CombatAction.Intimidate, null, null);
@@ -342,7 +341,7 @@ public sealed class Fights
             _ => throw new ArgumentException(sc),
         };
 
-        /// A bear defending a kill or its den (bear_den) comes with its temperament's defending boldness.
+        /// A bear at its den comes with its temperament's defending boldness.
         double OpeningBoldness(string sc, Species s) => sc == "bear_den" ? SpeciesTable.Of(s).Temperament.DefendBonus : 0;
 
         FightOutcome PersonVsAnimal()
