@@ -110,7 +110,7 @@ what a name means shows the name is wrong, so rename it; one that justifies or e
 a smell, so fix the cause; one that qualifies a sentence shows the sentence was not quite true, so
 rewrite it. Never move one behind a colon or a dash: that keeps it as it was.
 
-At the comment limit (`CommentHygieneTests`), make room by deleting comments that restate the code,
+At the comment limit, which `./run lint` checks on commit, make room by deleting comments that restate the code,
 narrate it or record history, and keep every needed why.
 
 ---
