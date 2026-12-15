@@ -1,7 +1,6 @@
 namespace Survival.Tests;
 
-/// Footprints and desire paths. Ported from the old TrackAndTrailTests (TrackRegistryTests,
-/// TrackTrafficTests, GroundMemoryIntegrationTests, TrailWearTests), on a world clock instead of
+/// Footprints and desire paths. Ported from the old TrackAndTrailTests, on a world clock instead of
 /// an accumulator: World.Minute moves and erosion is derived from the sky.
 public class TracksTests
 {
@@ -16,7 +15,7 @@ public class TracksTests
     static TrackSign? Sign(World w, TileId t, Species maker = Species.Human) =>
         Tracks.Read(w, t).Where(s => s.Maker == maker).Cast<TrackSign?>().FirstOrDefault();
 
-    /// A group crossing together: each walker is its own crossing (Tracks.RecordMove), in the same minute.
+    /// A group crossing together: each walker is its own crossing, in the same minute.
     static void Cross(World w, TileId from, TileId to, Species maker, int walkers, double individualDepth = 1.0)
     {
         for (int i = 0; i < walkers; i++) Tracks.RecordMove(w, from, to, maker, individualDepth);
@@ -25,7 +24,7 @@ public class TracksTests
     static double FreshnessOf(World w, TileId t, Species maker = Species.Human) => Sign(w, t, maker)?.FreshnessPct ?? 0;
     static int TrafficOf(World w, TileId t, Species maker = Species.Human) => Sign(w, t, maker)?.Traffic ?? 0;
 
-    // ---- footprints (old TrackRegistryTests) ----
+    // ---- footprints ----
 
     /// A print records who made it, not a kind of foot: a hare's prints are a hare's, not a caribou's hooves.
     [Fact]
@@ -137,7 +136,7 @@ public class TracksTests
 
     // ---- prints are buried by the ground's own snow ----
 
-    /// Still, cold, full heavy snow: about 5 cm of fresh snow an hour on open ground (0.005 m water an hour, a tenth as dense).
+    /// Still, cold, full heavy snow: about 5 cm of fresh snow an hour on open ground.
     static readonly WeatherSample StillHeavySnow = new(0, WeatherCondition.HeavySnow, -10, 0, 1, 1, WindDirection.North);
 
     static TileId OpenTile(World w)
@@ -157,7 +156,7 @@ public class TracksTests
 
     static readonly WeatherSample SteadyRain = new(0, WeatherCondition.Rainy, 1, 0, 0.5, 1, WindDirection.North);
 
-    /// A covered tile (a cave's roof keeps rain off) beside another that is just as covered, so a print can be laid between them.
+    /// A cave tile whose roof keeps rain off, beside another that is just as covered, so a print can be laid between them.
     static TileId CoveredTile(World w)
     {
         var m = Map.Of(w);
@@ -185,7 +184,7 @@ public class TracksTests
     [Fact]
     public void AThaw_WearsAPrintOnlyWhereTheTilesOwnAirThaws()
     {
-        // Just under freezing in the sky (-0.5 C, 31 F): a tile warmed by its site's delta thaws, an ordinary one does not.
+        // Just under freezing in the sky: a tile warmed by its site's delta thaws, an ordinary one does not.
         var sky = CalmCold with { TemperatureC = -0.5 };
         var (w, warm) = Enumerable.Range(1, 60).Select(seed => Ground(sky, seed)).SelectMany(world =>
             Enumerable.Range(0, Map.Of(world).Width).SelectMany(x => Enumerable.Range(0, Map.Of(world).Height).Select(y => new TileId(x, y)))
@@ -260,9 +259,9 @@ public class TracksTests
     public void DeadSign_PassesNothingOn()
     {
         // old game: a dead but not-yet-pruned sign still handed on its heaviest walker, so how deep
-        // the next print was depended on when the prune last ran (bug, fixed).
+        // the next print was depended on when the prune last ran.
         var w = Ground();
-        Tracks.RecordMove(w, A, B, Species.Caribou, individualDepth: 3.0); // lifespan 2880*3*(0.6+0.4)
+        Tracks.RecordMove(w, A, B, Species.Caribou, individualDepth: 3.0);
         w.Minute = (long)(Tracks.BaseLifespanUnits * 3 / 0.5) + 1;  // calm cold: 0.5 units a minute
         Assert.Empty(Tracks.Read(w, A));
         Assert.True(w.Tiles[A].Tracks!.ContainsKey(Species.Caribou)); // dead but unswept, as the old prune window left it
@@ -270,7 +269,7 @@ public class TracksTests
         Assert.Equal(0.5, Sign(w, A, Species.Caribou)!.Value.Depth);
     }
 
-    // ---- traffic (old TrackTrafficTests) ----
+    // ---- traffic ----
 
     [Fact]
     public void Traffic_CountsAWholeHerdFromOnePassage()
@@ -335,7 +334,7 @@ public class TracksTests
         Assert.True(FreshnessOf(w, herd, Species.Caribou) > FreshnessOf(w, lone, Species.Caribou));
     }
 
-    // ---- the seam (old GroundMemoryIntegrationTests) ----
+    // ---- the seam ----
 
     [Fact]
     public void RecordMove_FeedsBothTracksAndTheEdge()
@@ -630,8 +629,8 @@ public class TracksTests
 }
 
 /// Exact outputs of the old TrackRegistry and TrailWear, fed minute by minute the same sky the
-/// rebuild derives (golden harness: old classes advanced per minute beside Tracks; max |old - new|
-/// 1.3e-11, erosion over 30 seeded days within 3.3e-8 of ~1.8e5).
+/// rebuild derives. A golden harness advanced the old classes a minute at a time beside Tracks: they
+/// differed by at most 1.3e-11, and erosion over 30 seeded days by 3.3e-8 of about 1.8e5.
 public class TracksGoldenTests
 {
     const int Digits = 6;
@@ -641,9 +640,8 @@ public class TracksGoldenTests
     static WeatherSample? Sky(string name) => name switch { "calm" => CalmCold, "blizzard" => Blizzard, _ => null };
 
     [Theory]
-    // Re-captured after the weather pre-roll and phase fix moved every seed's sky (old accumulator
-    // fed the rebuild's sky, tmp harness p2fix/golden-tracks); the derivation still matches it to 1e-7. Seed 2048's
-    // re-captured on the slow clock, whose 30 days reach into autumn.
+    // Captured from the old accumulator fed the rebuild's sky; the derivation matches it to 1e-7. Seed 2048's
+    // is captured on the slow clock, whose 30 days reach into autumn.
     [InlineData(17, 137185.90247788394)]
     [InlineData(42, 161908.29485801823)]
     [InlineData(2048, 161158.55805098984)]
@@ -681,7 +679,7 @@ public class TracksGoldenTests
         ["8N 2S over 2 days"] = ([.. Enumerable.Range(0, 8).Select(i => (i * 300, 0, -1, 1)), (2500, 0, 1, 1), (2800, 0, 1, 1)], 2900),
     };
 
-    // Old TrafficOf and LocationInspector.DirectionSummary, calm cold, every move out of (10,10).
+    // Old TrafficOf and LocationInspector.DirectionSummary, calm cold, every move out of one tile.
     [Theory]
     [InlineData("6E 4W", 10, TrafficPattern.EastWest, Direction.East, 0.9999068906629283, 1.8645939985303577)]
     [InlineData("herd 12 north", 12, TrafficPattern.Heading, Direction.North, 1, 1.985640646055102)]

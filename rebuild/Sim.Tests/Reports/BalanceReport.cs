@@ -2,9 +2,9 @@ using Survival;
 using Xunit.Abstractions;
 
 /// What a set of reference bodies can do: strength, speed, dexterity, perception and vision, each as a share of a fresh
-/// body of the same species and sex (SpeciesTable.Average), and fitness. Strength and speed are the shares the
-/// world reads (SpeciesTable.StrengthPct, and Running's SpeedPct with its floor). Butcher and forage are the times their
-/// whole-body time each takes (Work.TimeFactor: by dexterity, by speed); a body without hands butchers nothing: "-". Each body is built through the sim's own
+/// body of the same species and sex, and fitness. Strength and the floored running speed are the shares the
+/// world reads. Butcher is how many times a whole body's time butchering takes at the body's dexterity, and forage the
+/// same for foraging at its speed; a body without hands butchers nothing: "-". Each body is built through the sim's own
 /// code: wounds by tissue condition or Body.Damage, deprivation by stepping Body.Update a minute at a time with the
 /// other needs kept topped up. It reports and never gates; no number in it is asserted. It runs only with
 /// BALANCE_REPORT set: BALANCE_REPORT=1 dotnet test rebuild/Sim.Tests -c Release --filter BalanceReport
@@ -25,8 +25,8 @@ public class BalanceReport(ITestOutputHelper output)
     }
 }
 
-/// Light by season and sky (Weather.LightLevel): the minutes work is light enough to do without a flame, and at each hour the
-/// level, what is seen by it (Weather.SeeingPct) and how much longer work that needs light takes (Work.LightTimeFactor).
+/// Light by season and sky: the minutes work is light enough to do without a flame, and at each hour the
+/// level, what is seen by it and how much longer work that needs light takes.
 static class LightTable
 {
     static readonly (string Name, long Midnight)[] Days = [("Jan 15", 198 * 1440 - 540), ("Apr 15", 288 * 1440 - 540), ("Jul 2", 900)];
@@ -149,8 +149,8 @@ public static class ReferenceBodies
 
     public static readonly string[] TimelineTitles = [WithoutAnything, NormalDay, OneLegDeprived];
 
-    /// The deprivation timelines (spec 2026-11-27-deprivation-rethink, "The balance report"): a person's faculties,
-    /// fitness and the three severities, hour by hour.
+    /// The deprivation timelines that "The balance report" in spec 2026-11-27-deprivation-rethink asks for: a person's
+    /// faculties, fitness and the three severities, hour by hour.
     public static string Timelines()
     {
         var lines = new List<string> { WithoutAnything, TimelineHeader };
@@ -247,8 +247,8 @@ public static class ReferenceBodies
         return $"{day,4}  {body.FatKg,6:0.00}  {body.MuscleKg,9:0.00}  {s.StrengthPct,8:0.00}  {s.SpeedPct,5:0.00}  {s.DexterityPct,9:0.00}  {s.PerceptionPct,10:0.00}  {s.VisionPct,6:0.00}  {s.Fitness,8:0.00}  {Deprivations.Severity(body, Deprivation.Hungry),6:0.00}  {(Body.IsAlive(body) ? "yes" : "no"),5}";
     }
 
-    /// Wind cases (#444): the starting player (BaselineHuman, its clothes) at night, its air from the sky as the
-    /// sim makes it (01:00, no sun), under a shelter's step where it has one. Body wind, mph, at the body; the shelter is the camp
+    /// Wind cases: an average man in the starting clothes at night, its air from the sky as the
+    /// sim makes it at 01:00 with no sun, under a shelter's step where it has one. Body wind, mph, at the body; the shelter is the camp
     /// overhang's insulation with a wall cutting 80% of the wind. A sleeper burns at Sim's sleeping rate.
     public static readonly IReadOnlyList<(string Name, double SkyMph, double BodyWindShare, double ShelterInsulation, bool Asleep)> WindCases =
     [
@@ -263,7 +263,7 @@ public static class ReferenceBodies
     ];
 
     /// Each wind case at 32 °F and 0 °F: the air the body gets, its sensible loss against the same body in still open
-    /// air, and the hours its core takes to fall to 95 °F (">24" if it never does in a day).
+    /// air, and the hours its core takes to fall to 95 °F within a day.
     public static string Wind()
     {
         var lines = new List<string> { "wind: the starting player at night; loss is against still open air at the same temperature",
@@ -305,14 +305,14 @@ public static class ReferenceBodies
     /// The player's body as World.New makes it: autumn fat, the stores three quarters full.
     static BodyState GameStart() => SpeciesTable.NewBody(Species.Human, Rng.ForSystem(1, "balance report"));
 
-    /// Body.Update a minute at a time in a still 70 °F room, awake (idle) or asleep, at their holds' burn.
+    /// Body.Update a minute at a time in a still 70 °F room, idle or asleep, at their holds' burn.
     static void Step(BodyState body, bool awake, int minutes, Rng rng)
     {
         var room = new SurvivalContext { AirTempF = 70, IsSleeping = !awake, ActivityFactor = (awake ? Hold.Idle : Hold.Asleep).ActivityFactor };
         for (int m = 0; m < minutes && Body.IsAlive(body); m++) Body.Update(body, room, rng);
     }
 
-    /// A faculty a fresh body of the species lacks (a wolf's dexterity, 0 of 0) is left out of fitness: "-".
+    /// A faculty a fresh body of the species lacks is left out of fitness: "-".
     static string Share(double pct) => double.IsNaN(pct) ? "-" : pct.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture);
 
     static BodyState Person() => SpeciesTable.Average(Species.Human);
