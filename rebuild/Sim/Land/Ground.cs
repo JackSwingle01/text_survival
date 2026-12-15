@@ -120,7 +120,7 @@ public static class Ground
     {
         var column = new Column(state, sub);
         for (long start = state.LastUpdatedMinute; start < target; start += StepMinutes)
-            // Midpoint sample: weather holds for whole front states; only
+            // Midpoint sample: weather holds for whole front states, each longer than a sub-step; only
             // sunlight moves within a sub-step, and the midpoint is its average to first order.
             column.Step(StepMinutes, Exposure.Surface(world, tile, start + StepMinutes / 2 + 1));
         state.LastUpdatedMinute = Math.Max(state.LastUpdatedMinute, target);

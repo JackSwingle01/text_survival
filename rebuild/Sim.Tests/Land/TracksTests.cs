@@ -258,8 +258,8 @@ public class TracksTests
     [Fact]
     public void DeadSign_PassesNothingOn()
     {
-        // old game: a dead but not-yet-pruned sign still handed on its heaviest walker, so how deep
-        // the next print was depended on when the prune last ran.
+        // A dead sign not yet pruned hands on nothing: how deep the next print is never depends on
+        // when the prune last ran.
         var w = Ground();
         Tracks.RecordMove(w, A, B, Species.Caribou, individualDepth: 3.0);
         w.Minute = (long)(Tracks.BaseLifespanUnits * 3 / 0.5) + 1;  // calm cold: 0.5 units a minute
@@ -629,8 +629,7 @@ public class TracksTests
 }
 
 /// Exact outputs of the old TrackRegistry and TrailWear, fed minute by minute the same sky the
-/// rebuild derives. A golden harness advanced the old classes a minute at a time beside Tracks: they
-/// differed by at most 1.3e-11, and erosion over 30 seeded days by 3.3e-8 of about 1.8e5.
+/// rebuild derives.
 public class TracksGoldenTests
 {
     const int Digits = 6;

@@ -304,7 +304,7 @@ public static class Report
     public const double MinFuelFireHours = 12;
 
     /// Hours of fire an hour's work here brings in now. By hand: forage and stock anyone can take;
-    /// with an axe: the trees, and stock that needs one.
+    /// with an axe: the trees, and stock that needs a tool.
     public static (double ByHand, double WithAxe) WorkHourTableHours(World w, TileId t)
     {
         var pools = Pools.At(w, t);

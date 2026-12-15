@@ -3,8 +3,7 @@ using Xunit.Abstractions;
 
 /// What a set of reference bodies can do: strength, speed, dexterity, perception and vision, each as a share of a fresh
 /// body of the same species and sex, and fitness. Strength and the floored running speed are the shares the
-/// world reads. Butcher is how many times a whole body's time butchering takes at the body's dexterity, and forage the
-/// same for foraging at its speed; a body without hands butchers nothing: "-". Each body is built through the sim's own
+/// world reads. Butcher and forage are time factors, by dexterity and by speed; a body without hands butchers nothing: "-". Each body is built through the sim's own
 /// code: wounds by tissue condition or Body.Damage, deprivation by stepping Body.Update a minute at a time with the
 /// other needs kept topped up. It reports and never gates; no number in it is asserted. It runs only with
 /// BALANCE_REPORT set: BALANCE_REPORT=1 dotnet test rebuild/Sim.Tests -c Release --filter BalanceReport

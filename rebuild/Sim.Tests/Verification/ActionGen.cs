@@ -52,7 +52,7 @@ static class ActionGen
     public static Gen<Setup> SetupGen => Gen.Select(Gen.Int[0, Seeds.Length - 1].Select(k => Seeds[k]), Gen.Bool, Gen.Bool, Gen.Bool, Gen.Frequency((4, Gen.Const(false)), (1, Gen.Const(true))), Gen.Bool, Gen.Bool, Gen.Frequency((3, Gen.Const(false)), (1, Gen.Const(true))),
         (seed, kit, npc, carcass, fight, mild, caribou, tent) => new Setup(seed, kit, npc, carcass, fight, mild, caribou, tent));
 
-    /// Minutes by kind of activity, scaled by scale.
+    /// Minutes by kind of activity, scaled.
     static Gen<int> MinutesFor(Act act, double scale) => act switch
     {
         Act.Wait or Act.Rest => Gen.Int[1, Math.Max(1, (int)(180 * scale))],
