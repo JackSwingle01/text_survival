@@ -316,7 +316,6 @@
 1 rebuild/Tools/Tune/Tuner.cs
 3 rebuild/Tools/Tune/Workers.cs
 2 rebuild/Tools/TuneViewer/Program.cs
-30 rebuild/Tools/TuneViewer/README.md
 3 rebuild/Tools/TuneViewer/tools/layout-check.mjs
 8 rebuild/Tools/TuneViewer/wwwroot/app.js
 3 rebuild/Web/App/Program.cs
