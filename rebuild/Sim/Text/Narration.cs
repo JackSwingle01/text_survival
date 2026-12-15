@@ -173,7 +173,7 @@ public static class Narration
             GoalMet x when x.Goal.Asked => ($"{Who(x.Who)} has done what was asked: {BandWords.Job(world, x.Goal)}.", Tone.Good),
             Asked x => (Me(x.Of) ? $"{Who(x.Who)} asks if you can spare some {Asked(x.For)}." : $"{Who(x.Who)} asks {Who(x.Of)} for {Asked(x.For)}.", Tone.Plain),
             GoesFor x => ($"{Who(x.Who)} {GoesLine(x.For)}.", Tone.Plain),
-            Washed x => ($"{Does(x.Who, "wash")} {x.In switch { WashedIn.Snow => "with snow", WashedIn.CarriedWater => "with carried water", WashedIn.Water => "in the water", _ => throw new NotSupportedException($"No words for washing in {x.In}") }}, and {(Me(x.Who) ? "are" : "is")} left damp.", Tone.Plain),
+            Washed x => ($"{Does(x.Who, "wash")} {x.In switch { WashedIn.Snow => "with snow", WashedIn.CarriedWater => "with carried water", WashedIn.Water => "in the water" }}, and {(Me(x.Who) ? "are" : "is")} left damp.", Tone.Plain),
             Drank x => ($"{Does(x.Who, "drink")} {Names.Liters(x.Liters)}.", Tone.Plain),
             PouredOut x => ($"{Does(x.Who, "pour")} out {Names.Liters(x.Liters)} of water.", Tone.Plain),
             Butchered x => ($"{Does(x.Who, "finish")} butchering.", Tone.Good),
@@ -232,7 +232,6 @@ public static class Narration
         ChangeKind.Pile => PileChange(Stuff(c.Subject), c.Was, c.Now),
         ChangeKind.Carcass => c.Now == null ? $"The {c.Subject.ToLowerInvariant()} carcass is gone." : $"A {c.Subject.ToLowerInvariant()} carcass lies here.",
         ChangeKind.Shelter => c.Now == null ? $"The {(c.Was ?? "shelter").ToLowerInvariant()} is gone." : $"A {c.Now.ToLowerInvariant()} stands here.",
-        _ => throw new ArgumentOutOfRangeException(nameof(c), c.Kind, null),
     };
 
     /// What prints say, without the maker: "heading north, fresh".
@@ -276,7 +275,6 @@ public static class Narration
         CombatResult.Fled => "you got away",
         CombatResult.AnimalFled => "it ran",
         CombatResult.AnimalDisengaged => "it backed off",
-        _ => throw new ArgumentOutOfRangeException(nameof(r), r, null),
     };
 
     /// An animal's kill on the player's own tile, seen: they are awake.
