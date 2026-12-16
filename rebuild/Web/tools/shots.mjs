@@ -1129,7 +1129,7 @@ async function walking(cdp, n) {
   throw new Error(`walk ${n} never started`);
 }
 
-/** #1131's acceptance, played by real key events on ?idle=off: a press during a step walks when it lands, a second tap
+/** Arrow-key walking, played by real key events on ?idle=off: a press during a step walks when it lands, a second tap
  *  within the double-press window walks again, and five steps in a row write one autosave, after the last. */
 async function walkKeysCheck(cdp) {
   const problems = [],
@@ -1163,7 +1163,17 @@ async function walkKeysCheck(cdp) {
   console.log(`  a double tap: walked ${w.starts.map((s) => s.dir).join(', ')}`);
   if (w.starts.length !== 2)
     problems.push(`a tap, release and tap within 400 ms walked ${w.starts.length} steps, not 2`);
-  // 3. Five steps in a row, each pressed during the last: one autosave, once the player has stood still.
+  // 3. Escape after the press drops it: one step.
+  await fresh();
+  await keyPress(cdp, 'ArrowRight', 'ArrowRight');
+  await walking(cdp, 1);
+  await keyPress(cdp, 'ArrowLeft', 'ArrowLeft');
+  await keyPress(cdp, 'Escape', 'Escape');
+  await cdp.evaluate(page.idle);
+  w = await walks();
+  console.log(`  a press, then Escape, during a step: walked ${w.starts.map((s) => s.dir).join(', ')}`);
+  if (w.starts.length !== 1) problems.push(`Escape after a press during a step still walked ${w.starts.length} steps`);
+  // 4. Five steps in a row, each pressed during the last: one autosave, once the player has stood still.
   await fresh();
   const dirs = ['east', 'west', 'east', 'west', 'east'];
   for (const [i, d] of dirs.entries()) {

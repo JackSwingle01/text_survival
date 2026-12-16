@@ -2334,6 +2334,8 @@ document.addEventListener('keydown', (e) => {
     markLog();
     return;
   }
+  const arrows = { ArrowUp: 'north', ArrowRight: 'east', ArrowDown: 'south', ArrowLeft: 'west' };
+  if (!arrows[k] && !MODIFIERS.has(k)) S.nextWalk = null;
   if (k === 'Escape' && S.drawer?.striking) {
     fireFx().skip();
     return;
@@ -2345,8 +2347,6 @@ document.addEventListener('keydown', (e) => {
     else closeDrawer();
     return;
   }
-  const arrows = { ArrowUp: 'north', ArrowRight: 'east', ArrowDown: 'south', ArrowLeft: 'west' };
-  if (!arrows[k] && !MODIFIERS.has(k)) S.nextWalk = null;
   // An arrow pressed during a walk is kept, the last one only, for when the walk lands. A held key's repeats are
   // not: they walk on as they come once nothing is under way, and stop with the key.
   if (arrows[k] && S.busy && S.pressed?.kind === 'walk' && !v.combat) {
@@ -2428,7 +2428,7 @@ async function doUpload() {
 /** Holds the idle clock while a game is started or loaded, its minute in flight answered first. */
 async function loading(work) {
   S.loading = true;
-  clearTimeout(walkSaveT); // the walk it waited on was the last game's
+  clearTimeout(walkSaveTimer); // the walk it waited on was the last game's
   try {
     await S.idle;
     return await work();
@@ -2578,18 +2578,19 @@ const aGame = new Promise((r) => {
 }); // window.ui.ready: settles once there is a game to look at
 let buildId = 'unknown';
 
-let walkSaveT = 0;
+let walkSaveTimer = 0;
 /** Autosaves once the player has stood still WALK_SAVE_MS since the last walk landed, or waits as long again while
  *  anything is under way. A tab put away saves at once: the page may not come back. */
 function saveWhenStill() {
-  clearTimeout(walkSaveT);
-  walkSaveT = setTimeout(() => {
+  clearTimeout(walkSaveTimer);
+  walkSaveTimer = setTimeout(() => {
+    walkSaveTimer = 0;
     if (S.busy || S.pressing || S.idle || S.loading) saveWhenStill();
     else autosave(S.view, true);
   }, WALK_SAVE_MS);
 }
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden && walkSaveT && !S.busy && !S.loading) autosave(S.view, true);
+  if (document.hidden && walkSaveTimer && !S.busy && !S.pressing && !S.idle && !S.loading) autosave(S.view, true);
 });
 
 /** After a verb, when nothing is under way and the run goes on: the autosave slot. A failure says nothing over the verb's result.
@@ -2597,8 +2598,8 @@ document.addEventListener('visibilitychange', () => {
 async function autosave(v, walked = false) {
   if (!v.underway?.finished || (v.underway.outcome === 'refused' && !walked) || v.combat || v.outcome !== 'surviving')
     return;
-  clearTimeout(walkSaveT); // this save writes what a walk's pending one would
-  walkSaveT = 0;
+  clearTimeout(walkSaveTimer); // this save writes what a walk's pending one would
+  walkSaveTimer = 0;
   const meta = saveMeta(); // read now: the page takes presses again while the save is written, and a press changes S.view
   S.savedMinute = v.minute;
   try {
