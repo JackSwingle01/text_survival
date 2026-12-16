@@ -177,7 +177,27 @@ sealed class ViewBuilder(World world, int gen, AgentId? who = null)
             Words.Code(sky.Precipitation), Math.Round(sky.PrecipitationPct, 2));
     }
 
-    public static double Rested(BodyState b) => SleepDebt.RestedPct(SpeciesTable.Of(Species.Human), b.SleepDebtMinutes);
+    /// Where the rest bar stands at each of the Sim's tiredness lines: Want, Need and Exhausted. The bar falls straight between them,
+    /// so it turns amber and red where the Sim's rest priority does, and a day awake reads tired.
+    public const double RestedAtWant = 0.5, RestedAtNeed = 0.35, RestedAtExhausted = 0.15;
+
+    public static double Rested(BodyState b)
+    {
+        var human = SpeciesTable.Of(Species.Human);
+        (double Debt, double Shown)[] lines =
+        [
+            (0, 1), (SleepDebt.WakingDayMinutes(human), RestedAtWant), (SleepDebt.OnsetMinutes(human), RestedAtNeed),
+            (SleepDebt.CollapseOnsetMinutes(human), RestedAtExhausted), (SleepDebt.FullMinutes(human), 0),
+        ];
+        double debt = Math.Max(b.SleepDebtMinutes, 0);
+        for (int i = lines.Length - 1; i > 0; i--)
+            if (debt >= lines[i - 1].Debt)
+            {
+                var (from, to) = (lines[i - 1], lines[i]);
+                return Math.Max(from.Shown + (to.Shown - from.Shown) * Math.Min((debt - from.Debt) / (to.Debt - from.Debt), 1), 0);
+            }
+        return 1;
+    }
 
     static VitalDto[] Vitals(BodyState b, Exposure e)
     {
@@ -189,7 +209,7 @@ sealed class ViewBuilder(World world, int gen, AgentId? who = null)
             new("warmth", warmth, [$"Body {b.CoreTempF:0.0}°F{(warming ? ", by a fire" : "")}"]),
             new("food", Math.Clamp(b.CaloriesPct, 0, 1), [$"{b.CaloriesKcal:0} kcal in the stomach", $"Fat {b.FatKg:0.0} kg", $"Muscle {b.MuscleKg:0.0} kg"]),
             new("water", Math.Clamp(b.HydrationPct, 0, 1), [$"{b.HydrationMl / 1000:0.0} L"]),
-            new("rest", Rested(b), []),
+            new("rest", Rested(b), [], RestedAtWant, RestedAtNeed),
             new("company", Math.Clamp(b.CompanyPct, 0, 1), [], Priorities.CompanyWantPct, Priorities.CompanyNeedPct),
             new("vitality", Body.Vitality(b), [VitalityWords(b)]),
         ];
