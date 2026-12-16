@@ -1300,6 +1300,11 @@ test('company turns low and critical at its own Want and Need lines; the other v
   assert.deepEqual([food(0.4), food(0.3), food(0.1)], ['', 'low', 'crit']);
 });
 
+test('rest turns low past its Want line and critical past its Need line, which its VitalDto carries (#1133)', () => {
+  const rest = (pct) => vitalLevel({ stat: 'rest', pct, wantPct: 0.5, needPct: 0.35 });
+  assert.deepEqual([rest(0.5), rest(0.35), rest(0.28), rest(0.15)], ['', 'low', 'crit', 'crit']);
+});
+
 test("a person's panel in the menu has a Company bar beside the others, coloured as it stands", () => {
   const lonely = actor(7, 'Sura');
   lonely.panel = {
