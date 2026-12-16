@@ -172,7 +172,7 @@ const allVerbs = (v) => [...v.locationFeatures.flatMap((t) => t.menu), ...v.walk
 const byId = (id) => allVerbs(S.view).find((x) => x.id === id) ?? S.view.combat?.actions.find((x) => x.id === id);
 const fireFeature = (v) => v.locationFeatures.find((t) => t.kind === 'fire');
 const CAMP_KINDS = new Set(['shelter', 'rack', 'cache']),
-  BODY_KINDS = new Set(['sleep', 'wash']);
+  BODY_KINDS = new Set(['wash']);
 /** The camp's location features beside the fire, each a section of the camp drawer. */
 /** A location feature as a menu drawer holds on to it: its place in the list shifts as things come and go. */
 const featureKey = (t) => `${t.kind}|${t.name}`;
@@ -923,7 +923,7 @@ function dockVerbs(v) {
     }
   }
   for (const vb of v.tile) {
-    if (vb.kind === 'fire' || BODY_KINDS.has(vb.kind)) continue; // sleep and wash are the Body drawer's
+    if (vb.kind === 'fire' || BODY_KINDS.has(vb.kind)) continue; // the Body drawer's
     out.push(
       verbButton(vb, {
         key: vb.kind === 'sleep' ? 'Z' : vb.kind === 'wait' ? 'W' : '',
@@ -1652,7 +1652,7 @@ function renderBody(d, v) {
   setHtml(
     $('sideBody'),
     `
-    ${acts.length ? `<div class="menu">${acts.map((x) => (x.durations && !x.refused ? menuItem(x, { sub: 'choose how long', open: `time:${x.kind}` }) : menuItem(x))).join('')}</div>` : ''}
+    ${acts.length ? `<div class="menu">${acts.map((x) => menuItem(x)).join('')}</div>` : ''}
     <div class="sec">
       ${g('Vitality', 'ui/vitality', vit.vitality.pct, '#d97a6a', pct(vit.vitality.pct))}
       ${vit.vitality.details.map((d) => `<p class="note">${esc(d)}</p>`).join('')}
