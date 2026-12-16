@@ -479,13 +479,24 @@ export function cameraTarget(pos, coverPx, cellPx, view = null, marginCells = 2)
   return { x: cx + dx / cellPx, y: cy + dy / cellPx };
 }
 
+/** Where the camera means to look next, in cells, before the drag's `pan` is added: `lazyCamera` judged from where the
+ *  map is drawn, `rest + pan`, so a tile clicked in the clear moves nothing. While the map is panned the player is let
+ *  go and only the picked tile is kept clear, since a drag that put the player off screen was asked for. */
+export function pannedCamera(rest, pan, picked, pos, coverPx, cellPx, view) {
+  const panned = pan.x || pan.y,
+    aim = { x: rest.x + pan.x, y: rest.y + pan.y };
+  const next = lazyCamera(aim, [picked, panned ? null : pos].filter(Boolean), coverPx, cellPx, view);
+  return next === aim ? rest : { x: next.x - pan.x, y: next.y - pan.y };
+}
+
 /** Where the camera looks next, in cells: from `at`, where it looks now, moving only when one of `cells`, the picked tile
  *  then the player's, is partly off a `view` of CSS px or under one of `coverPx.rects`, the [left, top, right, bottom] px
  *  rects that cover the map, status strip included, and then into the clear part `coverPx`'s insets mark as far
  *  as leaves `marginCells` around each, so it settles in one move rather than nudging. It never moves back when a cover
  *  goes, so closing a drawer leaves the map where it is. Where the cells can't all be kept clear the first is; where
  *  there is too little room for the margin, the tile is centred in what is clear; and where what is clear could not
- *  show a tile with a cell of map either side, the camera stays put rather than push the player into a sliver. */
+ *  show a tile with a cell of map either side, the camera stays put rather than push the player into a sliver.
+ *  Where nothing needs moving it returns `at` itself. */
 export function lazyCamera(at, cells, coverPx, cellPx, view, marginCells = 2) {
   // The camera positions on one axis that draw the cell centred at `p` at least `margin` px inside `lo`..`hi`.
   const span = (p, lo, hi, size, margin) => {

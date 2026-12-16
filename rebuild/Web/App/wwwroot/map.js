@@ -3,7 +3,7 @@
 // seen. Fires, shelters and animals are drawn as last seen, with their age when out of sight.
 // The ground itself is terrain.js: one art pixel per CSS pixel, so cells are CELL (48) wide on every
 // screen and stay crisp at a device pixel ratio of 1 or 2.
-import { icon, ago, cameraTarget, lazyCamera, placeIcons } from './util.js';
+import { icon, ago, cameraTarget, pannedCamera, placeIcons } from './util.js';
 import { createTerrain, TERRAIN } from './terrain.js';
 import { CELL } from './terrain-core.js';
 import { createGround, worldState } from './ground-state.js';
@@ -178,14 +178,15 @@ export function createMap(canvas, state, { onHover, onClick, onBody = () => {} }
       pan = { x: 0, y: 0 };
       panFor = standing;
     }
-    // A lazy camera (ui-rules.md): it moves only to keep the player and the picked tile clear of what covers the map.
+    // A lazy camera (ui-rules.md): it moves only to keep the player and the picked tile clear of what covers the map;
+    // pannedCamera says how a drag changes that.
     // A walk is the exception, which it follows, and so is the player put somewhere new (a game loaded), which it centres.
     const view = { w: vw, h: vh };
     if (!rest || !holding)
       rest =
         !rest || moved || walking
           ? cameraTarget(pos, cover, TS, view)
-          : lazyCamera(rest, [S.selected, pos].filter(Boolean), cover, TS, view);
+          : pannedCamera(rest, pan, S.selected, pos, cover, TS, view);
     const tx = rest.x + pan.x,
       ty = rest.y + pan.y;
     if (!cam) cam = { x: tx, y: ty };
@@ -491,9 +492,11 @@ export function createMap(canvas, state, { onHover, onClick, onBody = () => {} }
   });
 
   return {
-    /** A tile's top-left on the canvas in CSS px, and a cell's size, as last drawn; null before the first frame. */
+    /** Whether a drag has moved the view off the player since the player last moved. */
+    panned: () => !!(pan.x || pan.y),
     /** A blow, severity 0 (a graze) to 1 (nearly dying): the map shakes for a moment (reduced motion: it doesn't). */
     shake: (severity) => shake.start(performance.now(), severity),
+    /** A tile's top-left on the canvas in CSS px, and a cell's size, as last drawn; null before the first frame. */
     screenOf: (x, y) =>
       frame.TS == null ? null : { x: frame.ox + x * frame.TS, y: frame.oy + y * frame.TS, size: frame.TS },
     known: (x, y) => {
