@@ -11,6 +11,7 @@ import {
   walkedSoFar,
   cameraTarget,
   lazyCamera,
+  pannedCamera,
   clearOf,
   gridFit,
   oddsWhy,
@@ -342,6 +343,33 @@ test('a lazy camera stays put where what is clear could not show a tile with the
     x: 10.5,
     y: 20.5,
   });
+});
+
+// A 1400 × 800 px map with a 400 px drawer on the right, panned 20 cells east of where the camera rests: drawn at x 30.5.
+const WIDE = { w: 1400, h: 800 },
+  DRAWER = { top: 0, right: 400, bottom: 0 },
+  REST = { x: 10.5, y: 20.5 },
+  PAN = { x: 20, y: 0 };
+
+test('a panned camera stays put when the tile picked is drawn in the clear, though the player is off screen', () => {
+  // One cell right of the middle, as drawn: 724 px, well left of the drawer. Judged from REST it would be 960 px off.
+  assert.deepEqual(pannedCamera(REST, PAN, { x: 31, y: 20 }, ME, DRAWER, 48, WIDE), REST);
+  // The picked tile put away: nothing to keep clear, so it stays too.
+  assert.deepEqual(pannedCamera(REST, PAN, null, ME, DRAWER, 48, WIDE), REST);
+});
+
+test('a panned camera moves only enough to clear a picked tile from under the drawer', () => {
+  // Its middle drawn at 1084 px; two cells short of the drawer at 1000 is 904, so it moves 180 px, 3.75 cells.
+  assert.deepEqual(pannedCamera(REST, PAN, { x: 38, y: 20 }, ME, DRAWER, 48, WIDE), { x: 14.25, y: 20.5 });
+});
+
+test('with no pan the camera is the lazy camera, keeping the player in view as well', () => {
+  const none = { x: 0, y: 0 };
+  for (const picked of [null, { x: 11, y: 20 }, { x: 25, y: 20 }])
+    assert.deepEqual(
+      pannedCamera(REST, none, picked, ME, DRAWER, 48, WIDE),
+      lazyCamera(REST, [picked, ME].filter(Boolean), DRAWER, 48, WIDE),
+    );
 });
 
 test('a cover on the left keeps the player right of it', () => {

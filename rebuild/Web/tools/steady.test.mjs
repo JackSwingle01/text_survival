@@ -77,6 +77,15 @@ test('a camera that moves to keep the player out from under a sheet is not', () 
   assert.equal(r.steps[1].camera, 'moved 80 px (to keep the player in view)');
 });
 
+test('on a panned map a camera that moves while the picked tile stays clear is red, wherever the player is', () => {
+  const sheet = [0, 283, 390, 240];
+  const panned = { panned: true, world: [-1000, -1080], player: [171, 179, 48], covers: [sheet] };
+  const picked = measure({ frames: [frame('load'), frame('pick', { ...panned, picked: [219, 99, 48] })], shifts: [] });
+  assert.match(picked.steps[1].problems[0], /^camera: moved 80 px though the picked tile stayed in view/);
+  const closed = measure({ frames: [frame('load'), frame('close', panned)], shifts: [] });
+  assert.match(closed.steps[1].problems[0], /^camera: moved 80 px on a dragged map with nothing picked/);
+});
+
 test("the world moving with a canvas that moved is the box check's, not the camera's", () => {
   const r = measure({
     frames: [frame('load'), frame('grow', { centre: [195, 339], world: [-1000, -944] })],
