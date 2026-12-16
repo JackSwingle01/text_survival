@@ -121,7 +121,7 @@ const canvas = () => {
 };
 
 test('every layer has a name and paints nothing for a body that feels nothing', () => {
-  assert.ok(LAYERS.length >= 5);
+  assert.ok(LAYERS.length > 0);
   for (const l of LAYERS) assert.equal(typeof l.name, 'string');
   const c = canvas();
   drawBody(c, 800, 600, NOTHING, 0);

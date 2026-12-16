@@ -535,9 +535,9 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
     }
 
     /// The page's body-feel.js feels the body from the view's own effects: the cold scenario shivers and is hypothermic, the
-    /// spent one is tired past half, and the deprived one is hungry and thirsty near full with nothing else wrong.
+    /// spent one is tired past half.
     [Fact]
-    public void The_cold_spent_and_deprived_scenarios_carry_the_effects_the_map_is_drawn_from()
+    public void The_cold_and_spent_scenarios_carry_the_effects_the_map_is_drawn_from()
     {
         var cold = new GameHost(); cold.NewGame(Seed);
         var c = Parse(Scenarios.Apply(cold, "cold"));
@@ -547,8 +547,14 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         var spent = new GameHost(); spent.NewGame(Seed);
         var s = Parse(Scenarios.Apply(spent, "spent"));
         Assert.Contains(s.Body.Effects, e => e.Name == "Tired" && e.Severity > 0.5);
-        var deprived = new GameHost(); deprived.NewGame(Seed);
-        var d = Parse(Scenarios.Apply(deprived, "deprived"));
+    }
+
+    /// The deprived scenario is hungry and thirsty near full with nothing else wrong, for the shot that shows the map in colour.
+    [Fact]
+    public void The_deprived_scenario_is_hungry_and_thirsty_and_nothing_else()
+    {
+        var h = new GameHost(); h.NewGame(Seed);
+        var d = Parse(Scenarios.Apply(h, "deprived"));
         Assert.Equal(["Hungry", "Thirsty"], d.Body.Effects.Select(e => e.Name).Order());
         Assert.All(d.Body.Effects, e => Assert.True(e.Severity > 0.95, $"{e.Name} {e.Severity}"));
     }

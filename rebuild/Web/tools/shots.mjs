@@ -316,8 +316,7 @@ const STATES = {
   'forage-walked': { steps: [page.open('forage'), page.key('k'), page.idle] },
   // Berries and water carried: Drink says where the water comes from, and the pack's Eat what a portion gives.
   fed: { scenario: 'fed', steps: [] },
-  // body-fx.js, the body felt on the map: cold closing in blue, a spent body's dark edges; hunger and thirst leave
-  // the map in full colour
+  // body-fx.js, the body felt on the map: cold closing in blue, a spent body's dark edges
   cold: { scenario: 'cold', steps: [] },
   spent: { scenario: 'spent', steps: [] },
   deprived: { scenario: 'deprived', steps: [] },

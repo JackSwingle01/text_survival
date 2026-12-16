@@ -28,3 +28,9 @@ precompressed copy, so the first "before" showed the new file and looked the sam
 `node --test rebuild/Web/tools/*.test.mjs`: 260 pass, 0 fail. Host.Tests in Release: 216 pass. The new body test fails
 on main's `body-fx.js` and passes here. `shots.mjs --shot deprived`: main greys the whole map, this branch keeps it in
 colour.
+
+## Review
+
+Revised: the deprived scenario has its own Host test rather than widening the cold-and-spent one's name; the doc rows
+drop the copied "within a day" measurement and the issue number; the layer count check is `> 0`, not a number to keep
+in step. Kept: the scenario and its test, which the acceptance shot needs.
