@@ -549,6 +549,16 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         Assert.Contains(s.Body.Effects, e => e.Name == "Tired" && e.Severity > 0.5);
     }
 
+    /// The deprived scenario is hungry and thirsty near full with nothing else wrong, for the shot that shows the map in colour.
+    [Fact]
+    public void The_deprived_scenario_is_hungry_and_thirsty_and_nothing_else()
+    {
+        var h = new GameHost(); h.NewGame(Seed);
+        var d = Parse(Scenarios.Apply(h, "deprived"));
+        Assert.Equal(["Hungry", "Thirsty"], d.Body.Effects.Select(e => e.Name).Order());
+        Assert.All(d.Body.Effects, e => Assert.True(e.Severity > 0.95, $"{e.Name} {e.Severity}"));
+    }
+
     /// A cleanser is offered for the festering cut with what it would do, and the body screen shows its infection.
     [Fact]
     public void A_festering_player_is_offered_cleansers_and_sees_the_infection()

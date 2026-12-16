@@ -319,6 +319,7 @@ const STATES = {
   // body-fx.js, the body felt on the map: cold closing in blue, a spent body's dark edges
   cold: { scenario: 'cold', steps: [] },
   spent: { scenario: 'spent', steps: [] },
+  deprived: { scenario: 'deprived', steps: [] },
   'fed-pack': { scenario: 'fed', steps: [page.open('pack')] },
   'fed-pack-use': {
     scenario: 'fed',
