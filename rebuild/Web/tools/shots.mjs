@@ -13,6 +13,8 @@
 //                                                   camera and, with --twice, what a double press does
 //   node shots.mjs <wwwroot> --idle                 the idle clock: a minute a second, still under the Save drawer
 //                                                   only, a press starts at once and once, no layout shift, a predator stops it
+//   node shots.mjs <wwwroot> --walk-keys            arrow keys: one pressed during a step walks when it lands, a quick
+//                                                   second tap walks again, and steps in a row autosave once, after the last
 //   node shots.mjs <wwwroot> --band-follow [--phone]   the band page: someone followed across tiles, the column's boxes still
 //   node shots.mjs <wwwroot> --band-menu [--phone]     the band page's tile menu: three people's panels; at dusk a pile shut,
 //                                                   pressed open, and still open once the night has run on
@@ -1102,6 +1104,96 @@ async function keyPress(cdp, key, code) {
   await cdp.send('Input.dispatchKeyEvent', { type: 'keyUp', key, code });
 }
 
+/** Installed once the page is ready: each walk the page starts and lands, and each save it asks for, when. */
+const WALK_WATCH = `(() => {
+  const w = window.__walks = { starts: [], lands: [], saves: [] };
+  const c = window.ui.client, act = c.act.bind(c), save = c.save.bind(c);
+  c.act = (a) => {
+    const vb = a.verb != null && window.ui.allVerbs().find((x) => x.id === a.verb);
+    if (vb?.kind === 'walk') w.starts.push({ t: performance.now(), dir: vb.dir });
+    return act(a).then((v) => {
+      if (v.underway?.kind === 'walk' && v.underway.finished) w.lands.push(performance.now());
+      return v;
+    });
+  };
+  c.save = () => (w.saves.push(performance.now()), save());
+  return true;
+})()`;
+const ARROW = { east: 'ArrowRight', west: 'ArrowLeft' };
+/** Waits until the page has started `n` walks and the last is under way. */
+async function walking(cdp, n) {
+  for (let i = 0; i < 200; i++) {
+    if (await cdp.evaluate(`window.__walks.starts.length >= ${n} && window.ui.S.busy`)) return;
+    await sleep(25);
+  }
+  throw new Error(`walk ${n} never started`);
+}
+
+/** Arrow-key walking, played by real key events on ?idle=off: a press during a step walks when it lands, a second tap
+ *  within the double-press window walks again, and five steps in a row write one autosave, after the last. */
+async function walkKeysCheck(cdp) {
+  const problems = [],
+    fresh = async () => {
+      await goto(cdp, `${url}?seed=${seed}`);
+      await cdp.evaluate(WALK_WATCH);
+    },
+    walks = () => cdp.evaluate(`window.__walks`);
+  await size(cdp, 1280, 860);
+  // 1. Two presses during one step: the second walks once the first lands, and the third, pressed with it, is the one kept.
+  await fresh();
+  await keyPress(cdp, 'ArrowRight', 'ArrowRight');
+  await walking(cdp, 1);
+  await keyPress(cdp, 'ArrowRight', 'ArrowRight');
+  await keyPress(cdp, 'ArrowLeft', 'ArrowLeft');
+  await cdp.evaluate(page.idle);
+  let w = await walks();
+  console.log(`  two presses during a step: walked ${w.starts.map((s) => s.dir).join(', ')}`);
+  if (w.starts.map((s) => s.dir).join() !== 'east,west')
+    problems.push(
+      `two presses during a step walked ${w.starts.map((s) => s.dir).join(', ') || 'nothing'}, not east then west`,
+    );
+  else if (w.starts[1].t < w.lands[0]) problems.push('the second walk started before the first landed');
+  // 2. A tap, release and tap of the same arrow, 150 ms apart, inside the double-press window: two steps.
+  await fresh();
+  await keyPress(cdp, 'ArrowRight', 'ArrowRight');
+  await sleep(150);
+  await keyPress(cdp, 'ArrowRight', 'ArrowRight');
+  await cdp.evaluate(page.idle);
+  w = await walks();
+  console.log(`  a double tap: walked ${w.starts.map((s) => s.dir).join(', ')}`);
+  if (w.starts.length !== 2)
+    problems.push(`a tap, release and tap within 400 ms walked ${w.starts.length} steps, not 2`);
+  // 3. Escape after the press drops it: one step.
+  await fresh();
+  await keyPress(cdp, 'ArrowRight', 'ArrowRight');
+  await walking(cdp, 1);
+  await keyPress(cdp, 'ArrowLeft', 'ArrowLeft');
+  await keyPress(cdp, 'Escape', 'Escape');
+  await cdp.evaluate(page.idle);
+  w = await walks();
+  console.log(`  a press, then Escape, during a step: walked ${w.starts.map((s) => s.dir).join(', ')}`);
+  if (w.starts.length !== 1) problems.push(`Escape after a press during a step still walked ${w.starts.length} steps`);
+  // 4. Five steps in a row, each pressed during the last: one autosave, once the player has stood still.
+  await fresh();
+  const dirs = ['east', 'west', 'east', 'west', 'east'];
+  for (const [i, d] of dirs.entries()) {
+    if (i) await walking(cdp, i);
+    await keyPress(cdp, ARROW[d], ARROW[d]);
+  }
+  await cdp.evaluate(page.idle);
+  await sleep(2500);
+  w = await walks();
+  const last = w.lands.at(-1);
+  console.log(
+    `  five steps in a row: ${w.starts.length} walks, ${w.saves.length} saves, the save ${w.saves.length ? Math.round(w.saves[0] - last) : '-'} ms after the last landed`,
+  );
+  if (w.starts.length !== 5) problems.push(`five chained presses walked ${w.starts.length} steps`);
+  if (w.saves.length !== 1 || !(w.saves[0] > last))
+    problems.push(`five steps in a row wrote ${w.saves.length} autosaves, not one after the last`);
+  for (const p of problems) console.error(`  ${p}`);
+  return problems;
+}
+
 /** The issue's acceptance, played on the page with idling on. Returns what failed, in words. */
 async function idleCheck(cdp) {
   const problems = [];
@@ -1685,7 +1777,11 @@ async function steady(cdp) {
       // not, the scene is played again once up to it, so the steps after it start where they did.
       if (twice) {
         const played = sc.steps.filter(([l]) => after[l]),
-          pressing = (moves) => moves.some(([k]) => ['tile', 'press', 'press?', 'key', 'grid'].includes(k));
+          pressing = (moves) =>
+            moves.some(
+              ([k, a]) =>
+                ['tile', 'press', 'press?', 'key', 'grid'].includes(k) && !(k === 'key' && a.startsWith('Arrow')),
+            ); // two taps of an arrow walk two steps
         const replay = async (upTo) => {
           await load();
           for (const [l, ...moves] of played.slice(0, upTo)) {
@@ -1954,6 +2050,10 @@ try {
   if (args.includes('--idle')) {
     console.log('the idle clock');
     if ((await idleCheck(cdp)).length) failed = true;
+  }
+  if (args.includes('--walk-keys')) {
+    console.log('arrow-key walking');
+    if ((await walkKeysCheck(cdp)).length) failed = true;
   }
   if (args.includes('--steady')) {
     console.log('steadiness');
