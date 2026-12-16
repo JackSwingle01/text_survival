@@ -6,7 +6,7 @@ namespace Survival.Web;
 /// of the boundary a player's client uses; the page calls it only for ?scenario=.
 public static class Scenarios
 {
-    public static readonly IReadOnlyList<string> Names = ["supplied", "fight", "dead", "won", "winter", "trails", "bleeding", "wounds", "frostbite", "fall", "nauseous", "teas", "sore", "cough", "cuts", "wet", "carcass", "frozen", "dusk", "nightfire", "freezing", "warming", "lowfire", "buried", "frozenin", "occupied", "dead-body", "fed", "sheet", "remains", "found", "used", "used-winter", "opinion", "asked", "cold", "spent", "working", "prowler", "body", "den", "melted"];
+    public static readonly IReadOnlyList<string> Names = ["supplied", "fight", "dead", "won", "winter", "trails", "bleeding", "wounds", "frostbite", "fall", "nauseous", "teas", "sore", "cough", "cuts", "wet", "carcass", "frozen", "dusk", "nightfire", "freezing", "warming", "lowfire", "buried", "frozenin", "occupied", "dead-body", "fed", "sheet", "remains", "found", "used", "used-winter", "opinion", "asked", "cold", "spent", "working", "prowler", "body", "den", "melted", "lonely"];
 
     /// Prints laid for a scenario lie this near the player, where a few animals' fresh prints are noticed.
     const double PrintsNoticedTiles = 2;
@@ -19,6 +19,8 @@ public static class Scenarios
     const double SpentScenarioPctOfRamp = 0.55;
     /// The wounds scenario's blows: a minor cut and a severe one.
     const double ShallowCut = 0.4, DeepCut = 1.3;
+    /// The lonely scenario's company: between its Need and Want lines.
+    const double LonelyScenarioCompanyPct = 0.35;
     /// The lowfire scenario's burning sticks: a few minutes of flame.
     const double LowFireKg = 0.15;
 
@@ -163,6 +165,10 @@ public static class Scenarios
             case "sore":
                 Effects.Set(p.Body, EffectKind.Sore, 0.4);
                 Effects.Set(p.Body, EffectKind.Stiff, 0.5);
+                break;
+            // Company under its Want line: the Lonely chip shows, and the Body drawer's company bar with it.
+            case "lonely":
+                p.Body.CompanyPct = LonelyScenarioCompanyPct;
                 break;
             case "cough":
                 {
