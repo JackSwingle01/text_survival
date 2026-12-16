@@ -15,6 +15,9 @@ const COLD_FROM_F = 98.2,
   COLD_FULL_F = 89.5;
 /** A fire warming the body by this much (the Fire term of how the air feels) shows fully. */
 const FULL_WARMTH_F = 20;
+/** The fire's glow is none where the air feels this mild without it, and full where it feels this cold. */
+const MILD_F = 60,
+  COLD_AIR_F = 35;
 
 /** Asleep, the world is heard through sleep, dull: what carries is the wind's and the fire's low end. */
 export const SLEEP_MUFFLE_LEVEL = 0.7;
@@ -27,7 +30,10 @@ export function feelOf(v, { walking = false } = {}) {
   const core = v.body.coreTempF,
     c = smooth(COLD_FROM_F, COLD_FULL_F, core),
     cold = 1 - (1 - c) ** 2;
-  const warm = clamp((v.feels.terms.find((t) => t.name === 'Fire')?.deltaF ?? 0) / FULL_WARMTH_F);
+  const fireF = v.feels.terms.find((t) => t.name === 'Fire')?.deltaF ?? 0;
+  // the glow is relief, so it fades as the air without the fire is mild, and is none while the body is too hot
+  const overheated = severity(v, 'Sweating') > 0 || severity(v, 'Hyperthermia') > 0;
+  const warm = overheated ? 0 : clamp(fireF / FULL_WARMTH_F) * smooth(MILD_F, COLD_AIR_F, v.feels.totalF - fireF);
   const shiver = severity(v, 'Shivering'),
     severe = smooth(0, 0.5, severity(v, 'Hypothermic'));
   const spent = severity(v, 'Tired'),
@@ -70,7 +76,7 @@ export function feelOf(v, { walking = false } = {}) {
 
 /** A body that feels nothing: before the first view, and after death. */
 export const NOTHING = Object.freeze(
-  feelOf({ body: { coreTempF: 98.6, bloodPct: 1, effects: [] }, feels: { terms: [] } }),
+  feelOf({ body: { coreTempF: 98.6, bloodPct: 1, effects: [] }, feels: { totalF: 70, terms: [] } }),
 );
 
 /** The steps at which a body sound comes back to notice. */

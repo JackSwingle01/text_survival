@@ -16,9 +16,12 @@ import {
 } from '../App/wwwroot/body-fx.js';
 import { createListener, breathKind } from '../App/wwwroot/body-sound.js';
 
-const view = ({ core = 98.6, blood = 1, effects = [], fireF = 0 } = {}) => ({
+const view = ({ core = 98.6, blood = 1, effects = [], fireF = 0, withoutFireF = 30 } = {}) => ({
   body: { coreTempF: core, bloodPct: blood, effects: effects.map(([name, severity]) => ({ name, severity })) },
-  feels: { terms: [{ name: 'Air', deltaF: 10 }, ...(fireF ? [{ name: 'Fire', deltaF: fireF }] : [])] },
+  feels: {
+    totalF: withoutFireF + fireF,
+    terms: [{ name: 'Air', deltaF: 10 }, ...(fireF ? [{ name: 'Fire', deltaF: fireF }] : [])],
+  },
 });
 const FEELINGS = [
   'frost',
@@ -71,6 +74,13 @@ test('a fire warming the body shows as warmth, and holds back the frost', () => 
     byFire = feelOf(view({ core: 94, fireF: 20 }));
   assert.equal(byFire.warm, 1);
   assert.ok(byFire.frost < cold.frost * 0.5);
+});
+
+test('a fire on a mild day gives no glow, and none while sweating or overheated', () => {
+  assert.ok(feelOf(view({ fireF: 20, withoutFireF: 60 })).warm < 0.01);
+  assert.equal(feelOf(view({ core: 94, fireF: 20, withoutFireF: 30 })).warm, 1);
+  assert.equal(feelOf(view({ fireF: 20, effects: [['Sweating', 0.3]] })).warm, 0);
+  assert.equal(feelOf(view({ fireF: 20, effects: [['Hyperthermia', 0.3]] })).warm, 0);
 });
 
 test('blood lost shows from 2% and is full at half; it quickens the heart', () => {
