@@ -2600,9 +2600,6 @@ button {
 .panels .survival-stat[data-stat="temp"] .stat-icon {
   color: var(--vital-red);
 }
-.panels .survival-stat[data-stat="company"] .stat-icon {
-  color: var(--company-violet);
-}
 .panels .survival-stat[data-stat="carry"] .stat-icon {
   color: var(--text-dim);
 }

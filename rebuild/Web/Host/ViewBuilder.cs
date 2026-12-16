@@ -217,6 +217,7 @@ sealed class ViewBuilder(World world, int gen, AgentId? who = null)
         if (priorities.Water == Priority.Critical) list.Add(new("dehydrated", "Dehydrated", "danger", 80, "ui/water", ["Drink, or melt snow by a fire"]));
         if (priorities.Food == Priority.Critical) list.Add(new("starving", "Starving", "danger", 70, "ui/food", ["Your body is burning muscle"]));
         if (priorities.Rest == Priority.Critical) list.Add(new("exhausted", "Exhausted", "danger", 65, "ui/energy", ["You will collapse soon"]));
+        if (Body.Lonely(b) > 0) list.Add(new("lonely", "Lonely", "warn", 15, "ui/company", [$"Company {Names.Pct(b.CompanyPct)}", "Sleep is less restful"]));
         foreach (var (function, v) in BodyReadOut.Of(b))
         {
             if (function is not (BodyFunction.Moving or BodyFunction.Manipulation or BodyFunction.Sight)) continue;

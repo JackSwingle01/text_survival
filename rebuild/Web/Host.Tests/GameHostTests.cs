@@ -316,6 +316,34 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         Assert.All(v.Vitals.Where(x => x.Stat != "company"), x => Assert.Null(x.WantPct));
     }
 
+    /// Loneliness costs nothing above the Want line, so the chip shows only once the drain alone takes company under it;
+    /// the same hour beside someone fills it instead, and no chip shows.
+    [Theory]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    public void Alone_under_the_want_line_shows_the_lonely_chip_and_with_company_none(bool withCompany, bool lonely)
+    {
+        var h = new GameHost();
+        h.NewGame(Seed);
+        var player = h.World.Agent(AgentId.Player);
+        foreach (var other in h.World.Agents.Values.Where(a => !a.Mind.FromInput && a.Species == Species.Human).Select(a => a.Id).ToList()) Agents.Remove(h.World, other);
+        if (withCompany) Npc.Spawn(h.World, player.Tile);
+        player.Body.CompanyPct = Priorities.CompanyWantPct + 0.01;
+        Assert.DoesNotContain(Parse(h.View()).Alerts, a => a.Id == "lonely");
+
+        Sim.Step(h.World, new Wait(AgentId.Player), 60);
+
+        Assert.Equal(lonely, player.Body.CompanyPct < Priorities.CompanyWantPct);
+        var chips = Parse(h.View()).Alerts.Where(a => a.Id == "lonely");
+        if (!lonely) Assert.Empty(chips);
+        else
+        {
+            var chip = Assert.Single(chips);
+            Assert.Equal("Lonely", chip.Text);
+            Assert.Equal("Sleep is less restful", chip.Lines[^1]);
+        }
+    }
+
     /// The food bar's tooltip shows the muscle beside the fat, and an impaired chip names what holds it down, each
     /// cause with the share it leaves.
     [Fact]
