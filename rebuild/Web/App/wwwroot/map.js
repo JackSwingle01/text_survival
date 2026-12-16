@@ -178,8 +178,8 @@ export function createMap(canvas, state, { onHover, onClick, onBody = () => {} }
       pan = { x: 0, y: 0 };
       panFor = standing;
     }
-    // A lazy camera (ui-rules.md): it moves only to keep the player and the picked tile clear of what covers the map,
-    // judged where the map is drawn, panned; while it is panned, only the picked tile.
+    // A lazy camera (ui-rules.md): it moves only to keep the player and the picked tile clear of what covers the map;
+    // pannedCamera says how a drag changes that.
     // A walk is the exception, which it follows, and so is the player put somewhere new (a game loaded), which it centres.
     const view = { w: vw, h: vh };
     if (!rest || !holding)
@@ -494,9 +494,9 @@ export function createMap(canvas, state, { onHover, onClick, onBody = () => {} }
   return {
     /** Whether a drag has moved the view off the player since the player last moved. */
     panned: () => !!(pan.x || pan.y),
-    /** A tile's top-left on the canvas in CSS px, and a cell's size, as last drawn; null before the first frame. */
     /** A blow, severity 0 (a graze) to 1 (nearly dying): the map shakes for a moment (reduced motion: it doesn't). */
     shake: (severity) => shake.start(performance.now(), severity),
+    /** A tile's top-left on the canvas in CSS px, and a cell's size, as last drawn; null before the first frame. */
     screenOf: (x, y) =>
       frame.TS == null ? null : { x: frame.ox + x * frame.TS, y: frame.oy + y * frame.TS, size: frame.TS },
     known: (x, y) => {

@@ -495,7 +495,8 @@ export function pannedCamera(rest, pan, picked, pos, coverPx, cellPx, view) {
  *  as leaves `marginCells` around each, so it settles in one move rather than nudging. It never moves back when a cover
  *  goes, so closing a drawer leaves the map where it is. Where the cells can't all be kept clear the first is; where
  *  there is too little room for the margin, the tile is centred in what is clear; and where what is clear could not
- *  show a tile with a cell of map either side, the camera stays put rather than push the player into a sliver. */
+ *  show a tile with a cell of map either side, the camera stays put rather than push the player into a sliver.
+ *  Where nothing needs moving it returns `at` itself. */
 export function lazyCamera(at, cells, coverPx, cellPx, view, marginCells = 2) {
   // The camera positions on one axis that draw the cell centred at `p` at least `margin` px inside `lo`..`hi`.
   const span = (p, lo, hi, size, margin) => {

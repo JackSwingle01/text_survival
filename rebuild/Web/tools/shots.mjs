@@ -1294,11 +1294,14 @@ const SCENES = [
   },
   {
     // A tile picked on a dragged map leaves the camera where it is, and putting it away does too; one under the drawer
-    // moves it only enough to clear it. The start scenario: the player stands in the open.
+    // moves it only enough to clear it. On the desktop the middle of the map lies under the tile sheet, so only the
+    // first tap, beside the player, is in the clear there.
     scene: 'pan',
     scenario: null,
     steps: [
       ['drag the player toward the edge', ['drag', -150, 60]],
+      ['tap a tile left of the middle', ['spot', -3]],
+      ['put its card away', ['press?', '#tcard [data-act="closetrip"]'], ['press?', X]],
       ['tap a tile right of the middle', ['spot', 1]],
       ['close its sheet', ['press', X]],
       ['tap a tile further right', ['spot', 3]],
