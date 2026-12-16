@@ -18,7 +18,10 @@ import { createListener, breathKind } from '../App/wwwroot/body-sound.js';
 
 const view = ({ core = 98.6, blood = 1, effects = [], fireF = 0, withoutFireF = 30 } = {}) => ({
   body: { coreTempF: core, bloodPct: blood, effects: effects.map(([name, severity]) => ({ name, severity })) },
-  feels: { totalF: withoutFireF + fireF, terms: [{ name: 'Air', deltaF: 10 }, ...(fireF ? [{ name: 'Fire', deltaF: fireF }] : [])] },
+  feels: {
+    totalF: withoutFireF + fireF,
+    terms: [{ name: 'Air', deltaF: 10 }, ...(fireF ? [{ name: 'Fire', deltaF: fireF }] : [])],
+  },
 });
 const FEELINGS = [
   'frost',
