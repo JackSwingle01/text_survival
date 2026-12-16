@@ -66,9 +66,6 @@ import {
   pressGate,
   vitalLevel,
   vitalPctLine,
-  fireUrgency,
-  fireMinutes,
-  fireFuelText,
   injuryClass,
   effectTrend,
   trendValues,
@@ -730,32 +727,24 @@ const injuryRow = (i) =>
 
 function renderPanels() {
   const v = S.view,
-    f = v.fire,
     b = v.body,
     p = v.pack,
     c = v.clock;
   const vit = Object.fromEntries(v.vitals.map((x) => [x.stat, x]));
   const heat = v.feels.terms.find((t) => t.name === 'Fire');
-  const fireOpen = fireFeature(v) || lightVerb(v);
-  const fire = f
-    ? `<button class="fire-status ${fireUrgency(f)}" ${fireOpen ? 'data-open="fire"' : 'disabled'} ${tip(f.phase, [f.burning ? `${dur(f.fuelHours * 60)} of fuel` : 'Not burning', 'm:Press F'])}>
-      ${sym(f.burning ? 'local_fire_department' : 'fireplace')}<span class="fire-phase-text">${esc(f.phase)}</span>${f.phase === 'Cold' ? '' : `<span class="num fire-left">${dur(fireMinutes(f))}</span>`}</button>
-      ${statRow('layers', 'Fuel', fireFuelText(f))}
-      ${statRow('heat', 'Heat', heat ? signed(Math.round(heat.deltaF), '°F') : '–', heat ? 'stat-row__value--good' : '')}`
-    : `<button class="fire-status cold" ${fireOpen ? 'data-open="fire"' : 'disabled'} ${fireOpen ? tip('Start a fire', ['m:Press F']) : ''}>${sym('local_fire_department')}<span class="fire-phase-text">No fire</span></button>`;
   const warm = vit.warmth;
   const fuelKg = p.stacks.filter((s) => s.kind === 'fuel' || s.kind === 'tinder').reduce((a, s) => a + s.kg, 0);
   const list = (items, none, cls) => (items.length ? items.join('') : `<div class="${cls}">${none}</div>`);
   setHtml(
     $('panels'),
     `
-    ${panel('local_fire_department', 'Fire', fire)}
     ${panel(
       'thermostat',
       'Temperature',
       `${statBar('temp', 'thermostat', warm.pct, vitalTip(warm), LOW(warm.pct), FINE('warmth', warm.pct), trendMark('warmth'))}
       ${statBar('warmth', 'apparel', b.clothing.pct, tip(...clothingTip(b.clothing)), '')}
       ${statRow('air', 'Air', deg(c.airF))}
+      ${statRow('heat', 'Heat', heat ? signed(Math.round(heat.deltaF), '°F') : '–', heat ? 'stat-row__value--good' : '')}
       ${statRow('device_thermostat', 'Feels like', `<button class="link" data-open="feels">${deg(v.feels.totalF)}</button>`, v.feels.totalF < 20 ? 'stat-row__value--cold' : '')}`,
     )}
     ${panel(
