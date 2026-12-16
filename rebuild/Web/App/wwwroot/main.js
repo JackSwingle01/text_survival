@@ -661,10 +661,9 @@ function renderStatus() {
     food: 'var(--fire-orange)',
     water: 'var(--water-blue)',
     rest: 'var(--energy-yellow)',
-    company: 'var(--company-violet)',
     vitality: 'var(--health-green)',
   };
-  // Company drains slowly and costs nothing above its Want line: it is the Body drawer's, and its Lonely chip says when it costs.
+  // Company hardly bears on survival: it is the Body drawer's, and the Lonely chip says when it costs.
   const bars = v.vitals
     .filter((x) => x.stat !== 'company')
     .map(

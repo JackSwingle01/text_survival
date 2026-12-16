@@ -24,12 +24,20 @@ the person panels read it.
 
 ## Beyond the ticket
 - `lonely` scenario plus `lonely` and `lonely-body` shot states, so the chip and the drawer can be screenshotted.
+- `ViewBuilder.Panel` shares `Alerts`, so a lonely person's panel in the tile menu shows the Lonely chip too. Their
+  company bar stays in that panel: the ticket is about the player's own Survival panel.
 - Removed the dead `.panels .survival-stat[data-stat="company"]` CSS rule and `VITAL_BAR.company`.
 
 ## Evidence
 - New Host test: fails without the chip, passes with it.
 - Fast suite, `rebuild/tests.slnf`, `Category!=Slow`: Sim 3436 passed, 3 skipped; Host 218; Tune 40.
 - Node suites: 259 pass. `shots.mjs --run`: exit 0. Biome clean.
+
+## Review
+- Applied: the scenario's company is derived from the Need and Want lines; the dead `company` colour in
+  `renderStatus` is gone; the comments keep only the why.
+- Not applied: one shared "drawer-only" set for the two page filters. The panel's list is fixed and ordered, the
+  strip follows the view's order, and a constant for one vital would be speculative.
 
 ## Follow-ups
 None.

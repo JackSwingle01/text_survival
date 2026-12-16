@@ -494,7 +494,7 @@ const STATES = {
     ],
   },
   'sore-body': { scenario: 'sore', steps: [page.open('body')] },
-  // Company under its Want line: a Lonely chip, and company only in the Body drawer.
+  // Company under its Want line: the Lonely chip, and the Body drawer's company bar.
   lonely: { scenario: 'lonely', steps: [] },
   'lonely-body': { scenario: 'lonely', steps: [page.open('body')] },
   // Coughing after a long chill, with pine needle tea and pine needles carried, then the body soothed by the tea.

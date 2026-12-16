@@ -19,8 +19,8 @@ public static class Scenarios
     const double SpentScenarioPctOfRamp = 0.55;
     /// The wounds scenario's blows: a minor cut and a severe one.
     const double ShallowCut = 0.4, DeepCut = 1.3;
-    /// The lonely scenario's company: between its Need and Want lines.
-    const double LonelyScenarioCompanyPct = 0.35;
+    /// The lonely scenario's company: halfway between its Need and Want lines.
+    const double LonelyScenarioCompanyPct = (Priorities.CompanyNeedPct + Priorities.CompanyWantPct) / 2;
     /// The lowfire scenario's burning sticks: a few minutes of flame.
     const double LowFireKg = 0.15;
 
@@ -166,7 +166,7 @@ public static class Scenarios
                 Effects.Set(p.Body, EffectKind.Sore, 0.4);
                 Effects.Set(p.Body, EffectKind.Stiff, 0.5);
                 break;
-            // Company under its Want line: the Lonely chip shows, and the Body drawer's company bar with it.
+            // Company under its Want line, where loneliness starts to cost sleep.
             case "lonely":
                 p.Body.CompanyPct = LonelyScenarioCompanyPct;
                 break;
