@@ -12,3 +12,7 @@ Revised: the Sim lists wait before sleep in Activities, so the tile verbs alread
 Revised: the dock hides every verb's key letter in CSS and names it in the button's tip, as for Wait and Forage → Sleep's Z shows the same way, in its tip; the keys scene hovers it to show it, since on a phone a tip taps the button
 Revised: shots.mjs's start scene had no step opening Sleep from the dock → added one that presses it and waits for the picker's run button, the issue's acceptance check
 Follow-up: `shots.mjs --steady --scene start` fails on main too, on console errors "ArgumentOutOfRange ... GaveMe" from the companion's Give step; the nightly issue #1082 may already hold it
+Revised (review): with sleep gone, renderBody's duration-picker arm served nothing, since wash has no Durations → the Body drawer's rows are plain menu items
+Revised (review): the dock's skip comment listed the set's members, and the start step matched Sleep on its hidden key text → the comment names the home only, the step matches 'Sleep'
+Revised (review): the issue asks for Sleep "with its key hint Z", and the dock hides every verb's key letter, naming it in the tip → kept the dock's one convention, and the PR says Z shows only in the tip
+Follow-up: three shots.mjs --steady scenes run side by side stalled once in nightfire at 844x390; alone and in sequence the scene passes every viewport

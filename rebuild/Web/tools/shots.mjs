@@ -1268,7 +1268,7 @@ const SCENES = [
       ['close the drawer', ['press?', X]],
       [
         'open Sleep from the dock',
-        ['press', '.dock .verb[data-open="time:sleep"]', 'Z'],
+        ['press', '.dock .verb[data-open="time:sleep"]', 'Sleep'],
         ['until', `document.querySelector('#sideBody [data-run-mins]')`],
       ],
       ['close Sleep', ['press', X]],

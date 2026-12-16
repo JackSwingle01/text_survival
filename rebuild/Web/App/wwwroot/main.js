@@ -923,7 +923,7 @@ function dockVerbs(v) {
     }
   }
   for (const vb of v.tile) {
-    if (vb.kind === 'fire' || BODY_KINDS.has(vb.kind)) continue; // wash is the Body drawer's
+    if (vb.kind === 'fire' || BODY_KINDS.has(vb.kind)) continue; // the Body drawer's
     out.push(
       verbButton(vb, {
         key: vb.kind === 'sleep' ? 'Z' : vb.kind === 'wait' ? 'W' : '',
@@ -1652,7 +1652,7 @@ function renderBody(d, v) {
   setHtml(
     $('sideBody'),
     `
-    ${acts.length ? `<div class="menu">${acts.map((x) => (x.durations && !x.refused ? menuItem(x, { sub: 'choose how long', open: `time:${x.kind}` }) : menuItem(x))).join('')}</div>` : ''}
+    ${acts.length ? `<div class="menu">${acts.map((x) => menuItem(x)).join('')}</div>` : ''}
     <div class="sec">
       ${g('Vitality', 'ui/vitality', vit.vitality.pct, '#d97a6a', pct(vit.vitality.pct))}
       ${vit.vitality.details.map((d) => `<p class="note">${esc(d)}</p>`).join('')}
