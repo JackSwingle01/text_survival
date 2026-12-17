@@ -649,7 +649,7 @@ public class TileSheetTests
         Assert.Contains("\"opinion\":{\"value\":", h.View());
     }
 
-    /// Something given to her by hand is one of her causes too, said as the gift: the sheet once threw on it.
+    /// Something given to her by hand is one of her causes too, said as the gift.
     [Fact]
     public void A_person_you_gave_to_names_the_gift()
     {

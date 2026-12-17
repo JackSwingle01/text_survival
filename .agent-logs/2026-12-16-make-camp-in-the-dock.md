@@ -29,6 +29,11 @@ and builds from Make; it gets a step that presses the dock's Make camp.
   "Make camp".
 - Once the camp is made on the new tile the dock shows no Camp button: its bedding is not a camp
   feature. That is how it behaves today, so it stays as it is.
+- The `camp-made` shot state now presses the dock's Make camp and fails when no camp results, where it
+  ran the verb by id before.
+- Review: kept `!v.place.camp` over reading the verb's refusal, since a refusal for another reason
+  should show in the dock with its reason; kept the dock's own subtitle over changing `verbTime`, which
+  every make button shares. Took out history from two comments.
 
 ## Evidence
 - Node suites: 259 pass. `shots.mjs --run`: staff made, save restored.
@@ -36,4 +41,5 @@ and builds from Make; it gets a step that presses the dock's Make camp.
 - Host.Tests fast suite: 217 pass.
 
 ## Follow-ups
-None.
+- After Make camp, the new camp has only its bedding, not a camp feature, so the dock's Camp slot
+  is empty until a shelter, rack or cache is built. A Camp button for a bare camp is a design call.

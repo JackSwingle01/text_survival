@@ -848,7 +848,7 @@ function verbButton(vb, { name = vb.label, sub = verbTime(vb), key = '', open = 
     <span class="vt ${refused ? 'no' : ''}">${esc(refused ? cap(refused) : sub)}</span></button>`;
 }
 
-/** The recipe that makes a camp: off camp, the dock offers it where the Camp button will be, not at the foot of Make. */
+/** The recipe that makes a camp: off camp it is the one make a player looks for first, so the dock holds it. */
 const MAKE_CAMP = 'make_camp';
 
 function dockVerbs(v) {
