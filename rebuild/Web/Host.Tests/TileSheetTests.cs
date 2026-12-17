@@ -649,6 +649,18 @@ public class TileSheetTests
         Assert.Contains("\"opinion\":{\"value\":", h.View());
     }
 
+    /// Something given to her by hand is one of her causes too, said as the gift: the sheet once threw on it.
+    [Fact]
+    public void A_person_you_gave_to_names_the_gift()
+    {
+        var (h, w, p, her) = Fed();
+        Opinion.Write(her, p, OpinionWriters.GaveMe, w.Minute - 2);
+        Opinion.Write(her, p, OpinionWriters.GaveWhatINeeded, w.Minute - 1);
+        var them = her.Body.Sex == Sex.Female ? "her" : "him";
+        Assert.Equal([$"You gave {them} what was needed", $"You gave {them} something"],
+            Entry(Menu(h, p.Tile), her).Opinion!.Causes.Take(2).Select(c => c.Label));
+    }
+
     /// The other side of the scale: a fight leaves the opinion below zero, said as the fight.
     [Fact]
     public void A_person_you_fought_carries_a_bad_opinion()

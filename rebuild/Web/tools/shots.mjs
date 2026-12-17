@@ -344,8 +344,10 @@ const STATES = {
     steps: [
       page.run(`v.kind === 'walk' && v.dir === 'east'`),
       page.idle,
-      page.run(`v.make?.recipe === 'make_camp'`),
+      `(() => { const b = [...document.querySelectorAll('.dock .verb[data-verb]')].find(b => b.textContent.includes('Make camp'));
+    if (!b) throw new Error('no Make camp in the dock'); b.click(); return true; })()`,
       page.idle,
+      `(() => { if (!window.ui.S.view.place.camp) throw new Error('the dock made no camp'); return true; })()`,
     ],
   },
   made: {
@@ -1283,8 +1285,10 @@ const SCENES = [
       ['see what you know of the tile beside', ['tile', 1], ['press', '#tcard [data-act="tileinfo"]']],
       ['close what you know', ['press', X]],
       ['walk to the tile beside', ['tile', 1], ['press', '#tcard .act', 'Go']],
+      ['make camp from the dock', ['press', '.dock .verb', 'Make camp']],
+      ['close the camp made', ['press', X]],
       ['open Make to build', ['press', '[data-open="make"]']],
-      ['build', ['press', '#sideBody [data-verb]:not([disabled])', 'Build a|Pitch the|Make camp']],
+      ['build', ['press?', '#sideBody [data-verb]:not([disabled])', 'Build a|Pitch the']],
       ['close the build', ['press?', X]],
       ['drag the map', ['drag', -150, 60]],
       ['zoom in', ['zoom', 1]],

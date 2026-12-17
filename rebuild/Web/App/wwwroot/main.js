@@ -848,11 +848,15 @@ function verbButton(vb, { name = vb.label, sub = verbTime(vb), key = '', open = 
     <span class="vt ${refused ? 'no' : ''}">${esc(refused ? cap(refused) : sub)}</span></button>`;
 }
 
+/** The recipe that makes a camp: off camp, the dock offers it where the Camp button will be, not at the foot of Make. */
+const MAKE_CAMP = 'make_camp';
+
 function dockVerbs(v) {
   const out = [];
   const fire = fireFeature(v),
     light = lightVerb(v),
-    camp = campFeatures(v);
+    camp = campFeatures(v),
+    makeCamp = v.make.find((x) => x.make?.recipe === MAKE_CAMP);
   if (fire || light)
     out.push(
       verbButton(
@@ -884,6 +888,7 @@ function dockVerbs(v) {
         },
       ),
     );
+  else if (makeCamp && !v.place.camp) out.push(verbButton(makeCamp, { sub: dur(makeCamp.make.workMinutes) }));
   for (const t of v.locationFeatures) {
     if (t.kind === 'fire' || CAMP_KINDS.has(t.kind) || t.menu.length === 0) continue;
     if (isForage(v, t)) {
@@ -1624,10 +1629,10 @@ function renderMake(_d, v) {
   setHtml(
     $('sideBody'),
     `${action}${detail}
+    ${builds.length ? section('Build here', `<div class="menu">${builds.map((x) => menuItem(x)).join('')}</div>`) : ''}
     ${abandons.length ? section('Unfinished', `<div class="menu">${abandons.map((x) => menuItem(x)).join('')}</div>`) : ''}
     ${can.length ? section('You can make', `<div class="menu">${can.map(row).join('')}</div>`) : ''}
-    ${list ? section(can.length ? 'Other recipes' : 'Recipes', `<div class="menu">${list}</div>`) : ''}
-    ${builds.length ? section('Build here', `<div class="menu">${builds.map((x) => menuItem(x)).join('')}</div>`) : ''}`,
+    ${list ? section(can.length ? 'Other recipes' : 'Recipes', `<div class="menu">${list}</div>`) : ''}`,
   );
 }
 
