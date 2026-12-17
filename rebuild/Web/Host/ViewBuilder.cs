@@ -41,7 +41,9 @@ sealed class ViewBuilder(World world, int gen, AgentId? who = null)
             List<Verb> verbs = [.. t.Verbs.Where(v => v.Refused?.Never != true)];
             var menu = verbs.Select(Dto).ToList();
             string? action = t.Action is { } a ? menu[IndexIn(verbs, a)].Id : null;
-            return new LocationFeatureDto(Words.Code(t.LocationFeature.Kind), t.Name, [.. t.Conditions.Select(c => new ConditionDto(c.Name, c.Blocking))], action, t.Interact, menu);
+            var f = t.LocationFeature;
+            string? icon = f.Kind == LocationFeatureKind.Agent ? Words.SpeciesIcon(world.Agent(new AgentId(f.Index)).Species) : null;
+            return new LocationFeatureDto(Words.Code(f.Kind), t.Name, [.. t.Conditions.Select(c => new ConditionDto(c.Name, c.Blocking))], action, t.Interact, menu, icon);
         }).ToList();
         var walk = here.Walk.Select(Dto).ToList();
         var tile = here.Tile.Where(v => v.Refused?.Never != true).Select(Dto).ToList();

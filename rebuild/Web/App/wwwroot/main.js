@@ -203,6 +203,8 @@ const FEATURE_ICON = {
   bedding: 'bed',
   snare: 'ui/target',
 };
+/** A thing on the tile's own picture: a person's or animal's portrait where the host sends one, else its kind's. */
+const featureIcon = (t) => t.icon ?? FEATURE_ICON[t.kind] ?? 'ui/inspect';
 const verbIcon = (vb) => vb.icon ?? (vb.label.startsWith('Chop') ? 'forest' : (KIND_ICON[vb.kind] ?? 'ui/inspect'));
 /** What a verb costs in time, in words. */
 /** A verb's choice of lengths, shortest to longest, as briefly as a dock tile needs: "15m–1h", "1h–8h 30m". */
@@ -906,13 +908,19 @@ function dockVerbs(v) {
         }),
       );
     } else if (t.interact) {
-      // A feature with a menu opens a drawer of its own; the pile's is its Items.
+      // A feature with a menu opens a drawer of its own; the pile's is its Items. A person shows as themself, not as the first thing to do with them.
       const can = t.menu.filter((x) => !x.refused).length,
         pile = t.kind === 'pile',
         name = pile ? 'Items' : cap(t.name);
       out.push(
         verbButton(
-          { ...t.menu[0], kind: pile ? 'take' : t.menu[0].kind, label: name, refused: can ? null : t.menu[0].refused },
+          {
+            ...t.menu[0],
+            kind: pile ? 'take' : t.menu[0].kind,
+            label: name,
+            refused: can ? null : t.menu[0].refused,
+            ...(t.kind === 'agent' && { icon: featureIcon(t) }),
+          },
           {
             name,
             sub: pile ? `${can} to take` : `${can} things to do`,
@@ -1258,7 +1266,7 @@ function hereFeature(v, t) {
       ? [`${cap(v.forage.quality)} ground`]
       : [];
   const name = pile ? 'Items' : forage ? 'Forage' : cap(t.name);
-  return `<div class="here-row"><div class="feature-h">${img(forage ? 'ui/foraging' : (FEATURE_ICON[t.kind] ?? 'ui/inspect'))}<b>${px(name)}</b>${condChips(t)}</div>${smalls(lines)}</div>`;
+  return `<div class="here-row"><div class="feature-h">${img(forage ? 'ui/foraging' : featureIcon(t))}<b>${px(name)}</b>${condChips(t)}</div>${smalls(lines)}</div>`;
 }
 
 /** What is here, as information only: no button acts in it, by ui-rules.md's "Here is for looking". Each thing's actions are
@@ -1296,7 +1304,7 @@ function renderFeature(d, v) {
     S.drawer = null;
     return renderDrawer();
   } // gone, or nothing left to do with it
-  head(FEATURE_ICON[t.kind] ?? 'ui/inspect', t.kind === 'pile' ? 'Items' : cap(t.name), condChips(t));
+  head(featureIcon(t), t.kind === 'pile' ? 'Items' : cap(t.name), condChips(t));
   setHtml(
     $('sideBody'),
     `<div class="menu">${t.menu
