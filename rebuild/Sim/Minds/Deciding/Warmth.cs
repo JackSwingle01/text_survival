@@ -125,7 +125,7 @@ internal sealed partial class Deciding
 
     double RememberedLitHours(TileId site) => memory.Place(world, site)?.LitHoursLeftAt(world.Minute) ?? 0;
 
-    bool OutlastsTheWalk(TileId site) => RememberedLitHours(site) * 60 > ToSite(site).MinutesTo(Here, double.PositiveInfinity);
+    bool OutlastsTheWalk(TileId site) => RememberedLitHours(site) is > 0 and var hours && hours * 60 > ToSite(site).MinutesTo(Here, double.PositiveInfinity);
 
     double RememberedLeftAt(TileId site) => site != Here && OutlastsTheWalk(site) ? RememberedLitHours(site) : 0;
 

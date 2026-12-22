@@ -7,8 +7,8 @@ using Xunit.Abstractions;
 /// Records a band of people and the valley's animals for rebuild/Tools/SimReplay/settling.html, and prints what became of
 /// them: who crossed, died or lives on, where, and the signs they left. It never gates:
 /// SETTLING_REPLAY=1 SETTLING_OUT=/tmp/a.json dotnet test rebuild/Sim.Tests -c Release --filter SettlingReplayRecorder
-/// SETTLING_PASS_DAYS (10) is the settling pass's length, after which the player's game begins and the run goes on to
-/// SETTLING_DAYS (30); 0 is no pass: the people live at the camp on the ordinary mind, for tuning it.
+/// SETTLING_PASS_DAYS is the settling pass's length, the game's own unless given, after which the player's game begins
+/// and the run goes on to SETTLING_DAYS (30); 0 is no pass: the people live at the camp on the ordinary mind, for tuning it.
 /// Also SETTLING_SEED (11), SETTLING_PEOPLE (20), SETTLING_FRAME (10 minutes) and SETTLING_LABEL.
 public class SettlingReplayRecorder(ITestOutputHelper output)
 {

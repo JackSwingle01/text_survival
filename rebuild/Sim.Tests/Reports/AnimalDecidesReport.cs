@@ -14,9 +14,9 @@ public class AnimalDecidesReport(ITestOutputHelper output)
     [ReportFact("ANIMAL_DECIDES")]
     public void Print()
     {
-        var seeds = (Environment.GetEnvironmentVariable("ANIMAL_DECIDES_SEEDS") ?? "17,42,123,23").Split(',').Select(int.Parse);
+        var seeds = (Environment.GetEnvironmentVariable("ANIMAL_DECIDES_SEEDS") ?? "17,42,123,23").Split(',').Select(int.Parse).ToList();
         int hours = int.TryParse(Environment.GetEnvironmentVariable("ANIMAL_DECIDES_HOURS"), out int h) ? h : 72;
-        foreach (var line in seeds.AsParallel().AsOrdered().Select(seed => Run(seed, hours))) output.WriteLine(line);
+        foreach (var line in Seeds.InParallel(seeds, seed => Run(seed, hours))) output.WriteLine(line);
     }
 
     static string Run(int seed, int hours)

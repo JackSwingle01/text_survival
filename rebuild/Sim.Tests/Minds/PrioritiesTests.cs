@@ -203,4 +203,25 @@ public class PrioritiesTests
         b.CaloriesKcal = 0.30 * capacity - 1;
         Assert.Equal(Priority.Need, Priorities.FoodPriority(b, Species.Human, b.FatKg, false));
     }
+
+    /// RoseToNeed spells out every goal; this holds it to Goals, which a new goal is added to.
+    [Fact]
+    public void AGoalRoseToNeed_ExactlyWhenOneOfGoalsDid()
+    {
+        var rng = TestKit.TestRng();
+        Priority Any() => (Priority)rng.NextInt(4);
+        GoalPriorities Drawn() => new(new(Any(), Any(), Any(), Any(), Any(), Any(), Any()), Any(), Any(), Any(), Any(), Any(),
+            rng.NextInt(2) == 0 ? null : (rng.NextInt(2) == 0 ? Goal.Water : Goal.Food) with { Asked = true }, Any());
+        var calm = new GoalPriorities(default);
+        int rose = 0;
+        for (int i = 0; i < 4000; i++)
+        {
+            var (then, now) = (Drawn(), Drawn());
+            if (i % 2 == 0) now = calm with { Stats = calm.Stats with { Dirty = Any() }, March = Any() };
+            bool expected = now.Goals.Any(g => now[g] >= Priority.Need && now[g] > then[g]);
+            Assert.Equal(expected, now.RoseToNeed(then));
+            if (expected) rose++;
+        }
+        Assert.InRange(rose, 1, 3999);
+    }
 }

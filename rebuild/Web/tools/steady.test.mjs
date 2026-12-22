@@ -108,6 +108,44 @@ test('a walk may move the camera, and says how far it went in one frame', () => 
   assert.equal(r.steps[1].camera, 'moved 48 px (a walk; biggest step in one frame 20 px)');
 });
 
+test('a walk that leaves a tile picked is red', () => {
+  const r = measure({
+    frames: [
+      frame('load', { picked: [267, 259, 48] }),
+      frame('walk', { walking: true, world: [-1048, -1000], picked: [219, 259, 48] }),
+      frame('walk', { at: '11,10', world: [-1048, -1000], picked: [219, 259, 48] }),
+    ],
+    shifts: [],
+  });
+  assert.deepEqual(r.steps[1].problems, ['camera: a walk left a tile picked']);
+});
+
+test('a camera that turns back once the walker lands is red', () => {
+  const r = measure({
+    frames: [
+      frame('load'),
+      frame('walk', { walking: true, world: [-1024, -1000] }),
+      frame('walk', { walking: true, world: [-1048, -1000] }),
+      frame('walk', { at: '11,10', world: [-1018, -1000] }),
+    ],
+    shifts: [],
+  });
+  assert.deepEqual(r.steps[1].problems, ['camera: turned back 30 px once the walk landed']);
+});
+
+test('a camera that centres the walker first and then glides on after it has not turned back', () => {
+  const r = measure({
+    frames: [
+      frame('load'),
+      frame('walk', { walking: true, world: [-850, -1000] }),
+      frame('walk', { walking: true, world: [-870, -1000] }),
+      frame('walk', { at: '11,10', world: [-880, -1000] }),
+    ],
+    shifts: [],
+  });
+  assert.deepEqual(r.steps[1].problems, []);
+});
+
 test('the actions offered that no step pressed are listed once, in order, with where they were offered', () => {
   const offered = [
     { what: 'verb:wait', where: 'start' },

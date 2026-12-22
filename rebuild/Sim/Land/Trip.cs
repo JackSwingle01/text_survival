@@ -114,10 +114,13 @@ public static class Trip
         readonly int? flight = Traversal.FlightMinutesPerTile(agent);
         bool keyed;
 
-        public int Minutes(TileId from, TileId to)
+        public bool Flies => flight != null;
+
+        public int Minutes(TileId from, TileId to) => Minutes(from, to, Traversal.EdgeMinutes(world, from, to));
+
+        public int Minutes(TileId from, TileId to, int edge)
         {
             if (flight is int flat) return flat;
-            int edge = Traversal.EdgeMinutes(world, from, to);
             if (Tracks.IsTrodden(world, from, to)) return TroddenTotal(world, from, to, Speed, sky, edge);
             return Total(Join(HalfAt(from), HalfAt(to), edge));
         }
@@ -163,20 +166,25 @@ public static class Trip
         HalvesKey? halvesOf;
         public readonly int[] Minutes = new int[width * height], Previous = new int[width * height];
         public readonly int[] ReachedStamp = new int[width * height], SettledStamp = new int[width * height], HalfStamp = new int[width * height];
+        /// Tiles this search may enter, or may not: asked once a tile, however many neighbours lead onto it.
+        public readonly int[] OpenStamp = new int[width * height], ShutStamp = new int[width * height];
         public readonly Half[] Halves = new Half[width * height];
         public readonly List<int> Settled = [];
         public readonly int[] Position = new int[width * height];
-        public readonly PriorityQueue<int, (int Minutes, TileId Tile)> Queue = new();
+        public readonly PriorityQueue<int, long> Queue = new();
 
         public bool Fits(GeneratedMap m) => Width == m.Width && Minutes.Length == m.Width * m.Height;
         public int Index(TileId t) => t.Y * Width + t.X;
         public TileId Tile(int i) => new(i % Width, i / Width);
 
+        /// Orders by minutes, then as TileId.CompareTo does.
+        public static long Key(int minutes, TileId t) => (long)minutes << 32 | (long)t.X << 16 | (long)t.Y;
+
         public void Begin()
         {
             if (Generation == int.MaxValue)
             {
-                Array.Clear(ReachedStamp); Array.Clear(SettledStamp);
+                Array.Clear(ReachedStamp); Array.Clear(SettledStamp); Array.Clear(OpenStamp); Array.Clear(ShutStamp);
                 Generation = 0;
             }
             Generation++;
@@ -255,33 +263,42 @@ public static class Trip
         var origin = into ?? agent.Tile;
         // Ground it does not know it plans no way over: with none known yet, it reaches only where it stands.
         var memory = agent.Mind.Memory;
-        bool Open(TileId t) => anyGround || t == agent.Tile || memory.KnowsGround(t);
+        bool Open(TileId t, int i)
+        {
+            if (scratch.OpenStamp[i] == search) return true;
+            if (scratch.ShutStamp[i] == search) return false;
+            bool open = (anyGround || t == agent.Tile || memory.KnowsGround(t)) && refused?.Invoke(t) != true;
+            (open ? scratch.OpenStamp : scratch.ShutStamp)[i] = search;
+            return open;
+        }
         bool lame = Traversal.CannotWalk(agent) != null;
         int start = scratch.Index(origin);
         (scratch.Minutes[start], scratch.ReachedStamp[start]) = (0, search);
-        scratch.Queue.Enqueue(start, (0, origin));
-        while (scratch.Queue.TryDequeue(out var i, out var key))
+        scratch.Queue.Enqueue(start, RouteScratch.Key(0, origin));
+        while (scratch.Queue.TryDequeue(out var i, out _))
         {
             if (scratch.SettledStamp[i] == search) continue;
             scratch.SettledStamp[i] = search;
             scratch.Position[i] = scratch.Settled.Count;
             scratch.Settled.Add(i);
-            var t = key.Tile;
-            if (until?.Invoke(t, key.Minutes) == true || lame) break;
-            foreach (var (dx, dy) in MapGen.NeighborSteps) // MapGen.Neighbors' order, without an array a tile
+            var t = scratch.Tile(i);
+            int walked = scratch.Minutes[i];
+            if (until?.Invoke(t, walked) == true || lame) break;
+            for (int way = 0; way < MapGen.NeighborSteps.Length; way++) // MapGen.Neighbors' order, without an array a tile
             {
-                var n = new TileId(t.X + dx, t.Y + dy);
+                var n = new TileId(t.X + MapGen.NeighborSteps[way].Dx, t.Y + MapGen.NeighborSteps[way].Dy);
                 if (!m.InBounds(n)) continue;
                 int ni = scratch.Index(n);
-                if (scratch.SettledStamp[ni] == search || !Open(n) || refused?.Invoke(n) == true) continue;
+                if (scratch.SettledStamp[ni] == search) continue;
+                var step = into == null ? m.StepFrom(t, way) : m.StepFrom(n, way ^ 2); // the way back is two steps round
+                if (!(pricer.Flies ? step.InFlight : step.OnFoot) || !Open(n, ni)) continue;
                 var (from, to) = into == null ? (t, n) : (n, t);
-                if (Traversal.Blocked(world, agent, from, to) != null) continue;
-                long reach = (long)key.Minutes + pricer.Minutes(from, to);
+                long reach = (long)walked + pricer.Minutes(from, to, step.EdgeMinutes);
                 if (reach > maxMinutes) continue;
                 int nd = (int)reach;
                 if (scratch.ReachedStamp[ni] == search && nd >= scratch.Minutes[ni]) continue;
                 (scratch.Minutes[ni], scratch.Previous[ni], scratch.ReachedStamp[ni]) = (nd, i, search);
-                scratch.Queue.Enqueue(ni, (nd, n));
+                scratch.Queue.Enqueue(ni, RouteScratch.Key(nd, n));
             }
         }
         // The map owns a copy of what it reads, in settle order, so it stays true through later searches.
@@ -298,6 +315,16 @@ public static class Trip
         }
         world.RouteScratch = scratch;
         return new RouteMap(origin, into != null, m.Width, settled, minutes, previous, Traversal.KcalPerMinute(world, agent));
+    }
+
+    /// False when Routes, asked the same, could not reach the tile however far it looked: ground it does not know, a tile it is
+    /// refused, or one the map's barriers cut off. Asked before a search for one tile, which would flood everything else to learn it.
+    public static bool MayReach(World world, Agent agent, TileId to, Func<TileId, bool>? refused = null)
+    {
+        if (to == agent.Tile) return true;
+        var m = Map.Of(world);
+        if (!m.InBounds(to) || !agent.Mind.Memory.KnowsGround(to) || refused?.Invoke(to) == true) return false;
+        return Traversal.FlightMinutesPerTile(agent) != null ? m.TerrainAt(to) != Terrain.Mountain : m.FootRegion(agent.Tile) == m.FootRegion(to);
     }
 
     /// The odds of the one roll, on the tile walked onto, that Traversal.Begin would fix now, from the ground looked at.
@@ -327,6 +354,11 @@ public sealed class RouteMap(TileId origin, bool into, int width, int[] settled,
     /// Settled tiles only: each is the least minutes there is.
     public IReadOnlyDictionary<TileId, int> Minutes => byTile ??= Enumerable.Range(0, settled.Length).ToDictionary(k => TileOf(settled[k]), k => minutes[k]);
     public IEnumerable<TileId> Reached => Minutes.Keys;
+    /// Nearest first, ties by tile id: the order the search settled them.
+    public IEnumerable<(TileId Tile, int Minutes)> NearestFirst()
+    {
+        for (int k = 0; k < settled.Length; k++) yield return (TileOf(settled[k]), minutes[k]);
+    }
     public bool Reaches(TileId t) => PositionOf(t) >= 0;
     /// The minutes to a tile; otherwise, where the search did not reach.
     public double MinutesTo(TileId t, double otherwise = double.PositiveInfinity) => PositionOf(t) is var k and >= 0 ? minutes[k] : otherwise;

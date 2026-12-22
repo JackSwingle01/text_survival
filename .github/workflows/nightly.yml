@@ -26,12 +26,14 @@ name: Nightly
 #   not in the run's issue.
 # - food-bench: the food chain bench (FoodBenchReport): who kills and eats what, per day and week, over
 #   fixed seeds. It reports and never gates either.
+# - design-goals: what play should be like whether or not it is yet (DesignGoalTests), such as that rushing the
+#   pass fails. A failure is a balance to-do: it reports, never gates, and is not in the run's issue.
 # Baselines. A run on main commits what it measured to the `baselines` branch (the baseline job,
-# .github/scripts/publish_baselines.sh): npc-bench.txt, food-bench.txt, and cohesion-gate.txt, the lines
-# the cohesion gate printed in the slow job. A change is compared with those instead of measuring main again
+# .github/scripts/publish_baselines.sh): npc-bench.txt, food-bench.txt, design-goals.txt, and
+# cohesion-gate.txt, the lines the cohesion gate printed in the slow job. A change is compared with those instead of measuring main again
 # (`git fetch origin baselines`, then `git show FETCH_HEAD:npc-bench.txt`). A branch is fetched with
 # git alone; an artifact needs a token that may read Actions, and expires. A run on a branch uploads
-# the same files as artifacts (`npc-bench`, `food-bench`, `cohesion-gate`) and its summary shows them: that
+# the same files as artifacts (`npc-bench`, `food-bench`, `design-goals`, `cohesion-gate`) and its summary shows them: that
 # branch's "after".
 # Run it on a branch before merging something risky: gh workflow run nightly.yml --ref <branch>
 # (a branch's failures are in its log; they open no issue).
@@ -407,11 +409,42 @@ jobs:
           path: ${{ runner.temp }}/food-bench/food-bench.txt
           retention-days: 30
 
+  # Goals the balance does not meet yet fail here every night, so the job passes whatever they say.
+  design-goals:
+    name: Design goals
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      DESIGN_GOALS: "1"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - run: dotnet build rebuild/Sim.Tests -c Release
+      # With no goal finished only the header is left, and that is not published.
+      - name: Goals
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/design-goals"
+          export DESIGN_GOALS_OUT="$RUNNER_TEMP/design-goals/goals.txt"
+          timeout 20m dotnet test rebuild/Sim.Tests -c Release --no-build --filter "FullyQualifiedName~DesignGoalTests" || true
+          {
+            echo "Design goals: $GITHUB_REF_NAME at $GITHUB_SHA, $(date -u +%Y-%m-%d), Release"
+            if [ -f "$DESIGN_GOALS_OUT" ]; then cat "$DESIGN_GOALS_OUT"; fi
+          } > "$RUNNER_TEMP/design-goals/design-goals.txt"
+          { echo '```'; cat "$RUNNER_TEMP/design-goals/design-goals.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: design-goals
+          path: ${{ runner.temp }}/design-goals/design-goals.txt
+          retention-days: 30
+
   # However the tests went: a failing night still measured something, and a file with no measurements
   # leaves the branch's last one in place. `contents: write` is for the push to `baselines` alone.
   baseline:
     name: publish main's baselines
-    needs: [test, npc-bench, food-bench]
+    needs: [test, npc-bench, food-bench, design-goals]
     if: always() && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -427,7 +460,7 @@ jobs:
           set -euo pipefail
           new="$RUNNER_TEMP/new"
           mkdir -p "$new"
-          for name in npc-bench food-bench cohesion-gate; do
+          for name in npc-bench food-bench design-goals cohesion-gate; do
             gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name "$name" --dir "$new" || true
           done
           bash .github/scripts/publish_baselines.sh "$new" | tee -a "$GITHUB_STEP_SUMMARY"

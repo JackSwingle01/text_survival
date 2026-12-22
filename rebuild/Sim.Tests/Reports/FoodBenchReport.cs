@@ -20,7 +20,7 @@ public class FoodBenchReport(ITestOutputHelper output)
         var env = Environment.GetEnvironmentVariable("FOOD_BENCH_SEEDS");
         int[] seeds = env is { Length: > 0 } ? [.. env.Split(',').Select(int.Parse)] : DefaultSeeds;
         int days = int.TryParse(Environment.GetEnvironmentVariable("FOOD_BENCH_DAYS"), out int d) ? d : DefaultDays;
-        var results = seeds.AsParallel().AsOrdered().Select(seed => FoodBench.Run(TestWorlds.New(seed), seed, days)).ToList();
+        var results = Seeds.InParallel(seeds, seed => FoodBench.Run(TestWorlds.New(seed), seed, days));
         string text = FoodBenchText.Format(results, days);
         if (Environment.GetEnvironmentVariable("FOOD_BENCH_OUT") is { Length: > 0 } file) File.WriteAllText(file, text);
         output.WriteLine(text);

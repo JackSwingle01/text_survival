@@ -66,11 +66,12 @@ internal sealed partial class Deciding(World world, Agent agent, List<WorldEvent
 
     static readonly Resource[] FoodResources = [.. Items.Resources.Where(x => x.Value.Category == ResourceCategory.Food).Select(x => x.Key).Order()];
 
-    static IEnumerable<Recipe> CookRecipes => Stations.FireRecipes.Where(r => !Stations.FromSnow(r) && Items.Resources[r.Result.Resource!.Value].Category == ResourceCategory.Food);
+    static readonly Recipe[] CookRecipes = [.. Stations.FireRecipes.Where(r => !Stations.FromSnow(r) && Items.Resources[r.Result.Resource!.Value].Category == ResourceCategory.Food)];
+    static readonly Dictionary<Resource, Recipe> QuickestCook = CookRecipes.GroupBy(r => Stations.InputOf(r)).ToDictionary(g => g.Key, g => g.MinBy(r => r.Minutes)!);
     static Recipe MeltRecipe => Stations.FireRecipes.Single(r => Stations.FromSnow(r) && r.Result.Resource == Resource.Water);
-    static bool Cookable(Resource r) => CookRecipes.Any(c => Stations.InputOf(c) == r);
+    static bool Cookable(Resource r) => QuickestCook.ContainsKey(r);
 
-    static Recipe? CookFor(Resource raw) => CookRecipes.Where(c => Stations.InputOf(c) == raw).MinBy(c => c.Minutes);
+    static Recipe? CookFor(Resource raw) => QuickestCook.GetValueOrDefault(raw);
 
     static Req NeedReq(FireNeed need, double kg, double usedPerHour) =>
         new(need.Kind.ToString().ToLowerInvariant(), need.AnyOf, _ => 1, kg, ForageFocus.Fuel, Counted: true, usedPerHour, Dry: need.Kind == FireNeedKind.Tinder);

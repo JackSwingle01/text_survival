@@ -50,6 +50,25 @@ public class JobTests
         _ => null,
     }).OfType<string>());
 
+    /// The fuel offered by default is for whole nights: under one unchanging sky it is the same whatever minute of the day or night it is asked.
+    [Fact]
+    public void TheDefaultFuel_IsForWholeNights_WheneverItIsAsked()
+    {
+        var w = Camp(out var camp);
+        w.FixedWeather = Weather.At(w, w.Minute);
+        long from = w.Minute;
+        var offered = new HashSet<(double Default, double Twice)>();
+        for (w.Minute = from; w.Minute < from + 1440; w.Minute++)
+        {
+            var fuel = AskableJobs.Ways(w, camp).Where(x => x.Goal.Store == StoreKind.Fuel).Select(x => x.Goal.Amount).ToList();
+            offered.Add((fuel[0], fuel[1]));
+        }
+
+        var (usual, twice) = Assert.Single(offered);
+        Assert.True(usual > 0);
+        Assert.Equal(2 * usual, twice);
+    }
+
     /// Asked for materials past what the camp holds: it gathers stone, brings it to the camp's pile until the pile holds the
     /// amount, and is let go.
     [Fact]
