@@ -160,7 +160,7 @@ public class SettlingTests(ITestOutputHelper output)
     }
 
     /// Stopped part way, the pass ends at that minute: whoever has not crossed stays as an ordinary NPC, as at the end
-    /// of a full pass, and the player's game and its weather's grace begin then, not on the day the pass was to end.
+    /// of a full pass, and the player's game begins then, not on the day the pass was to end.
     [Fact]
     public void AStoppedPass_EndsAtTheCurrentMinute_WithTheMarchersLeftAsOrdinaryNpcs()
     {
@@ -211,7 +211,7 @@ public class SettlingTests(ITestOutputHelper output)
             var settlers = People(w).Where(a => Sim.IsAlive(a) && !Company.IsCompany(a, w.Agent(AgentId.Player))).ToList();
             output.WriteLine($"  left behind: {w.Fires.Count - pits} fire pits, {w.Tiles.Values.Count(t => t.Pile != null) - piles} piles, " +
                 $"{w.Shelters.Count - shelters} shelters, {People(w).Count(a => !Sim.IsAlive(a))} bodies, {w.Trails.Count} trodden edges; camp {Map.Of(w).Camp}, far side {Map.Of(w).Exit}; " +
-                $"on the camp's pile {(w.Tiles.GetValueOrDefault(Map.Of(w).Camp)?.Pile is { } left ? Items.WeightKg(left) : 0):0.0} kg of {Items.WeightKg(made.Tiles[Map.Of(w).Camp].Pile!):0.0}");
+                $"on the camp's pile {(w.Tiles.GetValueOrDefault(Map.Of(w).Camp)?.Pile is { } left ? Items.WeightKg(left) : 0):0.0} kg");
             foreach (var a in settlers) output.WriteLine($"  {Names.Person(w, a.Id)} at {a.Tile}, camp {(a.Mind).Camp}, holding opinions of {a.Mind.LearnedOpinions?.Count ?? 0}");
             Assert.Equal(pass.InValley, settlers.Count);
             Assert.Equal(SettlingPass.People, pass.Crossed + pass.Dead + pass.InValley);

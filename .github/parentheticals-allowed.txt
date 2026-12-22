@@ -89,7 +89,7 @@
 2 rebuild/Sim.Tests/Kit/NetProgressTests.cs
 1 rebuild/Sim.Tests/Kit/Reversals.cs
 1 rebuild/Sim.Tests/Kit/TestCategories.cs
-4 rebuild/Sim.Tests/Kit/TestWorlds.cs
+3 rebuild/Sim.Tests/Kit/TestWorlds.cs
 1 rebuild/Sim.Tests/Kit/TestWorldsTests.cs
 8 rebuild/Sim.Tests/Land/CacheTests.cs
 5 rebuild/Sim.Tests/Land/ConditionsTests.cs
@@ -119,7 +119,7 @@
 4 rebuild/Sim.Tests/Minds/NpcPlanTests.cs
 2 rebuild/Sim.Tests/Minds/NpcSmallGameTests.cs
 3 rebuild/Sim.Tests/Minds/NpcStockTests.cs
-7 rebuild/Sim.Tests/Minds/NpcTests.cs
+6 rebuild/Sim.Tests/Minds/NpcTests.cs
 4 rebuild/Sim.Tests/Minds/NpcWashTests.cs
 1 rebuild/Sim.Tests/Minds/OneMemoryTests.cs
 2 rebuild/Sim.Tests/Minds/OpinionTests.cs
