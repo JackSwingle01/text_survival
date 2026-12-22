@@ -94,7 +94,7 @@
   "firewoodKgSpreadPct": 0.1,
   "mixedWood": { "PineFirewood": 0.40, "BirchFirewood": 0.35, "OakFirewood": 0.25 },
   "sticks": { "count": [4, 6], "kg": [0.2, 0.5] },
-  "tinder": { "count": [2, 3], "kg": [0.03, 0.08] }
+  "tinder": { "count": [2, 3], "kg": [0.04, 0.07] }
  },
 
  // A cold interior valley: the fall air (Weather) averages below freezing from late September, and a lake

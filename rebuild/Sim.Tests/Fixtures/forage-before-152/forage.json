@@ -9,7 +9,7 @@
   { "resource": "BirchBranch", "abundance": 0.5249999999999999, "minKg": 1.5, "maxKg": 3.5 },
   { "resource": "OakBranch", "abundance": 0.375, "minKg": 1.5, "maxKg": 3.5 },
   { "resource": "Stick", "abundance": 3.0, "minKg": 0.2, "maxKg": 0.6 },
-  { "resource": "Tinder", "abundance": 2.0, "minKg": 0.02, "maxKg": 0.08 },
+  { "resource": "Tinder", "abundance": 2.0, "minKg": 0.04, "maxKg": 0.06 },
   { "resource": "Berries", "abundance": 0.6, "minKg": 0.2, "maxKg": 0.6 },
   { "resource": "Nuts", "abundance": 0.08, "minKg": 0.03, "maxKg": 0.08 },
   { "resource": "Roots", "abundance": 0.15, "minKg": 0.15, "maxKg": 0.3 },
@@ -17,10 +17,10 @@
   { "resource": "Stone", "abundance": 0.3, "minKg": 0.2, "maxKg": 0.4 },
   { "resource": "BirchPolypore", "abundance": 0.15, "minKg": 0.05, "maxKg": 0.15 },
   { "resource": "Chaga", "abundance": 0.1, "minKg": 0.05, "maxKg": 0.2 },
-  { "resource": "Amadou", "abundance": 0.12, "minKg": 0.02, "maxKg": 0.08 },
-  { "resource": "PineNeedles", "abundance": 0.25, "minKg": 0.02, "maxKg": 0.1 },
+  { "resource": "Amadou", "abundance": 0.12, "minKg": 0.025, "maxKg": 0.075 },
+  { "resource": "PineNeedles", "abundance": 0.25, "minKg": 0.03, "maxKg": 0.09 },
   { "resource": "PineResin", "abundance": 0.1, "minKg": 0.02, "maxKg": 0.1 },
-  { "resource": "Usnea", "abundance": 0.15, "minKg": 0.02, "maxKg": 0.08 }
+  { "resource": "Usnea", "abundance": 0.15, "minKg": 0.025, "maxKg": 0.075 }
  ] },
  // A clearing read the mixed forest's table then.
  "Clearing": { "pasture": { "grass": 0, "shrub": 0 }, "items": [
@@ -28,7 +28,7 @@
   { "resource": "BirchBranch", "abundance": 0.5249999999999999, "minKg": 1.5, "maxKg": 3.5 },
   { "resource": "OakBranch", "abundance": 0.375, "minKg": 1.5, "maxKg": 3.5 },
   { "resource": "Stick", "abundance": 3.0, "minKg": 0.2, "maxKg": 0.6 },
-  { "resource": "Tinder", "abundance": 2.0, "minKg": 0.02, "maxKg": 0.08 },
+  { "resource": "Tinder", "abundance": 2.0, "minKg": 0.04, "maxKg": 0.06 },
   { "resource": "Berries", "abundance": 0.6, "minKg": 0.2, "maxKg": 0.6 },
   { "resource": "Nuts", "abundance": 0.08, "minKg": 0.03, "maxKg": 0.08 },
   { "resource": "Roots", "abundance": 0.15, "minKg": 0.15, "maxKg": 0.3 },
@@ -36,21 +36,21 @@
   { "resource": "Stone", "abundance": 0.3, "minKg": 0.2, "maxKg": 0.4 },
   { "resource": "BirchPolypore", "abundance": 0.15, "minKg": 0.05, "maxKg": 0.15 },
   { "resource": "Chaga", "abundance": 0.1, "minKg": 0.05, "maxKg": 0.2 },
-  { "resource": "Amadou", "abundance": 0.12, "minKg": 0.02, "maxKg": 0.08 },
-  { "resource": "PineNeedles", "abundance": 0.25, "minKg": 0.02, "maxKg": 0.1 },
+  { "resource": "Amadou", "abundance": 0.12, "minKg": 0.025, "maxKg": 0.075 },
+  { "resource": "PineNeedles", "abundance": 0.25, "minKg": 0.03, "maxKg": 0.09 },
   { "resource": "PineResin", "abundance": 0.1, "minKg": 0.02, "maxKg": 0.1 },
-  { "resource": "Usnea", "abundance": 0.15, "minKg": 0.02, "maxKg": 0.08 }
+  { "resource": "Usnea", "abundance": 0.15, "minKg": 0.025, "maxKg": 0.075 }
  ] },
  "Wetland": { "pasture": { "grass": 0, "shrub": 0 }, "items": [
   { "resource": "Stick", "abundance": 2.0, "minKg": 0.2, "maxKg": 0.5 },
   { "resource": "BirchBranch", "abundance": 1.0, "minKg": 1.0, "maxKg": 2.0 },
   { "resource": "Stone", "abundance": 0.6, "minKg": 0.2, "maxKg": 0.5 },
   { "resource": "Roots", "abundance": 0.4, "minKg": 0.15, "maxKg": 0.3 },
-  { "resource": "WillowBark", "abundance": 0.25, "minKg": 0.02, "maxKg": 0.1 },
+  { "resource": "WillowBark", "abundance": 0.25, "minKg": 0.04, "maxKg": 0.08 },
   { "resource": "SphagnumMoss", "abundance": 0.15, "minKg": 0.1, "maxKg": 0.3 }
  ] },
  "Open": { "pasture": { "grass": 0, "shrub": 0 }, "items": [
-  { "resource": "Tinder", "abundance": 0.7, "minKg": 0.03, "maxKg": 0.1 },
+  { "resource": "Tinder", "abundance": 0.7, "minKg": 0.04, "maxKg": 0.09 },
   { "resource": "Stick", "abundance": 0.2, "minKg": 0.1, "maxKg": 0.3 },
   { "resource": "Berries", "abundance": 0.15, "minKg": 0.12, "maxKg": 0.4 },
   { "resource": "Roots", "abundance": 0.3, "minKg": 0.1, "maxKg": 0.25 },
@@ -58,7 +58,7 @@
  ] },
  "Rocky": { "pasture": { "grass": 0, "shrub": 0 }, "items": [
   { "resource": "Stone", "abundance": 2, "minKg": 0.25, "maxKg": 0.7 },
-  { "resource": "Tinder", "abundance": 0.2, "minKg": 0.01, "maxKg": 0.04 },
+  { "resource": "Tinder", "abundance": 0.125, "minKg": 0.04, "maxKg": 0.04 },
   { "resource": "Flint", "abundance": 0.2, "minKg": 0.1, "maxKg": 0.25 }
  ] },
  "FrozenCreek": { "pasture": { "grass": 0, "shrub": 0 }, "items": [
@@ -79,6 +79,6 @@
   { "resource": "Bone", "abundance": 0.15, "minKg": 0.1, "maxKg": 0.3 },
   { "resource": "Pyrite", "abundance": 0.03, "minKg": 0.02, "maxKg": 0.08 },
   { "resource": "Stick", "abundance": 0.3, "minKg": 0.1, "maxKg": 0.25 },
-  { "resource": "Tinder", "abundance": 0.4, "minKg": 0.01, "maxKg": 0.04 }
+  { "resource": "Tinder", "abundance": 0.25, "minKg": 0.04, "maxKg": 0.04 }
  ] }
 }

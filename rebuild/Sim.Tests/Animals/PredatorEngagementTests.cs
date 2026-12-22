@@ -208,7 +208,7 @@ public class PredatorEngagementTests(ITestOutputHelper output)
     static void Fed(World w)
     {
         var me = w.Agent(P).Body;
-        Body.Eat(me, 500);
+        Body.Eat(me, Species.Human, 500);
         me.HydrationMl = Body.MaxHydrationMl;
     }
 

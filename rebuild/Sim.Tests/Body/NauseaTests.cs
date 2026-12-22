@@ -95,7 +95,7 @@ public class NauseaTests
         Items.AddPiece(pack, Resource.RawMeat, 0.5, ItemEffects.SpoilingAt(0.65));
         var loaded = TestWorlds.Load(Save.ToJson(w));
         Assert.Equal(Items.PiecesOf(pack, Resource.RawMeat), Items.PiecesOf(Items.Pack(loaded, P), Resource.RawMeat));
-        Assert.Equal("2 cuts of raw meat, 0–65% spoiled", Names.Held(Items.Pack(loaded, P), Resource.RawMeat));
+        Assert.Equal("2 cuts of raw meat: 1 fresh; 1 at 65% spoiled", Names.Held(Items.Pack(loaded, P), Resource.RawMeat));
     }
 
     // ---- the chance ----
@@ -204,7 +204,7 @@ public class NauseaTests
     public void Juniper_IsOfferedToTheNauseous_AndLowersItByTheAmountShown_InAMinute()
     {
         var (w, body) = SickAfterAMeal(out var pack, out _, out _, out _);
-        TestKit.Give(pack, Resource.JuniperBerry, 0.05);
+        TestKit.GivePieces(pack, Resource.JuniperBerry, 2);
         var verb = Assert.Single(Verbs.At(w, P).Pack, v => v.Activity is UseRemedy);
         Assert.Equal((1, Work.DraughtMinutes), (verb.Minutes, 1));
         Assert.Null(verb.Refused);
@@ -217,7 +217,7 @@ public class NauseaTests
         Assert.Equal(verb.Remedy, Assert.Single(step.Events.OfType<UsedRemedy>()).Effect);
         // The minute's own fading after the dose.
         Assert.Equal(shown.SeverityAfter + Effects.SeverityPerHour(EffectKind.Nauseous) / 60, Effects.Severity(body, EffectKind.Nauseous), 9);
-        Assert.Equal(0.03, Items.Have(pack, Resource.JuniperBerry), 9);
+        Assert.Equal(1, Items.Count(pack, Resource.JuniperBerry)); // a handful is a dose
         Assert.Contains("nauseous", Names.Remedy(verb.Remedy!));
     }
 

@@ -26,7 +26,7 @@
     { "resource": "BirchBranch", "abundance": 0.5249999999999999, "minKg": 1.5, "maxKg": 3.5 },
     { "resource": "OakBranch", "abundance": 0.375, "minKg": 1.5, "maxKg": 3.5 },
     { "resource": "Stick", "abundance": 4.5, "minKg": 0.2, "maxKg": 0.6 },
-    { "resource": "Tinder", "abundance": 3, "minKg": 0.032, "maxKg": 0.128 },
+    { "resource": "Tinder", "abundance": 3, "minKg": 0.04, "maxKg": 0.12 },
     { "resource": "Berries", "abundance": 2.4, "minKg": 0.108, "maxKg": 0.324 },
     { "resource": "Nuts", "abundance": 0.32, "minKg": 0.0162, "maxKg": 0.0432 },
     { "resource": "Roots", "abundance": 0.6, "minKg": 0.081, "maxKg": 0.162 },
@@ -49,7 +49,7 @@
     { "resource": "BirchBranch", "abundance": 0.2625, "minKg": 1.5, "maxKg": 3.5 },
     { "resource": "OakBranch", "abundance": 0.1875, "minKg": 1.5, "maxKg": 3.5 },
     { "resource": "Stick", "abundance": 2.25, "minKg": 0.2, "maxKg": 0.6 },
-    { "resource": "Tinder", "abundance": 3, "minKg": 0.032, "maxKg": 0.128 },
+    { "resource": "Tinder", "abundance": 3, "minKg": 0.04, "maxKg": 0.12 },
     { "resource": "Berries", "abundance": 2.4, "minKg": 0.108, "maxKg": 0.324 },
     { "resource": "Nuts", "abundance": 0.32, "minKg": 0.0162, "maxKg": 0.0432 },
     { "resource": "Roots", "abundance": 0.6, "minKg": 0.081, "maxKg": 0.162 },
@@ -80,8 +80,8 @@
   "items": [
     { "resource": "Tinder", "abundance": 1.05, "minKg": 0.048, "maxKg": 0.16 },
     { "resource": "Stick", "abundance": 0.3, "minKg": 0.1, "maxKg": 0.3 },
-    { "resource": "Berries", "abundance": 1.05, "minKg": 0.037029, "maxKg": 0.123429 },
-    { "resource": "Roots", "abundance": 2.1, "minKg": 0.030857, "maxKg": 0.077143 },
+    { "resource": "Berries", "abundance": 1.05, "minKg": 0.05, "maxKg": 0.1105 },
+    { "resource": "Roots", "abundance": 2.1, "minKg": 0.04, "maxKg": 0.068 },
     { "resource": "PlantFiber", "abundance": 2.7, "minKg": 0.075, "maxKg": 0.18 }
   ]
  },
@@ -89,7 +89,7 @@
   "pasture": { "grass": 0.8, "shrub": 0.2 },
   "items": [
     { "resource": "Stone", "abundance": 2, "minKg": 0.25, "maxKg": 0.7 },
-    { "resource": "Tinder", "abundance": 0.3, "minKg": 0.016, "maxKg": 0.064 },
+    { "resource": "Tinder", "abundance": 0.23, "minKg": 0.04, "maxKg": 0.064 },
     { "resource": "Flint", "abundance": 0.275, "minKg": 0.1, "maxKg": 0.25 }
   ]
  },
@@ -119,7 +119,7 @@
     { "resource": "Bone", "abundance": 0.3, "minKg": 0.1, "maxKg": 0.3 },
     { "resource": "Pyrite", "abundance": 0.06, "minKg": 0.02, "maxKg": 0.08 },
     { "resource": "Stick", "abundance": 0.45, "minKg": 0.1, "maxKg": 0.25 },
-    { "resource": "Tinder", "abundance": 0.6, "minKg": 0.016, "maxKg": 0.064 }
+    { "resource": "Tinder", "abundance": 0.46, "minKg": 0.04, "maxKg": 0.064 }
   ]
  }
 }

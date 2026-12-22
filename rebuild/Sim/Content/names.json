@@ -31,6 +31,24 @@
  },
  // A discrete resource's piece, one and many: "1 stone", "3 stones" (Names.Pieces).
  "Pieces": {
+  "Tinder": "handful of tinder|handfuls of tinder",
+  "BirchBark": "curl of birch bark|curls of birch bark",
+  "ResinTinder": "handful of resin tinder|handfuls of resin tinder",
+  "Peat": "turf of peat|turves of peat",
+  "Berries": "handful of berries|handfuls of berries",
+  "Nuts": "handful of nuts|handfuls of nuts",
+  "Roots": "root|roots",
+  "DriedBerries": "handful of dried berries|handfuls of dried berries",
+  "PlantFiber": "bundle of plant fibre|bundles of plant fibre",
+  "Charcoal": "lump of charcoal|lumps of charcoal",
+  "Feather": "handful of feathers|handfuls of feathers",
+  "Amadou": "piece of amadou|pieces of amadou",
+  "RoseHip": "handful of rose hips|handfuls of rose hips",
+  "JuniperBerry": "handful of juniper berries|handfuls of juniper berries",
+  "WillowBark": "strip of willow bark|strips of willow bark",
+  "PineNeedles": "handful of pine needles|handfuls of pine needles",
+  "Usnea": "tuft of usnea|tufts of usnea",
+  "SphagnumMoss": "clump of sphagnum moss|clumps of sphagnum moss",
   "Chaga": "chaga|chagas",
   "Stick": "stick|sticks",
   "PineBranch": "pine branch|pine branches",
@@ -455,7 +473,8 @@
   "Tent": "a tent carried",
   "MoundPit": "a mound fire pit",
   "Trees": "trees here",
-  "DryMaterials": "dry materials"
+  "DryMaterials": "dry materials",
+  "DryHeart": "wood not soaked through"
  },
  "Impairment": {
   "Injuries": "injuries",

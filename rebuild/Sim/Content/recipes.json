@@ -12,12 +12,13 @@
 //     that speed the work when carried (optional), each by fasterFactor (optional, 1.5 if not given);
 //   requires: what the place must have to start and to go on (Light, Fire, Frost, Shelter, Dry,
 //     NoShelter, MoundPit: a mound fire pit here, Trees: a standing tree here); Tent is a tent carried, checked to start, and the tent goes into the work;
-//     DryMaterials, what it takes is dry enough to work (effects.json Wet workedBelow), checked to start;
+//     DryMaterials, what it takes is dry enough to work (effects.json Wet workedBelow), and DryHeart, not wet to its heart
+//     (heartDryBelow), each checked to start;
 //   minutes: the work for someone whole, warm and dry; frozenGroundFactor (optional, placed results): how many times
 //     slower in ground frozen through, in proportion to the share of its water frozen;
 //   result: { "gear": kind } for one piece, weighing what items.json says, never more than its lightest possible
 //     inputs; { "resource": r, "count": n, "sharePct": s } for n pieces of a discrete r, together s of the actual
-//     weight that went in (less what an outcome wastes), each in r's range; { "resource": r, "g": n } for a
+//     weight that went in (less what an outcome wastes), each in r's range, or with no count as many as that weight comes in; { "resource": r, "g": n } for a
 //     continuous r, or { "resource": r, "sharePct": s } for s of the actual weight that went in; or, placed on the tile,
 //     { "shelter": ShelterKind, "shelterName": its name } (the tent carried, if it needs one), with "replaces": a ShelterKind
 //     whose built shelter it takes down when it goes up, its pieces given back whole, or
@@ -28,8 +29,8 @@
 //     put back on), restoring s of its missing condition, the materials joining its parts record; its name is the
 //     verb ("Mend"), and each kind is repaired by one recipe;
 //   station and driver (optional): a recipe worked by a station (StationKind) rather than a person, and what
-//     drives it (StationDriver). It has one input: one piece of one discrete resource, its result a count of 1 and a
-//     sharePct of that piece; or up to g grams (a place's cap) of one continuous resource, its result an amount, a
+//     drives it (StationDriver). It has one input: a count of pieces of one discrete resource, all in one place, its
+//     result the same count, each a sharePct of its piece; or up to g grams (a place's cap) of one continuous resource, its result an amount, a
 //     sharePct of what went on. Minutes are its time at full rate, whatever the input weighs. Or it has no
 //     input and makes grams of a continuous resource each `minutes`, going on until capG of it waits at the
 //     station (above its g). Either way it has no tools, faster tools, items, requirements or outcomes: nothing
@@ -53,37 +54,37 @@
   "result": { "gear": "crude_edge" },
   "outcomes": ["fail:waste_material:Stone:1=.20", "succeed:injury:LeftArm|RightArm:0.03=.05"] },
  "flint_knife": { "name": "Flint knife", "category": "CuttingTool",
-  "inputs": [ { "of": "Flint", "count": 1 }, { "of": "Stick", "count": 1 }, { "of": "PlantFiber|Sinew", "count": 1, "g": 50 } ],
+  "inputs": [ { "of": "Flint", "count": 1 }, { "of": "Stick", "count": 1 }, { "of": "PlantFiber|Sinew", "count": 1 } ],
   "tools": ["Striking"], "faster": ["Cutting"], "requires": ["Light"], "minutes": 25,
   "result": { "gear": "flint_knife" },
   "outcomes": ["fail:waste_material:Flint:1=.10", "succeed:injury:LeftArm|RightArm:0.05=.05", "fail:break_tool:Striking=.02",
    "succeed:extra_product:crude_edge:1=.05"] },
  // Glass knaps to a finer edge than flint, and cuts the hand that works it more often.
  "obsidian_knife": { "name": "Obsidian knife", "category": "CuttingTool",
-  "inputs": [ { "of": "Obsidian", "count": 1 }, { "of": "Stick", "count": 1 }, { "of": "PlantFiber|Sinew", "count": 1, "g": 50 } ],
+  "inputs": [ { "of": "Obsidian", "count": 1 }, { "of": "Stick", "count": 1 }, { "of": "PlantFiber|Sinew", "count": 1 } ],
   "tools": ["Striking"], "faster": ["Cutting"], "requires": ["Light"], "minutes": 20,
   "result": { "gear": "obsidian_knife" },
   "outcomes": ["fail:waste_material:Obsidian:1=.12", "succeed:injury:LeftArm|RightArm:0.05=.08", "fail:break_tool:Striking=.02"] },
  // A split bone ground to an edge: a hafted blade before any flint is found.
  "bone_knife": { "name": "Bone knife", "category": "CuttingTool",
-  "inputs": [ { "of": "Bone", "count": 1 }, { "of": "Stick", "count": 1 }, { "of": "PlantFiber|Sinew", "count": 1, "g": 50 } ],
+  "inputs": [ { "of": "Bone", "count": 1 }, { "of": "Stick", "count": 1 }, { "of": "PlantFiber|Sinew", "count": 1 } ],
   "tools": ["Striking"], "faster": ["Cutting"], "requires": ["Light"], "minutes": 15,
   "result": { "gear": "bone_knife" },
   "outcomes": ["fail:waste_material:Bone:1=.10"] },
  // Pecked and ground from plain stone over about four hours, in as many sittings as it takes (a project).
  "ground_stone_axe": { "name": "Ground stone axe", "category": "CuttingTool",
-  "inputs": [ { "of": "Stone", "count": 1 }, { "of": "PineBranch|BirchBranch|OakBranch", "count": 1 }, { "of": "PlantFiber|Sinew", "count": 1, "g": 50 } ],
+  "inputs": [ { "of": "Stone", "count": 1 }, { "of": "PineBranch|BirchBranch|OakBranch", "count": 1 }, { "of": "PlantFiber|Sinew", "count": 1 } ],
   "tools": ["Striking"], "requires": ["Light"], "minutes": 240,
   "result": { "gear": "ground_stone_axe" },
   "outcomes": ["fail:waste_material:Stone:1=.05"] },
  "flint_axe": { "name": "Flint axe", "category": "CuttingTool",
-  "inputs": [ { "of": "Flint", "count": 1 }, { "of": "PineBranch|BirchBranch|OakBranch", "count": 1 }, { "of": "PlantFiber|Sinew", "count": 1, "g": 50 } ],
+  "inputs": [ { "of": "Flint", "count": 1 }, { "of": "PineBranch|BirchBranch|OakBranch", "count": 1 }, { "of": "PlantFiber|Sinew", "count": 1 } ],
   "tools": ["Striking"], "faster": ["Cutting"], "requires": ["Light"], "minutes": 30,
   "result": { "gear": "flint_axe" },
   "outcomes": ["fail:waste_material:Flint:1=.10", "succeed:injury:LeftArm|RightArm:0.05=.05", "fail:break_tool:Striking=.02"] },
  // A shoulder blade lashed to a branch.
  "bone_shovel": { "name": "Bone shovel", "category": "CuttingTool",
-  "inputs": [ { "of": "Bone", "count": 1 }, { "of": "PineBranch|BirchBranch|OakBranch", "count": 1 }, { "of": "PlantFiber|Sinew", "count": 1, "g": 50 } ],
+  "inputs": [ { "of": "Bone", "count": 1 }, { "of": "PineBranch|BirchBranch|OakBranch", "count": 1 }, { "of": "PlantFiber|Sinew", "count": 1 } ],
   "tools": ["Striking"], "requires": ["Light"], "minutes": 20,
   "result": { "gear": "bone_shovel" },
   "outcomes": ["fail:waste_material:Bone:1=.10"] },
@@ -103,7 +104,7 @@
   "result": { "gear": "hand_drill" },
   "outcomes": ["fail=.05"] },
  "bow_drill": { "name": "Bow drill", "category": "FireStarting",
-  "inputs": [ { "of": "Stick", "count": 3 }, { "of": "PlantFiber|Sinew|Rope", "count": 1, "g": 100 } ],
+  "inputs": [ { "of": "Stick", "count": 3 }, { "of": "PlantFiber|Sinew|Rope", "count": 1 } ],
   "tools": ["Cutting"], "requires": ["Light"], "minutes": 25,
   "result": { "gear": "bow_drill" },
   "outcomes": ["fail=.08"] },
@@ -112,23 +113,28 @@
   "inputs": [ { "of": "Flint", "count": 1 }, { "of": "Pyrite", "count": 1 } ], "tools": [], "requires": [], "minutes": 5,
   "result": { "gear": "fire_striker" },
   "outcomes": ["fail:waste_material:Flint:1=.05"] },
+ // The wet outside goes to waste and the heart is shaved fine: a dry handful or three out of a damp stick, by feel.
+ "shaved_tinder": { "name": "Shaved tinder", "category": "FireStarting",
+  "inputs": [ { "of": "Stick", "count": 1 } ], "tools": ["Cutting"], "requires": ["DryHeart"], "minutes": 15,
+  "result": { "resource": "Tinder", "sharePct": 0.4 },
+  "outcomes": [] },
  // Tinder worked through with a little pine resin, by feel: the surest catch (fire.json).
  "resin_tinder": { "name": "Resin tinder", "category": "FireStarting",
-  "inputs": [ { "of": "Tinder", "g": 40 }, { "of": "PineResin", "g": 10 } ], "tools": [], "requires": [], "minutes": 5,
-  "result": { "resource": "ResinTinder", "g": 50 },
+  "inputs": [ { "of": "Tinder", "count": 1 }, { "of": "PineResin", "g": 10 } ], "tools": [], "requires": [], "minutes": 5,
+  "result": { "resource": "ResinTinder", "count": 1, "sharePct": 1 },
   "outcomes": [] },
 
  // ---- fat, fibre, cordage and hides ----
  // Inner willow bark stripped and twisted by feel: no light needed.
  "willow_fibre": { "name": "Willow fibre", "category": "Processing",
-  "inputs": [ { "of": "WillowBark", "g": 100 } ], "tools": [], "requires": [], "minutes": 10,
-  "result": { "resource": "PlantFiber", "sharePct": 0.8 },
+  "inputs": [ { "of": "WillowBark", "count": 2 } ], "tools": [], "requires": [], "minutes": 10,
+  "result": { "resource": "PlantFiber", "count": 1, "sharePct": 0.75 },
   "outcomes": [] },
  // Twisted by feel: no light needed.
  "cordage": { "name": "Cordage", "category": "Processing",
-  "inputs": [ { "of": "PlantFiber", "g": 300 } ], "tools": [], "requires": [], "minutes": 15,
+  "inputs": [ { "of": "PlantFiber", "count": 4 } ], "tools": [], "requires": [], "minutes": 15,
   "result": { "resource": "Rope", "count": 1, "sharePct": 0.6667 },
-  "outcomes": ["fail:waste_material:PlantFiber:0.5=.08", "succeed:save_material:PlantFiber:0.33=.10"] },
+  "outcomes": ["fail:waste_material:PlantFiber:2=.08", "succeed:save_material:PlantFiber:1=.10"] },
  // Old scrape-hide, now needing a blade (old bug, §3.7).
  "scrape_hide": { "name": "Scrape a hide", "category": "Processing",
   "inputs": [ { "of": "Hide", "count": 1 } ], "tools": ["Cutting"], "requires": ["Light", "DryMaterials"], "minutes": 30,
@@ -178,8 +184,8 @@
   "result": { "resource": "DriedFish", "count": 1, "sharePct": 0.25 },
   "outcomes": [] },
  "dry_berries": { "name": "Dry berries", "category": "Processing", "station": "Rack", "driver": "Drying",
-  "inputs": [ { "of": "Berries", "g": 500 } ], "tools": [], "requires": [], "minutes": 720,
-  "result": { "resource": "DriedBerries", "sharePct": 0.3 },
+  "inputs": [ { "of": "Berries", "count": 7 } ], "tools": [], "requires": [], "minutes": 720,
+  "result": { "resource": "DriedBerries", "count": 7, "sharePct": 0.3 },
   "outcomes": [] },
  // Time is per piece, whatever it weighs; the tallow waits at the fire as an amount.
  "render_fat": { "name": "Render fat", "category": "Processing", "station": "Fire", "driver": "Heat",
@@ -208,13 +214,13 @@
   "outcomes": ["fail=.05", "fail:waste_material:PineBranch:1=.05", "succeed:injury:LeftArm|RightArm:0.04=.04"] },
  // A knapped point hafted to a branch and bound; the striker knaps it, the blade notches the haft.
  "flint_tipped_spear": { "name": "Flint-tipped spear", "category": "HuntingWeapon",
-  "inputs": [ { "of": "PineBranch|BirchBranch|OakBranch", "count": 1 }, { "of": "Flint", "count": 1 }, { "of": "PlantFiber|Sinew", "count": 1, "g": 50 } ],
+  "inputs": [ { "of": "PineBranch|BirchBranch|OakBranch", "count": 1 }, { "of": "Flint", "count": 1 }, { "of": "PlantFiber|Sinew", "count": 1 } ],
   "tools": ["Cutting", "Striking"], "requires": ["Light"], "minutes": 40,
   "result": { "gear": "flint_tipped_spear" },
   "outcomes": ["fail=.05", "fail:waste_material:Flint:1=.08", "succeed:injury:LeftArm|RightArm:0.05=.04", "fail:break_tool:Striking=.02"] },
  // Glass knaps to a finer point than flint, and cuts the hand that works it more often.
  "obsidian_tipped_spear": { "name": "Obsidian-tipped spear", "category": "HuntingWeapon",
-  "inputs": [ { "of": "PineBranch|BirchBranch|OakBranch", "count": 1 }, { "of": "Obsidian", "count": 1 }, { "of": "PlantFiber|Sinew", "count": 1, "g": 50 } ],
+  "inputs": [ { "of": "PineBranch|BirchBranch|OakBranch", "count": 1 }, { "of": "Obsidian", "count": 1 }, { "of": "PlantFiber|Sinew", "count": 1 } ],
   "tools": ["Cutting", "Striking"], "requires": ["Light"], "minutes": 40,
   "result": { "gear": "obsidian_tipped_spear" },
   "outcomes": ["fail=.05", "fail:waste_material:Obsidian:1=.10", "succeed:injury:LeftArm|RightArm:0.05=.08", "fail:break_tool:Striking=.02"] },
@@ -226,14 +232,14 @@
   "outcomes": ["fail=.05", "succeed:save_material:Sinew:1=.10", "succeed:injury:LeftArm|RightArm:0.05=.04"] },
  // A stone lashed into a split branch end.
  "stone_club": { "name": "Stone club", "category": "HuntingWeapon",
-  "inputs": [ { "of": "Stone", "count": 1 }, { "of": "PineBranch|BirchBranch|OakBranch", "count": 1 }, { "of": "PlantFiber|Sinew", "count": 1, "g": 50 } ],
+  "inputs": [ { "of": "Stone", "count": 1 }, { "of": "PineBranch|BirchBranch|OakBranch", "count": 1 }, { "of": "PlantFiber|Sinew", "count": 1 } ],
   "tools": ["Cutting"], "requires": ["Light"], "minutes": 20,
   "result": { "gear": "stone_club" },
   "outcomes": ["fail=.03", "succeed:injury:LeftArm|RightArm:0.03=.04"] },
 
  // Snares (recipes spec 2026-11-24): a stick and a noose of fibre or sinew, cut to shape. Set on a tile, they catch small game (Snares).
  "simple_snare": { "name": "Simple snare", "category": "HuntingWeapon",
-  "inputs": [ { "of": "Stick", "count": 1 }, { "of": "PlantFiber", "g": 30 } ], "tools": ["Cutting"], "requires": ["Light"], "minutes": 10,
+  "inputs": [ { "of": "Stick", "count": 1 }, { "of": "PlantFiber", "count": 1 } ], "tools": ["Cutting"], "requires": ["Light"], "minutes": 10,
   "result": { "gear": "simple_snare" }, "outcomes": [] },
  "sinew_snare": { "name": "Sinew snare", "category": "HuntingWeapon",
   "inputs": [ { "of": "Stick", "count": 1 }, { "of": "Sinew", "count": 1 } ], "tools": ["Cutting"], "requires": ["Light"], "minutes": 15,
@@ -241,20 +247,20 @@
 
  // ---- torches: a torch, and a resin torch that burns twice as long ----
  "torch": { "name": "Torch", "category": "Lighting",
-  "inputs": [ { "of": "Stick", "count": 1 }, { "of": "BirchBark|Tinder", "g": 50 } ], "tools": [], "requires": [], "minutes": 5,
+  "inputs": [ { "of": "Stick", "count": 1 }, { "of": "BirchBark|Tinder", "count": 1 } ], "tools": [], "requires": [], "minutes": 5,
   "result": { "gear": "torch" },
-  "outcomes": ["fail:waste_material:Tinder:1=.05"] },
+  "outcomes": ["fail:waste_material:BirchBark:1=.05"] },
  "resin_torch": { "name": "Resin torch", "category": "Lighting",
-  "inputs": [ { "of": "Stick", "count": 1 }, { "of": "PineResin", "g": 30 }, { "of": "Tinder", "g": 20 } ],
+  "inputs": [ { "of": "Stick", "count": 1 }, { "of": "PineResin", "g": 30 }, { "of": "Tinder", "count": 1 } ],
   "tools": [], "requires": [], "minutes": 10,
   "result": { "gear": "resin_torch" },
   "outcomes": ["succeed:save_material:PineResin:1=.10"] },
 
  // ---- carrying: each with the tool its work needs, none needing light ----
  "small_pouch": { "name": "Birch-bark pouch", "category": "Carrying",
-  "inputs": [ { "of": "BirchBark", "g": 100 }, { "of": "PlantFiber", "g": 50 } ], "tools": ["Cutting"], "requires": [], "minutes": 15,
+  "inputs": [ { "of": "BirchBark", "count": 2 }, { "of": "PlantFiber", "count": 1 } ], "tools": ["Cutting"], "requires": [], "minutes": 15,
   "result": { "gear": "small_pouch" },
-  "outcomes": ["fail:waste_material:BirchBark:0.5=.05"] },
+  "outcomes": ["fail:waste_material:BirchBark:1=.05"] },
  "rope_belt": { "name": "Rope belt", "category": "Carrying",
   "inputs": [ { "of": "Rope", "count": 2 } ], "tools": [], "requires": [], "minutes": 20,
   "result": { "gear": "rope_belt" },
@@ -337,10 +343,10 @@
   "inputs": [], "tools": [], "faster": ["Digging"], "fasterFactor": 2, "requires": [], "minutes": 45,
   "result": { "bedding": "Makeshift", "camp": true }, "outcomes": [] },
  "padded_bedding": { "name": "Padded bed", "category": "Camp",
-  "inputs": [ { "of": "PlantFiber", "g": 1000 }, { "of": "CuredHide", "count": 1 } ], "tools": [], "requires": ["Light"], "minutes": 45,
+  "inputs": [ { "of": "PlantFiber", "count": 11 }, { "of": "CuredHide", "count": 1 } ], "tools": [], "requires": ["Light"], "minutes": 45,
   "result": { "bedding": "Padded" }, "outcomes": [] },
  "moss_bedding": { "name": "Moss bed", "category": "Camp",
-  "inputs": [ { "of": "SphagnumMoss", "g": 1200 }, { "of": "PineNeedles", "g": 240 }, { "of": "CuredHide", "count": 1 } ], "tools": [], "requires": ["Light"], "minutes": 50,
+  "inputs": [ { "of": "SphagnumMoss", "count": 8 }, { "of": "PineNeedles", "count": 5 }, { "of": "CuredHide", "count": 1 } ], "tools": [], "requires": ["Light"], "minutes": 50,
   "result": { "bedding": "MossPadded" }, "outcomes": [] },
  // 15 minutes' setup and three hours' sewing.
  "sleeping_bag": { "name": "Sleeping bag", "category": "Camp",
@@ -386,32 +392,32 @@
   "result": { "shelter": "HideTent" }, "outcomes": [] },
  // ---- medicine: remedies (Remedies), each all of its makings ----
  "fibre_wrap": { "name": "Fibre wrap", "category": "Medicine",
-  "inputs": [ { "of": "PlantFiber", "g": 50 } ], "tools": [], "requires": [], "minutes": 5,
+  "inputs": [ { "of": "PlantFiber", "count": 1 } ], "tools": [], "requires": [], "minutes": 5,
   "result": { "resource": "FibreWrap", "count": 1, "sharePct": 1 }, "outcomes": [] },
  "polypore_poultice": { "name": "Polypore poultice", "category": "Medicine",
   "inputs": [ { "of": "BirchPolypore", "count": 1 } ], "tools": [], "requires": [], "minutes": 10,
   "result": { "resource": "PolyporePoultice", "count": 1, "sharePct": 1 }, "outcomes": [] },
  "moss_bandage": { "name": "Moss bandage", "category": "Medicine",
-  "inputs": [ { "of": "PlantFiber", "g": 50 }, { "of": "SphagnumMoss", "g": 200 } ], "tools": ["Cutting"], "requires": [], "minutes": 10,
+  "inputs": [ { "of": "PlantFiber", "count": 1 }, { "of": "SphagnumMoss", "count": 1 } ], "tools": ["Cutting"], "requires": [], "minutes": 10,
   "result": { "resource": "MossBandage", "count": 1, "sharePct": 1 }, "outcomes": [] },
  "sealed_bandage": { "name": "Sealed bandage", "category": "Medicine",
-  "inputs": [ { "of": "PlantFiber", "g": 50 }, { "of": "SphagnumMoss", "g": 200 }, { "of": "PineResin", "g": 50 } ], "tools": ["Cutting"], "requires": [], "minutes": 15,
+  "inputs": [ { "of": "PlantFiber", "count": 1 }, { "of": "SphagnumMoss", "count": 1 }, { "of": "PineResin", "g": 50 } ], "tools": ["Cutting"], "requires": [], "minutes": 15,
   "result": { "resource": "SealedBandage", "count": 1, "sharePct": 1 }, "outcomes": [] },
  // Cleansers: the medicine worked into a piece of raw fat.
  "usnea_poultice": { "name": "Usnea poultice", "category": "Medicine",
-  "inputs": [ { "of": "Usnea", "g": 50 }, { "of": "RawFat", "count": 1 } ], "tools": [], "requires": [], "minutes": 10,
+  "inputs": [ { "of": "Usnea", "count": 1 }, { "of": "RawFat", "count": 1 } ], "tools": [], "requires": [], "minutes": 10,
   "result": { "resource": "UsneaPoultice", "count": 1, "sharePct": 1 }, "outcomes": [] },
  "resin_seal": { "name": "Resin seal", "category": "Medicine",
   "inputs": [ { "of": "PineResin", "g": 50 }, { "of": "RawFat", "count": 1 } ], "tools": [], "requires": [], "minutes": 10,
   "result": { "resource": "ResinSeal", "count": 1, "sharePct": 1 }, "outcomes": [] },
  // Teas: 0.3 L of water brewed over a fire in something that holds it; a cup is all its makings.
  "willow_bark_tea": { "name": "Willow bark tea", "category": "Medicine",
-  "inputs": [ { "of": "WillowBark", "g": 60 }, { "of": "Water", "g": 300 } ], "tools": ["WaterContainer"], "requires": ["Fire"], "minutes": 10,
+  "inputs": [ { "of": "WillowBark", "count": 1 }, { "of": "Water", "g": 300 } ], "tools": ["WaterContainer"], "requires": ["Fire"], "minutes": 10,
   "result": { "resource": "WillowBarkTea", "count": 1, "sharePct": 1 }, "outcomes": [] },
  "chaga_tea": { "name": "Chaga tea", "category": "Medicine",
   "inputs": [ { "of": "Chaga", "count": 1 }, { "of": "Water", "g": 300 } ], "tools": ["WaterContainer"], "requires": ["Fire"], "minutes": 15,
   "result": { "resource": "ChagaTea", "count": 1, "sharePct": 1 }, "outcomes": [] },
  "pine_needle_tea": { "name": "Pine needle tea", "category": "Medicine",
-  "inputs": [ { "of": "PineNeedles", "g": 60 }, { "of": "Water", "g": 300 } ], "tools": ["WaterContainer"], "requires": ["Fire"], "minutes": 10,
+  "inputs": [ { "of": "PineNeedles", "count": 1 }, { "of": "Water", "g": 300 } ], "tools": ["WaterContainer"], "requires": ["Fire"], "minutes": 10,
   "result": { "resource": "PineNeedleTea", "count": 1, "sharePct": 1 }, "outcomes": [] }
 }

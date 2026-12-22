@@ -87,17 +87,19 @@ internal sealed partial class Deciding
         .Where(r => r.Result.Resource is Resource res && Remedies.DressingOf(res) is { CleanseLevel: > 0 })
         .OrderByDescending(r => Cleanse(r.Result.Resource!.Value)).ThenBy(r => r.Id, StringComparer.Ordinal)];
 
+    static readonly HashSet<Resource> Made = [.. Recipes.All.Select(r => r.Result.Resource).OfType<Resource>()];
+
     /// The raw medicines that would answer what is wrong now: cleansers for a festering wound, stanchers for an undressed bleed.
     IEnumerable<Resource> RawRemediesWanted()
     {
         bool festers = Infection.Festers(Body), bleeds = UndressedBleeds().Any();
-        return Items.Resources.Where(x => x.Value.Dressing is { DoseKg: > 0 } d && (festers && d.CleanseLevel > 0 || bleeds && d.StanchLevel > 0))
+        return Items.Resources.Where(x => x.Value.Dressing is { } d && !Made.Contains(x.Key) && (festers && d.CleanseLevel > 0 || bleeds && d.StanchLevel > 0))
             .Select(x => x.Key).Order();
     }
 
     Pursuit ForageMedicine(IReadOnlyList<Resource> raw, Priority priority)
     {
-        var req = new Req("medicine", raw, _ => 1, raw.Max(r => Remedies.DressingOf(r)!.DoseKg!.Value), ForageFocus.Medicine);
+        var req = new Req("medicine", raw, _ => 1, raw.Max(r => Remedies.DoseKg(r) ?? Items.Resources[r].MinPieceKg), ForageFocus.Medicine);
         if (GatherSite(req, Goal.Health, priority) is not var (tile, leaf)) return LookFor("medicine", priority);
         var step = tile == Here ? Do(leaf) : WalkTo(tile);
         double trip = FromHere().Minutes[tile] + leaf.WorkMinutes;

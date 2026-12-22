@@ -5,16 +5,14 @@ public enum StationKind { Fire, Rack }
 
 public enum StationDriver { Heat, Drying }
 
-/// GLOSSARY: Transformation. Keeps the very piece or amount put on, so taking it back returns it as it was.
+/// GLOSSARY: Transformation. Keeps the very pieces or amount put on, so taking them back returns them as they were.
 public sealed class Transformation
 {
     public required string Recipe { get; init; }
     public required Resource Input { get; init; }
-    public required double InputKg { get; init; }
-    /// The input's effects, stepped each minute while it is worked, which what it makes keeps: heat does not
-    /// undo rot. Null for none.
-    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
-    public HeldEffect[]? InputEffects { get; set; }
+    /// Only of Input. Its effects step each minute while it is worked, and what it makes keeps them: heat does not undo rot.
+    public required Inventory Put { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore] public double InputKg => Items.Have(Put, Input);
     /// Times the recipe's time, set when it is put on: a frozen piece cooks slower. Null is 1.
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public double? WorkFactor { get; init; }
@@ -35,7 +33,7 @@ public sealed class StationState
     public List<Transformation> Working { get; init; } = [];
     public List<Ongoing> Ongoing { get; init; } = [];
     public Inventory Ready { get; set; } = new();
-    /// The places finished amounts hold: amounts merge in Ready, and each still takes its place.
+    /// The places finished amounts hold: amounts merge in Ready, and each still takes its place. Finished pieces are counted.
     public int ReadyAmounts { get; set; }
 }
 
@@ -112,7 +110,7 @@ public static class Stations
         Offer = offer,
     };
 
-    /// A station-worked recipe's one input: one piece of it, or up to InputCapKg of it.
+    /// A station-worked recipe's one input: up to its count of pieces, or up to InputCapKg of it, in one place.
     public static Resource InputOf(Recipe r) => r.Materials[0].AnyOf[0];
 
     public static double InputCapKg(Recipe r) => r.Materials[0].Kg;
@@ -145,7 +143,12 @@ public static class Stations
     public static int Room(World world, FireId pit) => Fire.Room(world.Fires[pit].Pit);
 
     /// Finished results take a place too: there is no queue. What a recipe with no input made waits in its own place.
-    public static int Used(StationState s) => s.Working.Count + s.Ongoing.Count + s.Ready.Pieces.Values.Sum(p => p.Count) + s.ReadyAmounts;
+    public static int Used(StationState s) => s.Working.Count + s.Ongoing.Count + s.Ready.Pieces.Sum(p => (int)Math.Ceiling(p.Value.Count / (double)PiecesToAPlace(p.Key))) + s.ReadyAmounts;
+
+    static int PiecesToAPlace(Resource made) => PlacePieces.GetValueOrDefault(made, 1);
+
+    static readonly Dictionary<Resource, int> PlacePieces = Recipes.All.Where(r => r.Station != null && r.Result is { Resource: not null, Count: > 1 })
+        .GroupBy(r => r.Result.Resource!.Value).ToDictionary(g => g.Key, g => g.Max(r => r.Result.Count));
 
     static bool Empty(StationState s) => s.Working.Count == 0 && s.Ongoing.Count == 0 && !Items.HasResources(s.Ready);
 
@@ -200,8 +203,7 @@ public static class Stations
     static long? RackFinishMinute(World world, TileId tile, Recipe r, Transformation t)
     {
         double donePct = t.DonePct, workFactor = t.WorkFactor ?? 1;
-        var water = new ItemWater(Effects.Severity(t.InputEffects ?? [], EffectKind.Wet), Effects.Severity(t.InputEffects ?? [], EffectKind.Frozen));
-        bool wets = Items.Resources[t.Input].GetsWet;
+        var water = Wetness.WaterOf(t.Put, t.Input);
         if (r.Station != StationKind.Rack) throw new ArgumentException($"{r.Id} is not worked on a rack", nameof(r));
         var shelter = Shelters.CoverNow(world, tile, stationary: true);
         FireState? pit = null;
@@ -220,7 +222,7 @@ public static class Stations
             if (!burning && rate <= 0) return null;
             // The minute's work reads the wet the last minute's step left; this minute's step then dries it.
             bool tooWet = Wetness.TooWetToWork(water.WetLevel);
-            if (wets) water = Wetness.ItemNext(water, here, 1, t.Input, t.InputKg);
+            water = Wetness.ItemNext(water, here, 1, t.Input, t.InputKg);
             if (!tooWet && Advance(ref donePct, rate / workFactor, r)) return minute;
         }
     }
@@ -377,14 +379,13 @@ public static class Stations
             case PutOn a:
                 {
                     var r = Recipes.Get(a.Recipe);
-                    var piece = TakePiece(pack, r, a.Pieces);
+                    var put = TakeInput(pack, r, a.Pieces);
                     s.Working.Add(new Transformation
                     {
                         Recipe = a.Recipe,
                         Input = InputOf(r),
-                        InputKg = piece.Kg,
-                        InputEffects = ItemEffects.EffectsOrNull(piece.Effects),
-                        WorkFactor = WorkFactorOf(r, piece.Effects),
+                        Put = put,
+                        WorkFactor = WorkFactorOf(r, Items.MixedEffects(put, InputOf(r))),
                         SetBy = agent.Id
                     });
                     break;
@@ -404,9 +405,7 @@ public static class Stations
                 {
                     var t = Piece(s, a)!;
                     s.Working.Remove(t);
-                    var back = new Inventory();
-                    Items.AddUnit(back, t.Input, t.InputKg, t.InputEffects);
-                    Items.Receive(world, agent, back, events);
+                    Items.Receive(world, agent, t.Put, events);
                     break;
                 }
             case StopWork a:
@@ -417,19 +416,20 @@ public static class Stations
     }
 
 
-    /// The piece a PutOn takes out of the pack: the chosen one, else the first of a discrete input, else up to the recipe's cap.
-    static Piece TakePiece(Inventory pack, Recipe r, ChosenPieces? chosen)
+    /// What a PutOn takes out of the pack: the chosen piece, else pieces up to the recipe's count, else an amount up to its cap.
+    static Inventory TakeInput(Inventory pack, Recipe r, ChosenPieces? chosen)
     {
         var input = InputOf(r);
         var taken = new Inventory();
-        return Items.IsDiscrete(input) && (chosen is { } c ? Items.Move(pack, taken, input, c.Pieces[0].Kg, chosen: new([c.Pieces[0]])) > 0
-                : Items.MovePieces(pack, taken, input, 1).Count == 1)
-            ? Items.PiecesOf(taken, input).Single() : new(Items.Take(pack, input, InputCapKg(r), out var effects), effects);
+        if (chosen is { } c) Items.Move(pack, taken, input, c.Pieces[0].Kg, chosen: new([c.Pieces[0]]));
+        else if (Items.IsDiscrete(input)) Items.MovePieces(pack, taken, input, r.Materials[0].Count);
+        else Items.Move(pack, taken, input, InputCapKg(r));
+        return taken;
     }
 
     /// How much the piece this PutOn would take slows the recipe, before it is on; 1 for the recipe's own time.
     public static double WorkFactorIfPut(Inventory pack, Recipe r, ChosenPieces? chosen = null) =>
-        WorkFactorOf(r, TakePiece(Items.CopyResources(pack), r, chosen).Effects) ?? 1;
+        WorkFactorOf(r, Items.MixedEffects(TakeInput(Items.CopyResources(pack), r, chosen), InputOf(r))) ?? 1;
 
     /// A frozen piece cooks slower by how frozen it is when put on: the fire thaws it first. Null for the recipe's own time.
     static double? WorkFactorOf(Recipe r, HeldEffect[] effects) =>
@@ -447,15 +447,19 @@ public static class Stations
     }
 
     /// Water waiting at the stations here that this person may take: drunk from where it stands, with no container.
-    public static double WaterHereKg(World world, Agent agent) =>
-        On(world, agent.Tile).Where(x => Conditions.Refusal(world, agent.Id, x.Feature) == null).Sum(x => Items.Have(x.State.Ready, Resource.Water));
+    public static double WaterHereKg(World world, Agent agent) => WithWater(world, agent).Sum(x => Items.Have(x.State.Ready, Resource.Water));
+
+    public static double LiquidWaterHereKg(World world, Agent agent) => WithWater(world, agent).Sum(x => ItemEffects.LiquidWaterKg(x.State.Ready));
+
+    static IEnumerable<(LocationFeature Feature, StationState State)> WithWater(World world, Agent agent) =>
+        On(world, agent.Tile).Where(x => Items.Have(x.State.Ready, Resource.Water) > 0 && Conditions.Refusal(world, agent.Id, x.Feature) == null);
 
     internal static double DrinkWater(World world, Agent agent, double kg)
     {
         double drunk = 0;
-        foreach (var (feature, s) in On(world, agent.Tile).Where(x => Conditions.Refusal(world, agent.Id, x.Feature) == null).ToList())
+        foreach (var (feature, s) in WithWater(world, agent).OrderBy(x => ItemEffects.FrozenKg(x.State.Ready, Resource.Water)).ToList())
         {
-            drunk += Items.Take(s.Ready, Resource.Water, Math.Min(kg - drunk, Items.Have(s.Ready, Resource.Water)));
+            drunk += ItemEffects.TakeWater(s.Ready, Math.Min(kg - drunk, Items.Have(s.Ready, Resource.Water))).Kg;
             if (feature.Kind == LocationFeatureKind.Fire && Empty(s)) world.Stations.Remove(new FireId(feature.Index));
         }
         return drunk;
@@ -474,7 +478,7 @@ public static class Stations
                 all = new Inventory();
                 if (pile != null) Items.AddAll(all, pile);
             }
-            foreach (var t in s.Working) Items.AddUnit(all, t.Input, t.InputKg, t.InputEffects);
+            foreach (var t in s.Working) Items.AddAll(all, t.Put);
             Items.AddAll(all, s.Ready);
         }
         return all ?? pile;
@@ -512,11 +516,8 @@ public static class Stations
             {
                 var t = s.Working[i];
                 if (t.Input != r) continue;
-                double bite = Math.Min(t.InputKg, kg - moved), left = t.InputKg - bite;
-                bool whole = Items.IsDiscrete(r) ? !Items.InRange(r, left) : left <= Items.SliverKg;
-                moved += whole ? t.InputKg : bite;
-                if (whole) s.Working.RemoveAt(i--);
-                else s.Working[i] = new Transformation { Recipe = t.Recipe, Input = r, InputKg = left, InputEffects = t.InputEffects, WorkFactor = t.WorkFactor, SetBy = t.SetBy, DonePct = t.DonePct };
+                moved += Items.Bite(t.Put, new Inventory(), r, kg - moved);
+                if (!Items.HasResources(t.Put)) s.Working.RemoveAt(i--);
             }
             if (moved <= 0) continue;
             took.Add((KindOf(feature), moved));
@@ -562,13 +563,16 @@ public static class Stations
     static StandingExposure RackExposure(World world, TileId tile, long minute) =>
         Exposure.Standing(world, tile, minute, Fire.CurrentPitAt(world, tile), Shelters.CoverNow(world, tile, stationary: true));
 
+    static IEnumerable<Piece> Parts(Inventory put, Resource r) =>
+        Items.IsDiscrete(r) ? Items.PiecesOf(put, r) : [new(Items.Have(put, r), Items.AmountEffectsOf(put, r))];
+
     static void Work(World world, StationState s, LocationFeature at, double rate, List<WorldEvent> events)
     {
         foreach (var t in s.Working.ToList())
         {
             var r = Recipes.Get(t.Recipe);
             // A hide too wet to work dries where it is before it cures.
-            if (Wetness.TooWetToWork(Effects.Severity(t.InputEffects ?? [], EffectKind.Wet))) continue;
+            if (Wetness.TooWetToWork(Wetness.Of(t.Put, t.Input))) continue;
             double done = t.DonePct;
             bool finished = Advance(ref done, rate / (t.WorkFactor ?? 1), r);
             t.DonePct = done;
@@ -576,7 +580,8 @@ public static class Stations
             s.Working.Remove(t);
             var made = r.Result.Resource!.Value;
             double kg = t.InputKg * r.Result.SharePct;
-            Items.AddUnit(s.Ready, made, kg, ItemEffects.MadeFrom(t.InputEffects, made, heated: r.Driver == StationDriver.Heat));
+            foreach (var (pieceKg, effects) in Parts(t.Put, t.Input))
+                Items.AddUnit(s.Ready, made, pieceKg * r.Result.SharePct, ItemEffects.MadeFrom(effects, made, heated: r.Driver == StationDriver.Heat));
             if (!Items.IsDiscrete(made)) s.ReadyAmounts++;
             events.Add(new TransformationFinished(world.Minute, at.Tile, at, t.SetBy, t.Recipe, made, kg));
             bool cooked = r.Driver == StationDriver.Heat && Items.Resources[made].Category == ResourceCategory.Food;

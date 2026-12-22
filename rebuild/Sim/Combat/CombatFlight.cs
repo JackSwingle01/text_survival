@@ -13,7 +13,7 @@ public static partial class Combat
     public const double BreakOffM = 30;
 
     static double Sprint(World world, CombatUnit u, double seconds) => RunningOf(world, u) is not { } running ? 0
-        : double.IsPositiveInfinity(seconds) ? Body.SprintUntilSpent(BodyOf(world, u), running) : Body.Sprint(BodyOf(world, u), running, seconds);
+        : double.IsPositiveInfinity(seconds) ? Body.SprintUntilSpent(BodyOf(world, u), SpeciesOf(world, u), running) : Body.Sprint(BodyOf(world, u), SpeciesOf(world, u), running, seconds);
 
     /// Checked every second, because speeds fall smoothly as each reserve drains and the best moment can
     /// fall anywhere up to the chase limit.

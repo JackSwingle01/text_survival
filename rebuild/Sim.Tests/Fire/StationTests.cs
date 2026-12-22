@@ -174,7 +174,7 @@ public class StationTests
         var take = Offer(w, a => a is TakeFinished);
         Assert.True(take.Allowed);
         var pack = Items.Pack(w, P);
-        Items.Add(pack, Resource.Peat, Items.PackRoomKg(pack) - 0.55); // room for the lighter piece only
+        TestKit.Give(pack, Resource.Peat, Items.PackRoomKg(pack) - 0.55); // room for the lighter piece only
 
         Assert.Equal(1, Sim.Step(w, take.Activity, take.Minutes).MinutesElapsed);
         Assert.Equal([0.5], pack.Pieces[Resource.CookedMeat]);
@@ -709,7 +709,7 @@ public class StationTests
         var station = new StationState();
         foreach (var (r, kg) in Parse(ready))
             if (Items.IsDiscrete(r)) Items.AddPiece(station.Ready, r, kg); else Items.Add(station.Ready, r, kg);
-        foreach (var (r, kg) in Parse(working)) station.Working.Add(new Transformation { Recipe = "cook_meat", Input = r, InputKg = kg, SetBy = P });
+        foreach (var (r, kg) in Parse(working)) station.Working.Add(new Transformation { Recipe = "cook_meat", Input = r, Put = TestKit.Of(r, kg), SetBy = P });
         Assert.Equal(new StationMark(Enum.Parse<StationStage>(stage), Enum.Parse<Resource>(what)), Stations.Mark(Stations.Contents(station)));
     }
 

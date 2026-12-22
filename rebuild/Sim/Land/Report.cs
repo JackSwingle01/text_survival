@@ -485,8 +485,8 @@ public static class Report
             FromRecipe("cordage", EverydayHours),
             FromRecipe("torch", EverydayHours), FromRecipe("resin_torch", EverydayHours),
             FromRecipe("small_pouch", EverydayHours),
-            FromSpec("Simple snare", EverydayHours, new(Resource.Stick, 0, 1), new(Resource.PlantFiber, 0.030, 0)),
-            FromSpec("Net", ComfortHours, new(Resource.PlantFiber, 0.200, 0), new(Resource.Stick, 0, 2)),
+            FromSpec("Simple snare", EverydayHours, new(Resource.Stick, 0, 1), new(Resource.PlantFiber, 0, 1)),
+            FromSpec("Net", ComfortHours, new(Resource.PlantFiber, 0, 2), new(Resource.Stick, 0, 2)),
             FromRecipe("padded_bedding", ComfortHours), FromRecipe("moss_bedding", ComfortHours),
         ];
     }
@@ -512,13 +512,13 @@ public static class Report
 
     static ForageItem? Row(ForagePool pool, Resource r) => pool.Items.FirstOrDefault(i => i.Resource == r);
 
-    /// A piece counts as its row's middle weight.
+    /// A piece counts as one of those its row's middle find splits into.
     static int MinutesFor(ForagePool pool, IReadOnlyList<HaulInput> inputs)
     {
         if (inputs.Count == 0) return 0;
         if (inputs.Any(i => Row(pool, i.Resource) == null)) return int.MaxValue;
         var needKg = inputs.GroupBy(i => i.Resource)
-            .ToDictionary(g => g.Key, g => g.Sum(i => i.Count > 0 ? i.Count * (Row(pool, i.Resource)!.MinKg + Row(pool, i.Resource)!.MaxKg) / 2 : i.Kg));
+            .ToDictionary(g => g.Key, g => g.Sum(i => i.Count > 0 ? i.Count * Items.Split(i.Resource, (Row(pool, i.Resource)!.MinKg + Row(pool, i.Resource)!.MaxKg) / 2)[0] : i.Kg));
         int minute = 0;
         foreach (var kg in Pools.ExpectedForageByMinute(pool, pool.Density))
         {

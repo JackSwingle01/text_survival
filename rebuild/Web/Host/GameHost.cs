@@ -151,6 +151,11 @@ public sealed class GameHost
             }
         }
         else throw new ArgumentException("An act names a verb, an advance, a wait, a stop or a look");
+        if (_underway is { Finished: true, SleptLightly: { } slept } over)
+        {
+            foreach (var line in Narration.Heard(W, [slept])) _log.Add(Words.Log(line));
+            over.SleptLightly = null;
+        }
         if (_underway is not { Finished: false } && BodyTakesOver() is { } asleep) _underway = asleep;
         return View();
     }
@@ -204,6 +209,8 @@ public sealed class GameHost
         /// How it ended (Sim's StepOutcome, or stopped by the client), once it has.
         public string? Outcome { get; private set; }
         public string? Reason { get; private set; }
+        /// The last chunk's, told once the whole sleep ends: Sim ends a sleep with each of the client's chunks.
+        public SleptLightly? SleptLightly { get; set; }
         /// How the fight ended, when a step of it ended one: said in place of Sim's bare "fight over".
         public string? EncounterEnding { get; set; }
         public void Finish(string outcome, string? reason)
@@ -277,7 +284,8 @@ public sealed class GameHost
         underway.Done += r.MinutesElapsed;
         foreach (var n in r.Events.OfType<Noticed>().Where(n => n.Who == AgentId.Player && Woke(underway, n)))
             _receipt = Morning(n.Receipt);
-        foreach (var line in Narration.Heard(W, r.Events))
+        underway.SleptLightly = r.Events.OfType<SleptLightly>().LastOrDefault(e => e.Who == AgentId.Player);
+        foreach (var line in Narration.Heard(W, r.Events).Where(l => l.Event is not SleptLightly))
         {
             _log.Add(Words.Log(line));
             if (underway.Activity is Fight) _encounterLog.Add(Words.Log(line));

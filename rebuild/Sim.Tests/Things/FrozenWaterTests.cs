@@ -54,7 +54,7 @@ public class FrozenWaterTests
     {
         var w = MakeTests.Noon(out var pack, -18);
         pack.Gear.Add(Items.Make("fire_striker"));
-        Items.Add(pack, Resource.Tinder, 0.2, Held(0.25, 0));
+        Items.AddKg(pack, Resource.Tinder, 0.2, Held(0.25, 0));
         var strike = new StartFire(P, ToolType.FireStriker, Resource.Tinder, Verbs.TinderKg, 0);
         Assert.Null(Sim.Refusal(w, strike));
         Sim.Advance(w, 60);
@@ -68,7 +68,7 @@ public class FrozenWaterTests
         var camp = Map.Of(w).Camp;
         var found = Enumerable.Range(0, 8).Select(day => { w.Minute = 150 * 1440 + day * 1440; return Ground.FoundWater(w, camp, Resource.Stick, 0.3); }).ToList();
         Assert.Contains(found, f => f.FrozenLevel == 1);
-        Assert.All(found, f => Assert.True(f.FrozenLevel == 0 || f.WetLevel >= ItemEffects.Freezing.FromWetLevel, $"{f}"));
+        Assert.All(found, f => Assert.True(f.FrozenLevel == 0 || ItemEffects.Freezes(Resource.Stick, f.WetLevel), $"{f}"));
     }
 
     [Fact]
@@ -85,7 +85,7 @@ public class FrozenWaterTests
     public void Berries_Freeze_AndCostTheTimeAndHeatFrozenFoodDoes()
     {
         var w = MakeTests.Noon(out var pack, -18);
-        Items.Add(pack, Resource.Berries, 0.3);
+        TestKit.Give(pack, Resource.Berries, 0.3);
         Sim.Advance(w, 3 * 60);
         Assert.Equal(0.3, ItemEffects.FrozenKg(pack, Resource.Berries), 6);
     }

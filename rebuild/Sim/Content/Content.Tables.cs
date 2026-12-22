@@ -196,7 +196,7 @@ public static partial class Content
         // Then references, shapes and ranges.
         problems.AddRange(LocationProblems(locations, loot, items.Gear, kinds, terrains, speciesRows));
         problems.AddRange(ItemProblems(items, resources, slots, packKg));
-        problems.AddRange(FireProblems(fuels, pits, fire.Deterrence));
+        problems.AddRange(FireProblems(resources, fuels, pits, fire.Deterrence));
         problems.AddRange(SpeciesProblems(species, speciesRows));
         problems.AddRange(DietProblems(diets, resources));
         problems.AddRange(EffectProblems(effectRows, effectFunctions, bodyFunctionMasks, coreTempMasks, fadeFactors, resources));
@@ -418,12 +418,12 @@ public static partial class Content
         if (problems.Count > 0) throw new InvalidDataException("Content is broken:\n" + string.Join("\n", problems));
     }
 
-    /// An effect names only a capacity, blood or breath: digestion is the gut's own, below them all.
+    /// An effect names only a capacity or breath: nothing reads blood through an effect, and digestion is the gut's own.
     internal static IEnumerable<string> EffectNameProblems(IReadOnlyDictionary<EffectKind, Dictionary<BodyFunction, double>> effectFunctions) =>
         from e in effectFunctions
         from function in e.Value.Keys
-        where function == BodyFunction.Digestion
-        select $"effects.json {e.Key} bodyFunctions: {function} is not a capacity, blood or breath";
+        where function is BodyFunction.Digestion or BodyFunction.Blood
+        select $"effects.json {e.Key} bodyFunctions: {function} is not a capacity or breath";
 
     static IReadOnlyDictionary<TKey, T> ReadOnly<TKey, T>(Dictionary<TKey, T> d) where TKey : notnull => new ReadOnlyDictionary<TKey, T>(d);
 
@@ -533,8 +533,8 @@ public static partial class Content
             else if (r.Gear != null && (r.Kg != 0 || r.G != 0 || r.Count != 0 || r.SharePct != 0)) problems.Add($"{at}: a gear result is one piece, with no amount");
             else if (r.Resource != null && items.Count > 0) problems.Add($"{at}: a resource result is worked from materials, not items");
             else if (stationWorked && r.Resource is Resource sw && resources[sw].Discrete) { } // StationProblems checks its piece result
-            else if (r.Resource is Resource made && resources[made].Discrete && (r.Count <= 0 || r.SharePct is <= 0 or > 1 || r.G != 0 || r.Kg != 0))
-                problems.Add($"{at}: a discrete result {made} is a count of pieces and a sharePct (0-1] of the inputs' weight");
+            else if (r.Resource is Resource made && resources[made].Discrete && (r.Count < 0 || r.SharePct is <= 0 or > 1 || r.G != 0 || r.Kg != 0))
+                problems.Add($"{at}: a discrete result {made} is a sharePct (0-1] of the inputs' weight, in a count of pieces or, with none, as many as it comes in");
             else if (r.Resource is Resource made2 && !resources[made2].Discrete
                 && (!((r.G > 0 && r.SharePct == 0) || (r.G == 0 && r.SharePct is > 0 and <= 1)) || r.Count != 0 || r.Kg != 0))
                 problems.Add($"{at}: a continuous result {made2} is grams (g) or a sharePct (0-1] of the inputs' weight");
@@ -602,12 +602,12 @@ public static partial class Content
                 yield return $"{at}: a station-worked recipe with no input melts the tile's snow (Stations.FromSnow): it makes grams of Water, up to a capG of at least its g";
             yield break;
         }
-        else if (materials[0] is not { AnyOf.Count: 1 } m || (resources[m.AnyOf[0]].Discrete ? m.Count != 1 : m.Kg <= 0))
-            yield return $"{at}: a station-worked recipe's input is one piece of one discrete resource, or up to some grams of one continuous one";
+        else if (materials[0] is not { AnyOf.Count: 1 } m || (resources[m.AnyOf[0]].Discrete ? m.Count < 1 : m.Kg <= 0))
+            yield return $"{at}: a station-worked recipe's input is some pieces of one discrete resource, or up to some grams of one continuous one";
         if (materials.Count == 1 && materials[0] is { AnyOf.Count: 1 } inp
             && (row.Result.Resource is not Resource made || (resources[made].Discrete && !resources[inp.AnyOf[0]].Discrete)
-            || row.Result.Count != (resources[made].Discrete ? 1 : 0) || row.Result.SharePct is <= 0 or > 1 || row.Result.G != 0 || row.Result.Kg != 0))
-            yield return $"{at}: a station-worked recipe makes, as a sharePct (0-1] of its input, one piece of a discrete resource from a piece, an amount from an amount, or a share of its weight in a continuous one from a piece";
+            || row.Result.Count != (resources[made].Discrete ? inp.Count : 0) || row.Result.SharePct is <= 0 or > 1 || row.Result.G != 0 || row.Result.Kg != 0))
+            yield return $"{at}: a station-worked recipe makes, as a sharePct (0-1] of its input, a piece of a discrete resource from each piece, an amount from an amount, or a share of its weight in a continuous one from a piece";
     }
 
     /// An outcome never leaves a fraction of a piece: waste or saving on a discrete input is whole pieces, no
@@ -662,8 +662,8 @@ public static partial class Content
             }
             if (resources[made].Discrete)
             {
-                int pieces = r.Count + Making.ExtraPieces(effects, made);
-                double light = lo * r.SharePct / pieces, heavy = hi * r.SharePct / pieces;
+                int pieces = Math.Max(1, r.Count + Making.ExtraPieces(effects, made));
+                double light = lo * r.SharePct / pieces, heavy = r.Count == 0 ? light : hi * r.SharePct / pieces;
                 if (light < resources[made].MinPieceKg - 1e-9 || heavy > resources[made].MaxPieceKg + 1e-9)
                     yield return $"{at}: a piece of {made} would weigh {light:0.###}-{heavy:0.###} kg{(o == null ? "" : $" ({o.Text})")}, outside {resources[made].MinPieceKg}-{resources[made].MaxPieceKg}";
             }
@@ -734,6 +734,7 @@ public static partial class Content
             if (def.Category is not (ResourceCategory.Food or ResourceCategory.Water) && (def.KcalPerKg != 0 || def.HydrationMlPerKg != 0))
                 yield return $"items.json: {r} is not food or water and gives kcal or water";
             if (def.KcalPerKg < 0) yield return $"items.json: {r} kcalPerKg {def.KcalPerKg}";
+            if (def.WaterPct is < 0 or > 1 || def.SoaksUpPerKg < 0) yield return $"items.json: {r} waterPct {def.WaterPct} is not in 0-1, or soaksUpPerKg {def.SoaksUpPerKg} is below 0";
             if (def.Form == null) yield return $"items.json: {r} is neither discrete nor continuous (form)";
             else if (def.Discrete && !(def.PieceKg is { Min: > 0 } range && range.Min <= range.Max))
                 yield return $"items.json: discrete {r} needs pieceKg [min, max], above 0";
@@ -809,12 +810,13 @@ public static partial class Content
             yield return "items.json: two starting clothes on one slot";
     }
 
-    static IEnumerable<string> FireProblems(Dictionary<Resource, FuelProps> fuels, Dictionary<PitType, PitProps> pits, DeterrenceProps deterrence)
+    static IEnumerable<string> FireProblems(IReadOnlyDictionary<Resource, ResourceDef> resources, Dictionary<Resource, FuelProps> fuels, Dictionary<PitType, PitProps> pits, DeterrenceProps deterrence)
     {
         if (deterrence.FireFear < 0 || deterrence.TorchIntensityPct is < 0 or > 1 || deterrence.FullIntensityHeatF <= 0 || deterrence.FullWithinM <= 0)
             yield return "fire.json deterrence: out of range";
         foreach (var (r, p) in fuels)
         {
+            if (!resources[r].Discrete) yield return $"fire.json fuels {r}: fuel goes on a fire piece by piece, and {r} is continuous (items.json)";
             if (p.PeakTempF <= 0 || p.BurnRateKgPerHour <= 0 || p.MinFireTempF < 0) yield return $"fire.json fuels {r}: temperatures and burn rate";
             if (p.MinFireTempF >= p.PeakTempF) yield return $"fire.json fuels {r}: minFireTempF {p.MinFireTempF} is not below peakTempF {p.PeakTempF}";
             if (p.IgnitionBonusPct is < 0 or > 1) yield return $"fire.json fuels {r}: ignitionBonusPct {p.IgnitionBonusPct}";
@@ -1004,7 +1006,7 @@ public static partial class Content
             if ((k == EffectKind.Frozen) != (e.Freezing != null)) yield return $"effects.json {k}: Frozen, and only Frozen, states freezing";
             if (e.Freezing is { } fr && (e.Holders.Contains(EffectHolder.Body) || e.Growth != null || !(fr.HoursThrough > 0 && fr.AtKg > 0 && fr.AtDeltaF > 0
                 && fr.EatMinutesPerKg >= 0 && fr.EatKcalPerKg >= 0 && fr.ButcherFactor >= 1 && fr.CookFactor >= 1
-                && fr.FromWetLevel is > 0 and <= 1 && fr.StiffFromLevel is > 0 and <= 1 && fr.MeltHeatPct is >= 0 and <= 1)))
+                && fr.AtWaterPct is > 0 and <= 1 && fr.FromWaterPct is > 0 and <= 1 && fr.StiffFromLevel is > 0 and <= 1 && fr.MeltHeatPct is >= 0 and <= 1)))
                 yield return $"effects.json {k}: freezing {fr}: a row for things, with no growth curve; hoursThrough, atKg and atDeltaF above 0, the eating costs 0 or more, the work factors 1 or more, the levels in (0, 1], meltHeatPct in 0-1";
             if (e.ScentPerSpoiling != 0 && !(e.ScentPerSpoiling > 0 && e.ScentPerSpoiling < double.PositiveInfinity && e.Holders.SequenceEqual([EffectHolder.Item])))
                 yield return $"effects.json {k}: scentPerSpoiling {e.ScentPerSpoiling} above 0, and only on a row for things";
@@ -1150,7 +1152,8 @@ public static partial class Content
     static string? ForageRefProblem(ForageRef r, IReadOnlyDictionary<string, ForageTable> forage) =>
         !forage.ContainsKey(r.Table) ? $"no forage table '{r.Table}'" : r.Density <= 0 ? $"forage density {r.Density}" : null;
 
-    /// Every table that yields a discrete resource yields whole pieces inside its kind's range.
+    /// Every table that yields a discrete resource yields no less than its least piece, and what comes at once and heavier than
+    /// its largest splits into pieces inside its range; felled wood and the starting pack are single pieces.
     static IEnumerable<string> PieceProblems(IReadOnlyDictionary<Resource, ResourceDef> resources, IReadOnlyDictionary<string, ForageTable> forage,
         IReadOnlyList<LocationDef> locations, DiscoveriesFile discoveries, IReadOnlyDictionary<string, IReadOnlyList<LootRoll>> loot, FellingFile felling,
         Dictionary<Resource, double> firewoodKg, Dictionary<Resource, IReadOnlyList<double>> packKg,
@@ -1159,24 +1162,26 @@ public static partial class Content
         IEnumerable<string> Range(string at, Resource r, double lo, double hi) =>
             resources[r] is { Discrete: true } d && (lo < d.MinPieceKg - 1e-9 || hi > d.MaxPieceKg + 1e-9)
                 ? [$"{at}: a piece of {r} at {lo}-{hi} kg is outside its range, {d.MinPieceKg}-{d.MaxPieceKg} kg (items.json)"] : [];
+        IEnumerable<string> Splits(string at, Resource r, double lo, double hi) =>
+            resources[r] is { Discrete: true } d && d.MaxPieceKg >= 2 * d.MinPieceKg ? Range(at, r, lo, Math.Min(hi, d.MaxPieceKg)) : Range(at, r, lo, hi);
         foreach (var (table, rows) in forage)
-            foreach (var i in rows.Items) foreach (var p in Range($"forage.json {table}", i.Resource, i.MinKg, i.MaxKg)) yield return p;
+            foreach (var i in rows.Items) foreach (var p in Splits($"forage.json {table}", i.Resource, i.MinKg, i.MaxKg)) yield return p;
         foreach (var l in locations)
             foreach (var f in l.All)
                 switch (f)
                 {
-                    case SiteForage fo: foreach (var i in fo.Items) foreach (var p in Range($"locations.json {l.Id} forage", i.Resource, i.MinKg, i.MaxKg)) yield return p; break;
-                    case SiteStock { Items: { } stock }: foreach (var i in stock) foreach (var p in Range($"locations.json {l.Id} {f.GetType().Name}", i.Resource, i.KgPerUnit, i.KgPerUnit)) yield return p; break;
+                    case SiteForage fo: foreach (var i in fo.Items) foreach (var p in Splits($"locations.json {l.Id} forage", i.Resource, i.MinKg, i.MaxKg)) yield return p; break;
+                    case SiteStock { Items: { } stock }: foreach (var i in stock) foreach (var p in Splits($"locations.json {l.Id} {f.GetType().Name}", i.Resource, i.KgPerUnit, i.KgPerUnit)) yield return p; break;
                 }
         IEnumerable<FindItem> Flat(IEnumerable<FindItem> items) => items.SelectMany(i => i.Shuffle is { } s ? Flat(s) : [i]);
         foreach (var (name, d) in discoveries.Finds.Concat(discoveries.Details))
             foreach (var i in Flat(d.Items ?? []))
                 foreach (var r in i.AnyOf ?? (i.Resource is Resource one ? [one] : []))
-                    foreach (var p in Range($"discoveries.json {name}", r, i.KgPerUnit, i.KgPerUnitMax ?? i.KgPerUnit)) yield return p;
+                    foreach (var p in Splits($"discoveries.json {name}", r, i.KgPerUnit, i.KgPerUnitMax ?? i.KgPerUnit)) yield return p;
         IEnumerable<LootRoll> Rolls(IEnumerable<LootRoll> rolls) => rolls.SelectMany(x => x.Of is { } of ? Rolls(of).Prepend(x) : [x]);
         foreach (var (name, rolls) in loot)
             foreach (var x in Rolls(rolls))
-                if (x.Resource is Resource r && x.Kg is [var lo, var hi]) foreach (var p in Range($"loot.json {name}", r, lo, hi)) yield return p;
+                if (x.Resource is Resource r && x.Kg is [var lo, var hi]) foreach (var p in Splits($"loot.json {name}", r, lo, hi)) yield return p;
         foreach (var (wood, kg) in firewoodKg) foreach (var p in Range("terrain.json felling firewoodKg", wood, kg * (1 - felling.FirewoodKgSpreadPct), kg * (1 + felling.FirewoodKgSpreadPct))) yield return p;
         foreach (var (r, pieces) in new[] { (Resource.Stick, felling.Sticks), (Resource.Tinder, felling.Tinder) })
             if (pieces.Kg is [var lo, var hi]) foreach (var p in Range($"terrain.json felling {r}", r, lo, hi)) yield return p;

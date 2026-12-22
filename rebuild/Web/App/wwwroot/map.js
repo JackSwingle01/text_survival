@@ -3,7 +3,7 @@
 // seen. Fires, shelters and animals are drawn as last seen, with their age when out of sight.
 // The ground itself is terrain.js: one art pixel per CSS pixel, so cells are CELL wide on every
 // screen and stay crisp at a device pixel ratio of 1 or 2.
-import { icon, ago, cameraTarget, pannedCamera, placeIcons } from './util.js';
+import { icon, ago, cameraTarget, pannedCamera, panStep, placeIcons, walkerAt } from './util.js';
 import { createTerrain, TERRAIN } from './terrain.js';
 import { CELL } from './terrain-core.js';
 import { createGround, worldState } from './ground-state.js';
@@ -22,9 +22,12 @@ import {
 import { createSky } from './sky.js';
 import { createDarkness, flamesSeen } from './darkness.js';
 import { deathAt, beatsIn, washOf } from './death.js';
+/** How fast a held arrow pans, in CSS px a second whatever the zoom, as a drag's px are. */
+const PAN_PX_S = 600;
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /** state(): { view, displayMinute, drawPos: {x,y}, walking, coverPx: {top,right,bottom,left,rects}, selected: {x,y}|null,
+ *  panDir: {x,y}|null, the unit vector held arrows pan the map along,
  *  dying: {from}|null }, from being the performance.now() of the death.
  * onBody({ feel, dtS, beat, beatGain, dying }): each frame, how the body feels and whether its heart beat, which the
  * body's sound hears and the map's red pulses with; while dying, the beat is one of death.js's last beats, at beatGain, and
@@ -43,9 +46,14 @@ export function createMap(canvas, state, { onHover, onClick, onBody = () => {} }
     last = performance.now();
   let visible = new Set(),
     visibleFor = null;
-  // A drag pans the view off the player by `pan` cells; it snaps back when the player moves.
+  // A drag or a held arrow pans the view off the player by `pan` cells, `framed` being what the last frame showed; it
+  // goes back when the player moves. `returning` is a walk begun while it was panned.
   let pan = { x: 0, y: 0 },
     panFor = null,
+    framed = null,
+    panning = false,
+    wasWalking = false,
+    returning = false,
     drag = null,
     dragged = false;
   // The wheel or a pinch steps the zoom; the world is drawn at CELL and scaled, so the art keeps its pixels.
@@ -184,18 +192,28 @@ export function createMap(canvas, state, { onHover, onClick, onBody = () => {} }
     };
     const standing = `${pos.x},${pos.y}`;
     const moved = panFor !== standing;
-    if (moved) {
+    if (walking !== wasWalking) returning = walking && !!(pan.x || pan.y);
+    wasWalking = walking;
+    if (moved || walking) {
       pan = { x: 0, y: 0 };
       panFor = standing;
     }
     // ui-rules.md asks for a lazy camera: it moves only to keep the player and the picked tile clear of what covers the map;
-    // pannedCamera says how a drag changes that.
-    // A walk is the exception, which it follows, and so is the player put somewhere new, which it centres.
+    // pannedCamera says how a pan changes that.
+    // A walk is the exception, which it follows, and so is the player put somewhere new, which it centres. A walk begun on
+    // a panned map is seen from the tile it goes to: following the walker, the camera would come back and then turn round.
     const view = { w: vw, h: vh };
+    framed = { cover, view, land: { w: W, h: H } };
+    panning = !!S.panDir && !walking && !dead;
+    if (panning) {
+      const cells = (PAN_PX_S * dt) / (TS * z);
+      panBy(S.panDir.x * cells, S.panDir.y * cells);
+    }
+    const goal = (returning && walkerAt({ ...v.underway, doneMinutes: v.underway.totalMinutes }, 1, 0, v.place)) || pos;
     if (!rest || !holding)
       rest =
         !rest || moved || walking
-          ? cameraTarget(pos, cover, TS, view)
+          ? cameraTarget(goal, cover, TS, view)
           : pannedCamera(rest, pan, S.selected, pos, cover, TS, view);
     const tx = rest.x + pan.x,
       ty = rest.y + pan.y;
@@ -406,6 +424,17 @@ export function createMap(canvas, state, { onHover, onClick, onBody = () => {} }
   }
   requestAnimationFrame(frame);
 
+  /** Moves the ground by so many cells at once, with no easing, as far as panStep lets it, and says how far that was. */
+  function panBy(x, y) {
+    if (!rest) return { x: 0, y: 0 };
+    const { cover, view, land } = framed,
+      step = panStep({ x: rest.x + pan.x, y: rest.y + pan.y }, { x, y }, state().selected, cover, TS, view, land);
+    pan = { x: pan.x + step.x, y: pan.y + step.y };
+    cam = { x: cam.x + step.x, y: cam.y + step.y };
+    hover = null; // the tile under a still pointer is another now
+    onHover(null);
+    return step;
+  }
   const tileAt = (e) => {
     const r = canvas.getBoundingClientRect();
     if (frame.TS == null) return null;
@@ -461,18 +490,12 @@ export function createMap(canvas, state, { onHover, onClick, onBody = () => {} }
       if (!drag.moved) {
         drag.moved = true;
         canvas.setPointerCapture(e.pointerId);
-        hover = null;
-        onHover(null);
       }
-      const cell = TS * ZOOMS[zoomIndex];
-      pan.x -= dx / cell;
-      pan.y -= dy / cell;
-      if (cam) {
-        cam.x -= dx / cell;
-        cam.y -= dy / cell;
-      } // the ground follows the finger, no easing
-      drag.x = e.clientX;
-      drag.y = e.clientY;
+      // From where the ground last was under the finger, so past a limit it waits for the finger to come back.
+      const cell = TS * ZOOMS[zoomIndex],
+        step = panBy(-dx / cell, -dy / cell);
+      drag.x -= step.x * cell;
+      drag.y -= step.y * cell;
       return;
     }
     if (e.pointerType !== 'mouse') return;
@@ -503,8 +526,10 @@ export function createMap(canvas, state, { onHover, onClick, onBody = () => {} }
   });
 
   return {
-    /** Whether a drag has moved the view off the player since the player last moved. */
+    /** Whether a drag or an arrow has moved the view off the player since the player last moved. */
     panned: () => !!(pan.x || pan.y),
+    /** Whether a held arrow panned the map in the last frame. */
+    panning: () => panning,
     /** A blow, from a graze at severity 0 to nearly dying at 1, shakes the map for a moment unless motion is reduced. */
     shake: (severity) => shake.start(performance.now(), severity),
     /** A tile's top-left on the canvas in CSS px, and a cell's size, as last drawn; null before the first frame. */

@@ -29,7 +29,7 @@ public class CacheTests
             var w = PlannerTests.Strip(sky);
             TestKit.EditGround(w, T(20), (g, _) => g.Layers.Add(new SurfaceLayer { Material = SurfaceMaterial.Snow, ThicknessM = 0.5, CompactionPct = 0.3, FrozenFractionPct = frozenPct }));
             var id = Caches.Place(w, T(20), CacheKind.BuriedInSnow);
-            Items.Add(w.Caches[id].Contents, Resource.Tinder, 0.1);
+            TestKit.Give(w.Caches[id].Contents, Resource.Tinder, 0.1);
             Sim.Advance(w, 6 * 60);
             return Wetness.Of(w.Caches[id].Contents, Resource.Tinder);
         }
@@ -194,11 +194,11 @@ public class CacheTests
         Assert.Equal(carried + meat, Items.Have(pack, Resource.RawMeat), 9);
         Assert.False(w.Caches.ContainsKey(id)); // emptied, the snow is only snow
 
-        Items.Add(pack, Resource.Peat, Items.CapacityKg(pack)); // a full pack: the take is refused, not spilled
+        TestKit.Give(pack, Resource.Peat, Items.CapacityKg(pack)); // a full pack: the take is refused, not spilled
         TestKit.GivePieces(w.Caches[Caches.Place(w, T(20), CacheKind.RockCleft)].Contents, Resource.RawMeat, 1);
         var cleft = Assert.Single(Caches.At(w, T(20)));
         Assert.Equal(Work.PackFull, Work.Refusal(w, new PickUp(P, Resource.RawMeat, 0.5, cleft))?.Reason);
-        Items.Take(pack, Resource.Peat, Items.CapacityKg(pack));
+        TestKit.Remove(pack, Resource.Peat);
 
         var bury = Assert.Single(Verbs.At(w, P).Pack, v => v.Activity is Bury { Resource: Resource.RawMeat });
         Sim.Step(w, bury.Activity, 1);

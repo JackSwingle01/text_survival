@@ -25,8 +25,7 @@ at the seeded opinion, faster in a bigger group, or in a quarter of an hour of t
 planned as every stat's, the fill at each tile its source's rate, so a herd farther off beats a pair next door
 when its fill makes up for the walk. With none of its kind made out, it goes to where it last saw one it thinks well
 of, by its memory alone, and looks outward from there; remembering none, it skips, and the Need holds with no plan
-until it sees one of its kind. Never Critical for any kind. Its Want starts at half and is held short of full. Too little makes sleep lighter: it repays less and
-wakes the sleeper more often.
+until it sees one of its kind. Never Critical for any kind. Its Want starts at half and is held short of full. Too little makes sleep lighter: it repays less.
 _Avoid_: loneliness, morale, social need
 
 **Food**:
@@ -219,7 +218,7 @@ three.
 _Avoid_: status, debuff
 
 **Wet**:
-The effect of water on a body or on a wettable thing, read as "x%
+The effect of water on a body or on a thing that soaks it up, as most solids but stone and bone do, read as "x%
 wet". At 0 it is dry and at 100 it is soaked; a body's wet cools it, and a thing's wet lights worse, burns
 cooler and wears out faster. What is foraged comes up as wet as the ground's weather has left it.
 _Avoid_: damp, moisture
@@ -368,8 +367,8 @@ Anything a person can carry: a resource or gear.
 _Avoid_: thing, object, loot
 
 **Resource**:
-A carried material, either discrete, made of pieces, or continuous, one amount with one set
-of effects.
+A carried material, either discrete, made of pieces, as every solid is, or continuous, one amount with one set
+of effects, as what pours or spreads is: water, honey, tallow, resin and wax.
 _Avoid_: divisible, bulk, stackable
 
 **Stack**:
@@ -378,7 +377,7 @@ _Avoid_: pile, heap
 
 **Piece**:
 One unit of a discrete resource, with its own weight and its own effects: one cut can be spoiling while
-the next is fresh.
+the next is fresh, one handful of tinder wet while the next is dry.
 
 **Spoiling**:
 The effect food holds as it rots, 0 fresh to 1 fully spoiled, on each piece, each continuous stack and each
@@ -402,11 +401,12 @@ _Avoid_: dirty water, foul, contaminated
 
 **Frozen**:
 The effect anything holding water takes in the cold, 0 thawed to 1 frozen through, on each piece and carcass: food
-always, wood, tinder and hides once damp enough. It rises every minute in air below 32 °F and falls above it, faster the
+and raw hides always, what soaks water up once damp enough. It rises every minute in air below 32 °F and falls above it, faster the
 further the air is from freezing, slower the heavier the thing, the more water it holds and the better insulated its
-place; a fire's own heat thaws wood, tinder and hides beside it. Not the same as wet: wet is how much water a thing holds,
+place; the sun and a fire's own heat thaw it, a pack's things as near the fire as who carries them. Not the same as wet: wet is how much water a thing holds,
 frozen how much of that is ice. Spoiling stands still by it, and a frozen thing barely dries. Frozen food is slower to eat
-and cook and a carcass to butcher, never refused; frozen tinder takes no spark, a frozen hide is stiff and is not worked,
+and cook and a carcass to butcher, never refused; a frozen draught takes longer to drink; of carried
+water what is liquid is drunk, poured or washed with first, and drinking its ice is slow and costs heat; frozen tinder takes no spark, a frozen hide is stiff and is not worked,
 and frozen wood goes on a fire as slightly wetter wood. What is foraged comes up as frozen as its ground has left it; a
 carcass lying still on the ground can be frozen in. Read as "60% frozen".
 

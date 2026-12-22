@@ -287,7 +287,7 @@ public class TileSheetTests
         var lines = AtTheFire((ready, s) =>
         {
             Items.AddPiece(ready, Resource.CookedMeat, 0.4);
-            s.Working.Add(new Transformation { Recipe = "cook_meat", Input = Resource.RawMeat, InputKg = 0.7, SetBy = AgentId.Player });
+            s.Working.Add(new Transformation { Recipe = "cook_meat", Input = Resource.RawMeat, Put = new Inventory { Pieces = { [Resource.RawMeat] = [0.7] } }, SetBy = AgentId.Player });
         });
         Assert.Equal([("ui/meat", "Cooked meat", "Ready, 0.4 kg"), ("ui/meat", "Raw meat", "Working, 0.7 kg")],
             lines.Select(l => (l.Icon, l.Label, l.Value)));

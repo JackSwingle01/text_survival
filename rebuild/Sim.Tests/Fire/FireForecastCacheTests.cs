@@ -8,7 +8,7 @@ public class FireForecastCacheTests
     static Inventory Fuel(double tinderKg = 0.2, double stickKg = 2, double wetLevel = 0)
     {
         var inv = new Inventory();
-        Items.Add(inv, Resource.Tinder, tinderKg, wetLevel > 0 ? [new HeldEffect(EffectKind.Wet, wetLevel, false)] : null);
+        Items.AddKg(inv, Resource.Tinder, tinderKg, wetLevel > 0 ? [new HeldEffect(EffectKind.Wet, wetLevel, false)] : null);
         TestKit.Give(inv, Resource.Stick, stickKg);
         TestKit.Give(inv, Resource.BirchFirewood, 6);
         return inv;

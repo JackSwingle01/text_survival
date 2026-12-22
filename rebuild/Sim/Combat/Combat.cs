@@ -617,7 +617,7 @@ public static partial class Combat
     {
         var from = unit.Position;
         Move(world, enc, unit, destination);
-        if (RunningOf(world, unit) is { } running) Body.Cover(BodyOf(world, unit), running, from.DistanceTo(unit.Position));
+        if (RunningOf(world, unit) is { } running) Body.Cover(BodyOf(world, unit), SpeciesOf(world, unit), running, from.DistanceTo(unit.Position));
         MeetBraced(world, enc, unit, from, events);
     }
 
@@ -671,7 +671,7 @@ public static partial class Combat
 
     static void Exert(World world, CombatUnit u)
     {
-        if (RunningOf(world, u) is { } running) Body.Burst(BodyOf(world, u), running);
+        if (RunningOf(world, u) is { } running) Body.Burst(BodyOf(world, u), SpeciesOf(world, u), running);
     }
 
     static ActionResult Throw(World world, Encounter enc, CombatUnit attacker, CombatUnit target, List<WorldEvent> events)
@@ -718,7 +718,7 @@ public static partial class Combat
     {
         if (DefenceChance(world, enc, defender, attacker) is double defence and > 0 && world.Rng("combat", defender.Agent).NextDouble() < defence)
         {
-            if (RunningOf(world, defender) is { } running) Body.Burst(BodyOf(world, defender), running);
+            if (RunningOf(world, defender) is { } running) Body.Burst(BodyOf(world, defender), SpeciesOf(world, defender), running);
             if (defender.Weapon is Gear weapon) Items.Use(weapon);
             Move(world, enc, defender, OnTheGrid(defender.Position.Move(attacker.Position.DirectionTo(defender.Position), 1.0f)));
             return new ActionResult(Dodged: defender.Weapon == null, Blocked: defender.Weapon != null);

@@ -46,8 +46,8 @@ public class SunAndWetTests
         var buried = Dry with { SnowDepthM = 0.2 };
         Assert.Equal(0, Lying(default, buried, Rain with { AirF = 20 }, 240).StickLevel);
         Assert.Equal(Lying(Soaked, buried, Still with { AirF = 20 }, 240), Lying(Soaked, buried, Still with { AirF = 20, SunF = 12, WindLevel = 0.8 }, 240));
-        Assert.Equal(0, default(LitterWet).Found(1, Dry).WetLevel);
-        Assert.True(default(LitterWet).Found(1, buried).WetLevel > 0);
+        Assert.Equal(0, default(LitterWet).Found(Resource.Stick, Wetness.StickKg, Dry).WetLevel);
+        Assert.True(default(LitterWet).Found(Resource.Stick, Wetness.StickKg, buried).WetLevel > 0);
     }
 
     [Fact]

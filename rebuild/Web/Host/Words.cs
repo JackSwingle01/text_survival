@@ -116,7 +116,7 @@ static class Words
         EffectStarted or EffectEnded or BleedingStarted or BleedingStopped or Frostbitten or DeprivationStarted or DeprivationEnded => "ui/effects",
         FoundRemains { Remains: SignKind.Grave } => "ui/burial",
         Died or FoundRemains => "body",
-        Exhausted or FullyRested or SleptBadly => "ui/energy",
+        Exhausted or FullyRested or SleptLightly => "ui/energy",
         FireLit => "fire",
         FireStartFailed => "ui/fire",
         FuelAdded => "ui/fuel",

@@ -38,18 +38,18 @@ public class PileFeedingTests
         var w = Strip();
         var tile = T(20);
         TestKit.GivePieces(Pile(w, tile), Resource.RawMeat, 3);
-        Items.Add(Pile(w, tile), Resource.Berries, 2);
-        double meat = Have(w, tile, Resource.RawMeat);
+        TestKit.Give(Pile(w, tile), Resource.Berries, 2);
+        double meat = Have(w, tile, Resource.RawMeat), berries = Have(w, tile, Resource.Berries);
         Hungry(w, species, tile);
         Sim.Advance(w, 60);
         Assert.Equal(eatsMeat, Have(w, tile, Resource.RawMeat) < meat);
-        if (!eatsMeat) Assert.Equal(eatsBerries, Have(w, tile, Resource.Berries) < 2);
+        if (!eatsMeat) Assert.Equal(eatsBerries, Have(w, tile, Resource.Berries) < berries);
         // Richest first, so the berries' own pile shows whether it takes them too.
         var berriesOnly = Strip();
-        Items.Add(Pile(berriesOnly, tile), Resource.Berries, 2);
+        TestKit.Give(Pile(berriesOnly, tile), Resource.Berries, 2);
         Hungry(berriesOnly, species, tile);
         Sim.Advance(berriesOnly, 60);
-        Assert.Equal(eatsBerries, Have(berriesOnly, tile, Resource.Berries) < 2);
+        Assert.Equal(eatsBerries, Have(berriesOnly, tile, Resource.Berries) < berries);
     }
 
     /// Roots hardly smell (0.02): a bear three tiles off neither senses the pile nor heads for it; on its tile, it eats.
@@ -58,7 +58,7 @@ public class PileFeedingTests
     {
         var w = Strip();
         var tile = T(20);
-        Items.Add(Pile(w, tile), Resource.Roots, 3);
+        TestKit.Give(Pile(w, tile), Resource.Roots, 3);
         var bear = Hungry(w, Species.Bear, T(17));
         Minds.Decide(w, bear, []);
         Assert.False(bear.Mind.Memory.KnowsPile(tile));
@@ -109,10 +109,15 @@ public class PileFeedingTests
         double room = Body.CaloriesCapacityKcal(b) - b.CaloriesKcal + Math.Max(0, SpeciesTable.Of(Species.Wolf).FatPct * b.WeightKg - b.FatKg) * Body.KcalPerKgFat;
         double held = b.CaloriesKcal + b.FatKg * Body.KcalPerKgFat, burn = Fauna.BurnKcalPerMinute(b);
         const int minutes = 6 * 60;
-        Sim.Advance(w, minutes);
+        double leastHunger = 1;
+        for (int m = 0; m < minutes; m += 10)
+        {
+            Sim.Advance(w, 10);
+            leastHunger = Math.Min(leastHunger, Fauna.Hunger(wolf));
+        }
         double eatenKcal = (meat - Have(w, tile, Resource.RawMeat)) * Items.Resources[Resource.RawMeat].KcalPerKg;
         Assert.True(Have(w, tile, Resource.RawMeat) > 0, "the wolf ate the whole pile");
-        Assert.True(Fauna.Hunger(wolf) <= 0.15, $"the wolf stopped at hunger {Fauna.Hunger(wolf):0.00}");
+        Assert.True(leastHunger <= 0.05, $"the wolf stopped at hunger {leastHunger:0.00}");
         Assert.True(eatenKcal <= room + burn * minutes * 1.5, $"ate {eatenKcal:0} kcal with room for {room:0}");
         Assert.Equal(held + eatenKcal - burn * minutes, b.CaloriesKcal + b.FatKg * Body.KcalPerKgFat, room * 0.1);
     }

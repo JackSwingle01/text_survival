@@ -323,17 +323,18 @@ public class RackTests
     }
 
     [Fact]
-    public void HalfAKiloOfBerries_IsOneHundredFiftyGramsDried_InTwelveHours_AndAPlaceTakesNoMoreThanHalfAKilo()
+    public void SevenHandfulsOfBerries_DryToThreeTenthsTheirWeight_InTwelveHours_AndAPlaceTakesNoMoreThanSeven()
     {
         var w = WithRack();
-        Items.Add(Pack(w), Resource.Berries, 0.8);
+        Items.AddPieces(Pack(w), Resource.Berries, Enumerable.Repeat(0.08, 10));
         long setAt = w.Minute;
         PutOn(w, _ => true);
-        Assert.Equal(0.3, Items.Have(Pack(w), Resource.Berries), 9); // the place took 0.5 kg and refused the rest
+        Assert.Equal(3, Items.Count(Pack(w), Resource.Berries));
         var done = FinishOf(w, 12 * 60 + 5);
         Assert.Equal(setAt + 12 * 60, done.Minute);
         Assert.Equal(Resource.DriedBerries, done.Made);
-        Assert.Equal(0.15, done.Kg, 9);
+        Assert.Equal(0.56 * 0.3, done.Kg, 9);
+        Assert.Equal(7, Items.Count(w.Racks.Values.Single().Work.Ready, Resource.DriedBerries));
     }
 
     [Fact]
@@ -342,7 +343,7 @@ public class RackTests
         var w = WithRack();
         for (int i = 0; i < 2; i++)
         {
-            Items.Add(Pack(w), Resource.Berries, 0.05);
+            TestKit.GivePieces(Pack(w), Resource.Berries, 7);
             PutOn(w, a => a is PutOn { Recipe: "dry_berries" });
         }
         Sim.Advance(w, 12 * 60 + 5); // both are done, and wait on the rack together
@@ -367,7 +368,7 @@ public class RackTests
     {
         var w = WithRack();
         Items.AddPiece(Pack(w), Resource.RawMeat, 0.6);
-        Items.Add(Pack(w), Resource.Berries, 0.4);
+        TestKit.Give(Pack(w), Resource.Berries, 0.4);
         PutOn(w, a => a is PutOn { Recipe: "dry_berries" });
         PutOn(w, a => a is PutOn { Recipe: "dry_meat" });
         Sim.Advance(w, 12 * 60);

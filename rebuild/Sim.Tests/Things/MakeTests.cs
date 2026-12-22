@@ -76,7 +76,7 @@ public class MakeTests
         Assert.Equal(new[] { (new[] { Resource.PineBranch, Resource.BirchBranch, Resource.OakBranch }, 1.0), (new[] { Resource.Flint }, 1.0),
                 (new[] { Resource.PlantFiber, Resource.Sinew }, 1.0) },
             r.Materials.Select(m => (m.AnyOf.ToArray(), (double)m.Count)).ToArray(), new MaterialComparer());
-        Assert.Equal([0, 0, 0.05], r.Materials.Select(m => m.Kg)); // pieces, and the binding's fibre by weight
+        Assert.All(r.Materials, m => Assert.Equal(0, m.Kg)); // pieces, every one
         Assert.Equal([Capability.Cutting, Capability.Striking], r.Tools);
         Assert.Empty(r.Faster);
         Assert.Equal([Requirement.Light], r.Requires);
@@ -265,7 +265,7 @@ public class MakeTests
         TestKit.Give(pack, Resource.BirchBranch, 1.0);
         TestKit.Give(pack, Resource.OakBranch, 2.0);
         Items.AddPiece(pack, Resource.Stone, 0.4);
-        Items.Add(pack, Resource.PlantFiber, 0.05);
+        TestKit.Give(pack, Resource.PlantFiber, 0.05);
     }
 
     /// Any piece of the kind will do: two branches of different weights each satisfy a recipe asking for one, and
@@ -277,7 +277,7 @@ public class MakeTests
         pack.Gear.Add(Items.Make("flint_knife"));
         Items.AddPieces(pack, Resource.PineBranch, [3.1, 1.2]);
         Items.AddPieces(pack, Resource.Stone, [0.4, 0.4]);
-        Items.Add(pack, Resource.PlantFiber, 0.1);
+        TestKit.GivePieces(pack, Resource.PlantFiber, 2);
         var r = Recipes.Get("stone_club");
         Assert.Null(Sim.Refusal(w, new Make(P, r.Id)));
         Sim.Step(w, new Make(P, r.Id), 1);
@@ -298,7 +298,7 @@ public class MakeTests
         pack.Gear.Add(Items.Make("flint_knife"));
         TestKit.Give(pack, Resource.PineBranch, 2.0);
         Items.AddPiece(pack, Resource.Stone, 0.4);
-        Items.Add(pack, Resource.PlantFiber, 0.05);
+        TestKit.Give(pack, Resource.PlantFiber, 0.05);
         Assert.Null(Sim.Step(w, new Make(P, "stone_club"), 8).Reason);
         var p = Assert.Single(pack.Projects!);
         Assert.Equal(8, p.MinutesDone, 9);
@@ -357,18 +357,18 @@ public class MakeTests
         Assert.Equal([0.15], pack.Pieces[Resource.Sinew]);
         Assert.Empty(Assert.Single(step.Events.OfType<ProjectAbandoned>()).Lost);
 
-        // Three sticks give back two, the lightest lost; the fibre gives back four fifths.
+        // Three sticks give back two, the lightest lost; one bundle of fibre comes back whole.
         var w2 = Noon(out var pack2);
         pack2.Gear.Add(Items.Make("flint_knife"));
         Items.AddPieces(pack2, Resource.Stick, [0.2, 0.3, 0.4]);
-        Items.Add(pack2, Resource.PlantFiber, 0.1);
+        TestKit.Give(pack2, Resource.PlantFiber, 0.1);
         Sim.Step(w2, new Make(P, "bow_drill"), 10);
         var step2 = Sim.Step(w2, new Abandon(P, "bow_drill"), 1);
         Assert.Equal([0.3, 0.4], pack2.Pieces[Resource.Stick]);
-        Assert.Equal(0.08, Items.Have(pack2, Resource.PlantFiber), 9);
+        Assert.Equal(1, Items.Count(pack2, Resource.PlantFiber));
         var gone = Assert.Single(step2.Events.OfType<ProjectAbandoned>());
         Assert.Equal(0.2, gone.Lost[Resource.Stick], 9);
-        Assert.Equal(0.02, gone.Lost[Resource.PlantFiber], 9);
+        Assert.False(gone.Lost.ContainsKey(Resource.PlantFiber));
     }
 
     [Fact]
@@ -677,12 +677,12 @@ public class MakeTests
     /// Each recipe from the spec's inputs, written "Resource=pieces" or "Resource=grams g": made with its tool, refused
     /// without it, its inputs all used. StationTests covers rendering fat at the fire.
     [Theory]
-    [InlineData("willow_fibre", "WillowBark=100g", null, "PlantFiber", 10)]
-    [InlineData("cordage", "PlantFiber=300g", null, "Rope", 15)]
-    [InlineData("torch", "Stick=1 BirchBark=50g", null, "torch", 5)]
-    [InlineData("torch", "Stick=1 Tinder=50g", null, "torch", 5)]
-    [InlineData("resin_torch", "Stick=1 PineResin=30g Tinder=20g", null, "resin_torch", 10)]
-    [InlineData("small_pouch", "BirchBark=100g PlantFiber=50g", "flint_knife", "small_pouch", 15)]
+    [InlineData("willow_fibre", "WillowBark=2", null, "PlantFiber", 10)]
+    [InlineData("cordage", "PlantFiber=4", null, "Rope", 15)]
+    [InlineData("torch", "Stick=1 BirchBark=1", null, "torch", 5)]
+    [InlineData("torch", "Stick=1 Tinder=1", null, "torch", 5)]
+    [InlineData("resin_torch", "Stick=1 PineResin=30g Tinder=1", null, "resin_torch", 10)]
+    [InlineData("small_pouch", "BirchBark=2 PlantFiber=1", "flint_knife", "small_pouch", 15)]
     [InlineData("rope_belt", "Rope=2", null, "rope_belt", 20)]
     [InlineData("hide_belt", "HideStrip=2", "flint_knife", "hide_belt", 30)]
     [InlineData("large_bag", "CuredHide=3 Sinew=2 Rope=2", "bone_needle", "large_bag", 60)]
@@ -712,12 +712,11 @@ public class MakeTests
     }
 
     [Fact]
-    public void WillowBark_TwistsToEightTenthsItsWeightInFibre()
+    public void TwoStripsOfWillowBark_TwistToThreeQuartersTheirWeightInFibre()
     {
-        var w = Begun("willow_fibre", pack => Items.Add(pack, Resource.WillowBark, 0.25));
+        var w = Begun("willow_fibre", pack => Items.AddPieces(pack, Resource.WillowBark, [0.05, 0.05, 0.05, 0.05, 0.05]));
         Assert.Equal(Making.MadeIt, Making.Complete(w, w.Agent(P), Recipes.Get("willow_fibre"), null, []));
-        // A hundred grams go in; the rest of the bark stays.
-        Assert.Equal(0.08, Items.Have(Items.Pack(w, P), Resource.PlantFiber), 9);
+        Assert.Equal(0.075, Items.Have(Items.Pack(w, P), Resource.PlantFiber), 9);
         Assert.Equal(0.15, Items.Have(Items.Pack(w, P), Resource.WillowBark), 9);
     }
 
@@ -903,10 +902,10 @@ public class MakeTests
     [Fact]
     public void SavingOnAResourceResult_IsABonus()
     {
-        var w = Begun("cordage", pack => TestKit.Give(pack, Resource.PlantFiber, 0.3));
-        Assert.Equal(Making.MadeIt, Complete(w, "cordage", "succeed:save_material:PlantFiber:0.33=0.1", out _));
-        Assert.Equal(0.3 * Recipes.Get("cordage").Result.SharePct, Items.Have(Items.Pack(w, P), Resource.Rope), 9);
-        Assert.Equal(0.099, Items.Have(Items.Pack(w, P), Resource.PlantFiber), 9);
+        var w = Begun("cordage", pack => TestKit.GivePieces(pack, Resource.PlantFiber, 4));
+        Assert.Equal(Making.MadeIt, Complete(w, "cordage", "succeed:save_material:PlantFiber:1=0.1", out _));
+        Assert.Equal(0.4 * Recipes.Get("cordage").Result.SharePct, Items.Have(Items.Pack(w, P), Resource.Rope), 9);
+        Assert.Equal(0.1, Items.Have(Items.Pack(w, P), Resource.PlantFiber), 9);
     }
 
     /// A tool worn out by the finishing work is the one a broken-tool outcome breaks, not the next.

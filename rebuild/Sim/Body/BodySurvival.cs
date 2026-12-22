@@ -50,8 +50,8 @@ public static partial class Body
     public const double PhysicalKcalPerKgFat = 7700;
     public const double KcalPerKgFat = PhysicalKcalPerKgFat / SlowClock.Factor;
     public const double KcalPerKgMuscle = 1320 / SlowClock.Factor;
-    /// Forbes' rule: the more fat a starving body holds, the less of each kilogram it loses is muscle.
-    public const double ForbesConstantKg = 10.4;
+    /// Forbes' rule: the more fat a body holds, the less of each kilogram it loses or regains is muscle.
+    const double PersonForbesConstantKg = 10.4;
     public const double LethalMuscleOfFreshPct = 0.5;
 
     const double BaseHealingPerHour = 0.1;
@@ -333,7 +333,7 @@ public static partial class Body
     /// Per hour. Four hours at Hypothermia 0.2 is a cough of about 0.7, gone in a day and a half. Starting values.
     const double CoughPerHypothermiaHour = 1.0, CoughFadePerHour = 0.02;
 
-    /// Sleep with company under its Want line is lighter: it repays down to this share with none, and Company.Live wakes it more often.
+    /// Sleep with company under its Want line is lighter: with none, it repays this much less.
     const double AloneSleepLevel = 0.25;
 
     public static double AloneSleepPct(BodyState body) => 1 - AloneSleepLevel * Lonely(body);
@@ -390,14 +390,34 @@ public static partial class Body
     {
         if (calories >= 0) return;
         d.CaloriesDeltaKcal += -calories;
-        (d.FatBurnedKg, d.MuscleBurnedKg, _) = ReserveBurn(body, -calories);
+        (d.FatBurnedKg, d.MuscleBurnedKg, _) = ReserveBurn(body, Species.Human, -calories);
+    }
+
+    /// A person's constant by the kind's weight, so a fox and a mammoth equally fat for their size waste alike.
+    public static double ForbesConstantKg(Species species) =>
+        PersonForbesConstantKg * SpeciesTable.Of(species).WeightKg / SpeciesTable.Of(Species.Human).WeightKg;
+
+    static (double MusclePct, double Kg) ForbesSplit(BodyState body, Species species, double kcal)
+    {
+        double constantKg = ForbesConstantKg(species), musclePct = constantKg / (constantKg + Math.Max(0, body.FatKg));
+        return (musclePct, kcal / (musclePct * KcalPerKgMuscle + (1 - musclePct) * KcalPerKgFat));
+    }
+
+    public static double LostMuscleKg(BodyState body, Species species) => Math.Max(0, SpeciesTable.FreshMuscleKg(species, body) - body.MuscleKg);
+
+    /// Lost muscle comes back as it went, by Forbes' rule and no further than a fresh body's; the rest is fat.
+    static void LayDown(BodyState body, Species species, double surplusKcal)
+    {
+        var (musclePct, gainedKg) = ForbesSplit(body, species, surplusKcal);
+        double muscleKg = Math.Min(LostMuscleKg(body, species), musclePct * gainedKg);
+        body.MuscleKg += muscleKg;
+        body.FatKg += (surplusKcal - muscleKg * KcalPerKgMuscle) / KcalPerKgFat;
     }
 
     /// While muscle lasts fat nears zero and never reaches it; what one tissue cannot give the other pays, so UnpaidKcal means both are gone.
-    internal static (double FatKg, double MuscleKg, double UnpaidKcal) ReserveBurn(BodyState body, double deficitKcal)
+    internal static (double FatKg, double MuscleKg, double UnpaidKcal) ReserveBurn(BodyState body, Species species, double deficitKcal)
     {
-        double musclePct = ForbesConstantKg / (ForbesConstantKg + Math.Max(0, body.FatKg));
-        double lostKg = deficitKcal / (musclePct * KcalPerKgMuscle + (1 - musclePct) * KcalPerKgFat);
+        var (musclePct, lostKg) = ForbesSplit(body, species, deficitKcal);
         double fatKg = Math.Min(Math.Max(0, body.FatKg), (1 - musclePct) * lostKg);
         double muscleKg = Math.Min(Math.Max(0, body.MuscleKg), (deficitKcal - fatKg * KcalPerKgFat) / KcalPerKgMuscle);
         double left = deficitKcal - fatKg * KcalPerKgFat - muscleKg * KcalPerKgMuscle;
