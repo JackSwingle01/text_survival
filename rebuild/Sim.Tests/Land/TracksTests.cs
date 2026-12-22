@@ -639,13 +639,12 @@ public class TracksGoldenTests
     static WeatherSample? Sky(string name) => name switch { "calm" => CalmCold, "blizzard" => Blizzard, _ => null };
 
     [Theory]
-    // Captured from the old accumulator fed the rebuild's sky; the derivation matches it to 1e-7. Seed 2048's
-    // is captured on the slow clock, whose 30 days reach into autumn.
-    [InlineData(17, 137185.90247788394)]
-    [InlineData(42, 161908.29485801823)]
-    [InlineData(2048, 161158.55805098984)]
-    public void Erosion_After30SeededDays_MatchesTheOldAccumulator(int seed, double old) =>
-        Assert.Equal(old, TestKit.ErosionAt(new World { Seed = seed }, 30 * 1440), 1e-6);
+    // Recorded under the sky's daily warming and cooling, which moves the thaws that wear a track.
+    [InlineData(17, 139049.90247788141)]
+    [InlineData(42, 163400.29485798549)]
+    [InlineData(2048, 158992.55805099048)]
+    public void Erosion_After30SeededDays_IsAsRecorded(int seed, double recorded) =>
+        Assert.Equal(recorded, TestKit.ErosionAt(new World { Seed = seed }, 30 * 1440), 1e-6);
 
     // One person's prints: the minute they are gone, and freshness at 1 h, 6 h, 1 day, 2 days.
     // The overview's "~4 days calm" is 96.0 h. At 5 cm a print, the blizzard's 4.9 cm an hour buries it in 75

@@ -588,10 +588,10 @@ public static partial class Fauna
 
     public static double ActivityPct(World world, Species s, long minute) => SpeciesTable.Of(s).Activity switch
     {
-        ActivityPattern.Diurnal => Weather.IsDarkOut(world, minute) ? 0 : 1 - MiddayLullLevel * Weather.SunHeightLevel(minute),
-        ActivityPattern.Midday => Weather.IsDarkOut(world, minute) ? 0 : Weather.SunHeightLevel(minute),
+        ActivityPattern.Diurnal => Weather.IsDarkOut(world, minute) ? 0 : 1 - MiddayLullLevel * Sun.ClimbLevel(minute),
+        ActivityPattern.Midday => Weather.IsDarkOut(world, minute) ? 0 : Sun.ClimbLevel(minute),
         ActivityPattern.Nocturnal => Weather.IsDarkOut(world, minute) ? 1 : OffHoursActivityPct,
-        ActivityPattern.Crepuscular => Weather.IsTwilight(minute) ? 1 : OffHoursActivityPct,
+        ActivityPattern.Crepuscular => Sun.IsTwilight(minute) ? 1 : OffHoursActivityPct,
     };
 
     const int AmbushFromM = 5;

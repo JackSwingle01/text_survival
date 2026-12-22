@@ -5,8 +5,10 @@ namespace Survival.Tests;
 public class LightTests
 {
     static readonly AgentId P = AgentId.Player;
-    const long Jan15 = 198 * 1440 - 540, Jul2 = 900, Apr15 = 288 * 1440 - 540; // midnights
-    static readonly long[] Midnights = [Jan15, Jul2, Apr15, (266 - 182) * 1440L - 540, (355 - 182) * 1440L - 540];
+    const int Jan15 = 15, Apr15 = 105, Jul2 = 183, Sep23 = 266, Dec21 = 355; // days of the year
+    static readonly long[] Midnights = [.. new[] { Jan15, Jul2, Apr15, Sep23, Dec21 }.Select(Midnight)];
+
+    static long Midnight(int dayOfYear) => Weather.MinuteOn(dayOfYear) - Weather.MinuteOfDay(Weather.MinuteOn(dayOfYear));
 
     static World Sky(double cloudPct)
     {
@@ -108,12 +110,12 @@ public class LightTests
     [Theory]
     [InlineData(Jan15, 7, 17)]
     [InlineData(Jul2, 3, 21)]
-    [InlineData(Apr15, 5, 19)]
-    public void UnderAClearSky_WorkLight_FollowsTheSeason(long midnight, int fromHour, int toHour)
+    [InlineData(Apr15, 4, 20)]
+    public void UnderAClearSky_WorkLight_FollowsTheSeason(int dayOfYear, int fromHour, int toHour)
     {
-        var (from, to) = WorkLight(midnight);
-        Assert.InRange(from, fromHour * 60, fromHour * 60 + 30);
-        Assert.InRange(to, toHour * 60 - 30, toHour * 60);
+        var (from, to) = WorkLight(Midnight(dayOfYear));
+        Assert.InRange(from, fromHour * 60, fromHour * 60 + 45);
+        Assert.InRange(to, toHour * 60 - 45, toHour * 60);
     }
 
     // ---- work reads it ----
@@ -126,9 +128,9 @@ public class LightTests
         var pack = Items.Pack(w, P);
         double FailurePct() => Making.Odds(w, w.Agent(P), r).Outcomes.Where(o => o.Outcome.FailureLike).Sum(o => o.Odds.TotalPct);
 
-        w.Minute = Jan15 + 12 * 60;
+        w.Minute = Midnight(Jan15) + 12 * 60;
         double noonRate = Making.WorkPerMinute(w, w.Agent(P), pack, r), noonFailure = FailurePct();
-        w.Minute = Jan15 + 16 * 60 + 30;
+        w.Minute = Midnight(Jan15) + 16 * 60 + 25;
         Assert.False(Work.TooDarkToWork(w, w.Agent(P)));
         Assert.True(Making.WorkPerMinute(w, w.Agent(P), pack, r) < noonRate * 0.9);
         Assert.True(FailurePct() > noonFailure * 1.1);
@@ -140,7 +142,7 @@ public class LightTests
         World Night()
         {
             var w = Sky(0);
-            w.Minute = Jan15 + 23 * 60;
+            w.Minute = Midnight(Jan15) + 23 * 60;
             TestKit.Give(Items.Pack(w, P), Resource.Stone, 0.3);
             return w;
         }

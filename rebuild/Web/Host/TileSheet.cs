@@ -56,7 +56,7 @@ static class TileSheet
         {
             var lines = new List<SheetFactDto>();
             if (underfoot && Fire.CurrentPitAt(world, t) is { } pit && Fire.IsActive(pit))
-                lines.Add(new("ui/fuel", "Fuel", Names.Hours(Fire.HoursItWillBurn(pit))));
+                lines.Add(new("ui/fuel", "Fuel", Names.Hours(Fire.HoursItWillBurn(world, pit))));
             else if (!underfoot && Fire.Burns(phase) && mem?.FireHours is double hours)
                 lines.Add(new("ui/fuel", "Fuel", Names.Hours(hours), visited));
             if (underfoot && Fire.PitAt(world, t) is FireId fire && world.Stations.GetValueOrDefault(fire) is { } station)

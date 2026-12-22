@@ -16,7 +16,8 @@
 //   sticks, branches, firewood, peat and hides. False if left out.
 //   eatenRawFrom, on food a fire cooks: the least food Priority at which someone who cooks eats it raw; below it, it
 //   is food for the fire, not for them. Left out, food is eaten as it comes.
-//   freezes: raw and cooked meat and fish freeze in the cold and thaw in the warm (effects.json Frozen); false if left out.
+//   wetsThroughItsThickness: wood, whose pieces wet and dry slower the heavier they are (Wetness.PaceFactor); false if left out.
+ //   freezes: raw and cooked meat and fish freeze in the cold and thaw in the warm (effects.json Frozen); false if left out.
 //   Which resources burn, and how, is fire.json's; which build shelters is shelters.json's.
 // gear: the authored design, by kind id (old Gear factory methods). An item carries only its kind and
 //   wear. maxDurability is stated on every kind; -1 never wears out. insulation is tenths of a clo over the slot's share of the
@@ -40,13 +41,13 @@
   "Tinder": { "category": "Fuel", "getsWet": true, "form": "Continuous" },
   "BirchBark": { "category": "Fuel", "getsWet": true, "form": "Continuous" },
   "ResinTinder": { "category": "Fuel", "getsWet": true, "form": "Continuous" },
-  "Stick": { "category": "Fuel", "getsWet": true, "form": "Discrete", "pieceKg": [0.05, 1] },
-  "PineBranch": { "category": "Fuel", "getsWet": true, "form": "Discrete", "pieceKg": [1, 4.4] },
-  "BirchBranch": { "category": "Fuel", "getsWet": true, "form": "Discrete", "pieceKg": [1, 4.4] },
-  "OakBranch": { "category": "Fuel", "getsWet": true, "form": "Discrete", "pieceKg": [1, 4.4] },
-  "PineFirewood": { "category": "Fuel", "getsWet": true, "form": "Discrete", "pieceKg": [1, 4.4] },
-  "BirchFirewood": { "category": "Fuel", "getsWet": true, "form": "Discrete", "pieceKg": [1, 4.4] },
-  "OakFirewood": { "category": "Fuel", "getsWet": true, "form": "Discrete", "pieceKg": [1, 4.4] },
+  "Stick": { "category": "Fuel", "getsWet": true, "wetsThroughItsThickness": true, "form": "Discrete", "pieceKg": [0.05, 1] },
+  "PineBranch": { "category": "Fuel", "getsWet": true, "wetsThroughItsThickness": true, "form": "Discrete", "pieceKg": [1, 4.4] },
+  "BirchBranch": { "category": "Fuel", "getsWet": true, "wetsThroughItsThickness": true, "form": "Discrete", "pieceKg": [1, 4.4] },
+  "OakBranch": { "category": "Fuel", "getsWet": true, "wetsThroughItsThickness": true, "form": "Discrete", "pieceKg": [1, 4.4] },
+  "PineFirewood": { "category": "Fuel", "getsWet": true, "wetsThroughItsThickness": true, "form": "Discrete", "pieceKg": [1, 4.4] },
+  "BirchFirewood": { "category": "Fuel", "getsWet": true, "wetsThroughItsThickness": true, "form": "Discrete", "pieceKg": [1, 4.4] },
+  "OakFirewood": { "category": "Fuel", "getsWet": true, "wetsThroughItsThickness": true, "form": "Discrete", "pieceKg": [1, 4.4] },
   "Peat": { "category": "Fuel", "getsWet": true, "form": "Continuous" },
   "CookedMeat": { "category": "Food", "freezes": true, "kcalPerKg": 2500, "scentLevel": 0.5, "spoilingRateFactor": 0.5, "form": "Discrete", "pieceKg": [0.05, 1] },
   // nauseaChance: a meal of it brings nausea this often, fresh; cooking clears it, never its Spoiling's (effects.json Nauseous).

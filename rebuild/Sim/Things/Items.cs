@@ -37,7 +37,7 @@ public enum ResourceForm { Discrete, Continuous }
 /// EatenRawFrom: the least food priority at which an eater who cooks eats it raw; null for food eaten as it comes.
 public sealed record ResourceDef(ResourceCategory Category, double KcalPerKg = 0, double HydrationMlPerKg = 0,
     ResourceForm? Form = null, PieceRange? PieceKg = null, double? ScentLevel = null, DressingDef? Dressing = null,
-    double NauseaChance = 0, DraughtDef? Draught = null, double SpoilingRateFactor = 0, bool GetsWet = false, bool Freezes = false,
+    double NauseaChance = 0, DraughtDef? Draught = null, double SpoilingRateFactor = 0, bool GetsWet = false, bool WetsThroughItsThickness = false, bool Freezes = false,
     Priority? EatenRawFrom = null)
 {
     public bool Discrete => Form == ResourceForm.Discrete;

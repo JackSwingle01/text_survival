@@ -7,7 +7,7 @@ public class RackTests
 {
     static readonly AgentId P = AgentId.Player;
     /// A dry, still day, below the drying's reference air: the recipe's own time.
-    static readonly WeatherSample Mild = new(0, WeatherCondition.Cloudy, -12, 0, 0, 0.8, WindDirection.North);
+    static readonly WeatherSample Mild = new(0, WeatherCondition.Cloudy, -15, 0, 0, 0.8, WindDirection.North);
     static readonly WeatherSample Blizzard = new(0, WeatherCondition.Blizzard, -25, 0.9, 0.9, 1, WindDirection.North);
 
     static World Camp(WeatherSample? sky = null)
@@ -242,7 +242,7 @@ public class RackTests
     [Fact]
     public void ARack_InWind_FinishesALittleSooner()
     {
-        var w = WithRack(new(0, WeatherCondition.Cloudy, -12, 0.6, 0, 0.8, WindDirection.North));
+        var w = WithRack(new(0, WeatherCondition.Cloudy, -15, 0.6, 0, 0.8, WindDirection.North));
         Assert.InRange(MeatFinish(w), 20 * 60, 24 * 60 - 10);
     }
 

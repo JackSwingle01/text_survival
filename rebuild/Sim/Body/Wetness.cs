@@ -33,13 +33,21 @@ public static class Wetness
     public static double ItemWettingPerMinute(StandingExposure e) =>
         (e.Falling == Precipitation.Rain || e.AirF > 32 ? FallingPerMinute(e.Falling, e.FallingPct) : 0) + e.SoakPerMinute;
 
-    public static double ItemNext(double wet, StandingExposure e, int minutes)
+    public static double ItemNext(double wet, StandingExposure e, int minutes, double paceFactor)
     {
-        double dryingPerHour = DryingPerHour(e.FireHeatF - e.AirHeatF, e.ItemAirF, e.WindLevel, e.Falling != Precipitation.None);
-        return Math.Clamp(wet + (ItemWettingPerMinute(e) - dryingPerHour / 60) * minutes, 0, 1);
+        double dryingPerHour = DryingPerHour(e.FireHeatF - e.AirHeatF, e.ItemAirF + e.SunF, e.WindLevel, e.Falling != Precipitation.None);
+        return Math.Clamp(wet + (ItemWettingPerMinute(e) - dryingPerHour / 60) * paceFactor * minutes, 0, 1);
     }
 
-    public static double Of(Inventory inv, Resource r) => Effects.Severity(Items.MixedEffects(inv, r), EffectKind.Wet);
+    const double StickKg = 0.3;
+
+    /// Water goes in and out of wood through its thickness, as cold does: by weight to the two thirds.
+    public static double PaceFactor(Resource r, double kg) =>
+        Items.Resources[r].WetsThroughItsThickness ? Math.Pow(kg / StickKg, -2.0 / 3) : 1;
+
+    public static HeldEffect[]? Effects(double level) => level > 0 ? [new(EffectKind.Wet, level, false)] : null;
+
+    public static double Of(Inventory inv, Resource r) => Survival.Effects.Severity(Items.MixedEffects(inv, r), EffectKind.Wet);
 
     public static double Of(Inventory inv, Resource r, ChosenPieces? chosen)
     {

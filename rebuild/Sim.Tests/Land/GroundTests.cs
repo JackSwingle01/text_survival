@@ -475,7 +475,7 @@ public class GroundTests
         var sky = Weather.At(world, 0);
         var forest = OpenTile(Terrain.Forest);
         var plain = OpenTile(Terrain.Plain);
-        Assert.Equal(sky.SnowfallWeMPerMinute * 0.5, Exposure.Surface(world, forest, 0).SnowfallWeMPerMinute, 15);
+        Assert.Equal(sky.SnowfallWeMPerMinute * (1 - Exposure.RainCoverLevel(Map.OverheadCover(Seed17, forest))), Exposure.Surface(world, forest, 0).SnowfallWeMPerMinute, 15);
         Assert.Equal(sky.SnowfallWeMPerMinute, Exposure.Surface(world, plain, 0).SnowfallWeMPerMinute, 15);
         Assert.Equal(0, Exposure.Surface(world, First(p => Seed17.CaveAt(p) == Cave.Floor), 0).SnowfallWeMPerMinute);
         Assert.Equal(Math.Clamp(sky.WindLevel * 1.2, 0, 1), Exposure.Surface(world, plain, 0).WindLevel, 12);

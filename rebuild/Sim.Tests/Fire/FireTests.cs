@@ -287,7 +287,7 @@ public class FireTests
     {
         var world = LitCamp();
         var id = Fire.PitAt(world, Map.Of(world).Camp)!.Value;
-        int burns = Fire.MinutesItWillBurn(world.Fires[id]);
+        int burns = Fire.MinutesItWillBurn(world.Fires[id], Fire.WindLevelAt(world, world.Fires[id].Tile, world.Fires[id].Pit));
         long lit = world.Minute;
         world.Agent(P).Tile = new TileId(0, 0); // walk away: nobody is near the fire
 

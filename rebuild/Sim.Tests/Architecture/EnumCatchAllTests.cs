@@ -30,8 +30,6 @@ public class EnumCatchAllTests
         ["Weather.cs:PhaseOf"] = (1, "WeatherCondition"),
         ["Weather.cs:Precipitation"] = (1, "WeatherCondition"),
         ["Weather.cs:SeasonalRanges"] = (1, "Season"),
-        ["Weather.cs:SunriseHour"] = (1, "Season"),
-        ["Weather.cs:SunsetHour"] = (1, "Season"),
         ["Wetness.cs:FallingPerMinute"] = (1, "Precipitation"),
         ["Work.cs:FocusCategory"] = (1, "ForageFocus"),
     };

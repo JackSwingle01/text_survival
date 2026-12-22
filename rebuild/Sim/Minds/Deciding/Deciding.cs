@@ -102,7 +102,7 @@ internal sealed partial class Deciding(World world, Agent agent, List<WorldEvent
     bool BurningHere => PitHere is { } p && Fire.IsActive(p);
     bool LitHere => BurningHere || PitHere is { HasEmbers: true };
     double? fireHereHours;
-    double FireHereHours => fireHereHours ??= BurningHere ? Fire.HoursItWillBurn(PitHere!) : 0;
+    double FireHereHours => fireHereHours ??= BurningHere ? Fire.HoursItWillBurn(world, PitHere!) : 0;
     bool Cold => CorePriority(Body.CoreTempF, mind.Plan?.Goal == Goal.Warmth) >= Priority.Need;
 
     PlanRunner? runner;

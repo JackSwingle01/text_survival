@@ -601,7 +601,7 @@ public class MemoryTests
             var pit = PlacePit(w, camp, 5);
             w.Fires[pit].Pit = pitType;
             Sim.Step(w, new Wait(P), 1);
-            Assert.Equal(Math.Round(Fire.HoursItWillBurn(w.Fires[pit]), 1), Memory(w, P, camp)!.FireHours);
+            Assert.Equal(Math.Round(Fire.HoursItWillBurn(w, w.Fires[pit]), 1), Memory(w, P, camp)!.FireHours);
             return Memory(w, P, camp)!.FireHours!.Value;
         }
         Assert.True(Remembered(PitType.Stone) > Remembered(PitType.Open) * 1.05);

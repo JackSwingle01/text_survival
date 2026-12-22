@@ -25,7 +25,7 @@ public readonly record struct SurfaceWeather(
 
 /// AirHeatF: the pit's warming of the air alone; FireHeatF adds its radiant heat. FallingPct is under the tile's canopy.
 public readonly record struct StandingExposure(double AirF, double FireHeatF, double WindLevel, Precipitation Falling, double AirHeatF = 0,
-    double FallingPct = 0, double SoakPerMinute = 0, double InsulationLevel = 0)
+    double FallingPct = 0, double SoakPerMinute = 0, double InsulationLevel = 0, double SunF = 0)
 {
     public double ItemAirF => AirF + AirHeatF;
 }
@@ -51,22 +51,22 @@ public sealed record Exposure(
     public Precipitation Precipitation => Sky.Precipitation;
     public double PrecipitationPct => Sky.PrecipitationPct;
 
-    /// No sun, held body heat or radiant heat (item effects spec, "Exposure for things").
+    /// No held body heat or radiant heat (item effects spec, "Exposure for things").
     public double ItemAirF => SurfaceAirF + Warmth.AirHeatF;
 
     /// A pack's contents (Cover.Packed): nothing falls on them and no ground wets them, fording included.
     public StandingExposure Packed => new(SurfaceAirF, Warmth.AirHeatF + Warmth.PitHeatF, WindLevel, Precipitation.None, Warmth.AirHeatF);
-    public static Exposure At(World world, TileId tile, Cover cover, double? bodyOnTheGroundWetPct = null)
+    public static Exposure At(World world, TileId tile, Cover cover, double? bodyOnTheGroundWetPct = null, WeatherSample? forecastSky = null)
     {
         if (cover.Kind is CoverKind.Worn)
             throw new NotSupportedException($"Exposure under {cover.Kind} cover comes with effects on things");
         var m = Map.Of(world);
-        var sky = Weather.At(world, world.Minute);
+        var sky = forecastSky ?? Weather.At(world, world.Minute);
         var fires = Fire.Around(world, tile, cover.Holder);
         double overhead = Map.OverheadCover(m, tile), deltaF = Map.TemperatureDeltaF(m, tile), tileWind = Map.WindFactor(m, tile);
         double wind = WindAt(sky, tileWind, fires.WallsLevel, cover.Shelter.WindLevel);
         var (sunF, fallingF) = Weathering(sky, overhead, deltaF);
-        var (beforeFireF, insulation) = ShelterStep(SiteAirF(sky, deltaF) + sunF + fallingF, sky, cover.Shelter.InsulationLevel, wind, overhead);
+        var (beforeFireF, insulation) = ShelterStep(SiteAirF(sky, deltaF) + sunF + fallingF, sky, cover.Shelter.InsulationLevel, wind, RainCoverLevel(overhead));
         var warmth = Fire.WarmthAgainst(fires, beforeFireF, insulation);
         return new Exposure(
             Sky: sky,
@@ -81,10 +81,13 @@ public sealed record Exposure(
             FireDryingWindLevel: WindAt(sky, tileWind, fires.WallsLevel, 0),
             Warmth: warmth,
             ShelterInsulationLevel: insulation,
-            OverheadCoverLevel: Math.Max(overhead, cover.Shelter.OverheadLevel),
+            OverheadCoverLevel: Math.Max(RainCoverLevel(overhead), cover.Shelter.OverheadLevel),
             SunlightLevel: sky.SunlightLevel * (1 - overhead),
             GroundWettingPctPerMinute: bodyOnTheGroundWetPct is double wet && cover.Kind != CoverKind.Packed ? Ground.Ashore(world, tile).ContactWettingRate(wet) : 0);
     }
+
+    /// Leaves drip, so a broken cover stops less rain than sun; a whole one stops both.
+    public static double RainCoverLevel(double overheadCoverLevel) => overheadCoverLevel * overheadCoverLevel;
 
     /// 1 is a 45 mph gale; a funnelled tile can exceed it.
     public static double WindAt(WeatherSample sky, double tileWindFactor, double pitWallsLevel, double shelterWindLevel) =>
@@ -93,33 +96,32 @@ public sealed record Exposure(
     public static double SiteAirF(WeatherSample sky, double temperatureDeltaF) => sky.TemperatureF + temperatureDeltaF;
 
     /// By minute, so lazy catch-ups read the same weather however often run. Wind capped at a gale, unlike WindAt.
-    public static SurfaceWeather Surface(World world, TileId tile, long minute)
+    public static SurfaceWeather Surface(World world, TileId tile, long minute) => Surface(Map.Of(world), tile, Weather.At(world, minute));
+
+    static SurfaceWeather Surface(GeneratedMap m, TileId tile, WeatherSample s)
     {
-        var m = Map.Of(world);
-        var s = Weather.At(world, minute);
-        double exposure = 1 - Map.OverheadCover(m, tile);
+        double cover = Map.OverheadCover(m, tile), rainedOn = 1 - RainCoverLevel(cover);
         return new SurfaceWeather(
             AirTemperatureF: SiteAirF(s, Map.TemperatureDeltaF(m, tile)),
             WindLevel: Math.Clamp(s.WindLevel * Map.WindFactor(m, tile), 0, 1),
-            SunlightLevel: s.SunlightLevel * exposure,
-            SnowfallWeMPerMinute: s.SnowfallWeMPerMinute * exposure,
-            RainfallMPerMinute: s.RainfallMPerMinute * exposure);
+            SunlightLevel: s.SunlightLevel * (1 - cover),
+            SnowfallWeMPerMinute: s.SnowfallWeMPerMinute * rainedOn,
+            RainfallMPerMinute: s.RainfallMPerMinute * rainedOn);
     }
 
-    /// The share of the sky's rain, snow and wind a tile lets in, and its temperature delta.
-    public readonly record struct SkyReachOf(double Exposure, double DeltaF);
+    public readonly record struct SkyReachOf(double OverheadCoverLevel, double DeltaF);
 
     public static SkyReachOf SkyReach(World world, TileId tile)
     {
         var m = Map.Of(world);
-        return new(1 - Map.OverheadCover(m, tile), Map.TemperatureDeltaF(m, tile));
+        return new(Map.OverheadCover(m, tile), Map.TemperatureDeltaF(m, tile));
     }
 
     /// The sky as the tile lets it in: precipitation and wind by its exposure, so thaw reads the tile's own air.
     public static WeatherSample ReachingTile(WeatherSample s, SkyReachOf reach) => s with
     {
-        PrecipitationPct = s.PrecipitationPct * reach.Exposure,
-        WindLevel = s.WindLevel * reach.Exposure,
+        PrecipitationPct = s.PrecipitationPct * (1 - RainCoverLevel(reach.OverheadCoverLevel)),
+        WindLevel = s.WindLevel * (1 - reach.OverheadCoverLevel),
         TemperatureC = s.TemperatureC + reach.DeltaF * 5 / 9,
     };
 
@@ -129,20 +131,23 @@ public sealed record Exposure(
     public static bool FallsOn(SurfaceWeather s, double roofLevel) => s.SnowfallWeMPerMinute + s.RainfallMPerMinute > 0 && roofLevel < DryRoofLevel;
 
     /// No insulation: a thing has no body heat to keep.
-    public static StandingExposure Standing(World world, TileId tile, long minute, FireState? pit, ShelterCover shelter, bool onGround = false)
+    public static StandingExposure Standing(World world, TileId tile, long minute, FireState? pit, ShelterCover shelter, bool onGround = false) =>
+        Standing(world, tile, Weather.At(world, minute), pit, shelter, onGround);
+
+    public static StandingExposure Standing(World world, TileId tile, WeatherSample sky, FireState? pit, ShelterCover shelter, bool onGround = false)
     {
         var m = Map.Of(world);
-        var sky = Weather.At(world, minute);
         var fires = Fire.Beside(pit);
-        double airF = SiteAirF(sky, Map.TemperatureDeltaF(m, tile));
+        double cover = Map.OverheadCover(m, tile), deltaF = Map.TemperatureDeltaF(m, tile), airF = SiteAirF(sky, deltaF);
         var warmth = Fire.WarmthAgainst(fires, airF, 0);
-        bool falls = FallsOn(Surface(world, tile, minute), shelter.OverheadLevel);
+        bool falls = FallsOn(Surface(m, tile, sky), shelter.OverheadLevel);
         return new StandingExposure(airF, warmth.AirHeatF + warmth.PitHeatF,
             WindAt(sky, Map.WindFactor(m, tile), fires.WallsLevel, shelter.WindLevel),
             falls ? sky.Precipitation : Precipitation.None, warmth.AirHeatF,
-            FallingPct: falls ? sky.PrecipitationPct * (1 - Map.OverheadCover(m, tile)) : 0,
+            FallingPct: falls ? sky.PrecipitationPct * (1 - RainCoverLevel(cover)) : 0,
             SoakPerMinute: onGround ? Ground.Ashore(world, tile).LyingWettingRate : 0,
-            InsulationLevel: shelter.InsulationLevel);
+            InsulationLevel: shelter.InsulationLevel,
+            SunF: Weathering(sky, cover, deltaF).SunF * (1 - shelter.OverheadLevel));
     }
 
     public static StandingExposure InCache(World world, CacheState c, long minute)
@@ -152,7 +157,7 @@ public sealed record Exposure(
         var own = row.Cover;
         var standing = Standing(world, c.Tile, minute, null, new ShelterCover(Math.Min(1, tile.InsulationLevel + own.InsulationLevel),
             Math.Min(1, tile.OverheadLevel + own.OverheadLevel), Math.Min(1, tile.WindLevel + own.WindLevel)), row.OnGround);
-        return Caches.SnowOverM(world, c) is double depthM ? standing with { AirF = UnderSnowF(standing.ItemAirF, depthM), AirHeatF = 0 } : standing;
+        return Caches.SnowOverM(world, c) is double depthM ? standing with { AirF = UnderSnowF(standing.ItemAirF, depthM), AirHeatF = 0, SunF = 0 } : standing;
     }
 
     public static double UnderSnowF(double airF, double snowDepthM)
@@ -164,7 +169,7 @@ public sealed record Exposure(
     }
 
     public static double SnowfallWeSince(World world, TileId tile, long minute) =>
-        (Tracks.SnowfallWeAt(world, world.Minute) - Tracks.SnowfallWeAt(world, minute)) * (1 - Map.OverheadCover(Map.Of(world), tile));
+        (Tracks.SnowfallWeAt(world, world.Minute) - Tracks.SnowfallWeAt(world, minute)) * (1 - RainCoverLevel(Map.OverheadCover(Map.Of(world), tile)));
 
     /// No wind chill: wind is counted once, in the body's heat loss.
     public static double WeatheredAirF(WeatherSample s, double overheadCoverLevel = 0, double temperatureDeltaF = 0)
@@ -176,10 +181,9 @@ public sealed record Exposure(
     static (double SunF, double FallingF) Weathering(WeatherSample s, double overheadCoverLevel, double temperatureDeltaF)
     {
         double t = SiteAirF(s, temperatureDeltaF);
-        double exposure = 1 - overheadCoverLevel;
         double coldSunFactor = Math.Clamp((50 - t) / 30, 0.5, 1);
-        double sunF = s.SunlightLevel * exposure * 15 * coldSunFactor;
-        return (sunF, -s.PrecipitationPct * exposure * 5);
+        double sunF = s.SunlightLevel * (1 - overheadCoverLevel) * 15 * coldSunFactor;
+        return (sunF, -s.PrecipitationPct * (1 - RainCoverLevel(overheadCoverLevel)) * 5);
     }
 
     /// No fire or shelter: a walker keeps still under neither and leaves a fire's warmth at the first step.
@@ -191,6 +195,9 @@ public sealed record Exposure(
     }
 
     public static double OpenWindLevel(GeneratedMap m, TileId tile, WeatherSample s) => WindAt(s, Map.WindFactor(m, tile), 0, 0);
+
+    public static double PitWindLevel(World world, TileId tile, double pitWallsLevel) =>
+        WindAt(Weather.At(world, world.Minute), Map.WindFactor(Map.Of(world), tile), pitWallsLevel, 0);
 
     public const double MaxInsulationLevel = 0.9;
 
