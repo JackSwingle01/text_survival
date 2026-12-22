@@ -23,7 +23,7 @@ internal sealed partial class Deciding
     static bool Carries(Gear g) => Items.Def(g).CapacityBonusKg > 0 || Items.Def(g).Capabilities.Contains(Capability.WaterContainer);
 
     /// The best weapon, the surest starter, the tools the trip's leaves need and one cutting tool: each from the pack,
-    /// or, at camp with none in the pack, off the camp pile.
+    /// or, at camp with none in the pack, off the camp pile. A trapper keeps the snares it carries.
     List<Gear> KitGear(IReadOnlyList<Leaf> trip)
     {
         var piled = AtCamp ? PileHere?.Gear ?? [] : [];
@@ -36,6 +36,7 @@ internal sealed partial class Deciding
         Fill(gear => Fire.BestStarter(world, agent, pack, gear));
         foreach (var tool in ToolsFor(trip))
             Fill(gear => gear.Where(g => Items.Def(g).Tool == tool && Items.Works(g)).OrderByDescending(Items.ChopFactor).FirstOrDefault());
+        if (mind.Plan?.Goal.How == How.Snares) kit.AddRange(pack.Gear.Where(IsSnare));
         if (!kit.Any(Cuts)) Fill(gear => gear.Where(Cuts).OrderBy(Items.WeightKg).FirstOrDefault());
         return kit;
     }
