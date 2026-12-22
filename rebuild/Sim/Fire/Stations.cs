@@ -259,7 +259,7 @@ public static class Stations
 
     public static Slowed? SlowedBy(StandingExposure e) => e.Falling switch
     {
-        Precipitation.None => RackAirFactor(e) < DampAirBelowFactor ? Slowed.DampAir : null,
+        Precipitation.None => RackAirFactor(e) < DampAirBelowFactor && DryingFactor(e) < 1 ? Slowed.DampAir : null,
         Precipitation.Rain => Slowed.Raining,
         Precipitation.Snow or Precipitation.Blizzard => Slowed.Snowing,
         _ => throw new ArgumentOutOfRangeException(nameof(e), e.Falling, "no words for it"),
@@ -277,7 +277,7 @@ public static class Stations
     {
         if (e.Falling != Precipitation.None) return 0;
         var (air, fire, wind) = DryingDeltas(e);
-        return Math.Min(MaxDryingFactor, (1 + air + wind) * RackAirFactor(e) + fire);
+        return Math.Min(MaxDryingFactor, RackAirFactor(e) + air + wind + fire);
     }
 
     /// A recipe's hours already run through ordinary nights, so only air damper than they average slows it.
@@ -287,8 +287,8 @@ public static class Stations
 
     static (double Air, double Fire, double Wind) DryingDeltas(StandingExposure e)
     {
-        double air = WarmDelta(e.AirF + e.SunF);
-        return (air, WarmDelta(e.AirF + e.SunF + e.FireHeatF) - air, e.WindLevel * GaleDryingDelta);
+        double air = WarmDelta(e.AirF + e.SunF), damp = RackAirFactor(e);
+        return (air * damp, WarmDelta(e.AirF + e.SunF + e.FireHeatF) - air, e.WindLevel * GaleDryingDelta * damp);
     }
 
     static double WarmDelta(double airF) => Math.Max(0, airF - DryingReferenceAirF) / DryingSpanF;

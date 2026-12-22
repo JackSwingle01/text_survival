@@ -310,6 +310,7 @@ public class ContentTests
     [InlineData("items.json", "\"Tinder\": { \"category\": \"Fuel\", \"getsWet\": true, \"form\": \"Continuous\" },", "\"tinder\": { \"category\": \"Fuel\", \"getsWet\": true, \"form\": \"Continuous\" },", "no Resource 'tinder'")]
     [InlineData("species.json", "\"Fox\": {", "\"Fox, Wolf\": {", "no Species 'Fox, Wolf'")]
     [InlineData("effects.json", "\"Wet\":", "\"Soggy\":", "no EffectKind 'Soggy'")]
+    [InlineData("weather.json", "\"humidityLevel\": 1 }", "\"humidityLevel\": 9 }", "humidityLevel 9 is outside 0-1")]
     [InlineData("weather.json", "\"Stormy\":", "\"Stormy, Blizzard\":", "no WeatherCondition 'Stormy, Blizzard'")]
     // A kind the code has with no row.
     [InlineData("fire.json", "  \"Mound\": { \"room\": 3, \"maxFuelKg\": 15, \"windProtectionLevel\": 0.4, \"fuelEfficiencyFactor\": 1.0 },\n", "", "fire.json pits: no row for Mound")]

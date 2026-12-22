@@ -12,8 +12,8 @@ public class GroundTests
 
     static GroundState Fresh(SubstrateProfile sub, double frozen = 0) => Ground.Baseline(sub, frozen);
 
-    static SurfaceWeather Snowing(double temperatureF = 15, double weMPerMinute = 5e-3 / 60) => new(temperatureF, 0.2, 0, weMPerMinute, 0);
-    static SurfaceWeather Raining(double temperatureF = 40, double mPerMinute = 10e-3 / 60) => new(temperatureF, 0.1, 0, 0, mPerMinute);
+    static SurfaceWeather Snowing(double temperatureF = 15, double weMPerMinute = 5e-3 / 60) => TestKit.GroundSky(temperatureF, 0.2, 0, weMPerMinute, 0);
+    static SurfaceWeather Raining(double temperatureF = 40, double mPerMinute = 10e-3 / 60) => TestKit.GroundSky(temperatureF, 0.1, 0, 0, mPerMinute);
 
     /// Water in equals water held plus water gone, to a micrometre. (Not exact: displaced water
     /// under the 1e-9 m negligible threshold is dropped, as in the old game; ~1e-9 m a step at worst.)
@@ -57,7 +57,7 @@ public class GroundTests
     public void WhiteoutWithoutSnowfall_LeavesNothingOnTheGround()
     {
         var s = Fresh(Loam);
-        Ground.Advance(s, Loam, 60 * 12, new SurfaceWeather(10, 1.0, 0, 0, 0));
+        Ground.Advance(s, Loam, 60 * 12, TestKit.GroundSky(10, 1.0, 0, 0, 0));
         Assert.Equal(0, new Ground.Column(s, Loam).SnowDepthM, 9);
         AssertConserved(s, Loam);
     }
@@ -81,7 +81,7 @@ public class GroundTests
         var s = Fresh(Loam);
         Ground.Advance(s, Loam, 60 * 10, Snowing());
         double snow = new Ground.Column(s, Loam).SnowDepthM, dryness = s.Layers[0].WaterSaturationPct;
-        Ground.Advance(s, Loam, 60 * 48, new SurfaceWeather(50, 0.2, 0.6, 0, 0));
+        Ground.Advance(s, Loam, 60 * 48, TestKit.GroundSky(50, 0.2, 0.6, 0, 0));
         Assert.True(new Ground.Column(s, Loam).SnowDepthM < snow, "snow should melt back");
         Assert.True(s.Layers[0].WaterSaturationPct > dryness, "meltwater should soak the ground");
         AssertConserved(s, Loam);
@@ -94,13 +94,13 @@ public class GroundTests
         var peat = TestKit.Peat;
         var s = Fresh(peat);
         new Ground.Column(s, peat).AddWater(0.05);
-        Ground.Advance(s, peat, 60 * 10, new SurfaceWeather(15, 0.1, 0, 0, 0));
+        Ground.Advance(s, peat, 60 * 10, TestKit.GroundSky(15, 0.1, 0, 0, 0));
         Assert.True(new Ground.Column(s, peat).Surface.HazardDelta > 0.1, "an iced-over surface should be slippery");
         Assert.True(new Ground.Column(s, peat).StandingWaterDepthM > 0.01, "the water is still there, it is just ice");
         Assert.True(new Ground.Column(s, peat).StandingLiquidDepthM < new Ground.Column(s, peat).StandingWaterDepthM);
         AssertConserved(s, peat);
         double glazed = new Ground.Column(s, peat).Surface.HazardDelta;
-        Ground.Advance(s, peat, 60 * 24, new SurfaceWeather(45, 0.1, 0.3, 0, 0));
+        Ground.Advance(s, peat, 60 * 24, TestKit.GroundSky(45, 0.1, 0.3, 0, 0));
         Assert.True(new Ground.Column(s, peat).Surface.HazardDelta < glazed * 0.5, "the ice should melt back to water");
         AssertConserved(s, peat);
     }
@@ -115,7 +115,7 @@ public class GroundTests
         {
             var g = Fresh(peat);
             new Ground.Column(g, peat).AddWater(0.05);
-            Ground.Advance(g, peat, 60 * 10, new SurfaceWeather(15, 0.1, 0, 0, 0));
+            Ground.Advance(g, peat, 60 * 10, TestKit.GroundSky(15, 0.1, 0, 0, 0));
             return g;
         }
         var buried = Glazed();
@@ -141,7 +141,7 @@ public class GroundTests
         {
             var g = Fresh(peat, frozen: 1);
             new Ground.Column(g, peat).AddWater(waterM);
-            Ground.Advance(g, peat, 60 * 24, new SurfaceWeather(5, 0.1, 0, 0, 0));
+            Ground.Advance(g, peat, 60 * 24, TestKit.GroundSky(5, 0.1, 0, 0, 0));
             Assert.Equal(0, new Ground.Column(g, peat).SnowDepthM);
             return new Ground.Column(g, peat).Surface.HazardDelta;
         }
@@ -181,7 +181,7 @@ public class GroundTests
         var peat = TestKit.Peat;
         var s = Fresh(peat);
         new Ground.Column(s, peat).AddWater(2.0);
-        Ground.Advance(s, peat, 30, new SurfaceWeather(40, 0, 0, 0, 0));
+        Ground.Advance(s, peat, 30, TestKit.GroundSky(40, 0, 0, 0, 0));
         Assert.True(new Ground.Column(s, peat).StandingLiquidDepthM <= 0.3048 + 1e-6);
         Assert.True(s.WaterOverflowedM > 1.0, "the rest must be recorded leaving, not vanish");
         AssertConserved(s, peat);
@@ -205,8 +205,8 @@ public class GroundTests
         for (int cycle = 0; cycle < 40; cycle++)
         {
             Ground.Advance(s, Loam, 120, Snowing(temperatureF: 12));
-            Ground.Advance(s, Loam, 120, new SurfaceWeather(42, 0.3, 0.5, 0, 0));
-            Ground.Advance(s, Loam, 60, new SurfaceWeather(18, 0.3, 0, 0, 0));
+            Ground.Advance(s, Loam, 120, TestKit.GroundSky(42, 0.3, 0.5, 0, 0));
+            Ground.Advance(s, Loam, 60, TestKit.GroundSky(18, 0.3, 0, 0, 0));
         }
         Assert.True(s.Layers.Count <= 5, $"layer stack grew to {s.Layers.Count}");
         AssertConserved(s, Loam);
@@ -233,7 +233,7 @@ public class GroundTests
         var s = Fresh(Loam);
         Ground.Advance(s, Loam, 60 * 6, Raining());
         double wet = s.Layers[0].WaterSaturationPct;
-        Ground.Advance(s, Loam, 60 * 24 * 10, new SurfaceWeather(45, 0.5, 0.5, 0, 0));
+        Ground.Advance(s, Loam, 60 * 24 * 10, TestKit.GroundSky(45, 0.5, 0.5, 0, 0));
         Assert.True(s.Layers[0].WaterSaturationPct < wet, "ground should dry out");
         Assert.True(s.WaterDrainedM + s.WaterEvaporatedM > 0);
         AssertConserved(s, Loam);
@@ -251,7 +251,7 @@ public class GroundTests
         var peat = TestKit.Peat;
         var flooded = Fresh(peat);
         new Ground.Column(flooded, peat).AddWater(0.3);
-        Ground.Advance(flooded, peat, 1, new SurfaceWeather(40, 0, 0, 0, 0));
+        Ground.Advance(flooded, peat, 1, TestKit.GroundSky(40, 0, 0, 0, 0));
         Assert.True(new Ground.Column(flooded, peat).Surface.TraversalFactor > 1.5);
     }
 
@@ -261,7 +261,7 @@ public class GroundTests
         var peat = TestKit.Peat;
         var flooded = Fresh(peat);
         new Ground.Column(flooded, peat).AddWater(0.3);
-        Ground.Advance(flooded, peat, 1, new SurfaceWeather(40, 0, 0, 0, 0));
+        Ground.Advance(flooded, peat, 1, TestKit.GroundSky(40, 0, 0, 0, 0));
         var damp = Fresh(Loam);
         Ground.Advance(damp, Loam, 60 * 6, Raining());
         double crossing = new Ground.Column(flooded, peat).Surface.ContactWettingRate(0) * 6;
@@ -275,7 +275,7 @@ public class GroundTests
     {
         var s = Fresh(Loam);
         new Ground.Column(s, Loam).AddWater(0.1);
-        Ground.Advance(s, Loam, 60 * 72, new SurfaceWeather(0, 0.2, 0, 0, 0));
+        Ground.Advance(s, Loam, 60 * 72, TestKit.GroundSky(0, 0.2, 0, 0, 0));
         Assert.True(new Ground.Column(s, Loam).Surface.HazardDelta > 0.1, "still slippery");
         Assert.True(new Ground.Column(s, Loam).Surface.ContactWettingRate(0) < 0.02);
     }
@@ -311,7 +311,7 @@ public class GroundTests
         var s = Fresh(Loam);
         s.Layers.Add(new SurfaceLayer { Material = SurfaceMaterial.Snow, ThicknessM = 0.004, CompactionPct = 0.53, WaterSaturationPct = 1, FrozenFractionPct = 1 });
         s.WaterAddedM = Ground.StoredWaterM(s, Loam);
-        Ground.Advance(s, Loam, 15, new SurfaceWeather(25, 0.3, 0, 0, 0));
+        Ground.Advance(s, Loam, 15, TestKit.GroundSky(25, 0.3, 0, 0, 0));
         AssertConserved(s, Loam);
         Assert.Equal(0.53, s.Layers[^1].CompactionPct, 12); // its pores are full: it cannot pack any tighter
     }
@@ -344,11 +344,11 @@ public class GroundTests
             if (perMinute) for (int i = 0; i < minutes; i++) Ground.Advance(g, sub, 1, w);
             else Ground.Advance(g, sub, minutes, w);
         }
-        var snow = new SurfaceWeather(15, 0.2, 0, 0.005 / 60, 0);
-        var thaw = new SurfaceWeather(45, 0.3, 0.5, 0, 0);
-        var freeze = new SurfaceWeather(10, 0.4, 0, 0, 0);
-        var rain = new SurfaceWeather(40, 0.1, 0, 0, 0.010 / 60);
-        var dry = new SurfaceWeather(45, 0.5, 0.4, 0, 0);
+        var snow = TestKit.GroundSky(15, 0.2, 0, 0.005 / 60, 0);
+        var thaw = TestKit.GroundSky(45, 0.3, 0.5, 0, 0);
+        var freeze = TestKit.GroundSky(10, 0.4, 0, 0, 0);
+        var rain = TestKit.GroundSky(40, 0.1, 0, 0, 0.010 / 60);
+        var dry = TestKit.GroundSky(45, 0.5, 0.4, 0, 0);
         foreach (bool pm in new[] { false, true })
         {
             string mode = pm ? "pm" : "batch";
@@ -368,8 +368,8 @@ public class GroundTests
         Ground.Advance(c, Loam, 240, snow); new Ground.Column(c, Loam).Compact(0.6); lines.Add(Dump("compact", c, Loam));
         var peat = TestKit.Peat;
         var p = Ground.Baseline(peat, 0);
-        new Ground.Column(p, peat).AddWater(0.3); Ground.Advance(p, peat, 1, new SurfaceWeather(40, 0, 0, 0, 0)); lines.Add(Dump("flooded", p, peat));
-        Ground.Advance(p, peat, 600, new SurfaceWeather(15, 0.1, 0, 0, 0)); lines.Add(Dump("glazed", p, peat));
+        new Ground.Column(p, peat).AddWater(0.3); Ground.Advance(p, peat, 1, TestKit.GroundSky(40, 0, 0, 0, 0)); lines.Add(Dump("flooded", p, peat));
+        Ground.Advance(p, peat, 600, TestKit.GroundSky(15, 0.1, 0, 0, 0)); lines.Add(Dump("glazed", p, peat));
         var s30 = Ground.Baseline(Loam);
         Ground.Advance(s30, Loam, 1800, snow);
         lines.Add($"search30|{R(new Ground.Column(s30, Loam).Surface.SearchFactor(0, 0.3))}|{R(new Ground.Column(s30, Loam).Surface.SearchFactor(0, 1.5))}|{R(new Ground.Column(s30, Loam).Surface.SearchFactor(0.2, 0.5))}");

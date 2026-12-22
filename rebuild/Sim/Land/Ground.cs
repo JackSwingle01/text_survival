@@ -615,7 +615,7 @@ public static class Ground
         void StirAir(int minutes, SurfaceWeather weather)
         {
             double airF = weather.AirTemperatureF, capacityM = GroundAir.CapacityM(airF);
-            double widerM = weather.WiderAirWaterM ?? capacityM * GroundAir.OrdinaryHumidityLevel;
+            double widerM = weather.WiderAirWaterM;
             double airWaterM = state.AirWaterM ?? widerM;
             double evaporated = state.WaterEvaporatedM;
             Evaporate(minutes, weather, GroundAir.EvaporationFactor(airWaterM, airF), Math.Max(0, capacityM - airWaterM));

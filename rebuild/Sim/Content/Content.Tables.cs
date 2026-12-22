@@ -276,6 +276,7 @@ public static partial class Content
             if (row.FootingDelta < 0) yield return $"{at}: footingDelta {row.FootingDelta} is below 0";
             if (row.VisibilityFactor is < 0 or > 1) yield return $"{at}: visibilityFactor {row.VisibilityFactor} is outside 0-1";
             if (row.SunlightCutPct is < 0 or > 1) yield return $"{at}: sunlightCutPct {row.SunlightCutPct} is outside 0-1";
+            if (row.HumidityLevel is < 0 or > 1) yield return $"{at}: humidityLevel {row.HumidityLevel} is outside 0-1";
             if (row.SnowfallWeMPerHour < 0) yield return $"{at}: snowfallWeMPerHour {row.SnowfallWeMPerHour} is below 0";
             if (row.RainfallMPerHour < 0) yield return $"{at}: rainfallMPerHour {row.RainfallMPerHour} is below 0";
             foreach (var (name, range) in new[] { ("unsettledPrecipPct", row.UnsettledPrecipPct), ("unsettledCloudPct", row.UnsettledCloudPct) })

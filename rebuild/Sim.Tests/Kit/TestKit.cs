@@ -36,6 +36,10 @@ static class TestKit
 
     /// Changes the ground a tile reads from now on. Ground is kept per class, so this changes its whole ground
     /// class: every tile sharing it reads the change.
+    /// Under ordinary air unless its water is given.
+    public static SurfaceWeather GroundSky(double airF, double wind, double sun, double snowfallWeM, double rainfallM, double? widerAirWaterM = null) =>
+        new(airF, wind, sun, snowfallWeM, rainfallM, widerAirWaterM ?? GroundAir.CapacityM(airF) * GroundAir.OrdinaryHumidityLevel);
+
     public static void EditGround(World world, TileId tile, Action<GroundState, SubstrateProfile> edit)
     {
         var state = Ground.At(world, tile);

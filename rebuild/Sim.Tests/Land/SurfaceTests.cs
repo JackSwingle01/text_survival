@@ -129,12 +129,12 @@ public class SurfaceTests
     /// under several snow layers, frozen and liquid (where adding depths in another order would show).
     static IEnumerable<(string Label, GroundState State, SubstrateProfile Sub)> States()
     {
-        var snow = new SurfaceWeather(15, 0.2, 0, 0.005 / 60, 0);
-        var thaw = new SurfaceWeather(45, 0.3, 0.5, 0, 0);
-        var freeze = new SurfaceWeather(10, 0.4, 0, 0, 0);
-        var rain = new SurfaceWeather(40, 0.1, 0, 0, 0.010 / 60);
-        var dry = new SurfaceWeather(45, 0.5, 0.4, 0, 0);
-        var still = new SurfaceWeather(25, 0.1, 0, 0, 0);
+        var snow = TestKit.GroundSky(15, 0.2, 0, 0.005 / 60, 0);
+        var thaw = TestKit.GroundSky(45, 0.3, 0.5, 0, 0);
+        var freeze = TestKit.GroundSky(10, 0.4, 0, 0, 0);
+        var rain = TestKit.GroundSky(40, 0.1, 0, 0, 0.010 / 60);
+        var dry = TestKit.GroundSky(45, 0.5, 0.4, 0, 0);
+        var still = TestKit.GroundSky(25, 0.1, 0, 0, 0);
         (string, SubstrateProfile)[] subs =
         [
             ("loam", TestKit.Loam), ("forestFloor", TestKit.ForestFloor), ("slope", TestKit.Slope),
@@ -158,7 +158,7 @@ public class SurfaceTests
             new Ground.Column(p, peat).AddWater(0.12);
             Ground.Advance(p, peat, 1, still);
             if (frozenMinutes > 0) Ground.Advance(p, peat, (int)frozenMinutes, freeze);
-            var settle = frozenMinutes > 0 ? still : new SurfaceWeather(33, 0.1, 0, 0, 0);
+            var settle = frozenMinutes > 0 ? still : TestKit.GroundSky(33, 0.1, 0, 0, 0);
             new Ground.Column(p, peat).AddSnow(0.003);
             Ground.Advance(p, peat, 3 * 1440, settle);
             new Ground.Column(p, peat).AddSnow(0.004);

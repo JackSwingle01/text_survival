@@ -12,7 +12,7 @@ public class GroundAirTests
 
     static GroundState After(GroundState g, int hours, double airF, double wind, double sun = 0)
     {
-        Ground.Advance(g, Loam, hours * 60, new SurfaceWeather(airF, wind, sun, 0, 0, HalfFullAt50F));
+        Ground.Advance(g, Loam, hours * 60, TestKit.GroundSky(airF, wind, sun, 0, 0, HalfFullAt50F));
         return g;
     }
 
@@ -34,7 +34,7 @@ public class GroundAirTests
         double Lost(double widerWaterM)
         {
             var g = Wet();
-            Ground.Advance(g, Loam, 600, new SurfaceWeather(50, 0.1, 0.3, 0, 0, widerWaterM));
+            Ground.Advance(g, Loam, 600, TestKit.GroundSky(50, 0.1, 0.3, 0, 0, widerWaterM));
             return g.WaterEvaporatedM;
         }
         Assert.True(Lost(GroundAir.CapacityM(50) * 0.95) < Lost(HalfFullAt50F) / 2);
@@ -88,5 +88,16 @@ public class GroundAirTests
             }
         }
         Assert.True(forest < 0.9 * plain, $"forest {forest}, plain {plain}");
+    }
+
+    [Fact]
+    public void DampAir_NeverSlowsWhatAFireWarms_NorTakesTheBlameWhenARackIsQuick()
+    {
+        double added = Wetness.DryingPerHour(0, 60, 0, false, 0.2, fireAirF: 10) - Wetness.DryingPerHour(0, 60, 0, false, 0.2);
+        Assert.Equal(Wetness.DryingPerHour(0, 70, 0, false) - Wetness.DryingPerHour(0, 60, 0, false), added, 9);
+        var mistyNightByAFire = new StandingExposure(40, 40, 0, Precipitation.None, 0.04, AirHeatF: 10);
+        Assert.True(Stations.DryingFactor(mistyNightByAFire) > 1);
+        Assert.Null(Stations.SlowedBy(mistyNightByAFire));
+        Assert.Equal(Sped.FireBeside, Stations.SpedBy(mistyNightByAFire));
     }
 }

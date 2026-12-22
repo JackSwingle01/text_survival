@@ -10,3 +10,6 @@ Revised: racks dried by the same factor as clothes → they slow only below half
 Revised: calm air cleared in 100 minutes → in about 33, since a pack's tinder barely dried through a calm overcast day
 Follow-up: a rack says "the air is damp", but nothing on the page yet tells a player that a forest's air is
 Follow-up: the canopy neither drips after rain nor softens the day and night swing under it
+Revised (review): damp air slowed the share of a fire's heat that warms the air → that share dries a body unslowed, as a rack's did
+Revised (review): a rack drying faster than its recipe could blame damp air → damp air is named only when the rack is slower than its recipe
+Revised: re-recorded the fire row of `ExposureTests.FactorOneTile_IsBitForBitThePinnedWiring`: the fire's air heat is no longer slowed by damp
