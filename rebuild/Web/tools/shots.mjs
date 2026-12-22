@@ -612,6 +612,11 @@ const STATES = {
   carcass: { scenario: 'carcass', steps: [page.open('here')] },
   // A person dead on the player's tile: "Search the body" and no "Eat".
   'here-body': { scenario: 'body', steps: [page.open('here')] },
+  // A person dead with only a half-made club, searched: Items in Here reads "unfinished: stone club", with no button in the dock.
+  'here-unfinished': {
+    scenario: 'unfinished',
+    steps: [page.run(`v.label === 'Search the body'`), page.idle, page.open('here')],
+  },
   // Mid-January: the hare's line reads "60% frozen", and the pack's meat "30–100% frozen", with Eat taking longer.
   'frozen-here': { scenario: 'frozen', steps: [page.open('here')] },
   'frozen-pack': { scenario: 'frozen', steps: [MEAT_OPEN] },
