@@ -416,6 +416,26 @@ export const veilKey = (kind, key) =>
           ? 'pass'
           : 'keep';
 
+/** How long the player stands still after a walk before it is autosaved: steps in a row save once, after the last. */
+export const WALK_SAVE_MS = 1500;
+
+/** The longest walking goes unsaved while the player never stands still. */
+export const WALK_SAVE_CAP_MS = 10_000;
+
+/** Whether a walk that lands is saved now, not once the player stands still: the page may not come back from a hidden
+ *  tab, and walking without a pause would put the save off for good. */
+export const savesAtLanding = (hidden, unsavedMs) => hidden || unsavedMs >= WALK_SAVE_CAP_MS;
+
+/** Whether the arrow pressed during a walk starts when this view lands it: only after a step that arrived, with the
+ *  player alive, out of a fight and with nothing to read. An interrupted, refused or stopped walk is news, and drops it. */
+export const chainsWalk = (v) =>
+  v.outcome === 'surviving' &&
+  !v.combat &&
+  !v.receipt &&
+  v.underway?.finished === true &&
+  v.underway.kind === 'walk' &&
+  v.underway.outcome === 'finished';
+
 /** How long a verb's minutes play on screen, in ms, as the old game's Pacing paced them. */
 export function paceMs(minutes, kind) {
   if (kind === 'walk') return Math.min(1200, Math.max(500, 500 + minutes * 30));
@@ -655,10 +675,12 @@ export const DOUBLE_MS = 400,
   DOUBLE_PX = 24;
 /** Whether each press counts, in the order they come: `{ at, x, y }` for a click or tap, `{ at, key }` for a key, `at`
  *  in ms. A press that doubles the last one that counted does not count, so pressing twice does what pressing once
- *  does: the second never undoes the first, nor presses what the first brought up under the same point. */
+ *  does: the second never undoes the first, nor presses what the first brought up under the same point. An arrow key
+ *  always counts: each tap of one is a step, and two quick taps walk two. */
 export function pressGate() {
   let last = null;
   return (p) => {
+    if (p.key?.startsWith('Arrow')) return true;
     const doubled =
       last &&
       p.at - last.at < DOUBLE_MS &&
