@@ -352,7 +352,7 @@ export function sameVerb(before, verb, after) {
 
 /** The new-game screen's Advanced options, the world-generation choices: whether a settling pass runs first, for how
  *  many days and with how big a band. Off by default, since the pass takes minutes. */
-export const WORLD_GEN = { settle: false, days: 10, people: 20, camp: 1, season: 'Summer' };
+export const WORLD_GEN = { settle: false, days: 3, people: 20, camp: 1, season: 'Summer' };
 
 /** The most an Advanced number takes: days or people past it would only stall the page. */
 export const WORLD_GEN_MAX = 999;

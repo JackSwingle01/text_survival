@@ -5,7 +5,7 @@ namespace Survival;
 /// march is the pass's own: the world holds the pass only while it runs, so none of it reaches the player's game or a save.
 public sealed class SettlingPass
 {
-    public const int People = 20, Days = 10;
+    public const int People = 20, Days = 3;
     public const int SmallestHousehold = 2, LargestHousehold = 4;
     const double HouseholdOpinion = 0.8;
     const int RouteAgeMinutes = 120;

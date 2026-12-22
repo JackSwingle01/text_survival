@@ -127,7 +127,7 @@ test('a verb pressed in one view is found again in the next, by what it is and i
 });
 
 test('the settling pass is off unless the Advanced options turn it on, and a typed number falls back when it is no count', () => {
-  assert.deepEqual(WORLD_GEN, { settle: false, days: 10, people: 20, camp: 1, season: 'Summer' });
+  assert.deepEqual(WORLD_GEN, { settle: false, days: 3, people: 20, camp: 1, season: 'Summer' });
   assert.equal(worldGenNumber('3', 10), 3);
   assert.equal(worldGenNumber('2.7', 10), 2);
   assert.equal(worldGenNumber('5000', 10), WORLD_GEN_MAX);

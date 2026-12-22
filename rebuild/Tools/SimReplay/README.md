@@ -49,7 +49,7 @@ cp rebuild/Tools/SimReplay/settling.html /tmp/replay/index.html
 node rebuild/Web/tools/serve.mjs /tmp/replay 8190    # http://127.0.0.1:8190/?runs=a.json,b.json
 ```
 
-- `SETTLING_PASS_DAYS` (10): the pass's length; when it ends the player's game begins and the run goes on to
+- `SETTLING_PASS_DAYS`: the pass's length, the game's own unless given; when it ends the player's game begins and the run goes on to
   `SETTLING_DAYS` (30). With 0 there is no pass: the people live at the camp on the ordinary mind.
 - `SETTLING_PEOPLE` (20), `SETTLING_FRAME` (10 minutes).
 - Beside the recording it writes `a.txt`: its first line is the sim's time alone (`sim time 129.0 s over 10.0 days`),
