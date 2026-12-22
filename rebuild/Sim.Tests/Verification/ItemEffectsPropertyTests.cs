@@ -146,7 +146,7 @@ public class ItemEffectsPropertyTests
             var holders = new[] { new Inventory(), new Inventory(), new Inventory() };
             foreach (var (kg, s) in meat) Items.AddPiece(holders[0], Resource.RawMeat, kg, ItemEffects.SpoilingAt(s));
             foreach (var (kg, s) in meat) Items.AddPiece(holders[1], Resource.CookedMeat, kg, ItemEffects.SpoilingAt(s));
-            foreach (var (kg, s) in berries) Items.Add(holders[2], Resource.Berries, kg / 4, ItemEffects.SpoilingAt(s));
+            foreach (var (kg, s) in berries) Items.AddKg(holders[2], Resource.Berries, kg / 4, ItemEffects.SpoilingAt(s));
             var levels = meat.Select(p => p.Spoiling).ToHashSet();
             var eaten = new Inventory();
             var torn = new Dictionary<Resource, (double Kg, double SpoilingKg)>();

@@ -118,12 +118,12 @@ public class CoughTests
     {
         var w = MakeTests.Noon(out var pack, tempC: 20);
         var body = w.Agent(P).Body;
-        TestKit.Give(pack, Resource.PineNeedles, 0.1);
+        TestKit.GivePieces(pack, Resource.PineNeedles, 2);
         Assert.DoesNotContain(Draughts(w), v => ((UseRemedy)v.Activity).Remedy == Resource.PineNeedles);
         Effects.Set(body, EffectKind.Cough, 0.5);
         var verb = Drink(w, Resource.PineNeedles);
         Assert.Equal(6, verb.Remedy!.Changes.Single(c => c.Kind == EffectKind.Soothed).HoursAfter);
-        Assert.Equal(0.07, Items.Have(pack, Resource.PineNeedles), 9);
+        Assert.Equal(1, Items.Count(pack, Resource.PineNeedles));
     }
 
     [Fact]

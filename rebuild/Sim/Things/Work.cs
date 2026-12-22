@@ -30,9 +30,15 @@ public static class Work
     /// A meal of food that is not frozen; frozen food takes longer.
     public const int EatMinutes = 10, DrinkMinutes = 2;
 
-    /// The meal's time: longer by each frozen kilo, by how frozen it is.
-    public static int EatMinutesOf(Inventory eaten, Resource food) =>
-        EatMinutes + (int)Math.Ceiling(ItemEffects.Freezing.EatMinutesPerKg * ItemEffects.FrozenKg(eaten, food) - 1e-9);
+    /// What the ice in food or a draught adds to the time of taking it.
+    static int ThawMinutes(double frozenKg) => (int)Math.Ceiling(ItemEffects.Freezing.EatMinutesPerKg * frozenKg - 1e-9);
+
+    /// Thawing and warming what was frozen takes the body's own heat.
+    static void SpendOnThawing(BodyState body, Species species, double frozenKg) => Body.SpendKcal(body, species, ItemEffects.Freezing.EatKcalPerKg * frozenKg);
+
+    public static int EatMinutesOf(Inventory eaten, Resource food) => EatMinutes + ThawMinutes(ItemEffects.FrozenKg(eaten, food));
+
+    public static int DraughtMinutesFor(Inventory pack, Resource draught) => DraughtMinutes + ThawMinutes(Remedies.FrozenKgOfADose(pack, draught));
 
     /// A forecast of the meal's time, judged on the pieces eating would take from the pack.
     public static int EatMinutesFor(Inventory pack, Eat e)
@@ -48,7 +54,7 @@ public static class Work
     /// Going through a dead person's pack and clothes.
     public const int SearchBodyMinutes = 10;
     public const double WashLiters = 0.5;
-    public const string NoWashingWater = "no water or snow here";
+    public const string NoWashingWater = "no water or snow here", WaterFrozen = "the water is frozen: thaw it by a fire";
     public const double ChopMinutesPerAxeUse = 60;
 
     /// Digging out what is buried: by the depth of snow over it, never quicker than the least.
@@ -455,7 +461,7 @@ public static class Work
     {
         if (Unfit(world, w, out var agent, out var pack) is { } unfit) return unfit;
         return WashingWater(world, agent, pack) == null
-            ? new(NoWashingWater, new MissingResource(Resource.Water, WashLiters - Items.Have(pack, Resource.Water)))
+            ? new(Items.Have(pack, Resource.Water) >= WashLiters ? WaterFrozen : NoWashingWater, new MissingResource(Resource.Water, WashLiters - ItemEffects.LiquidWaterKg(pack)))
             : null;
     }
 
@@ -463,7 +469,8 @@ public static class Work
     {
         if (Unfit(world, p, out _, out var pack) is { } unfit) return unfit;
         if (p.Liters <= 0) throw new ArgumentOutOfRangeException(nameof(p), p.Liters, "Pour out a positive amount");
-        return Items.Have(pack, Resource.Water) <= 0 ? new("no water to pour out", new MissingResource(Resource.Water, p.Liters)) : null;
+        return ItemEffects.LiquidWaterKg(pack) > Items.SliverKg ? null
+            : new(Items.Have(pack, Resource.Water) > Items.SliverKg ? WaterFrozen : "no water to pour out", new MissingResource(Resource.Water, p.Liters));
     }
 
     public static Refusal? Refusal(World world, PutDown s)
@@ -704,21 +711,38 @@ public static class Work
         return OpenWaterAt(world, tile) is { River: false, Tile: var t } && m.SiteAt(t)?.Water is { Stagnant: true } && !Map.IsFrozen(m, t, world.Minute);
     }
 
-    enum DrinksFrom { Pack, Here, Fire }
+    public enum DrinksFrom { Pack, Here, Fire }
 
-    /// What a drink here takes, and how Stagnant it is: the pack's water, or the water here where it is fresher or the pack
-    /// holds none, else the fire's melted snow, which is never Stagnant and so beats Stagnant water carried.
-    static (DrinksFrom From, double Stagnant) DrinkSource(World world, Agent agent, Inventory pack)
+    /// What a drink here takes: where from, how much, how Stagnant it is and how much of it is ice.
+    public readonly record struct DrinkTaken(DrinksFrom From, double Liters, double Stagnant, double IceKg);
+
+    /// A drink stops at the ice while this much is liquid; with less, it goes on into the ice.
+    const double LeastLiquidDrinkLiters = 0.25;
+
+    /// The freshest water here, then what takes no ice, then the pack's, the tile's and the fire's melted snow. Null with none.
+    public static DrinkTaken? DrinkTakes(World world, Agent agent, Inventory pack, double liters)
     {
-        bool carried = Items.Have(pack, Resource.Water) > 0;
-        double packStagnant = carried ? Effects.Severity(Items.AmountEffectsOf(pack, Resource.Water), EffectKind.Stagnant) : 0;
-        if (CanDrinkHere(world, agent.Tile) && (StagnantHere(world, agent.Tile) ? 1 : 0) is var here && (!carried || here < packStagnant)) return (DrinksFrom.Here, here);
-        if (packStagnant > 0 && Stations.WaterHereKg(world, agent) > Items.SliverKg) return (DrinksFrom.Fire, 0);
-        return carried ? (DrinksFrom.Pack, packStagnant) : (DrinksFrom.Fire, 0);
+        double wanted = Math.Round(Math.Min(Math.Min(liters, MaxDrinkLiters), (Body.MaxHydrationMl - agent.Body.HydrationMl) / 1000), 2);
+        DrinkTaken Of(DrinksFrom from, double have, double liquid, double stagnant)
+        {
+            double taken = Math.Min(wanted, liquid >= Math.Min(wanted, LeastLiquidDrinkLiters) ? liquid : have);
+            return new(from, taken, stagnant, Math.Max(0, taken - liquid));
+        }
+        var found = new List<DrinkTaken>(3);
+        if (Items.Have(pack, Resource.Water) is > 0 and var carried)
+            found.Add(Of(DrinksFrom.Pack, carried, ItemEffects.LiquidWaterKg(pack), Effects.Severity(Items.AmountEffectsOf(pack, Resource.Water), EffectKind.Stagnant)));
+        if (CanDrinkHere(world, agent.Tile)) found.Add(new(DrinksFrom.Here, wanted, StagnantHere(world, agent.Tile) ? 1 : 0, 0));
+        if (Stations.WaterHereKg(world, agent) is > Items.SliverKg and var melted)
+            found.Add(Of(DrinksFrom.Fire, melted, Stations.LiquidWaterHereKg(world, agent), 0));
+        return found.Count == 0 ? null : found.OrderBy(d => d.Stagnant).ThenBy(d => d.IceKg > 0).ThenBy(d => d.From).First();
     }
 
     /// How Stagnant the water a drink here would take is.
-    public static double DrinkStagnant(World world, Agent agent, Inventory pack) => DrinkSource(world, agent, pack).Stagnant;
+    public static double DrinkStagnant(World world, Agent agent, Inventory pack) => DrinkTakes(world, agent, pack, MaxDrinkLiters)?.Stagnant ?? 0;
+
+    /// A forecast of the drink's time: longer by the ice in it.
+    public static int DrinkMinutesFor(World world, Agent agent, Drink d) =>
+        DrinkMinutes + (Items.PackOf(agent) is { } pack && DrinkTakes(world, agent, pack, d.Liters) is { } taken ? ThawMinutes(taken.IceKg) : 0);
 
     /// A plan's test: the water a drink on this tile takes is a still site's, ice aside; a river beside it comes first.
     public static bool StillWaterAt(GeneratedMap m, TileId tile) => !m.BesideRiver(tile) && m.SiteAt(tile)?.Water is { Stagnant: true };
@@ -776,7 +800,7 @@ public static class Work
     {
         if (CanDrinkHere(world, agent.Tile)) return WashedIn.Water;
         if (Ground.Underfoot(world, agent.Tile).SnowDepthM >= MinSnowM) return WashedIn.Snow;
-        return Items.Have(pack, Resource.Water) >= WashLiters ? WashedIn.CarriedWater : null;
+        return ItemEffects.LiquidWaterKg(pack) >= WashLiters ? WashedIn.CarriedWater : null;
     }
 
     // ---- the session ----
@@ -816,8 +840,7 @@ public static class Work
         var def = Items.Resources[e.Food];
         double kcal = kg * def.KcalPerKg;
         Body.Eat(body, agent.Species, kcal);
-        // Thawing and warming what was frozen takes the body's own heat.
-        Body.SpendKcal(body, agent.Species, ItemEffects.Freezing.EatKcalPerKg * ItemEffects.FrozenKg(eaten, e.Food));
+        SpendOnThawing(body, agent.Species, ItemEffects.FrozenKg(eaten, e.Food));
         body.HydrationMl = Math.Clamp(body.HydrationMl + kg * def.HydrationMlPerKg, 0, Body.MaxHydrationMl);
         events.Add(new Ate(world.Minute, agent.Id, agent.Tile, e.Food, kg, kcal, Items.Count(eaten, e.Food)));
         if (Nausea.AfterMeal(body, e.Food, eaten, world.Rng("eat", agent.Id)))
@@ -828,9 +851,13 @@ public static class Work
     public static WorkSession Begin(World world, UseRemedy u, List<WorldEvent> events)
     {
         var agent = Starting(world, u);
-        var (effect, wound) = Remedies.Use(agent.Body, Items.PackOf(agent)!, u);
+        var pack = Items.PackOf(agent)!;
+        bool drunk = Remedies.DraughtOf(u.Remedy) != null;
+        double frozenKg = drunk ? Remedies.FrozenKgOfADose(pack, u.Remedy) : 0;
+        SpendOnThawing(agent.Body, agent.Species, frozenKg);
+        var (effect, wound) = Remedies.Use(agent.Body, pack, u);
         events.Add(new UsedRemedy(world.Minute, agent.Id, agent.Tile, u.Remedy, wound, effect));
-        return new WorkSession { Activity = u, TargetMinutes = Remedies.DraughtOf(u.Remedy) != null ? DraughtMinutes : DressMinutes };
+        return new WorkSession { Activity = u, TargetMinutes = drunk ? DraughtMinutes + ThawMinutes(frozenKg) : DressMinutes };
     }
 
     public static WorkSession Begin(World world, Drink d, List<WorldEvent> events)
@@ -838,25 +865,25 @@ public static class Work
         var agent = Starting(world, d);
         var pack = Items.PackOf(agent)!;
         var body = agent.Body;
-        double room = (Body.MaxHydrationMl - body.HydrationMl) / 1000;
-        double liters = Math.Round(Math.Min(Math.Min(d.Liters, MaxDrinkLiters), room), 2);
-        var (from, stagnant) = DrinkSource(world, agent, pack);
-        if (from == DrinksFrom.Pack) liters = Items.Take(pack, Resource.Water, liters);
+        var (from, liters, stagnant, iceKg) = DrinkTakes(world, agent, pack, d.Liters)!.Value;
+        if (from == DrinksFrom.Pack) liters = ItemEffects.TakeWater(pack, liters).Kg;
         else if (from == DrinksFrom.Fire) liters = Stations.DrinkWater(world, agent, liters);
         Body.Drink(body, liters * 1000);
+        SpendOnThawing(body, agent.Species, iceKg);
         // Cold water takes the edge off overheating.
         if (Effects.Has(body, EffectKind.Hyperthermia))
             Effects.Set(body, EffectKind.Hyperthermia, Effects.Severity(body, EffectKind.Hyperthermia) - 0.15 * (liters / 0.25));
         events.Add(new Drank(world.Minute, agent.Id, agent.Tile, liters));
         if (Nausea.AfterDrink(body, stagnant, liters, world.Rng("drink", agent.Id)))
             events.Add(new EffectStarted(world.Minute, agent.Id, agent.Tile, EffectKind.Nauseous));
-        return new WorkSession { Activity = d, TargetMinutes = DrinkMinutes };
+        return new WorkSession { Activity = d, TargetMinutes = DrinkMinutes + ThawMinutes(iceKg) };
     }
 
     public static WorkSession Begin(World world, PourOut p, List<WorldEvent> events)
     {
         var agent = Starting(world, p);
-        events.Add(new PouredOut(world.Minute, agent.Id, agent.Tile, Items.Take(Items.PackOf(agent)!, Resource.Water, p.Liters)));
+        var pack = Items.PackOf(agent)!;
+        events.Add(new PouredOut(world.Minute, agent.Id, agent.Tile, ItemEffects.TakeWater(pack, Math.Min(p.Liters, ItemEffects.LiquidWaterKg(pack))).Kg));
         return new WorkSession { Activity = p };
     }
 
@@ -1020,12 +1047,15 @@ public static class Work
                                         s.Finds.Add(new Find(world.Minute, r, kg * yieldFactor));
                                         continue;
                                     }
-                                    int pieces = (int)Math.Floor(yieldFactor); // the factor counts pieces, never sizes them
-                                    if (pieceRng.NextDouble() < yieldFactor - pieces) pieces++;
-                                    for (int i = 0; i < pieces; i++)
+                                    foreach (double pieceKg in Items.Split(r, kg))
                                     {
-                                        Items.AddPiece(got, r, kg, Wetness.Effects(Ground.FoundWater(world, agent.Tile, r, kg)));
-                                        s.Finds.Add(new Find(world.Minute, r, kg));
+                                        int pieces = (int)Math.Floor(yieldFactor); // the factor counts pieces, never sizes them
+                                        if (pieceRng.NextDouble() < yieldFactor - pieces) pieces++;
+                                        for (int i = 0; i < pieces; i++)
+                                        {
+                                            Items.AddPiece(got, r, pieceKg, Wetness.Effects(Ground.FoundWater(world, agent.Tile, r, pieceKg)));
+                                            s.Finds.Add(new Find(world.Minute, r, pieceKg));
+                                        }
                                     }
                                 }
                                 Keep(world, agent, s, got, events);
@@ -1071,7 +1101,7 @@ public static class Work
                 {
                     if (s.Minutes < s.TargetMinutes) return null;
                     if (WashingWater(world, agent, pack) is not WashedIn source) return NoWashingWaterStop;
-                    if (source == WashedIn.CarriedWater) Items.Take(pack, Resource.Water, WashLiters);
+                    if (source == WashedIn.CarriedWater) ItemEffects.TakeWater(pack, WashLiters);
                     Body.Wash(agent.Body);
                     events.Add(new Washed(world.Minute, agent.Id, agent.Tile, source));
                     return WashedReason;

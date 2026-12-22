@@ -57,8 +57,9 @@ public sealed record Exposure(
     /// No held body heat or radiant heat (item effects spec, "Exposure for things").
     public double ItemAirF => SurfaceAirF + Warmth.AirHeatF;
 
-    /// A pack's contents (Cover.Packed): nothing falls on them and no ground wets them, fording included.
-    public StandingExposure Packed => new(SurfaceAirF, Warmth.AirHeatF + Warmth.PitHeatF, WindLevel, Precipitation.None, AirDryingFactor, Warmth.AirHeatF);
+    /// A pack's contents (Cover.Packed): nothing falls on them and no ground wets them, fording included. They are as near the
+    /// fire as whoever carries them keeps to it, and no farther than what lies beside it.
+    public StandingExposure Packed(double fireProximityFactor) => new(SurfaceAirF, Warmth.AirHeatF + Warmth.PitHeatF * Math.Max(1, fireProximityFactor), WindLevel, Precipitation.None, AirDryingFactor, Warmth.AirHeatF);
     public static Exposure At(World world, TileId tile, Cover cover, double? bodyOnTheGroundWetPct = null, WeatherSample? forecastSky = null)
     {
         if (cover.Kind is CoverKind.Worn)

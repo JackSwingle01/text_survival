@@ -15,7 +15,7 @@ public class SpearsAndClubTests
     {
         void Branch() => Items.AddPiece(pack, Resource.PineBranch, 1.5);
         void Sinew() => Items.AddPiece(pack, Resource.Sinew, 0.1);
-        void Fibre() => Items.Add(pack, Resource.PlantFiber, 0.05);
+        void Fibre() => TestKit.Give(pack, Resource.PlantFiber, 0.05);
         switch (recipe)
         {
             case "staff" or "wooden_spear": Branch(); break;

@@ -20,7 +20,7 @@ public class StoneToolsTests
     static void Kit(Inventory pack, string recipe)
     {
         void Sinew() => Items.AddPiece(pack, Resource.Sinew, 0.1);
-        void Fibre() => Items.Add(pack, Resource.PlantFiber, 0.05);
+        void Fibre() => Items.AddKg(pack, Resource.PlantFiber, 0.05);
         switch (recipe)
         {
             case "crude_edge" or "stone": Items.AddPiece(pack, Resource.Stone, 0.3); break;

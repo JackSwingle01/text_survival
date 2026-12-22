@@ -627,7 +627,7 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         arm.Dress(arm.Injuries[^1], 0, null, infectionLevel: 0.62);
         var pack = Items.Pack(h.World, AgentId.Player);
         Items.AddPiece(pack, Resource.UsneaPoultice, 0.3);
-        Items.Add(pack, Resource.Usnea, 0.02);
+        Items.AddKg(pack, Resource.Usnea, 0.02);
         var v = Parse(h.View());
         output.WriteLine(string.Join("\n", v.Body.Injuries.Select(i => i.Text).Concat(v.PackVerbs.Where(x => x.Kind == "remedy").Select(x => $"{x.Label} [{x.Does!.Single()}, {x.Minutes} min]"))));
         Assert.Contains(v.Body.Injuries, i => i.Text.Contains(", festering 62%", StringComparison.Ordinal));
@@ -720,7 +720,7 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         var willow = Assert.Single(remedies, r => r.Label.StartsWith("Drink a cup of willow bark tea"));
         Assert.Equal(["eased for 6 h, 0.3 L of water"], willow.Does);
         Assert.Contains(remedies, r => r.Label.StartsWith("Drink a cup of chaga tea") && r.Does!.Single().StartsWith("feverish 50% to 20%, nourished for 6 h"));
-        Assert.Contains(remedies, r => r.Label == "Chew 30 g willow bark" && r.Does!.Single() == "eased for 3 h at 50%");
+        Assert.Contains(remedies, r => r.Label == "Chew a strip of willow bark" && r.Does!.Single() == "eased for 3 h at 50%");
         var after = Run(h, willow);
         Assert.Contains(after.Body.Effects, e => e.Name == "Eased");
     }
@@ -736,7 +736,7 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         Assert.Equal(2, remedies.Count);
         var tea = Assert.Single(remedies, r => r.Label.StartsWith("Drink a cup of pine needle tea"));
         Assert.StartsWith("soothed for 12 h, nourished for 6 h", tea.Does!.Single());
-        Assert.Contains(remedies, r => r.Label == "Chew 30 g pine needles" && r.Does!.Single() == "soothed for 6 h");
+        Assert.Contains(remedies, r => r.Label == "Chew a handful of pine needles" && r.Does!.Single() == "soothed for 6 h");
         var after = Run(h, tea);
         Assert.Contains(after.Body.Effects, e => e.Name == "Soothed");
     }
@@ -774,18 +774,19 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
 
     /// The pack shows a discrete resource by its count and a continuous one by its amount.
     [Fact]
-    public void The_pack_counts_stones_and_weighs_plant_fibre()
+    public void The_pack_counts_stones_and_tinder_and_weighs_tallow()
     {
         var h = new GameHost();
         h.NewGame(Seed);
         var pack = Items.Pack(h.World, AgentId.Player);
         Items.AddPieces(pack, Resource.Stone, [0.2, 0.3, 0.4]);
-        Items.Add(pack, Resource.PlantFiber, 0.12);
-        Items.Add(pack, Resource.Tinder, 1.2);
+        Items.AddKg(pack, Resource.Tallow, 0.12);
+        int tinder = Items.Count(pack, Resource.Tinder) + 2;
+        Items.AddPieces(pack, Resource.Tinder, [0.05, 0.05]);
         var shown = Parse(h.View()).Pack.Stacks;
         Assert.Equal("3 stones", shown.Single(s => s.Resource == "Stone").Amount);
-        Assert.Equal("120 g plant fibre", shown.Single(s => s.Resource == "PlantFiber").Amount);
-        Assert.Equal("1.4 kg tinder", shown.Single(s => s.Resource == "Tinder").Amount); // with the starting tinder
+        Assert.Equal("120 g tallow", shown.Single(s => s.Resource == "Tallow").Amount);
+        Assert.Equal($"{tinder} handfuls of tinder", shown.Single(s => s.Resource == "Tinder").Amount); // with the starting tinder
     }
 
     [Fact]
@@ -1346,11 +1347,11 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         var h = new GameHost();
         h.NewGame(Seed);
         var pack = Items.Pack(h.World, AgentId.Player);
-        Items.Add(pack, Resource.Peat, Items.PackRoomKg(pack));
+        Items.AddKg(pack, Resource.Peat, Items.PackRoomKg(pack));
         var full = Parse(h.View());
         Assert.DoesNotContain(full.Alerts, a => a.Id == "overloaded");
         Assert.Equal(full.Pack.CapacityKg, full.Pack.PackKg, 2);
-        Items.Add(pack, Resource.Peat, 1);
+        Items.AddKg(pack, Resource.Peat, 1);
         Assert.Contains(Parse(h.View()).Alerts, a => a.Id == "overloaded");
     }
 

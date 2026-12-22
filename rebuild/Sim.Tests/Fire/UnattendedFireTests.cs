@@ -41,7 +41,7 @@ public class UnattendedFireTests
         }
         var rack = Stations.Build(w, tile);
         for (int i = 0; i < 3; i++)
-            w.Racks[rack].Work.Working.Add(new Transformation { Recipe = "dry_meat", Input = Resource.RawMeat, InputKg = 1, SetBy = P });
+            w.Racks[rack].Work.Working.Add(new Transformation { Recipe = "dry_meat", Input = Resource.RawMeat, Put = TestKit.Of(Resource.RawMeat, 1), SetBy = P });
     }
 
     static double Meat(World w, TileId tile) => Stations.ExposedFood(w, tile) is { } food ? Items.Have(food, Resource.RawMeat) : 0;

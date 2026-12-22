@@ -35,13 +35,14 @@
  "Hyperthermia": { "severityPerHour": -0.5, "treatmentAboveSeverity": null, "bodyFunctions": { "Consciousness": -0.5, "Moving": -0.3 }, "holders": ["Body"] },
  // A signal only: the cooling and water it costs live in the heat balance, which can see the clothing.
  "Sweating": { "severityPerHour": -2, "treatmentAboveSeverity": null, "holders": ["Body"] },
- // Severity IS the stored wetness; the survival tick sets it on a body, the item step on a thing (items.json getsWet),
- // both by one drying rule (Wetness). On a thing (item effects spec, "Wet"), starting values: tinderLightsBelowLevel, tinder
- // this wet or wetter takes no spark; workedBelowLevel, a hide this wet or wetter is not scraped and does not cure;
- // fuelHeatLostSoakedPct and fuelCatchLostSoakedPct, the share of a fuel's flame heat and of its catching speed lost soaked
- // through, in proportion below that. Weight never changes.
+ // Severity IS the stored wetness; the survival tick sets it on a body, the item step on a thing (items.json soaksUpPerKg),
+ // both by one drying rule (Wetness). On a thing (item effects spec, "Wet"), starting values: tinderLightsBelowLevel,
+ // tinder this wet or wetter takes no spark; workedBelowLevel, a hide this wet or wetter is not scraped and does not
+ // cure; heartDryBelowLevel, wood this wet or wetter is wet to its heart, and shaves to no dry tinder;
+ // fuelHeatLostSoakedPct and fuelCatchLostSoakedPct, the share of a fuel's flame heat and of its catching speed lost
+ // soaked through, in proportion below that. Weight never changes.
  "Wet": { "severityPerHour": 0, "treatmentAboveSeverity": null, "coreTempFPerHour": -1.0, "holders": ["Body", "Item"],
-  "wet": { "tinderLightsBelowLevel": 0.3, "workedBelowLevel": 0.2, "fuelHeatLostSoakedPct": 0.5, "fuelCatchLostSoakedPct": 0.75 } },
+  "wet": { "tinderLightsBelowLevel": 0.3, "workedBelowLevel": 0.2, "heartDryBelowLevel": 0.5, "fuelHeatLostSoakedPct": 0.5, "fuelCatchLostSoakedPct": 0.75 } },
  // Severity IS the blood on you; the survival tick sets it and owns drying (it dries on its own, faster by a fire:
  // decisions/2026-11-21-no-effect-needs-a-missing-treatment.md).
  "Bloody": { "severityPerHour": 0, "treatmentAboveSeverity": null, "holders": ["Body"] },
@@ -95,19 +96,20 @@
    "airBands": [ { "belowF": 0, "factor": 0.1 }, { "belowF": 15, "factor": 0.25 }, { "belowF": 32, "factor": 0.5 }, { "belowF": 50, "factor": 1.0 },
     { "factor": 2.0 } ],
    "heldBy": "Frozen" } },
- // Meat, fish and carcasses freezing in the cold and thawing in the warm (Frozen spec, 2026-11-30-item-effects.md): a
- // half-kilo cut freezes through in an hour at 0 F (32 F from freezing), a heavier thing slower by the cube root of its
- // weight, and a holder's insulation slows it (ItemEffects). Frozen meat is slower to eat (minutes a frozen kilo) and
- // costs the body the heat to thaw and warm it (about 70% water: 0.7 × 80 to melt, plus warming to 37 C); it is half as
- // slow again to butcher and twice as slow to cook. A carcass lying still this long, frozen past frozenInAt, is frozen to
- // the ground (Conditions' Frozen in, #469); breaking it free takes breakFreeMinutes at breakFreeAtKg, by the cube root
- // of its weight. Wood, tinder and hides freeze from fromWetLevel up, by the water they hold: from stiffFromLevel tinder
- // takes no spark and a hide is not worked. meltHeatPct: melting ice
- // takes this share again of the heat that drying the same water takes (334 of 2,600 J a gram). Starting values.
+ // Whatever holds water freezing in the cold and thawing in the warm (Frozen spec, 2026-11-30-item-effects.md): a
+ // half-kilo cut freezes through in an hour at 0 F (32 F from freezing), a heavier thing slower by the cube root of
+ // its weight, and a holder's insulation slows it (ItemEffects). Frozen meat is slower to eat (minutes a frozen kilo)
+ // and costs the body the heat to thaw and warm it (about 70% water: 0.7 × 80 to melt, plus warming to 37 C); it is
+ // half as slow again to butcher and twice as slow to cook. A carcass lying still this long, frozen past frozenInAt,
+ // is frozen to the ground (Conditions' Frozen in, #469); breaking it free takes breakFreeMinutes at breakFreeAtKg,
+ // by the cube root of its weight. Hours are for what holds atWaterPct of its weight in water, as meat does, and
+ // longer the more a thing holds; under fromWaterPct it holds none to freeze. From stiffFromLevel tinder takes no
+ // spark and a hide is not worked. meltHeatPct: melting ice takes this share again of the heat that drying the same
+ // water takes (334 of 2,600 J a gram). Starting values.
  "Frozen": { "severityPerHour": 0, "treatmentAboveSeverity": null, "holders": ["Item"],
   "freezing": { "hoursThrough": 1, "atKg": 0.5, "atDeltaF": 32, "eatMinutesPerKg": 20, "eatKcalPerKg": 85, "butcherFactor": 1.5, "cookFactor": 2,
    "frozenInAt": 0.5, "freezeOnHours": 2, "breakFreeMinutes": 10, "breakFreeAtKg": 50,
-   "fromWetLevel": 0.1, "stiffFromLevel": 0.5, "meltHeatPct": 0.13 } },
+   "atWaterPct": 0.7, "fromWaterPct": 0.07, "stiffFromLevel": 0.5, "meltHeatPct": 0.13 } },
  // Water drawn from a still source while it is not ice: severity is the share of it that was, mixed by weight with what
  // else the container holds, and it never fades. Nauseous's stagnantChancePerLiter reads it. Which sources are still is
  // content: a site water's, a site stock's and a find's "stagnant". Heat clears it, in ItemEffects.MadeFrom: boiling water

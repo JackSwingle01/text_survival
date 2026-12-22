@@ -1,48 +1,21 @@
 {
   "Seed": 17,
   "FixedWeather": null,
-  "Minute": 168,
+  "Minute": 160,
   "Tiles": {
     "5,42": {
       "SnowFallenWhenDugM": 0.894550747386666
     },
-    "6,38": {
-      "Tracks": {
-        "Human": {
-          "Minute": 165,
-          "Heading": "North",
-          "Traffic": 1.2479474054868107,
-          "HeaviestIndividual": 1,
-          "DirectionX": 0,
-          "DirectionY": -0.9979474054868107,
-          "NorthSouthTraffic": 0.9979474054868107,
-          "EastWestTraffic": 0,
-          "SnowFallenM": 0.5782954326540056
-        }
-      },
-      "Pools": {
-        "0": {
-          "kind": "forage",
-          "HoursForaged": 0.04974015895986755,
-          "LastForagedMinute": 166,
-          "Grazed": {}
-        }
-      },
-      "Trodden": {
-        "Amount": 0.0010000000000000009,
-        "Minute": 165
-      }
-    },
     "6,39": {
       "Tracks": {
         "Human": {
-          "Minute": 163,
+          "Minute": 158,
           "Heading": "North",
-          "Traffic": 1.9948685137170266,
+          "Traffic": 1,
           "HeaviestIndividual": 1,
           "DirectionX": 0,
-          "DirectionY": -1.9948685137170266,
-          "NorthSouthTraffic": 1.9948685137170266,
+          "DirectionY": -1,
+          "NorthSouthTraffic": 1,
           "EastWestTraffic": 0,
           "SnowFallenM": 0.5782954326540056
         }
@@ -84,26 +57,26 @@
           "Id": 0,
           "Animal": "Hare",
           "BodyWeightKg": 2,
-          "DiedMinute": 166,
+          "DiedMinute": 158,
           "EatenBy": [
             "Fox"
           ],
-          "EffectiveHours": 0.027005876325531954,
+          "EffectiveHours": 0.027102577918179188,
           "Effects": [
             {
               "Kind": "Spoiling",
-              "Severity": 0.25101272036220745,
+              "Severity": 0.25101634667193173,
               "RequiresTreatment": false,
               "MinutesLeft": null
             },
             {
               "Kind": "Frozen",
-              "Severity": 0.5898166849407058,
+              "Severity": 0.586915024805319,
               "RequiresTreatment": false,
               "MinutesLeft": null
             }
           ],
-          "LooseMinute": 136,
+          "LooseMinute": 128,
           "Remaining": {
             "RawMeat": 0.7150000000000001,
             "RawFat": 0.132,
@@ -124,7 +97,7 @@
       ],
       "SmallGame": {
         "TakenLevel": 0.18961572332284712,
-        "Minute": 166
+        "Minute": 158
       }
     },
     "7,41": {
@@ -132,11 +105,11 @@
         "Human": {
           "Minute": 148,
           "Heading": "West",
-          "Traffic": 3.5639054621640174,
+          "Traffic": 3.565817764847588,
           "HeaviestIndividual": 1,
           "DirectionX": -1,
-          "DirectionY": -0.9000090244248917,
-          "NorthSouthTraffic": 0.9000090244248917,
+          "DirectionY": -0.9019015974597088,
+          "NorthSouthTraffic": 0.9019015974597088,
           "EastWestTraffic": 1,
           "SnowFallenM": 0.5782954326540056
         }
@@ -144,36 +117,67 @@
       "Pools": {
         "0": {
           "kind": "forage",
-          "HoursForaged": 0.19839106875925314,
-          "LastForagedMinute": 137,
+          "HoursForaged": 0.18187116730006028,
+          "LastForagedMinute": 135,
           "Grazed": {}
         },
         "1": {
           "kind": "trees",
-          "MinutesWorked": 3.7655546151516712,
+          "MinutesWorked": 1.110518071337498,
           "Felled": 1,
           "ClearedMinute": 0,
           "Trunk": [
-            4.079083811917469,
-            4.357850351727657,
-            4.099168240265693,
-            4.262922431281526,
-            4.396476386626394,
-            4.281244758734676,
-            3.8206415678914474,
-            4.266877803266583,
-            3.674005428550725
+            2.3808659087158923,
+            2.660690749931136,
+            2.5607373361886654,
+            2.545233385953601,
+            2.6959637343371394,
+            2.4580202972418457,
+            2.325329387246881,
+            2.7481793742275418
           ],
-          "TrunkWood": "OakFirewood",
-          "TrunkPieces": 10
+          "TrunkWood": "PineFirewood",
+          "TrunkPieces": 9
         }
       },
+      "Pile": {
+        "Amounts": {},
+        "Pieces": {
+          "BirchBranch": [
+            3.4185026001076135
+          ]
+        },
+        "PieceEffects": {
+          "BirchBranch": [
+            [
+              {
+                "Kind": "Wet",
+                "Severity": 0.5705081603073743,
+                "RequiresTreatment": false,
+                "MinutesLeft": null
+              },
+              {
+                "Kind": "Frozen",
+                "Severity": 0.24188301960708358,
+                "RequiresTreatment": false,
+                "MinutesLeft": null
+              }
+            ]
+          ]
+        },
+        "Gear": []
+      },
+      "PileCause": {
+        "Who": 1,
+        "What": "dropped by Grog, pack full"
+      },
+      "PileId": 1,
       "Carcasses": [
         {
           "Id": 1,
           "Animal": "Hare",
           "BodyWeightKg": 2,
-          "DiedMinute": 108,
+          "DiedMinute": 100,
           "EffectiveHours": 0,
           "Effects": [],
           "Remaining": {
@@ -200,14 +204,14 @@
     "7,42": {
       "Tracks": {
         "Human": {
-          "Minute": 165,
+          "Minute": 150,
           "Heading": "West",
-          "Traffic": 4.596531309926279,
+          "Traffic": 4.632288599900249,
           "HeaviestIndividual": 1,
-          "DirectionX": -0.03616734217411597,
-          "DirectionY": -0.8920438481077606,
-          "NorthSouthTraffic": 0.8920438481077606,
-          "EastWestTraffic": 1.7987905921458764,
+          "DirectionX": -0.03603221522541544,
+          "DirectionY": -0.9064224454086808,
+          "NorthSouthTraffic": 0.9064224454086808,
+          "EastWestTraffic": 1.8235576385298955,
           "SnowFallenM": 0.822263818304911
         }
       },
@@ -219,21 +223,24 @@
           "Grazed": {
             "grass": {
               "Level": 0.3,
-              "Minute": 166
+              "Minute": 158
             },
             "PineBranch": {
               "Level": 0.5,
-              "Minute": 166
+              "Minute": 158
             }
           }
         }
       },
       "Pile": {
-        "Amounts": {
-          "Tinder": 0.22336304845685478,
-          "PlantFiber": 0.20546597889228635
-        },
+        "Amounts": {},
         "Pieces": {
+          "Tinder": [
+            0.0478604545207478,
+            0.0478604545207478,
+            0.05,
+            0.05
+          ],
           "Stick": [
             0.25,
             0.3,
@@ -243,6 +250,10 @@
           "PineBranch": [
             1.6666666666666667,
             1.6666666666666667
+          ],
+          "PlantFiber": [
+            0.09339362676922106,
+            0.09339362676922106
           ]
         },
         "Gear": [
@@ -251,15 +262,16 @@
             "Durability": 100,
             "MaxDurability": 100,
             "MadeOf": {
-              "Amounts": {
-                "PlantFiber": 0.05
-              },
+              "Amounts": {},
               "Pieces": {
                 "PineBranch": [
                   1.6666666666666667
                 ],
                 "Stone": [
                   0.4
+                ],
+                "PlantFiber": [
+                  0.1
                 ]
               },
               "Gear": []
@@ -273,8 +285,8 @@
       },
       "PileId": 0,
       "Trodden": {
-        "Amount": 0.0025303482350943485,
-        "Minute": 165
+        "Amount": 0.0022759277342572215,
+        "Minute": 150
       },
       "SnowTaken": {
         "WaterM": 2E-07,
@@ -302,7 +314,7 @@
           "Id": 2,
           "Animal": "Human",
           "BodyWeightKg": 70,
-          "DiedMinute": -8832,
+          "DiedMinute": -8840,
           "Cause": {
             "What": "the cold"
           },
@@ -324,9 +336,9 @@
     "19,42": {
       "Tracks": {
         "Wolf": {
-          "Minute": 165,
+          "Minute": 150,
           "Heading": "North",
-          "Traffic": 5.0268901649958355,
+          "Traffic": 4.60149944836382,
           "HeaviestIndividual": 0.8017837257372732,
           "DirectionX": 0,
           "DirectionY": 0,
@@ -336,15 +348,15 @@
         }
       },
       "Trodden": {
-        "Amount": 0.010116337973098966,
-        "Minute": 165
+        "Amount": 0.009271129266705924,
+        "Minute": 150
       }
     },
     "97,30": {
       "Pools": {
         "2": {
           "kind": "den",
-          "RaidedMinute": 108
+          "RaidedMinute": 100
         }
       }
     }
@@ -594,12 +606,12 @@
                     "Who": 1,
                     "What": "a knife"
                   },
-                  "Dealt": 166,
+                  "Dealt": 158,
                   "Damage": {
                     "Skin": 0.6,
-                    "Muscle": 0.10970051787643631
+                    "Muscle": 0.10967789245434545
                   },
-                  "BleedingLevel": 0.027164062145172353,
+                  "BleedingLevel": 0.027161347094521452,
                   "Dressed": {
                     "Remedy": "MossBandage",
                     "MinutesLeft": 1198
@@ -699,16 +711,16 @@
               "Injuries": []
             }
           ],
-          "BloodPct": 0.999715354637,
+          "BloodPct": 0.9997153898926002,
           "StructuralKg": 34,
-          "FatKg": 8.823118996326363,
+          "FatKg": 8.829686404984372,
           "MuscleKg": 25.84,
-          "CoreTempF": 98.99159970815813,
+          "CoreTempF": 98.97540377042253,
           "WetTold": false,
           "CaloriesKcal": 1996.9239072253029,
-          "SleepDebtMinutes": 228,
-          "HydrationMl": 2704.4651996973907,
-          "CompanyPct": 0.9895833333333339,
+          "SleepDebtMinutes": 220,
+          "HydrationMl": 2720.640369647644,
+          "CompanyPct": 0.9937500000000004,
           "MinutesWithoutHunger": 1442,
           "ClothingHeatBufferPct": 1,
           "Effects": [
@@ -761,7 +773,7 @@
               "MinutesLeft": null
             }
           ],
-          "WoundsLivedThroughMinute": 168,
+          "WoundsLivedThroughMinute": 160,
           "Worn": [
             {
               "Kind": "worn_fur_chest_wrap",
@@ -794,76 +806,76 @@
           "SearchHours": {},
           "Places": {
             "3,41": {
-              "SeenMinute": 165,
+              "SeenMinute": 150,
               "Trees": true
             },
             "3,42": {
-              "SeenMinute": 165,
+              "SeenMinute": 150,
               "Trees": true
             },
             "3,43": {
-              "SeenMinute": 165,
+              "SeenMinute": 150,
               "Trees": true
             },
             "4,40": {
-              "SeenMinute": 165,
+              "SeenMinute": 150,
               "Trees": true
             },
             "4,41": {
-              "SeenMinute": 165,
+              "SeenMinute": 150,
               "Trees": true
             },
             "4,42": {
-              "SeenMinute": 166,
+              "SeenMinute": 158,
               "Trees": true
             },
             "4,43": {
-              "SeenMinute": 165,
+              "SeenMinute": 150,
               "Trees": true
             },
             "4,44": {
-              "SeenMinute": 165,
+              "SeenMinute": 150,
               "Trees": true
             },
             "5,39": {
-              "SeenMinute": 165,
+              "SeenMinute": 150,
               "Trees": true
             },
             "5,40": {
-              "SeenMinute": 165,
+              "SeenMinute": 150,
               "Trees": true
             },
             "5,41": {
-              "SeenMinute": 166,
+              "SeenMinute": 158,
               "Trees": true
             },
             "5,43": {
-              "SeenMinute": 166,
+              "SeenMinute": 158,
               "Trees": true
             },
             "5,44": {
-              "SeenMinute": 165,
+              "SeenMinute": 150,
               "Trees": true
             },
             "5,45": {
-              "SeenMinute": 165,
+              "SeenMinute": 150,
               "Trees": true
             },
             "6,39": {
-              "SeenMinute": 165,
+              "SeenMinute": 150,
               "Trees": true
             },
             "6,40": {
-              "SeenMinute": 166,
+              "SeenMinute": 158,
               "Trees": true
             },
             "6,41": {
-              "SeenMinute": 166,
+              "SeenMinute": 158,
               "Trees": true,
               "Snare": {
                 "Gear": "simple_snare",
                 "Found": "Broken",
-                "Minute": -732,
+                "Minute": -740,
                 "By": "Hyena"
               },
               "Signs": [
@@ -875,58 +887,58 @@
                     "TrailDirection": null
                   },
                   "Kind": "Prints",
-                  "MadeMinute": 153,
+                  "MadeMinute": 148,
                   "Prints": {
                     "Maker": "Human",
-                    "FreshnessPct": 0.9894283280690143,
-                    "Traffic": 2,
-                    "Pattern": "Mixed",
-                    "Heading": "North",
-                    "AgeMinutes": 12,
-                    "Depth": 1.1649592571103904,
-                    "NorthSouthTraffic": 1,
+                    "FreshnessPct": 0.9979474054868107,
+                    "Traffic": 1,
+                    "Pattern": "Heading",
+                    "Heading": "West",
+                    "AgeMinutes": 2,
+                    "Depth": 1,
+                    "NorthSouthTraffic": 0,
                     "EastWestTraffic": 1
                   }
                 }
               ]
             },
             "6,42": {
-              "SeenMinute": 166,
+              "SeenMinute": 158,
               "Carcasses": [
                 {
                   "Id": 0,
                   "Animal": "Hare",
-                  "DiedMinute": 166
+                  "DiedMinute": 158
                 }
               ]
             },
             "6,43": {
-              "SeenMinute": 166,
+              "SeenMinute": 158,
               "Trees": true
             },
             "6,44": {
-              "SeenMinute": 166,
+              "SeenMinute": 158,
               "Trees": true
             },
             "6,45": {
-              "SeenMinute": 165,
+              "SeenMinute": 150,
               "Trees": true
             },
             "7,39": {
-              "SeenMinute": 165,
+              "SeenMinute": 150,
               "Trees": true
             },
             "7,40": {
-              "SeenMinute": 166,
+              "SeenMinute": 158,
               "Trees": true
             },
             "7,41": {
-              "SeenMinute": 166,
+              "SeenMinute": 158,
               "Trees": true,
               "Snare": {
                 "Gear": "sinew_snare",
                 "Found": "Set",
-                "Minute": -432
+                "Minute": -440
               },
               "Signs": [
                 {
@@ -937,8 +949,8 @@
                     "TrailDirection": null
                   },
                   "Kind": "WorkedGround",
-                  "MadeMinute": 137,
-                  "Level": 0.28
+                  "MadeMinute": 135,
+                  "Level": 0.27
                 },
                 {
                   "LocationFeature": {
@@ -953,6 +965,15 @@
                 },
                 {
                   "LocationFeature": {
+                    "Kind": "Pile",
+                    "Tile": "7,41",
+                    "Index": 1,
+                    "TrailDirection": null
+                  },
+                  "Kind": "Pile"
+                },
+                {
+                  "LocationFeature": {
                     "Kind": "Track",
                     "Tile": "7,41",
                     "Index": 0,
@@ -962,12 +983,12 @@
                   "MadeMinute": 148,
                   "Prints": {
                     "Maker": "Human",
-                    "FreshnessPct": 0.986367862484334,
+                    "FreshnessPct": 0.9924277221744475,
                     "Traffic": 4,
                     "Pattern": "Mixed",
                     "Heading": "West",
-                    "AgeMinutes": 18,
-                    "Depth": 1.35513235525055,
+                    "AgeMinutes": 10,
+                    "Depth": 1.3553349206647434,
                     "NorthSouthTraffic": 1,
                     "EastWestTraffic": 1
                   }
@@ -975,11 +996,11 @@
               ]
             },
             "7,42": {
-              "SeenMinute": 168,
-              "VisitedMinute": 168,
-              "ForageDensity": 0.33591552874461844,
+              "SeenMinute": 160,
+              "VisitedMinute": 160,
+              "ForageDensity": 0.33588861492292255,
               "Fire": "Igniting",
-              "FireHours": 0,
+              "FireHours": 0.2,
               "Station": {
                 "Stage": "Ready",
                 "What": "DriedMeat"
@@ -992,8 +1013,10 @@
                 "PlantFiber": 0.2
               },
               "PileLightestKg": {
+                "Tinder": 0.0478604545207478,
                 "Stick": 0.25,
-                "PineBranch": 1.6666666666666667
+                "PineBranch": 1.6666666666666667,
+                "PlantFiber": 0.09339362676922106
               },
               "Shelter": "Overhang",
               "Bedding": "Sleeping area",
@@ -1018,7 +1041,7 @@
                     "TrailDirection": null
                   },
                   "Kind": "Grazed",
-                  "MadeMinute": 166,
+                  "MadeMinute": 158,
                   "Level": 0.5
                 },
                 {
@@ -1057,15 +1080,15 @@
                     "TrailDirection": null
                   },
                   "Kind": "Prints",
-                  "MadeMinute": 165,
+                  "MadeMinute": 150,
                   "Prints": {
                     "Maker": "Human",
-                    "FreshnessPct": 0.9976433997015126,
+                    "FreshnessPct": 0.9921625667217031,
                     "Traffic": 5,
                     "Pattern": "EastWest",
                     "Heading": "North",
-                    "AgeMinutes": 3,
-                    "Depth": 1.4575809055641367,
+                    "AgeMinutes": 10,
+                    "Depth": 1.460910085888207,
                     "NorthSouthTraffic": 1,
                     "EastWestTraffic": 2
                   }
@@ -1078,7 +1101,7 @@
                     "TrailDirection": "South"
                   },
                   "Kind": "Trail",
-                  "MadeMinute": 166,
+                  "MadeMinute": 158,
                   "Tier": "Path"
                 },
                 {
@@ -1094,32 +1117,32 @@
               ]
             },
             "7,43": {
-              "SeenMinute": 166,
+              "SeenMinute": 158,
               "Trees": true
             },
             "7,44": {
-              "SeenMinute": 166,
+              "SeenMinute": 158,
               "Trees": true,
               "Shelter": "Lean-to"
             },
             "7,45": {
-              "SeenMinute": 165,
+              "SeenMinute": 150,
               "Trees": true
             },
             "8,39": {
-              "SeenMinute": 165,
+              "SeenMinute": 150,
               "Trees": true
             },
             "8,40": {
-              "SeenMinute": 166,
+              "SeenMinute": 158,
               "Trees": true
             },
             "8,41": {
-              "SeenMinute": 166,
+              "SeenMinute": 158,
               "Trees": true
             },
             "8,42": {
-              "SeenMinute": 166,
+              "SeenMinute": 158,
               "VisitedMinute": 61,
               "Trees": true,
               "ForageDensity": 1.1294334018947862,
@@ -1136,11 +1159,11 @@
                   "MadeMinute": 62,
                   "Prints": {
                     "Maker": "Human",
-                    "FreshnessPct": 0.912945987224549,
+                    "FreshnessPct": 0.9196424497457375,
                     "Traffic": 2,
                     "Pattern": "EastWest",
                     "Heading": "West",
-                    "AgeMinutes": 104,
+                    "AgeMinutes": 96,
                     "Depth": 1.2260769065425938,
                     "NorthSouthTraffic": 0,
                     "EastWestTraffic": 2
@@ -1149,68 +1172,68 @@
               ]
             },
             "8,43": {
-              "SeenMinute": 166,
+              "SeenMinute": 158,
               "Trees": true
             },
             "8,44": {
-              "SeenMinute": 166,
+              "SeenMinute": 158,
               "Trees": true
             },
             "8,45": {
-              "SeenMinute": 165,
+              "SeenMinute": 150,
               "Trees": true
             },
             "9,39": {
-              "SeenMinute": 165,
+              "SeenMinute": 150,
               "Trees": true
             },
             "9,40": {
-              "SeenMinute": 165,
+              "SeenMinute": 150,
               "Trees": true
             },
             "9,41": {
-              "SeenMinute": 166,
+              "SeenMinute": 158,
               "Trees": true
             },
             "9,42": {
-              "SeenMinute": 166,
+              "SeenMinute": 158,
               "Trees": true
             },
             "9,43": {
-              "SeenMinute": 166,
+              "SeenMinute": 158,
               "Trees": true
             },
             "9,44": {
-              "SeenMinute": 165,
+              "SeenMinute": 150,
               "Trees": true
             },
             "9,45": {
-              "SeenMinute": 165,
+              "SeenMinute": 150,
               "Trees": true
             },
             "10,40": {
-              "SeenMinute": 165,
+              "SeenMinute": 150,
               "Trees": true
             },
             "10,41": {
-              "SeenMinute": 165,
+              "SeenMinute": 150,
               "Trees": true
             },
             "10,42": {
-              "SeenMinute": 168,
-              "VisitedMinute": 168,
-              "HeardMinute": 138,
+              "SeenMinute": 160,
+              "VisitedMinute": 160,
+              "HeardMinute": 130,
               "Carcasses": [
                 {
                   "Id": 7,
                   "Animal": "Caribou",
-                  "DiedMinute": -8832,
+                  "DiedMinute": -8840,
                   "Bones": true
                 },
                 {
                   "Id": 8,
                   "Animal": "Caribou",
-                  "DiedMinute": 108,
+                  "DiedMinute": 100,
                   "Read": {
                     "Wounds": [
                       {
@@ -1226,7 +1249,7 @@
               ],
               "Bodies": [
                 {
-                  "DiedMinute": -432,
+                  "DiedMinute": -440,
                   "Read": {
                     "Wounds": [],
                     "Look": "Frozen",
@@ -1238,11 +1261,11 @@
               "Cache": true,
               "SmallGame": {
                 "Density": 0.45,
-                "Minute": 48
+                "Minute": 40
               }
             },
             "11,44": {
-              "SeenMinute": 165,
+              "SeenMinute": 150,
               "Water": true
             },
             "11,45": {
@@ -1255,7 +1278,7 @@
               "Tile": "10,42",
               "Species": "Human",
               "Count": 1,
-              "Minute": 143,
+              "Minute": 135,
               "Activity": "travel",
               "Toward": "7,42"
             },
@@ -1263,7 +1286,7 @@
               "Tile": "19,42",
               "Species": "Wolf",
               "Count": 2,
-              "Minute": 128,
+              "Minute": 120,
               "Threat": true,
               "Goal": "Food",
               "Step": "Wait",
@@ -1272,15 +1295,39 @@
               ]
             }
           },
-          "Explored": "224x82:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA4AMAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPAHAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD4fwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\u002BH8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPh/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADwfwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA4AsAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==:pQAAAAAAAAALAQAAAAAApQAAAAAAAAALAQAAAAAApQAAAAAAAAALAQAAAAAApQAAAAAAAAALAQAAAAAApQAAAAAAAAALAQAAAAAApQAAAAAAAAALAQAAAAAApQAAAAAAAAALAQAAAAAApgAAAAAAAAALAQAAAAAApgAAAAAAAAALAQAAAAAApgAAAAAAAAALAQAAAAAApQAAAAAAAAALAQAAAAAApQAAAAAAAAALAQAAAAAApQAAAAAAAAALAQAAAAAApQAAAAAAAAALAQAAAAAApgAAAAAAAAALAQAAAAAApgAAAAAAAAALAQAAAAAApgAAAAAAAAALAQAAAAAApgAAAAAAAAALAQAAAAAApgAAAAAAAAALAQAAAAAApQAAAAAAAAALAQAAAAAAPAAAAAAAAAAXAQAAAAAAPAAAAAAAAAAXAQAAAAAAPAAAAAAAAAAXAQAAAAAAPAAAAAAAAAAHAQAAAAAApQAAAAAAAAALAQAAAAAApgAAAAAAAAALAQAAAAAApgAAAAAAAAABAQAAAAAApgAAAAAAAAABAQAAAAAApgAAAAAAAAAUQQAAAAAApgAAAAAAAAALAQAAAAAApgAAAAAAAAALAQAAAAAApQAAAAAAAAAZAQAAAAAApQAAAAAAAAAZAQAAAAAApQAAAAAAAAAZAQAAAAAAPAAAAAAAAAAXAQAAAAAAPAAAAAAAAAAHAQAAAAAApQAAAAAAAAALAQAAAAAApQAAAAAAAAALAQAAAAAApgAAAAAAAAALAQAAAAAApgAAAAAAAAALAQAAAAAApgAAAAAAAAALAQAAAAAApgAAAAAAAAALAQAAAAAApgAAAAAAAAALAQAAAAAApQAAAAAAAAAZAQAAAAAApQAAAAAAAAAZAQAAAAAApQAAAAAAAAAZAQAAAAAAPAAAAAAAAAAXAQAAAAAAPAAAAAAAAAAXAQAAAAAApQAAAAAAAAALAQAAAAAApQAAAAAAAAALAQAAAAAApgAAAAAAAAALAQAAAAAApgAAAAAAAAALAQAAAAAApgAAAAAAAAALAQAAAAAApQAAAAAAAAALAQAAAAAApQAAAAAAAAAZAQAAAAAApQAAAAAANQALAQAAAAEAPAAAAAAAAAAXAQAAAAAAPAAAAAAAAAAXAQAAAAAAPAAAAAAAAAAXAQAAAAAApQAAAAAAAAALAQAAAAAApQAAAAAAAAALAQAAAAAApQAAAAAAAAALAQAAAAAApQAAAAAAAAALAQAAAAAApQAAAAAAAAALAQAAAAAAPAAAAAAAMQEAAQAAAAAA"
+          "Explored": "224x82:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA4AMAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPAHAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD4fwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\u002BH8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPh/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADwfwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA4AsAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==:lgAAAAAAAAALAQAAAAAAlgAAAAAAAAALAQAAAAAAlgAAAAAAAAALAQAAAAAAlgAAAAAAAAALAQAAAAAAlgAAAAAAAAALAQAAAAAAlgAAAAAAAAALAQAAAAAAlgAAAAAAAAALAQAAAAAAngAAAAAAAAALAQAAAAAAngAAAAAAAAALAQAAAAAAngAAAAAAAAALAQAAAAAAlgAAAAAAAAALAQAAAAAAlgAAAAAAAAALAQAAAAAAlgAAAAAAAAALAQAAAAAAlgAAAAAAAAALAQAAAAAAngAAAAAAAAALAQAAAAAAngAAAAAAAAALAQAAAAAAngAAAAAAAAALAQAAAAAAngAAAAAAAAALAQAAAAAAngAAAAAAAAALAQAAAAAAlgAAAAAAAAALAQAAAAAAPAAAAAAAAAAXAQAAAAAAPAAAAAAAAAAXAQAAAAAAPAAAAAAAAAAXAQAAAAAAPAAAAAAAAAAHAQAAAAAAlgAAAAAAAAALAQAAAAAAngAAAAAAAAALAQAAAAAAngAAAAAAAAABAQAAAAAAngAAAAAAAAABAQAAAAAAngAAAAAAAAAUQQAAAAAAngAAAAAAAAALAQAAAAAAngAAAAAAAAALAQAAAAAAlgAAAAAAAAAYAQAAAAAAlgAAAAAAAAAYAQAAAAAAlgAAAAAAAAAYAQAAAAAAPAAAAAAAAAAXAQAAAAAAPAAAAAAAAAAHAQAAAAAAlgAAAAAAAAALAQAAAAAAlgAAAAAAAAALAQAAAAAAngAAAAAAAAALAQAAAAAAngAAAAAAAAALAQAAAAAAngAAAAAAAAALAQAAAAAAngAAAAAAAAALAQAAAAAAngAAAAAAAAALAQAAAAAAlgAAAAAAAAAYAQAAAAAAlgAAAAAAAAAYAQAAAAAAlgAAAAAAAAAYAQAAAAAAPAAAAAAAAAAXAQAAAAAAPAAAAAAAAAAXAQAAAAAAlgAAAAAAAAALAQAAAAAAlgAAAAAAAAALAQAAAAAAngAAAAAAAAALAQAAAAAAngAAAAAAAAALAQAAAAAAngAAAAAAAAALAQAAAAAAlgAAAAAAAAALAQAAAAAAlgAAAAAAAAAYAQAAAAAAlgAAAAAANQALAQAAAAIAPAAAAAAAAAAXAQAAAAAAPAAAAAAAAAAXAQAAAAAAPAAAAAAAAAAXAQAAAAAAlgAAAAAAAAALAQAAAAAAlgAAAAAAAAALAQAAAAAAlgAAAAAAAAALAQAAAAAAlgAAAAAAAAALAQAAAAAAlgAAAAAAAAALAQAAAAAAPAAAAAAAMQEAAQAAAAAA"
         },
         "Pack": {
-          "Amounts": {
-            "Tinder": 0.18000000000000002,
-            "BirchBark": 1,
-            "Berries": 0.2
-          },
+          "Amounts": {},
           "Pieces": {
+            "Tinder": [
+              0.04,
+              0.04,
+              0.05,
+              0.05
+            ],
+            "BirchBark": [
+              0.05,
+              0.05,
+              0.05,
+              0.05,
+              0.05,
+              0.05,
+              0.05,
+              0.05,
+              0.05,
+              0.05,
+              0.05,
+              0.05,
+              0.05,
+              0.05,
+              0.05,
+              0.05,
+              0.05,
+              0.05,
+              0.05,
+              0.05
+            ],
             "Stick": [
               0.30303030303030304,
               0.30303030303030304,
@@ -1319,6 +1366,7 @@
             "BirchBranch": [
               2,
               2,
+              2,
               2
             ],
             "Bone": [
@@ -1337,14 +1385,50 @@
             "RawFish": [
               0.5
             ],
+            "Berries": [
+              0.1,
+              0.1
+            ],
+            "Stone": [
+              0.5
+            ],
             "SealedBandage": [
-              0.3
+              0.28500000000000003
             ],
             "ChagaTea": [
               0.4
             ]
           },
           "PieceEffects": {
+            "BirchBark": [
+              [],
+              [],
+              [],
+              [],
+              [],
+              [],
+              [],
+              [],
+              [],
+              [
+                {
+                  "Kind": "Wet",
+                  "Severity": 0.4,
+                  "RequiresTreatment": false,
+                  "MinutesLeft": null
+                }
+              ],
+              [],
+              [],
+              [],
+              [],
+              [],
+              [],
+              [],
+              [],
+              [],
+              []
+            ],
             "RawMeat": [
               [
                 {
@@ -1367,35 +1451,35 @@
               [
                 {
                   "Kind": "Spoiling",
-                  "Severity": 0.0007040946746808422,
+                  "Severity": 0.0007173719203188266,
                   "RequiresTreatment": false,
                   "MinutesLeft": null
                 },
                 {
                   "Kind": "Frozen",
-                  "Severity": 0.7775292727227164,
+                  "Severity": 0.7695599991070938,
                   "RequiresTreatment": false,
                   "MinutesLeft": null
                 }
               ]
-            ]
-          },
-          "AmountEffects": {
-            "BirchBark": [
-              {
-                "Kind": "Wet",
-                "Severity": 0.020000000000000004,
-                "RequiresTreatment": false,
-                "MinutesLeft": null
-              }
             ],
             "Berries": [
-              {
-                "Kind": "Spoiling",
-                "Severity": 0.300625,
-                "RequiresTreatment": false,
-                "MinutesLeft": null
-              }
+              [
+                {
+                  "Kind": "Spoiling",
+                  "Severity": 0.300625,
+                  "RequiresTreatment": false,
+                  "MinutesLeft": null
+                }
+              ],
+              [
+                {
+                  "Kind": "Spoiling",
+                  "Severity": 0.300625,
+                  "RequiresTreatment": false,
+                  "MinutesLeft": null
+                }
+              ]
             ]
           },
           "Gear": [
@@ -1446,24 +1530,6 @@
             }
           ],
           "Projects": [
-            {
-              "Recipe": "stone_club",
-              "MinutesDone": 8,
-              "Materials": {
-                "Amounts": {
-                  "PlantFiber": 0.05
-                },
-                "Pieces": {
-                  "BirchBranch": [
-                    2
-                  ],
-                  "Stone": [
-                    0.5
-                  ]
-                },
-                "Gear": []
-              }
-            },
             {
               "Recipe": "mend",
               "Target": "hide_gloves",
@@ -1516,7 +1582,7 @@
           },
           "Crafting": {
             "Level": 0,
-            "Xp": 0.9333333333333332
+            "Xp": 0.6666666666666666
           }
         }
       },
@@ -1541,7 +1607,7 @@
     },
     "1": {
       "Id": 1,
-      "Tile": "6,38",
+      "Tile": "6,39",
       "Species": "Human",
       "Members": [
         {
@@ -1861,30 +1927,30 @@
           "StructuralKg": 34,
           "FatKg": 11.449394004618185,
           "MuscleKg": 25.84,
-          "CoreTempF": 99.74480439764255,
+          "CoreTempF": 99.7417700807194,
           "WetTold": false,
-          "CaloriesKcal": 748.2761122222191,
+          "CaloriesKcal": 784.0669899999971,
           "SleepDebtMinutes": 2840.1875,
-          "HydrationMl": 2160.4887933448194,
-          "CompanyPct": 0.9921875000000004,
-          "MinutesWithoutHunger": 168,
-          "ClothingHeatBufferPct": 0.8832427581122392,
+          "HydrationMl": 2206.8354846580355,
+          "CompanyPct": 0.9963541666666669,
+          "MinutesWithoutHunger": 160,
+          "ClothingHeatBufferPct": 0.8826200437983068,
           "Effects": [
             {
               "Kind": "Sore",
-              "Severity": 0.01920666666666658,
+              "Severity": 0.018213333333333265,
               "RequiresTreatment": false,
               "MinutesLeft": null
             },
             {
               "Kind": "Dirty",
-              "Severity": 0.06608862066551802,
+              "Severity": 0.06230950708975212,
               "RequiresTreatment": false,
               "MinutesLeft": null
             },
             {
               "Kind": "Sweating",
-              "Severity": 0.19801105836656419,
+              "Severity": 0.19731122400939682,
               "RequiresTreatment": false,
               "MinutesLeft": null
             },
@@ -1901,7 +1967,7 @@
               "MinutesLeft": null
             }
           ],
-          "WoundsLivedThroughMinute": 168,
+          "WoundsLivedThroughMinute": 160,
           "Worn": [
             {
               "Kind": "worn_fur_chest_wrap",
@@ -1951,7 +2017,7 @@
             "Kind": "Warmth"
           },
           "Priority": "Need",
-          "StartedMinute": 166,
+          "StartedMinute": 158,
           "TimeLimitMinutes": 90
         },
         "AskedGoal": {
@@ -1966,9 +2032,9 @@
             "DueMinute": 334,
             "Index": 0,
             "Focus": "Food",
-            "Kg": 1.5206458459782073,
-            "WorkMinutes": 30,
-            "CarryKg": 1.9712401390956882,
+            "Kg": 1.520686583676422,
+            "WorkMinutes": 60,
+            "CarryKg": null,
             "Fetches": [
               "RawMeat",
               "CookedMeat",
@@ -2025,24 +2091,18 @@
           "kind": "full",
           "Discovered": [],
           "SearchHours": {
-            "6,38#2": 0.06041666666666666,
-            "6,38#3": 0.06041666666666666,
-            "6,39#2": 0.020833333333333332,
-            "6,39#3": 0.020833333333333332,
+            "6,39#2": 0.010416666666666666,
+            "6,39#3": 0.010416666666666666,
             "6,41#2": 0.020833333333333332,
-            "7,41#2": 1.0182162710277165
+            "7,41#2": 1.0182671732040758
           },
           "Places": {
-            "3,37": {
-              "SeenMinute": 165,
-              "Trees": true
-            },
             "3,38": {
-              "SeenMinute": 165,
+              "SeenMinute": 158,
               "Trees": true
             },
             "3,39": {
-              "SeenMinute": 165,
+              "SeenMinute": 158,
               "Trees": true
             },
             "3,40": {
@@ -2065,24 +2125,20 @@
               "SeenMinute": 150,
               "Trees": true
             },
-            "4,36": {
-              "SeenMinute": 165,
-              "Trees": true
-            },
             "4,37": {
-              "SeenMinute": 165,
+              "SeenMinute": 158,
               "Trees": true
             },
             "4,38": {
-              "SeenMinute": 165,
+              "SeenMinute": 158,
               "Trees": true
             },
             "4,39": {
-              "SeenMinute": 165,
+              "SeenMinute": 158,
               "Trees": true
             },
             "4,40": {
-              "SeenMinute": 165,
+              "SeenMinute": 158,
               "Trees": true
             },
             "4,41": {
@@ -2101,32 +2157,28 @@
               "SeenMinute": 150,
               "Trees": true
             },
-            "5,35": {
-              "SeenMinute": 165,
-              "Trees": true
-            },
             "5,36": {
-              "SeenMinute": 165,
+              "SeenMinute": 158,
               "Trees": true
             },
             "5,37": {
-              "SeenMinute": 165,
+              "SeenMinute": 158,
               "Trees": true
             },
             "5,38": {
-              "SeenMinute": 165,
+              "SeenMinute": 158,
               "Trees": true
             },
             "5,39": {
-              "SeenMinute": 165,
+              "SeenMinute": 158,
               "Trees": true
             },
             "5,40": {
-              "SeenMinute": 165,
+              "SeenMinute": 158,
               "Trees": true
             },
             "5,41": {
-              "SeenMinute": 165,
+              "SeenMinute": 158,
               "Trees": true
             },
             "5,43": {
@@ -2141,35 +2193,34 @@
               "SeenMinute": 30,
               "Trees": true
             },
-            "6,35": {
-              "SeenMinute": 165,
-              "Trees": true
-            },
             "6,36": {
-              "SeenMinute": 165,
+              "SeenMinute": 158,
               "Trees": true
             },
             "6,37": {
-              "SeenMinute": 165,
+              "SeenMinute": 158,
               "Trees": true
             },
             "6,38": {
-              "SeenMinute": 163,
-              "VisitedMinute": 163,
+              "SeenMinute": 158,
+              "Trees": true
+            },
+            "6,39": {
+              "SeenMinute": 158,
+              "VisitedMinute": 158,
               "Trees": true,
-              "ForageDensity": 2,
-              "SearchedHours": 0.06041666666666666,
-              "Foraged": true,
+              "ForageDensity": 0.8971578621772894,
+              "SearchedHours": 0.010416666666666666,
               "Signs": [
                 {
                   "LocationFeature": {
                     "Kind": "Track",
-                    "Tile": "6,38",
+                    "Tile": "6,39",
                     "Index": 0,
                     "TrailDirection": null
                   },
                   "Kind": "Prints",
-                  "MadeMinute": 163,
+                  "MadeMinute": 158,
                   "Prints": {
                     "Maker": "Human",
                     "FreshnessPct": 1,
@@ -2184,38 +2235,8 @@
                 }
               ]
             },
-            "6,39": {
-              "SeenMinute": 165,
-              "VisitedMinute": 158,
-              "Trees": true,
-              "ForageDensity": 0.8971578621772894,
-              "SearchedHours": 0.020833333333333332,
-              "Signs": [
-                {
-                  "LocationFeature": {
-                    "Kind": "Track",
-                    "Tile": "6,39",
-                    "Index": 0,
-                    "TrailDirection": null
-                  },
-                  "Kind": "Prints",
-                  "MadeMinute": 163,
-                  "Prints": {
-                    "Maker": "Human",
-                    "FreshnessPct": 0.9982380546781691,
-                    "Traffic": 2,
-                    "Pattern": "Heading",
-                    "Heading": "North",
-                    "AgeMinutes": 2,
-                    "Depth": 1.1649592571103904,
-                    "NorthSouthTraffic": 2,
-                    "EastWestTraffic": 0
-                  }
-                }
-              ]
-            },
             "6,40": {
-              "SeenMinute": 165,
+              "SeenMinute": 158,
               "VisitedMinute": 153,
               "Trees": true,
               "ForageDensity": 0.7158886102311579,
@@ -2245,7 +2266,7 @@
               ]
             },
             "6,41": {
-              "SeenMinute": 165,
+              "SeenMinute": 158,
               "VisitedMinute": 148,
               "Trees": true,
               "ForageDensity": 0.7017828367703263,
@@ -2286,36 +2307,41 @@
               "SeenMinute": 30,
               "Trees": true
             },
-            "7,35": {
-              "SeenMinute": 165,
-              "Trees": true
-            },
             "7,36": {
-              "SeenMinute": 165,
+              "SeenMinute": 158,
               "Trees": true
             },
             "7,37": {
-              "SeenMinute": 165,
+              "SeenMinute": 158,
               "Trees": true
             },
             "7,38": {
-              "SeenMinute": 165,
+              "SeenMinute": 158,
               "Trees": true
             },
             "7,39": {
-              "SeenMinute": 165,
+              "SeenMinute": 158,
               "Trees": true
             },
             "7,40": {
-              "SeenMinute": 165,
+              "SeenMinute": 158,
               "Trees": true
             },
             "7,41": {
-              "SeenMinute": 165,
+              "SeenMinute": 158,
               "VisitedMinute": 144,
               "Trees": true,
-              "ForageDensity": 0.7258266562573946,
-              "SearchedHours": 1.0182162710277165,
+              "ForageDensity": 0.7434393029975583,
+              "Pile": {
+                "BirchBranch": 3.4000000000000004
+              },
+              "PileLightestKg": {
+                "BirchBranch": 3.4185026001076135
+              },
+              "PileWet": {
+                "BirchBranch": 0.6
+              },
+              "SearchedHours": 1.0182671732040758,
               "Foraged": true,
               "Signs": [
                 {
@@ -2326,8 +2352,8 @@
                     "TrailDirection": null
                   },
                   "Kind": "WorkedGround",
-                  "MadeMinute": 137,
-                  "Level": 0.28
+                  "MadeMinute": 135,
+                  "Level": 0.27
                 },
                 {
                   "LocationFeature": {
@@ -2342,6 +2368,15 @@
                 },
                 {
                   "LocationFeature": {
+                    "Kind": "Pile",
+                    "Tile": "7,41",
+                    "Index": 1,
+                    "TrailDirection": null
+                  },
+                  "Kind": "Pile"
+                },
+                {
+                  "LocationFeature": {
                     "Kind": "Track",
                     "Tile": "7,41",
                     "Index": 0,
@@ -2351,12 +2386,12 @@
                   "MadeMinute": 148,
                   "Prints": {
                     "Maker": "Human",
-                    "FreshnessPct": 0.9962132951345373,
+                    "FreshnessPct": 0.9962138610872238,
                     "Traffic": 4,
                     "Pattern": "Mixed",
                     "Heading": "West",
                     "AgeMinutes": 5,
-                    "Depth": 1.35513235525055,
+                    "Depth": 1.3553349206647434,
                     "NorthSouthTraffic": 1,
                     "EastWestTraffic": 1
                   }
@@ -2365,10 +2400,10 @@
             },
             "7,42": {
               "SeenMinute": 158,
-              "VisitedMinute": 29,
-              "ForageDensity": 0.3354479010926523,
+              "VisitedMinute": 31,
+              "ForageDensity": 0.3354546295480763,
               "Fire": "Igniting",
-              "FireHours": 2.4,
+              "FireHours": 2.3,
               "Pile": {
                 "Tinder": 0.2,
                 "Stick": 1.2000000000000002,
@@ -2376,16 +2411,19 @@
                 "PlantFiber": 0.2
               },
               "PileLightestKg": {
+                "Tinder": 0.0478604545207478,
                 "Stick": 0.25,
-                "PineBranch": 1.6666666666666667
+                "PineBranch": 1.6666666666666667,
+                "PlantFiber": 0.09339362676922106
               },
               "PileWet": {
-                "Tinder": 0.1,
-                "Stick": 0.2
+                "Tinder": 0.3,
+                "Stick": 0.2,
+                "PlantFiber": 0.8
               },
               "Shelter": "Overhang",
               "Bedding": "Sleeping area",
-              "SearchedHours": 0.4104166666666666,
+              "SearchedHours": 0.4437499999999999,
               "Foraged": true,
               "Signs": [
                 {
@@ -2439,11 +2477,11 @@
                   "Prints": {
                     "Maker": "Human",
                     "FreshnessPct": 1,
-                    "Traffic": 4,
+                    "Traffic": 5,
                     "Pattern": "EastWest",
                     "Heading": "North",
                     "AgeMinutes": 0,
-                    "Depth": 1.4389551685333632,
+                    "Depth": 1.460910085888207,
                     "NorthSouthTraffic": 1,
                     "EastWestTraffic": 2
                   }
@@ -2474,15 +2512,15 @@
               "Trees": true
             },
             "8,38": {
-              "SeenMinute": 165,
+              "SeenMinute": 158,
               "Trees": true
             },
             "8,39": {
-              "SeenMinute": 165,
+              "SeenMinute": 158,
               "Trees": true
             },
             "8,40": {
-              "SeenMinute": 165,
+              "SeenMinute": 158,
               "Trees": true
             },
             "8,41": {
@@ -2529,11 +2567,11 @@
               "Trees": true
             },
             "9,38": {
-              "SeenMinute": 165,
+              "SeenMinute": 158,
               "Trees": true
             },
             "9,39": {
-              "SeenMinute": 165,
+              "SeenMinute": 158,
               "Trees": true
             },
             "9,40": {
@@ -2579,7 +2617,7 @@
               "Species": "Human",
               "Count": 1,
               "Minute": 158,
-              "Activity": "wait"
+              "Activity": "puton"
             }
           },
           "LastSeen": {
@@ -2589,38 +2627,92 @@
               "Minute": 158
             }
           },
-          "Explored": "224x82:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADgDgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA8B8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPgHAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD4AwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\u002BAMAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPgHAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD4BwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\u002BB8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPgfAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD4DwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA4AMAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==:pQAAAAAAAAALAQAAAAAApQAAAAAAAAALAQAAAAAApQAAAAAAAAALAQAAAAAApQAAAAAAAAAZAQAAAAAApQAAAAAAAAAZAQAAAAAApQAAAAAAAAAZAQAAAAAApQAAAAAAAAALAQAAAAAApQAAAAAAAAALAQAAAAAApQAAAAAAAAALAQAAAAAApQAAAAAAAAALAQAAAAAApQAAAAAAAAAZAQAAAAAApQAAAAAAAAAZAQAAAAAApQAAAAAAAAABAQAAAAAApQAAAAAAAAAZAQAAAAAApQAAAAAAAAAZAQAAAAAApQAAAAAAAAALAQAAAAAApQAAAAAAAAALAQAAAAAApQAAAAAAAAALAQAAAAAApQAAAAAAAAALAQAAAAAApQAAAAAAAAALAQAAAAAApQAAAAAAAAAZAQAAAAAApQAAAAAAAAAZAQAAAAAApQAAAAAAAAAZAQAAAAAApQAAAAAAAAALAQAAAAAApQAAAAAAAAALAQAAAAAApQAAAAAAAAALAQAAAAAApQAAAAAAAAALAQAAAAAApQAAAAAAAAALAQAAAAAApQAAAAAAAAALAQAAAAAApQAAAAAAAAALAQAAAAAApQAAAAAAAAALAQAAAAAApQAAAAAAAAALAQAAAAAApQAAAAAAAAALAQAAAAAApQAAAAAAAAALAQAAAAAApQAAAAAAAAALAQAAAAAApQAAAAAAAAALAQAAAAAApQAAAAAAAAALAQAAAAAAngAAAAAAAAALAQAAAAAApQAAAAAAAAALAQAAAAAApQAAAAAAAAALAQAAAAAApQAAAAAAAAALAQAAAAAApQAAAAAAAAALAQAAAAAApQAAAAAAAAALAQAAAAAAngAAAAAAAAALAQAAAAAAhwAAAAAAAAALAQAAAAAAmQAAAAAAAAALAQAAAAAAngAAAAAAAAALAQAAAAAApQAAAAAAAAALAQAAAAAApQAAAAAAAAALAQAAAAAApQAAAAAAAAALAQAAAAAAngAAAAAAAAALAQAAAAAAmQAAAAAAAAALAQAAAAAAhwAAAAAAAAALAQAAAAAAlgAAAAAAAAALAQAAAAAAmQAAAAAAAAALAQAAAAAAngAAAAAAAAABAQAAAAAAngAAAAAAAAABAQAAAAAAngAAAAAAAAAUAQAAAAAAmQAAAAAAAAALAQAAAAAAlgAAAAAAAAALAQAAAAAAhwAAAAAAAAAYAQAAAAAAHgAAAAAAAAAXBQAAAAAAHgAAAAAAAAAXBQAAAAAAlgAAAAAAAAALAQAAAAAAmQAAAAAAAAALAQAAAAAAmQAAAAAAAAALAQAAAAAAmQAAAAAAAAALAQAAAAAAmQAAAAAAAAALAQAAAAAAmQAAAAAAAAALAQAAAAAAlgAAAAAAAAALAQAAAAAAHgAAAAAAAAAXBQAAAAAAHgAAAAAAAAAXBQAAAAAAHgAAAAAAAAAXBQAAAAAAlgAAAAAAAAALAQAAAAAAlgAAAAAAAAALAQAAAAAAlgAAAAAAAAALAQAAAAAAlgAAAAAAAAALAQAAAAAAlgAAAAAAAAALAQAAAAAAlgAAAAAAAAALAQAAAAAAlgAAAAAAAAALAQAAAAAAHgAAAAAAAAAXBQAAAAAAHgAAAAAANgALAQAAAAkAHgAAAAAAAAAKAQAAAAAAHgAAAAAAAAAKAQAAAAAAHgAAAAAAAAAKAQAAAAAAHgAAAAAAAAAKAQAAAAAAHgAAAAAAAAAKAQAAAAAA",
-          "LookedFrom": "6,38"
+          "Explored": "224x82:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA4AIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD4AwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\u002BAMAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPgHAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD4BwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\u002BB8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPgfAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD4DwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA4AMAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==:ngAAAAAAAAALAQAAAAAAngAAAAAAAAALAQAAAAAAngAAAAAAAAALAQAAAAAAngAAAAAAAAAYAQAAAAAAngAAAAAAAAALAQAAAAAAngAAAAAAAAALAQAAAAAAngAAAAAAAAALAQAAAAAAngAAAAAAAAALAQAAAAAAngAAAAAAAAAYAQAAAAAAngAAAAAAAAALAQAAAAAAngAAAAAAAAALAQAAAAAAngAAAAAAAAALAQAAAAAAngAAAAAAAAALAQAAAAAAngAAAAAAAAALAQAAAAAAngAAAAAAAAALAQAAAAAAngAAAAAAAAALAQAAAAAAngAAAAAAAAALAQAAAAAAngAAAAAAAAALAQAAAAAAngAAAAAAAAALAQAAAAAAngAAAAAAAAALAQAAAAAAngAAAAAAAAALAQAAAAAAngAAAAAAAAALAQAAAAAAngAAAAAAAAALAQAAAAAAngAAAAAAAAALAQAAAAAAngAAAAAAAAALAQAAAAAAngAAAAAAAAALAQAAAAAAngAAAAAAAAALAQAAAAAAngAAAAAAAAALAQAAAAAAngAAAAAAAAALAQAAAAAAngAAAAAAAAALAQAAAAAAhwAAAAAAAAALAQAAAAAAmQAAAAAAAAALAQAAAAAAngAAAAAAAAALAQAAAAAAngAAAAAAAAALAQAAAAAAngAAAAAAAAALAQAAAAAAngAAAAAAAAALAQAAAAAAngAAAAAAAAALAQAAAAAAmQAAAAAAAAALAQAAAAAAhwAAAAAAAAALAQAAAAAAlgAAAAAAAAALAQAAAAAAmQAAAAAAAAALAQAAAAAAngAAAAAAAAABAQAAAAAAngAAAAAAAAABAQAAAAAAngAAAAAAAAAUAQAAAAAAmQAAAAAAAAALAQAAAAAAlgAAAAAAAAALAQAAAAAAhwAAAAAAAAAYAQAAAAAAHgAAAAAAAAAXBQAAAAAAHgAAAAAAAAAXBQAAAAAAlgAAAAAAAAALAQAAAAAAmQAAAAAAAAALAQAAAAAAmQAAAAAAAAALAQAAAAAAmQAAAAAAAAALAQAAAAAAmQAAAAAAAAALAQAAAAAAmQAAAAAAAAALAQAAAAAAlgAAAAAAAAALAQAAAAAAHgAAAAAAAAAXBQAAAAAAHgAAAAAAAAAXBQAAAAAAHgAAAAAAAAAXBQAAAAAAlgAAAAAAAAALAQAAAAAAlgAAAAAAAAALAQAAAAAAlgAAAAAAAAALAQAAAAAAlgAAAAAAAAALAQAAAAAAlgAAAAAAAAALAQAAAAAAlgAAAAAAAAALAQAAAAAAlgAAAAAAAAALAQAAAAAAHgAAAAAAAAAXBQAAAAAAHgAAAAAANgALAQAAAAkAHgAAAAAAAAAKAQAAAAAAHgAAAAAAAAAKAQAAAAAAHgAAAAAAAAAKAQAAAAAAHgAAAAAAAAAKAQAAAAAAHgAAAAAAAAAKAQAAAAAA",
+          "LookedFrom": "6,39"
         },
         "Pack": {
-          "Amounts": {
-            "Tinder": 0.46933848699992636,
-            "BirchBark": 0.18461144852208056,
-            "Berries": 0.25711315626072556,
-            "Nuts": 0.04602930936061722,
-            "Roots": 0.14745182749613825,
-            "PlantFiber": 0.2306724680061233,
-            "PineResin": 0.10508037863547627
-          },
+          "Amounts": {},
           "Pieces": {
+            "Tinder": [
+              0.04,
+              0.04,
+              0.05480401660059164,
+              0.05480401660059164,
+              0.05480401660059164,
+              0.06326873289798077,
+              0.06406711224740352,
+              0.06593768831503202
+            ],
+            "BirchBark": [
+              0.05594286318850925,
+              0.05594286318850925,
+              0.05594286318850925
+            ],
             "Stick": [
-              0.22746570071738653,
-              0.22769207439289513,
+              0.2500469932961993,
               0.25599527266631006,
-              0.2770925336517446,
-              0.32616637459161985,
-              0.34547529334960425,
-              0.43817813897026425
+              0.25599527266631006,
+              0.27623966113493226,
+              0.3389591195141254,
+              0.36602757210433323,
+              0.3945600804860608,
+              0.43817813897026425,
+              0.43817813897026425,
+              0.4541117897285984,
+              0.5218366958822976
             ],
             "BirchBranch": [
               3.4185026001076135
             ],
-            "OakFirewood": [
-              4.212030372199161
+            "PineFirewood": [
+              2.597436160540589
+            ],
+            "Berries": [
+              0.07904799222499406,
+              0.07904799222499406,
+              0.07904799222499406,
+              0.07904799222499406
+            ],
+            "Roots": [
+              0.06702355795279011,
+              0.06702355795279011
+            ],
+            "PlantFiber": [
+              0.06804492655459259,
+              0.06804492655459259
             ]
           },
           "PieceEffects": {
+            "BirchBark": [
+              [
+                {
+                  "Kind": "Wet",
+                  "Severity": 0.42564424671548884,
+                  "RequiresTreatment": false,
+                  "MinutesLeft": null
+                }
+              ],
+              [
+                {
+                  "Kind": "Wet",
+                  "Severity": 0.42564424671548884,
+                  "RequiresTreatment": false,
+                  "MinutesLeft": null
+                }
+              ],
+              [
+                {
+                  "Kind": "Wet",
+                  "Severity": 0.42564424671548884,
+                  "RequiresTreatment": false,
+                  "MinutesLeft": null
+                }
+              ]
+            ],
             "Stick": [
+              [],
+              [],
+              [],
               [],
               [],
               [],
@@ -2628,7 +2720,15 @@
               [
                 {
                   "Kind": "Wet",
-                  "Severity": 0.03487443660188288,
+                  "Severity": 0.12681084435748147,
+                  "RequiresTreatment": false,
+                  "MinutesLeft": null
+                }
+              ],
+              [
+                {
+                  "Kind": "Wet",
+                  "Severity": 0.12681084435748147,
                   "RequiresTreatment": false,
                   "MinutesLeft": null
                 }
@@ -2637,7 +2737,7 @@
               [
                 {
                   "Kind": "Wet",
-                  "Severity": 0.1129040163261522,
+                  "Severity": 0.1851462027503257,
                   "RequiresTreatment": false,
                   "MinutesLeft": null
                 }
@@ -2647,35 +2747,51 @@
               [
                 {
                   "Kind": "Wet",
-                  "Severity": 0.5696685085020395,
+                  "Severity": 0.5723937255127617,
                   "RequiresTreatment": false,
                   "MinutesLeft": null
                 },
                 {
                   "Kind": "Frozen",
-                  "Severity": 0.23419325486654424,
+                  "Severity": 0.26464252807770133,
                   "RequiresTreatment": false,
                   "MinutesLeft": null
                 }
               ]
-            ]
-          },
-          "AmountEffects": {
-            "BirchBark": [
-              {
-                "Kind": "Wet",
-                "Severity": 0.48844959801368193,
-                "RequiresTreatment": false,
-                "MinutesLeft": null
-              }
             ],
             "Berries": [
-              {
-                "Kind": "Spoiling",
-                "Severity": 0.020208333333333304,
-                "RequiresTreatment": false,
-                "MinutesLeft": null
-              }
+              [
+                {
+                  "Kind": "Spoiling",
+                  "Severity": 0.01852171245700667,
+                  "RequiresTreatment": false,
+                  "MinutesLeft": null
+                }
+              ],
+              [
+                {
+                  "Kind": "Spoiling",
+                  "Severity": 0.01852171245700667,
+                  "RequiresTreatment": false,
+                  "MinutesLeft": null
+                }
+              ],
+              [
+                {
+                  "Kind": "Spoiling",
+                  "Severity": 0.01852171245700667,
+                  "RequiresTreatment": false,
+                  "MinutesLeft": null
+                }
+              ],
+              [
+                {
+                  "Kind": "Spoiling",
+                  "Severity": 0.01852171245700667,
+                  "RequiresTreatment": false,
+                  "MinutesLeft": null
+                }
+              ]
             ]
           },
           "Gear": [
@@ -2693,7 +2809,7 @@
               "Kind": "ground_stone_axe",
               "Durability": -1,
               "MaxDurability": -1,
-              "UseMinutes": 50
+              "UseMinutes": 48
             },
             {
               "Kind": "flint_knife",
@@ -2705,15 +2821,14 @@
         "Skills": {
           "Foraging": {
             "Level": 0,
-            "Xp": 1.4499999999999997
+            "Xp": 1.4333333333333331
           }
         },
         "Camp": "7,42",
         "TargetFatKg": 8.554727280554182,
         "Choice": {
-          "kind": "gather",
-          "Pool": 0,
-          "Focus": "Food",
+          "kind": "travel",
+          "Dir": "North",
           "Who": 1
         },
         "Asked": {
@@ -2723,7 +2838,7 @@
             "Answered": false
           }
         },
-        "DecidedMinute": 164,
+        "DecidedMinute": 154,
         "DecidedPriorities": {
           "Stats": {
             "Warmth": "None",
@@ -3026,13 +3141,13 @@
           "MuscleKg": 21.61521783743796,
           "CoreTempF": 98.6,
           "WetTold": false,
-          "CaloriesKcal": 983.7469637638294,
+          "CaloriesKcal": 994.56340268079,
           "SleepDebtMinutes": 0,
-          "HydrationMl": 2111.523347875967,
+          "HydrationMl": 2116.93156720825,
           "CompanyPct": 1,
           "ClothingHeatBufferPct": 0.3,
           "Effects": [],
-          "WoundsLivedThroughMinute": 168,
+          "WoundsLivedThroughMinute": 160,
           "Worn": []
         }
       ],
@@ -3045,7 +3160,7 @@
             "Kind": "Rest"
           },
           "Priority": "None",
-          "StartedMinute": 166,
+          "StartedMinute": 151,
           "TimeLimitMinutes": 60
         },
         "Memory": {
@@ -3055,22 +3170,22 @@
               "Tile": "22,42",
               "Species": "Caribou",
               "Count": 1,
-              "Minute": 168
+              "Minute": 160
             }
           },
           "Food": [
             {
               "Tile": "7,42",
-              "Minute": 168
+              "Minute": 160
             },
             {
               "Tile": "8,42",
-              "Minute": 168,
+              "Minute": 160,
               "Cache": 0
             }
           ],
           "Visits": {
-            "19,42": 166
+            "19,42": 151
           },
           "LookedFrom": "19,42",
           "GroundSeenCount": 0
@@ -3080,7 +3195,7 @@
           "kind": "sleep",
           "Who": 2
         },
-        "DecidedMinute": 166,
+        "DecidedMinute": 151,
         "DecidedPriorities": {
           "Stats": {
             "Warmth": "None",
@@ -3107,8 +3222,8 @@
           "Who": 2
         },
         "Work": null,
-        "MinutesLeft": 12,
-        "Lived": 3,
+        "MinutesLeft": 5,
+        "Lived": 10,
         "Acted": null
       }
     },
@@ -3389,13 +3504,13 @@
           "MuscleKg": 23.20790539017807,
           "CoreTempF": 98.6,
           "WetTold": false,
-          "CaloriesKcal": 916.0110781803396,
+          "CaloriesKcal": 927.4199197304642,
           "SleepDebtMinutes": 0,
-          "HydrationMl": 2267.108037272792,
+          "HydrationMl": 2272.9147537970894,
           "CompanyPct": 1,
           "ClothingHeatBufferPct": 0.3,
           "Effects": [],
-          "WoundsLivedThroughMinute": 168,
+          "WoundsLivedThroughMinute": 160,
           "Worn": []
         }
       ],
@@ -3408,7 +3523,7 @@
             "Kind": "Rest"
           },
           "Priority": "None",
-          "StartedMinute": 166,
+          "StartedMinute": 151,
           "TimeLimitMinutes": 60
         },
         "Memory": {
@@ -3417,16 +3532,16 @@
             "2": {
               "Tile": "19,42",
               "Species": "Wolf",
-              "Minute": 165
+              "Minute": 150
             },
             "3": {
               "Tile": "19,42",
               "Species": "Wolf",
-              "Minute": 165
+              "Minute": 150
             }
           },
           "Visits": {
-            "19,42": 166
+            "19,42": 151
           },
           "LookedFrom": "19,42",
           "GroundSeenCount": 0
@@ -3436,7 +3551,7 @@
           "kind": "sleep",
           "Who": 3
         },
-        "DecidedMinute": 166,
+        "DecidedMinute": 151,
         "DecidedPriorities": {
           "Stats": {
             "Warmth": "None",
@@ -3463,8 +3578,8 @@
           "Who": 3
         },
         "Work": null,
-        "MinutesLeft": 12,
-        "Lived": 3,
+        "MinutesLeft": 5,
+        "Lived": 10,
         "Acted": null
       }
     },
@@ -3760,14 +3875,14 @@
             "Kind": "Water"
           },
           "Priority": "Need",
-          "StartedMinute": 168,
+          "StartedMinute": 160,
           "TimeLimitMinutes": 120
         },
         "Steps": [
           {
             "Verb": "Drink",
             "At": "24,42",
-            "DueMinute": 258,
+            "DueMinute": 250,
             "Index": 0,
             "Focus": "General",
             "Kg": 0,
@@ -3792,14 +3907,14 @@
               "Tile": "19,42",
               "Species": "Wolf",
               "Count": 2,
-              "Minute": 168,
+              "Minute": 160,
               "Threat": true
             }
           },
           "GroundSeenCount": 0
         },
-        "LastFedMinute": 168,
-        "DecidedMinute": 168,
+        "LastFedMinute": 160,
+        "DecidedMinute": 160,
         "DecidedPriorities": {
           "Stats": {
             "Warmth": "None",
@@ -3854,7 +3969,7 @@
       "State": 12312604483156130127
     },
     "focus:1": {
-      "State": 10140641027720849205
+      "State": 15523328406619864759
     },
     "make:0": {
       "State": 11656051548387474417
@@ -3866,16 +3981,16 @@
       "State": 5138321554543784964
     },
     "travel:1": {
-      "State": 2446976765582648946
+      "State": 9493006019969002077
     },
     "want:1": {
       "State": 2234938826668623530
     },
     "work:1": {
-      "State": 12526163793901408033
+      "State": 5872796291952057725
     },
     "yield:1": {
-      "State": 16841514822704597615
+      "State": 7739481940393904084
     }
   },
   "Fires": {
@@ -3886,7 +4001,8 @@
         "PineBranch": 1
       },
       "BurningKg": {
-        "BirchBranch": 0.015878504660030556
+        "Stick": 0.006401591996025338,
+        "BirchBranch": 0.13127551010822747
       },
       "WetLevel": {
         "PineBranch": 0.6
@@ -3895,8 +4011,8 @@
       "EmberDurationHours": 0,
       "EmberHoursRemaining": 0,
       "EmberStartTempF": 0,
-      "LastBurningTempF": 425,
-      "BurnedSinceLitKg": 2.88715179837027,
+      "LastBurningTempF": 418.7621825123517,
+      "BurnedSinceLitKg": 2.765353200926049,
       "CharcoalKg": 0,
       "CarriedBy": null,
       "TorchMinutesLeft": 0,
@@ -3910,10 +4026,6 @@
   "NextAgentId": 7,
   "Encounters": [],
   "Trails": {
-    "6,38|6,39": {
-      "Amount": 0.05,
-      "Minute": 163
-    },
     "6,39|6,40": {
       "Amount": 0.05,
       "Minute": 158
@@ -3928,11 +4040,11 @@
     },
     "7,41|7,42": {
       "Amount": 0.05,
-      "Minute": 33
+      "Minute": 35
     },
     "7,42|7,43": {
       "Amount": 0.55,
-      "Minute": 166
+      "Minute": 158
     },
     "7,42|8,42": {
       "Amount": 0.09674603174603175,
@@ -3941,7 +4053,7 @@
   },
   "TracksSweptHour": 2,
   "NextCarcassId": 3,
-  "NextPileId": 1,
+  "NextPileId": 2,
   "NextShelterId": 2,
   "Shelters": {
     "7,42": {
@@ -4006,24 +4118,36 @@
         {
           "Recipe": "cook_meat",
           "Input": "RawMeat",
-          "InputKg": 0.4,
-          "InputEffects": [
-            {
-              "Kind": "Spoiling",
-              "Severity": 0.5052409138184715,
-              "RequiresTreatment": false,
-              "MinutesLeft": null
+          "Put": {
+            "Amounts": {},
+            "Pieces": {
+              "RawMeat": [
+                0.4
+              ]
             },
-            {
-              "Kind": "Frozen",
-              "Severity": 0.3419108040469635,
-              "RequiresTreatment": false,
-              "MinutesLeft": null
-            }
-          ],
-          "WorkFactor": 1.4,
+            "PieceEffects": {
+              "RawMeat": [
+                [
+                  {
+                    "Kind": "Spoiling",
+                    "Severity": 0.5053308649616102,
+                    "RequiresTreatment": false,
+                    "MinutesLeft": null
+                  },
+                  {
+                    "Kind": "Frozen",
+                    "Severity": 0.32030525464164245,
+                    "RequiresTreatment": false,
+                    "MinutesLeft": null
+                  }
+                ]
+              ]
+            },
+            "Gear": []
+          },
+          "WorkFactor": 1.4000000000000001,
           "SetBy": 0,
-          "DonePct": 0.3088812358449118
+          "DonePct": 0.305832317831612
         }
       ],
       "Ongoing": [],
@@ -4043,15 +4167,54 @@
           {
             "Recipe": "dry_berries",
             "Input": "Berries",
-            "InputKg": 0.3,
-            "InputEffects": [
-              {
-                "Kind": "Spoiling",
-                "Severity": 0.00125,
-                "RequiresTreatment": false,
-                "MinutesLeft": null
-              }
-            ],
+            "Put": {
+              "Amounts": {},
+              "Pieces": {
+                "Berries": [
+                  0.075,
+                  0.075,
+                  0.075,
+                  0.075
+                ]
+              },
+              "PieceEffects": {
+                "Berries": [
+                  [
+                    {
+                      "Kind": "Spoiling",
+                      "Severity": 0.00125,
+                      "RequiresTreatment": false,
+                      "MinutesLeft": null
+                    }
+                  ],
+                  [
+                    {
+                      "Kind": "Spoiling",
+                      "Severity": 0.00125,
+                      "RequiresTreatment": false,
+                      "MinutesLeft": null
+                    }
+                  ],
+                  [
+                    {
+                      "Kind": "Spoiling",
+                      "Severity": 0.00125,
+                      "RequiresTreatment": false,
+                      "MinutesLeft": null
+                    }
+                  ],
+                  [
+                    {
+                      "Kind": "Spoiling",
+                      "Severity": 0.00125,
+                      "RequiresTreatment": false,
+                      "MinutesLeft": null
+                    }
+                  ]
+                ]
+              },
+              "Gear": []
+            },
             "SetBy": 0,
             "DonePct": 0.008333333333333333
           }
@@ -4120,7 +4283,7 @@
   "Graves": {
     "5": {
       "Tile": "9,42",
-      "DugMinute": 168,
+      "DugMinute": 160,
       "Cause": {
         "Who": 0,
         "What": "dug by the player"
@@ -4215,7 +4378,7 @@
         "Resource": "PineBranch",
         "Kg": 1.6666666666666667,
         "Pieces": 1,
-        "Minute": 25,
+        "Minute": 27,
         "Tile": "7,42"
       },
       {
@@ -4224,25 +4387,25 @@
         "Resource": "Stick",
         "Kg": 1.2064255545544622,
         "Pieces": 4,
-        "Minute": 26,
-        "Tile": "7,42"
-      },
-      {
-        "kind": "putonpile",
-        "Who": 1,
-        "Resource": "Tinder",
-        "Kg": 0.22336304845685478,
-        "Pieces": 0,
-        "Minute": 27,
+        "Minute": 28,
         "Tile": "7,42"
       },
       {
         "kind": "putonpile",
         "Who": 1,
         "Resource": "PlantFiber",
-        "Kg": 0.20546597889228635,
-        "Pieces": 0,
-        "Minute": 28,
+        "Kg": 0.1867872535384421,
+        "Pieces": 2,
+        "Minute": 29,
+        "Tile": "7,42"
+      },
+      {
+        "kind": "putonpile",
+        "Who": 1,
+        "Resource": "Tinder",
+        "Kg": 0.19572090904149558,
+        "Pieces": 4,
+        "Minute": 30,
         "Tile": "7,42"
       },
       {

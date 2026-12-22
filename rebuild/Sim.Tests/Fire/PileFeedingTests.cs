@@ -38,18 +38,18 @@ public class PileFeedingTests
         var w = Strip();
         var tile = T(20);
         TestKit.GivePieces(Pile(w, tile), Resource.RawMeat, 3);
-        Items.Add(Pile(w, tile), Resource.Berries, 2);
-        double meat = Have(w, tile, Resource.RawMeat);
+        TestKit.Give(Pile(w, tile), Resource.Berries, 2);
+        double meat = Have(w, tile, Resource.RawMeat), berries = Have(w, tile, Resource.Berries);
         Hungry(w, species, tile);
         Sim.Advance(w, 60);
         Assert.Equal(eatsMeat, Have(w, tile, Resource.RawMeat) < meat);
-        if (!eatsMeat) Assert.Equal(eatsBerries, Have(w, tile, Resource.Berries) < 2);
+        if (!eatsMeat) Assert.Equal(eatsBerries, Have(w, tile, Resource.Berries) < berries);
         // Richest first, so the berries' own pile shows whether it takes them too.
         var berriesOnly = Strip();
-        Items.Add(Pile(berriesOnly, tile), Resource.Berries, 2);
+        TestKit.Give(Pile(berriesOnly, tile), Resource.Berries, 2);
         Hungry(berriesOnly, species, tile);
         Sim.Advance(berriesOnly, 60);
-        Assert.Equal(eatsBerries, Have(berriesOnly, tile, Resource.Berries) < 2);
+        Assert.Equal(eatsBerries, Have(berriesOnly, tile, Resource.Berries) < berries);
     }
 
     /// Roots hardly smell (0.02): a bear three tiles off neither senses the pile nor heads for it; on its tile, it eats.
@@ -58,7 +58,7 @@ public class PileFeedingTests
     {
         var w = Strip();
         var tile = T(20);
-        Items.Add(Pile(w, tile), Resource.Roots, 3);
+        TestKit.Give(Pile(w, tile), Resource.Roots, 3);
         var bear = Hungry(w, Species.Bear, T(17));
         Minds.Decide(w, bear, []);
         Assert.False(bear.Mind.Memory.KnowsPile(tile));

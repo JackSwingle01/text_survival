@@ -145,6 +145,7 @@ public static class Sim
     public static readonly StopReason PredatorInSight = StopReason.Stopped("a predator in sight");
     public static readonly StopReason WorsePriority = StopReason.Stopped("a worse priority");
     public static readonly StopReason SomethingToGoFor = StopReason.Stopped("something to go for in sight");
+    public static readonly StopReason FireBurnedDown = StopReason.Stopped("the fire burned down to embers");
     public static readonly StopReason SetUpon = StopReason.Stopped("set upon");
 
     internal static void EndDoing(World world, Agent agent, List<WorldEvent> events)
@@ -333,6 +334,9 @@ public static class Sim
     internal static double ActivityFactor(World world, TileId tile, Activity activity) => HoldOf(world, tile, activity).ActivityFactor;
 
     static Hold HoldOf(World world, TileId tile, Activity activity) => Activities.Of(activity).HoldAt(world, tile, activity);
+
+    internal static double FireProximityFactor(World world, Agent agent) =>
+        ActivityOf(agent) is { } doing ? HoldOf(world, agent.Tile, AsLived(agent, doing)).FireProximityFactor : 0;
 
     /// A shelter's heat rides with the fire's radiant heat, so the body withholds it as you warm to a sweat.
     static double FireBonusF(Fire.Warmth warmth, Hold hold) => warmth.PitHeatF * hold.FireProximityFactor + warmth.ShelterHeatF;
