@@ -169,7 +169,7 @@ internal sealed partial class Deciding
                 _ => 0,
             };
             if (minutes <= 0 || !Pools.MayGive(pools[i], req.AnyOf)) continue;
-            var kg = Expected(id, req.Focus, minutes, startIn, seen);
+            var kg = Expected(id, req.Focus, minutes, startIn + clearing, seen);
             double units = req.AnyOf.Sum(r => kg.GetValueOrDefault(r) * req.PerKg(r)), wantedKg = req.AnyOf.Sum(r => kg.GetValueOrDefault(r));
             if (units <= 1e-6) continue;
             // A tree comes down whole: what it brings past the want is still brought.
@@ -195,7 +195,7 @@ internal sealed partial class Deciding
     {
         if ((expected ??= []).TryGetValue((id, focus, minutes), out var kept)) return kept;
         double? density = Pools.Def(world, id) is ForagePool def ? seen?.ForageDensity ?? def.Density : null;
-        return expected[(id, focus, minutes)] = id.Tile == Here
+        return expected[(id, focus, minutes)] = id.Tile == Here && startIn == 0
             ? Work.ExpectedGather(world, agent, id, focus, minutes)
             : Work.ExpectedGatherAt(world, agent, id, focus, minutes, startIn, density);
     }

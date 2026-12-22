@@ -39,7 +39,7 @@ internal sealed partial class Deciding
             Fill(gear => gear.Where(g => Items.Def(g).Tool == tool && Items.Works(g)).OrderByDescending(Items.ChopFactor).FirstOrDefault());
         if (mind.Plan?.Goal.How == How.Snares) kit.AddRange(pack.Gear.Where(IsSnare));
         if (!kit.Any(Cuts)) Fill(gear => gear.Where(Cuts).OrderBy(Items.WeightKg).FirstOrDefault());
-        foreach (var clears in trip.Select(SourceOf).OfType<LocationFeature>().SelectMany(f => Conditions.Of(world, Id, f)).Where(c => c.Blocking).Select(c => Conditions.ClearedWith(c.Kind)))
+        foreach (var clears in trip.Select(SourceOf).OfType<LocationFeature>().Where(f => LocationFeatures.Exists(world, f)).SelectMany(f => Conditions.Of(world, Id, f)).Where(c => c.Blocking).Select(c => Conditions.ClearedWith(c.Kind)))
         {
             bool Does(Gear g) => Items.Works(g) && Items.Def(g).Capabilities.Any(c => (c & clears) != 0);
             if (!kit.Any(Does)) Fill(gear => gear.Where(Does).OrderBy(Items.WeightKg).FirstOrDefault());

@@ -113,33 +113,66 @@ public class NpcKitTests(ITestOutputHelper output)
         Assert.Equal(3 - Items.Have(pack, Resource.Water), Items.Have(pile, Resource.Water) - pileWater, 6);
     }
 
-    /// Snow over a source is only more work with a shovel: the trip counts the digging, keeps the shovel, digs, then gathers.
-    [Fact]
-    public void ATripToABuriedStock_KeepsTheShovel_DigsItOut_ThenGathers()
+    /// An NPC with a knife and striker, and a known find of deadwood so many tiles west of its camp, under more snow than the find is high.
+    static (World World, Agent Npc, TileId Camp, LocationFeature Find) WithABuriedFind(int tilesAway)
     {
         var stock = new StockPool("Deadfall", "Gather deadwood", StockKind.Harvest, 5, [new StockItem(Resource.Stick, 8, 0.4, 168)], RevealAtHours: 1);
         var (w, npc, camp) = Alone(stock);
         w.FixedWeather = new WeatherSample(0, WeatherCondition.Clear, -12, 0, 0, 0.1, WindDirection.Calm);
-        var at = new TileId(camp.X - 3, camp.Y);
-        var source = new LocationFeature(LocationFeatureKind.Pool, at, 0);
-        Memory.Of(npc).Discovered.Add(new PoolId(at, 0)); // only a find is set down in the snow, to be buried
+        w.PoolCache![new TileId(camp.X - 3, camp.Y)] = [];
+        var at = new TileId(camp.X - tilesAway, camp.Y);
+        w.PoolCache[at] = [stock];
+        Memory.Of(npc).Discovered.Add(new PoolId(at, 0));
         TestKit.EditGround(w, at, (g, sub) => new Ground.Column(g, sub).AddSnow((stock.PlacementHeightM + 0.2) / Ground.FreshSnowDepthM(1)));
         Give(npc, "flint_knife", "fire_striker");
         TestKit.Give(MindOf(npc).Pack, Resource.Tinder, 0.25);
-        Assert.Null(Conditions.ClearMinutes(w, npc.Id, source));
+        return (w, npc, camp, new LocationFeature(LocationFeatureKind.Pool, at, 0));
+    }
+
+    /// Snow over a source is only more work with a shovel: the plan counts the digging, digs, then gathers, whether it walks there or stands on it.
+    [Theory]
+    [InlineData(3)]
+    [InlineData(0)]
+    public void ABuriedFind_IsDugOut_ThenGatheredFrom(int tilesAway)
+    {
+        var (w, npc, _, find) = WithABuriedFind(tilesAway);
+        Assert.Null(Conditions.ClearMinutes(w, npc.Id, find));
         Give(npc, "bone_shovel");
-        Assert.Equal(Work.DigMinutes(w, at), Conditions.ClearMinutes(w, npc.Id, source));
-        SetOut(w, npc, camp);
-        Assert.Contains(MindOf(npc).Pack.Gear, g => g.Kind == "bone_shovel");
+        Assert.Equal(Work.DigMinutes(w, find.Tile), Conditions.ClearMinutes(w, npc.Id, find));
         var did = new List<Activity>();
-        for (int i = 0; i < 400 && !did.Any(a => a is Gather); i++)
+        for (int i = 0; i < 600 && !did.Any(a => a is Gather); i++)
         {
             Sim.Advance(w, 1);
             if (npc.Mind.Choice is { } now && did.LastOrDefault() != now) did.Add(now);
         }
-        output.WriteLine(string.Join("\n", did));
         int dug = did.FindIndex(a => a is DigOut), gathered = did.FindIndex(a => a is Gather);
         Assert.True(dug >= 0 && gathered > dug, string.Join("\n", did));
+    }
+
+    [Fact]
+    public void ATripToABuriedFind_KeepsTheShovel_AndItsDiggingIsNotGatheredForToo()
+    {
+        var (w, npc, camp, find) = WithABuriedFind(3);
+        Give(npc, "bone_shovel");
+        SetOut(w, npc, camp);
+        Assert.Contains(MindOf(npc).Pack.Gear, g => g.Kind == "bone_shovel");
+        int Planned() => MindOf(npc).Steps.Single(s => s.Verb == StepVerb.Gather).WorkMinutes;
+        int planned = Planned(), digging = Work.DigMinutes(w, find.Tile);
+        for (int i = 0; i < 300 && npc.Mind.Choice is not DigOut; i++) Sim.Advance(w, 1);
+        Assert.IsType<DigOut>(npc.Mind.Choice);
+        Assert.InRange(Planned(), 1, planned - digging);
+    }
+
+    /// Someone else finishes the carcass while it packs: it goes on packing, and learns on arrival.
+    [Fact]
+    public void ACarcassGoneWhileItPacks_IsNoSourceToPackFor()
+    {
+        var (w, npc, camp) = Alone(Sticks);
+        Give(npc, "flint_knife", "fire_striker");
+        TestKit.Give(MindOf(npc).Pack, Resource.Tinder, 0.25);
+        for (int i = 0; i < 120 && !MindOf(npc).Steps.Any(s => s.Verb == StepVerb.Pack); i++) Sim.Advance(w, 1);
+        MindOf(npc).Steps.Insert(1, new PlanStep(StepVerb.Butcher, new TileId(camp.X - 3, camp.Y), Index: 999, WorkMinutes: 30));
+        Assert.Null(Record.Exception(() => Minds.Decide(w, npc, [])));
     }
 
     /// The same trip for logs off a stand of trees keeps an axe that a trip for sticks leaves on the pile.

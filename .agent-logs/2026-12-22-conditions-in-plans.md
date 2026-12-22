@@ -11,6 +11,9 @@ Revised (test ConditionsArchitectureTests): it listed only feature decisions, so
 Revised (test WetTests, WaterInThingsTests): `Wetness.TooWetToLight`, `TooWetToWork` and `TakesASpark` are gone → they ask `Conditions.Blocked`
 Revised (test NpcTests.OfTwoEqualSources_ItGoesToTheNearer): packing now takes dry tinder off the pile → its helper steps past that pick-up as it does the other packing
 Revised (test EnumCatchAllTests): the verb list no longer has a catch-all over `ConditionKind` → its exception is gone
+Revised (review): packing asked the conditions of a carcass someone had finished, and threw → it asks only of sources still there
+Revised (review): a buried find on the NPC's own tile was forecast to give nothing → a gather that waits on clearing is forecast as one that starts later
+Revised (review): after a dig it gathered for the digging minutes too → clearing comes off the step's minutes
 Follow-up: a fire's site is fixed when the plan is made, so an NPC planned to fetch tinder and wood from its camp to light a fire five tiles away
 Follow-up: an NPC short of a remedy leaves a warm camp for it in deadly cold, with no wood carried for a fire on the way
 Follow-up: an NPC does not plan with a shovel or blade that lies on its camp pile, only with one it carries
