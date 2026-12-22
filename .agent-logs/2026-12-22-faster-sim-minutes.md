@@ -13,3 +13,4 @@ Revised: 44 tests failed only when run in parallel, since worlds share a Generat
 Revised: making an animal's body rng only when it is rolled left unused streams out of the save → put back as it was, so the world fingerprint matches main's.
 Revised: the NPC bench gained less than one world does, as PLINQ deals seeds out in blocks and cores whose seeds die early stand idle → reports take their next seed as they finish one, `Seeds.InParallel`.
 Revised: turning profile-guided JIT off in the test projects made a bench slower in one timing, 50 s against 45 s → only the CLI, whose runs are short, sets it; CI sets its own.
+Revised (review): `MayGive` listed a tree's yields again, so a new one could be skipped with no error → `Felling.SmallYields` names them once, and the felling, its forecast and `MayGive` read it

@@ -62,6 +62,14 @@ public sealed record TreeRow(string Name, double MinutesToFell);
 public sealed record Felling(Pieces Firewood, IReadOnlyDictionary<Resource, double> FirewoodKg, double FirewoodKgSpreadPct,
     IReadOnlyList<(Resource Wood, double Share)> MixedWood, Pieces Sticks, Pieces Tinder)
 {
+    public IReadOnlyList<(Resource Resource, Pieces Pieces)> SmallYields { get; } = [(Resource.Stick, Sticks), (Resource.Tinder, Tinder)];
+
+    public bool Gives(Resource r)
+    {
+        for (int i = 0; i < SmallYields.Count; i++) if (SmallYields[i].Resource == r) return true;
+        return FirewoodKg.ContainsKey(r);
+    }
+
     public Resource MixedWoodAt(double roll)
     {
         double below = 0;

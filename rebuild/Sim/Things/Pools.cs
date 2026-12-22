@@ -647,7 +647,7 @@ public static class Pools
                 for (int i = 0; i < forage.Items.Count; i++) if (anyOf.Contains(forage.Items[i].Resource)) return true;
                 return false;
             case TreePool:
-                for (int i = 0; i < anyOf.Count; i++) if (anyOf[i] is Resource.Stick or Resource.Tinder || Felled.FirewoodKg.ContainsKey(anyOf[i])) return true;
+                for (int i = 0; i < anyOf.Count; i++) if (Felled.Gives(anyOf[i])) return true;
                 return false;
             default: return true;
         }
@@ -754,8 +754,7 @@ public static class Pools
         IReadOnlyList<(Resource Wood, double Share)> woods = def.Wood is Resource w ? [(w, 1.0)] : f.MixedWood;
         foreach (var (wood, share) in woods)
             if (cutPieces > 0) kg[wood] = cutPieces * share * f.FirewoodKg[wood];
-        kg[Resource.Stick] = f.Sticks.MiddleCount() * f.Sticks.MiddleKg();
-        kg[Resource.Tinder] = f.Tinder.MiddleCount() * f.Tinder.MiddleKg();
+        foreach (var (resource, small) in f.SmallYields) kg[resource] = small.MiddleCount() * small.MiddleKg();
         return kg;
     }
 
@@ -877,7 +876,7 @@ public static class Pools
         int count = Between(rng, f.Firewood.Count[0], f.Firewood.Count[1] + 1);
         var trunk = new List<double>(count);
         for (int i = 0; i < count; i++) trunk.Add(pieceKg * ((1 - spread) + rng.NextDouble() * (2 * spread)));
-        foreach (var (resource, pieces) in new[] { (Resource.Stick, f.Sticks), (Resource.Tinder, f.Tinder) })
+        foreach (var (resource, pieces) in f.SmallYields)
         {
             int n = Between(rng, pieces.Count[0], pieces.Count[1] + 1);
             for (int i = 0; i < n; i++)
