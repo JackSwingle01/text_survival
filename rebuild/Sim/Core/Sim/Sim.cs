@@ -147,6 +147,7 @@ public static class Sim
     public static readonly StopReason PredatorInSight = StopReason.Stopped("a predator in sight");
     public static readonly StopReason WorsePriority = StopReason.Stopped("a worse priority");
     public static readonly StopReason SomethingToGoFor = StopReason.Stopped("something to go for in sight");
+    public static readonly StopReason FireBurnedDown = StopReason.Stopped("the fire burned down to embers");
     public static readonly StopReason SetUpon = StopReason.Stopped("set upon");
 
     internal static void EndDoing(World world, Agent agent, List<WorldEvent> events)

@@ -134,7 +134,7 @@ public class ForecastTests
     public void AddFuel_RefusesASliver_WithTheRoomItNeeds()
     {
         var w = At();
-        Give(w, (Resource.BirchBranch, 5), (Resource.Stick, 0.05), (Resource.Tinder, 1));
+        Give(w, (Resource.BirchBranch, 5), (Resource.Stick, 0.05), (Resource.Peat, 1));
         var pit = w.Fires[PitWith(w, Resource.BirchBranch, Fire.MaxFuelKg(PitType.Open) - 0.1)];
         // A log goes on whole or not at all: a nearly full fire refuses it, naming the room a log needs.
         var refused = Sim.Refusal(w, new AddFuel(P, Resource.BirchBranch, 1));
@@ -143,7 +143,7 @@ public class ForecastTests
         Assert.Equal((Lack.FireRoomKg, Items.LightestKg(Items.Pack(w, P), Resource.BirchBranch)), (room.Lack, room.Need));
         Assert.Equal(0.1, room.Have!.Value, 6);
         // An amount that would only fill a sliver of the room is refused as before.
-        var sliver = Sim.Refusal(w, new AddFuel(P, Resource.Tinder, 1));
+        var sliver = Sim.Refusal(w, new AddFuel(P, Resource.Peat, 1));
         Assert.Equal("the fire is full", sliver?.Reason);
         Assert.Equal((Lack.FireRoomKg, Fire.SliverKg), (((MissingState)sliver!.Missing!).Lack, ((MissingState)sliver.Missing!).Need));
         Assert.Null(Sim.Refusal(w, new AddFuel(P, Resource.Stick, 0.05))); // a small stick that fits is no sliver

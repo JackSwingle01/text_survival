@@ -156,6 +156,7 @@ public class NarrationTests
     public void WhatIsToldLive_IsNotToldAgainInTheReceipt_AndTheTimeAwayIsToldOnlyThere()
     {
         var (w, camp, npc) = CampWithACompanion();
+        TestKit.Give(Items.PileAt(w, camp), Resource.PineFirewood, 2); // picked up once the sticks are alight
         var live = new List<PickedUp>();
         for (int i = 0; i < 10 && live.Count == 0; i++)
             live.AddRange(Narration.Heard(w, Sim.Step(w, new Wait(P), 1).Events).Select(l => l.Event).OfType<PickedUp>());
