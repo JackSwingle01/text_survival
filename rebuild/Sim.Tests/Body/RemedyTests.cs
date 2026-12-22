@@ -255,6 +255,13 @@ public class RemedyTests
     }
 
     [Fact]
+    public void AWoundDressedWithRawMoss_IsDressedWithAClumpOfIt()
+    {
+        var (body, _) = ACut(Resource.SphagnumMoss);
+        Assert.Contains(", dressed with a clump of sphagnum moss", Assert.Single(Names.Injuries(body)));
+    }
+
+    [Fact]
     public void TheBodyScreen_ShowsADressedInjury_WithItsHoursLeft()
     {
         var (body, _) = ACut(Resource.MossBandage);

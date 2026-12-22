@@ -90,7 +90,7 @@ public static class Names
 
     public static string Injury(BodyState body, Region region, Injury i, bool dressingHours = true) => Injury(region, i)
         + (i.InfectionLevel >= 0.005 ? $", {(i.Festers ? "festering" : "infected")} {Pct(i.InfectionLevel)}" : "")
-        + (i.Dressed is { } d ? $", dressed with {(Items.IsDiscrete(d.Remedy) ? A(Of(d.Remedy)) : Of(d.Remedy))}"
+        + (i.Dressed is { } d ? $", dressed with {(Items.IsDiscrete(d.Remedy) ? A(PieceWord(d.Remedy)) : Of(d.Remedy))}"
             + (dressingHours ? $", {Hours(Remedies.HoursLeft(body, i))} left" : "") : "");
 
     public static string Dose(Resource remedy) =>

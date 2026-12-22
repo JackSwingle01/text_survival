@@ -125,6 +125,33 @@ public class SeparatePiecesTests
         Assert.All(WetLevels(pack), wet => Assert.InRange(wet, 0, 0.2));
     }
 
+    /// Handfuls of unlike weight: the soaked ones are the heavier, and still every one of them stays behind.
+    [Fact]
+    public void AnNpcSettingOut_LeavesItsHeavierWetTinder_NotADryHandful()
+    {
+        var (w, npc, camp) = NpcKitTests.Alone(NpcKitTests.Sticks);
+        var pack = TestKit.MindOf(npc).Pack;
+        TestKit.Give(pack, Resource.Water, 1);
+        TestKit.Give(pack, Resource.Nuts, 0.1);
+        pack.Gear.Add(Items.Make("fire_striker"));
+        for (int i = 0; i < 2; i++) Items.AddPiece(pack, Resource.Tinder, 0.08, Wet(0.9));
+        for (int i = 0; i < 5; i++) Items.AddPiece(pack, Resource.Tinder, 0.05);
+        for (int i = 0; i < 120 && npc.Tile == camp; i++) Sim.Advance(w, 1);
+        Assert.NotEqual(camp, npc.Tile);
+        Assert.True(Items.Count(pack, Resource.Tinder) == 5, Names.Held(pack, Resource.Tinder));
+        Assert.All(WetLevels(pack), wet => Assert.InRange(wet, 0, 0.2));
+    }
+
+    /// A deeper cache gives more kilos than its rolls alone, now that its nuts and berries come by the handful.
+    [Fact]
+    public void ALootScaleAboveOne_AddsToTheKilosOfWhatComesInPieces()
+    {
+        double MeanKg(double scale) => Enumerable.Range(0, 400).Average(i =>
+            Pools.RollLoot([new LootRoll(1, Resource.Nuts, [0.5, 0.5])], Rng.ForSystem(i, "scale"), scale).Items.Sum(x => x.Units * x.KgPerUnit));
+        Assert.Equal(0.5, MeanKg(1), 0.05);
+        Assert.Equal(0.5 * 2 * 2, MeanKg(2), 0.1);
+    }
+
     /// Moss, amadou and usnea are remedies as they are found, whatever their form: a bleeding NPC knows to look for them.
     [Fact]
     public void ABleedingNpcWithNoDressing_GathersMoss()

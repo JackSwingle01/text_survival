@@ -279,8 +279,8 @@ public static class Pools
         }
     }
 
-    /// Content/loot.json rolled: one salvage item per resource, plus the gear. Scale counts the rolls, and again the pieces a
-    /// roll comes in; a continuous resource's kilos are scaled again.
+    /// Content/loot.json rolled: one salvage item per resource, plus the gear. Scale counts the rolls, and
+    /// scales each roll's kilos again before they split into pieces.
     internal static (List<StockItem> Items, List<Gear> Gear) RollLoot(IReadOnlyList<LootRoll> table, Rng rng, double scale = 1)
     {
         var kg = new SortedDictionary<Resource, List<double>>();
@@ -294,7 +294,7 @@ public static class Pools
                 var rolled = Pieces(rng, pieces, r.Kg![0], r.Kg[1]);
                 if (!kg.TryGetValue(res, out var all)) kg[res] = all = [];
                 all.AddRange(Items.IsDiscrete(res)
-                    ? rolled.Select(kg => Items.Split(res, kg)).SelectMany(split => split.Take((int)Math.Ceiling(split.Count * scale))) : [rolled.Sum() * scale]);
+                    ? rolled.SelectMany(kg => Items.Split(res, kg * scale)) : [rolled.Sum() * scale]);
             }
             else if (r.Gear != null)
             {

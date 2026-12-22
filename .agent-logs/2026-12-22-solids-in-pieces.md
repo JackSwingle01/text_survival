@@ -17,3 +17,5 @@ Revised (test `NpcOpinionTests.ACompanion_KeepsThePlayersCamp_AndItsFirewood_Thr
 Revised: wood was read as any fuel in pieces → the data names what is wood, or tinder and bark would soak and dry by thickness
 Follow-up: what is made from wet materials comes out dry, as resin tinder from wet tinder does
 Follow-up: what an NPC remembers of a pile's wetness is its mean, so it can pass over a pile holding a dry handful among wet ones
+Revised (review): loot scale cut the pieces a roll split into → it scales the kilos before the split, as before pieces
+Revised (review): what an NPC leaves was budgeted by the lightest pieces → by the whole spare weight, so no dry handful goes
