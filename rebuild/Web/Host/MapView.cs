@@ -56,7 +56,8 @@ static class MapView
                 mem.Foraged && mem.ForageDensity is double density ? Pools.QualityWord(density) : null,
                 Bones: mem.Carcasses?.Any(c => c.Bones) == true, Body: mem.Bodies != null, Rack: mem.Rack, Cache: mem.Cache, Discovery: discovery, Bedding: bedding,
                 SmallGame: mem.SmallGame is { } game ? Pools.QualityWord(game.Density) : null, SmallGameMinute: mem.SmallGame?.Minute, Snare: mem.Snare != null,
-                StationWhat: station is { } sw ? Names.Title(sw.What) : null, StationIcon: station is { } si ? Words.ResourceIcon(si.What) : null, Grave: grave));
+                StationWhat: station is { } sw ? Names.Title(sw.What) : null, StationIcon: station is { } si ? Words.ResourceIcon(si.What) : null, Grave: grave,
+                FireBurns: Fire.Burns(fire)));
         }
         var camp = Memories.CampOf(world, person);
         // Only of someone in sight now: a sighting out of sight says where they were, and never what they hold since.

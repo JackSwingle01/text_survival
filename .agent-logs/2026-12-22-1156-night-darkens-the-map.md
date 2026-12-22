@@ -15,3 +15,7 @@ Revised: `observe-map.js` has a wash of its own, weaker, for the developer's and
 Revised: `sky.test.mjs` held the night to 0.6 and a frame's step to 0.006 → 1 and 0.009, since the night is now the dim itself, 0 to 1, and moves 1/120 a minute on the test's ramp
 Revised: tuned by eye from `rgb(60,80,150)`, which turned snow electric blue → `rgb(58,74,128)`
 Revised: no shot showed a night with no fire or a lit torch, and `--steady` had no dusk or dark scene → `night`, a torch scenario with its state `torchlight`, and two steady scenes; `night` also fails when a tile in sight is under twice as bright as a remembered one, which it does on main's build
+Revised (review): the page restated which phases give light → the host tells it, `FireBurns` on `PlaceMarkDto` from `Fire.Burns`, and `observe-map.js` reads it too
+Revised (review): a pool spilled onto remembered tiles beside it, which then looked in sight → a tile out of sight takes the night back over any pool, with its further shade in the same place, `darkness.js`
+Revised (review): a remembered icon, drawn faint, was spared less of the dark → every icon is spared the same
+Follow-up: the observer's and tribe's map still washes the night toward navy; `observe-map.js` could lay `darkness.js` instead, if those views are to look like the player's

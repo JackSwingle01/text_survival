@@ -23,8 +23,6 @@ import { createSky } from './sky.js';
 import { createDarkness, flamesSeen, POOL_RADIUS_TILES } from './darkness.js';
 import { deathAt, beatsIn, washOf } from './death.js';
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-/** How much darker the night is on a tile only remembered. */
-const REMEMBERED_NIGHT_ALPHA = 0.25;
 
 /** state(): { view, displayMinute, drawPos: {x,y}, walking, coverPx: {top,right,bottom,left,rects}, selected: {x,y}|null,
  *  dying: {from}|null }, from being the performance.now() of the death.
@@ -92,7 +90,7 @@ export function createMap(canvas, state, { onHover, onClick, onBody = () => {} }
     ctx.imageSmoothingEnabled = false;
     ctx.drawImage(im, px, py, size, size);
     ctx.globalAlpha = 1;
-    darkness.icon(im, px, py, size, alpha);
+    darkness.icon(im, px, py, size);
   };
   function label(text, px, py, color = '#eadfc8') {
     ctx.font = '600 15px "Barlow Semi Condensed", "Arial Narrow", sans-serif';
@@ -142,7 +140,7 @@ export function createMap(canvas, state, { onHover, onClick, onBody = () => {} }
     const r = canvas.getBoundingClientRect(),
       w = r.width,
       h = r.height;
-    if (!v || canvas.hidden || w === 0) return;
+    if (!v || canvas.hidden || w === 0 || h === 0) return;
     const m = v.map,
       W = m.width,
       H = m.height;
@@ -229,6 +227,7 @@ export function createMap(canvas, state, { onHover, onClick, onBody = () => {} }
     for (let y = y0; y <= y1; y++)
       for (let x = x0; x <= x1; x++) {
         const [px, py] = at(x, y);
+        if (!inSight(x, y)) darkness.outOfSight(px, py, TS);
         if (!known(x, y)) {
           ctx.fillStyle = 'rgba(13,18,22,.96)';
           ctx.fillRect(px, py, TS, TS);
@@ -239,10 +238,6 @@ export function createMap(canvas, state, { onHover, onClick, onBody = () => {} }
           ctx.globalCompositeOperation = 'source-over';
           ctx.fillStyle = 'rgba(30,44,58,.34)';
           ctx.fillRect(px, py, TS, TS);
-          if (light.night > 0) {
-            ctx.fillStyle = `rgba(0,0,0,${REMEMBERED_NIGHT_ALPHA * light.night})`;
-            ctx.fillRect(px, py, TS, TS);
-          }
         }
       }
     // a dithered edge where the known meets the unknown

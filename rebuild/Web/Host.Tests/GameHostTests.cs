@@ -1666,6 +1666,11 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         Assert.Equal(0, v.Clock.DaylightLevel);
         Assert.Equal(0, v.Clock.DaylightLeftMinutes);
         Assert.Null(Sim.Refusal(h.World, new Make(AgentId.Player, "crude_edge")));
+        var pit = h.World.Fires.Values.Single();
+        PlaceMarkDto Mark() => Parse(h.View()).Map.Places.Single(p => p.Fire != null);
+        Assert.True(Mark().FireBurns);
+        (pit.HasEmbers, pit.EmberHoursRemaining) = (true, 1);
+        Assert.Equal(("Embers", false), (Mark().Fire, Mark().FireBurns));
     }
 
     /// A lit torch is told of the player and of whoever they see carrying one now, never of someone out of sight: the map
@@ -1687,7 +1692,8 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         w.Fires.Values.Single(f => f.CarriedBy == AgentId.Player).CarriedBy = companion.Id;
         v = Parse(h.View());
         Assert.False(v.HoldsLitTorch);
-        Assert.Equal((me.Tile.X, me.Tile.Y), Assert.Single(v.Map.Sightings, s => s.HoldsLitTorch) is var s ? (s.X, s.Y) : default);
+        var carrier = Assert.Single(v.Map.Sightings, s => s.HoldsLitTorch);
+        Assert.Equal((me.Tile.X, me.Tile.Y), (carrier.X, carrier.Y));
 
         Run(h, v.Walk.First(x => x.Refused == null));
         var inView = Sight.InView(w, me).ToHashSet();

@@ -15,22 +15,17 @@ test('the night multiplies by nothing in full light, and by a deeper blue the da
   }
 });
 
-const place = (x, y, fire) => ({ x, y, fire });
-const sighting = (x, y, holdsLitTorch, minute = 100) => ({ x, y, minute, holdsLitTorch });
+const place = (x, y, fireBurns) => ({ x, y, fireBurns });
+const sighting = (x, y, holdsLitTorch) => ({ x, y, holdsLitTorch });
 const seen = ({ places = [], sightings = [], holdsLitTorch = false }) =>
-  flamesSeen({ minute: 100, holdsLitTorch, map: { places, sightings } }, { x: 5.5, y: 5 }, (x) => x < 10);
+  flamesSeen({ holdsLitTorch, map: { places, sightings } }, { x: 5.5, y: 5 }, (x) => x < 10);
 
-test('each burning fire in sight lights its tile; a cold one, embers and a remembered fire light nothing', () => {
-  const places = [place(1, 1, 'Roaring'), place(2, 1, 'Igniting'), place(3, 1, 'Embers'), place(4, 1, 'Cold')];
-  assert.deepEqual(seen({ places: [...places, place(5, 1, null), place(12, 1, 'Roaring')] }), [
-    { x: 1, y: 1 },
-    { x: 2, y: 1 },
-  ]);
+test('each burning fire in sight lights its tile; one not burning, or only remembered, lights nothing', () => {
+  assert.deepEqual(seen({ places: [place(1, 1, true), place(2, 1, false), place(12, 1, true)] }), [{ x: 1, y: 1 }]);
 });
 
-test('a lit torch lights where its carrier is: the player as drawn mid-step, another where they are seen now', () => {
+test('a lit torch lights where its carrier is: the player as drawn mid-step, another where they are seen', () => {
   assert.deepEqual(seen({}), []);
   assert.deepEqual(seen({ holdsLitTorch: true }), [{ x: 5.5, y: 5 }]);
-  const sightings = [sighting(3, 3, true), sighting(4, 4, false), sighting(12, 3, true), sighting(2, 2, true, 90)];
-  assert.deepEqual(seen({ sightings }), [{ x: 3, y: 3 }]);
+  assert.deepEqual(seen({ sightings: [sighting(3, 3, true), sighting(4, 4, false)] }), [{ x: 3, y: 3 }]);
 });
