@@ -34,7 +34,7 @@ public static class Work
     static int ThawMinutes(double frozenKg) => (int)Math.Ceiling(ItemEffects.Freezing.EatMinutesPerKg * frozenKg - 1e-9);
 
     /// Thawing and warming what was frozen takes the body's own heat.
-    static void SpendOnThawing(BodyState body, double frozenKg) => Body.SpendKcal(body, ItemEffects.Freezing.EatKcalPerKg * frozenKg);
+    static void SpendOnThawing(BodyState body, Species species, double frozenKg) => Body.SpendKcal(body, species, ItemEffects.Freezing.EatKcalPerKg * frozenKg);
 
     public static int EatMinutesOf(Inventory eaten, Resource food) => EatMinutes + ThawMinutes(ItemEffects.FrozenKg(eaten, food));
 
@@ -781,11 +781,11 @@ public static class Work
         return ground.SnowDepthM >= MinSnowM ? new Source(SnowDrinkPctPerMinute * capacityMl, SnowKcalPerMl) : null;
     }
 
-    public static void DrinkFrom(BodyState body, Source water)
+    public static void DrinkFrom(BodyState body, Species species, Source water)
     {
         double ml = Math.Min(water.PerMinute, Math.Max(0, Body.MaxHydrationMlOf(body) - body.HydrationMl));
         Body.Drink(body, ml);
-        if (water.KcalPerUnit > 0) Body.SpendKcal(body, ml * water.KcalPerUnit);
+        if (water.KcalPerUnit > 0) Body.SpendKcal(body, species, ml * water.KcalPerUnit);
     }
 
     /// A forecast of WashingWater on a tile as the view knows it, carried water aside: open water, a pond or snow.
@@ -839,8 +839,8 @@ public static class Work
         double kg = Items.Move(pack, eaten, e.Food, e.Kg, order: agent.Id == AgentId.Player ? null : Nausea.EatingOrder, chosen: e.Pieces);
         var def = Items.Resources[e.Food];
         double kcal = kg * def.KcalPerKg;
-        Body.Eat(body, kcal);
-        SpendOnThawing(body, ItemEffects.FrozenKg(eaten, e.Food));
+        Body.Eat(body, agent.Species, kcal);
+        SpendOnThawing(body, agent.Species, ItemEffects.FrozenKg(eaten, e.Food));
         body.HydrationMl = Math.Clamp(body.HydrationMl + kg * def.HydrationMlPerKg, 0, Body.MaxHydrationMl);
         events.Add(new Ate(world.Minute, agent.Id, agent.Tile, e.Food, kg, kcal, Items.Count(eaten, e.Food)));
         if (Nausea.AfterMeal(body, e.Food, eaten, world.Rng("eat", agent.Id)))
@@ -854,7 +854,7 @@ public static class Work
         var pack = Items.PackOf(agent)!;
         bool drunk = Remedies.DraughtOf(u.Remedy) != null;
         double frozenKg = drunk ? Remedies.FrozenKgOfADose(pack, u.Remedy) : 0;
-        SpendOnThawing(agent.Body, frozenKg);
+        SpendOnThawing(agent.Body, agent.Species, frozenKg);
         var (effect, wound) = Remedies.Use(agent.Body, pack, u);
         events.Add(new UsedRemedy(world.Minute, agent.Id, agent.Tile, u.Remedy, wound, effect));
         return new WorkSession { Activity = u, TargetMinutes = drunk ? DraughtMinutes + ThawMinutes(frozenKg) : DressMinutes };
@@ -869,7 +869,7 @@ public static class Work
         if (from == DrinksFrom.Pack) liters = ItemEffects.TakeWater(pack, liters).Kg;
         else if (from == DrinksFrom.Fire) liters = Stations.DrinkWater(world, agent, liters);
         Body.Drink(body, liters * 1000);
-        SpendOnThawing(body, iceKg);
+        SpendOnThawing(body, agent.Species, iceKg);
         // Cold water takes the edge off overheating.
         if (Effects.Has(body, EffectKind.Hyperthermia))
             Effects.Set(body, EffectKind.Hyperthermia, Effects.Severity(body, EffectKind.Hyperthermia) - 0.15 * (liters / 0.25));

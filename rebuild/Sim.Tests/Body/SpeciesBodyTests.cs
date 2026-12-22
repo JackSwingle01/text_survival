@@ -129,7 +129,7 @@ public class SpeciesBodyTests
     public void AStrike_TakesItsSliceOfTheReserve()
     {
         var man = BodyState.BaselineHuman();
-        Body.Burst(man, SpeciesTable.Running(Species.Human, man));
+        Body.Burst(man, Species.Human, SpeciesTable.Running(Species.Human, man));
         Assert.Equal(1 - 0.12, Body.SprintReservePct(man), 9);
     }
 
@@ -138,7 +138,7 @@ public class SpeciesBodyTests
     {
         var man = BodyState.BaselineHuman();
         var running = SpeciesTable.Running(Species.Human, man);
-        Body.Sprint(man, running, 60);
+        Body.Sprint(man, Species.Human, running, 60);
         Assert.Equal(0, Body.SprintReservePct(man), 9);
         Assert.Equal(3.3, Body.TopSpeedMps(man, running), 6);
     }
@@ -150,7 +150,7 @@ public class SpeciesBodyTests
     {
         var wolf = Fresh(Species.Wolf);
         var man = BodyState.BaselineHuman();
-        Body.Sprint(man, SpeciesTable.Running(Species.Human, man), 60);
+        Body.Sprint(man, Species.Human, SpeciesTable.Running(Species.Human, man), 60);
         for (int i = 0; i < 6; i++) Body.TickWounds(man, TestRng());
         Assert.Equal(1 - Math.Exp(-1), Body.SprintReservePct(man), 9);
         // A heavier body recovers more slowly, as (mass)^0.25: physiological time.
@@ -163,7 +163,7 @@ public class SpeciesBodyTests
         var man = BodyState.BaselineHuman();
         double before = man.SleepDebtMinutes;
         var running = SpeciesTable.Running(Species.Human, man);
-        for (int i = 0; i < 20; i++) Body.Burst(man, running);
+        for (int i = 0; i < 20; i++) Body.Burst(man, Species.Human, running);
         Assert.Equal(before + Body.SpentReserveDebtMinutes, man.SleepDebtMinutes, 9);
         Assert.InRange(Body.SpentReserveDebtMinutes, 1, 10);
     }
@@ -176,7 +176,7 @@ public class SpeciesBodyTests
         var laden = SpeciesTable.Running(Species.Human, man, new AbilityContext(EncumbrancePct: 1.5));
         Assert.True(Body.TopSpeedMps(man, laden) < Body.TopSpeedMps(man, free));
         Assert.True(Body.EnduranceSpeedMps(laden) < Body.EnduranceSpeedMps(free));
-        Body.Burst(man, laden);
+        Body.Burst(man, Species.Human, laden);
         Assert.True(1 - Body.SprintReservePct(man) > 0.12, "a laden strike cost no more than a free one");
     }
 
@@ -200,7 +200,7 @@ public class SpeciesBodyTests
     {
         var man = BodyState.BaselineHuman();
         double before = man.CaloriesKcal;
-        Body.Sprint(man, SpeciesTable.Running(Species.Human, man), 15);
+        Body.Sprint(man, Species.Human, SpeciesTable.Running(Species.Human, man), 15);
         Assert.InRange(before - man.CaloriesKcal, 5, 12);
     }
 
@@ -210,7 +210,7 @@ public class SpeciesBodyTests
     {
         var man = BodyState.BaselineHuman();
         double before = man.CaloriesKcal;
-        Body.Burst(man, SpeciesTable.Running(Species.Human, man));
+        Body.Burst(man, Species.Human, SpeciesTable.Running(Species.Human, man));
         Assert.InRange(before - man.CaloriesKcal, 0.3, 1.2);
     }
 
@@ -220,10 +220,10 @@ public class SpeciesBodyTests
         var man = BodyState.BaselineHuman();
         man.CaloriesKcal = 0;
         double fat = man.FatKg, muscle = man.MuscleKg;
-        Assert.Equal(0, Body.SpendKcal(man, 77));
+        Assert.Equal(0, Body.SpendKcal(man, Species.Human, 77));
         double fatKg = fat - man.FatKg, muscleKg = muscle - man.MuscleKg;
         Assert.Equal(77, fatKg * Body.KcalPerKgFat + muscleKg * Body.KcalPerKgMuscle, 9);
-        Assert.Equal(Body.ForbesConstantKg / (Body.ForbesConstantKg + fat), muscleKg / (fatKg + muscleKg), 9);
+        Assert.Equal(Body.ForbesConstantKg(Species.Human) / (Body.ForbesConstantKg(Species.Human) + fat), muscleKg / (fatKg + muscleKg), 9);
     }
 
     // ---- in a fight ----
@@ -298,7 +298,7 @@ public class SpeciesBodyTests
         {
             var w = TestWorlds.New(5);
             var me = w.Agent(AgentId.Player).Body;
-            Body.Sprint(me, SpeciesTable.Running(Species.Human, me), 60);
+            Body.Sprint(me, Species.Human, SpeciesTable.Running(Species.Human, me), 60);
             return w;
         }
         var once = Spent();

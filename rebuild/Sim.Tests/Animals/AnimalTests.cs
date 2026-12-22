@@ -42,7 +42,7 @@ public class AnimalTests(ITestOutputHelper output)
         for (int done = 0; done < minutes; done += 60)
         {
             var me = w.Agent(P).Body;
-            Body.Eat(me, 3000);
+            Body.Eat(me, Species.Human, 3000);
             me.HydrationMl = Body.MaxHydrationMl;
             me.SleepDebtMinutes = 0;
             events.AddRange(Sim.Step(w, new Rest(P), Math.Min(60, minutes - done)).Events);

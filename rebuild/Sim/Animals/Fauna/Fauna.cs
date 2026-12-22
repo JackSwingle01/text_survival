@@ -70,7 +70,7 @@ public static partial class Fauna
     internal static void Live(World world, Agent animal, BodyState body, bool sleeping)
     {
         double burn = BurnKcalPerMinute(body);
-        Body.SpendKcal(body, burn);
+        Body.SpendKcal(body, animal.Species, burn);
         world.Intake?.Spent(animal, burn);
         Body.LiveNeeds(body, animal.Species, sleeping, SleepFactor(animal, animal.Tile), world.Rng("body", animal.Id));
         if (Hurt(body) && Body.IsAlive(body) && Body.LethalRates(body, animal.Species) == (0, 0, 0) && body.CaloriesPct > MendMinCaloriesPct) Mend(body, animal.Species);
@@ -78,9 +78,10 @@ public static partial class Fauna
 
     const double MendMinCaloriesPct = 0.10;
 
-    /// Its store's room plus the fat lost below its kind's build: a starved wolf gorges, and the surplus goes back on as fat.
+    /// Its store's room plus the fat and muscle lost below its kind's build: a starved wolf gorges, and the surplus goes back on.
     public static double RoomKcal(Agent animal, BodyState b) =>
-        Math.Max(0, Body.CaloriesCapacityKcal(b) - b.CaloriesKcal) + Math.Max(0, SpeciesTable.Of(animal.Species).FatPct * b.WeightKg - b.FatKg) * Body.KcalPerKgFat;
+        Math.Max(0, Body.CaloriesCapacityKcal(b) - b.CaloriesKcal) + Math.Max(0, SpeciesTable.Of(animal.Species).FatPct * b.WeightKg - b.FatKg) * Body.KcalPerKgFat
+        + Body.LostMuscleKg(b, animal.Species) * Body.KcalPerKgMuscle;
 
     public static double RoomKcal(Agent animal) => animal.Members.Where(Body.IsAlive).Sum(b => RoomKcal(animal, b));
 
@@ -89,7 +90,7 @@ public static partial class Fauna
         double room = RoomKcal(animal);
         if (kcal <= 0 || room <= 0) return;
         kcal = Math.Min(kcal, room);
-        foreach (var b in animal.Members.Where(Body.IsAlive)) Body.Eat(b, kcal * RoomKcal(animal, b) / room);
+        foreach (var b in animal.Members.Where(Body.IsAlive)) Body.Eat(b, animal.Species, kcal * RoomKcal(animal, b) / room);
     }
 
 
@@ -240,7 +241,7 @@ public static partial class Fauna
         var body = animal.Body;
         double kcal = Math.Min(graze.PerMinute, RoomKcal(animal, body));
         if (kcal <= 0) return true;
-        Body.Eat(body, kcal);
+        Body.Eat(body, animal.Species, kcal);
         world.Intake?.Took(animal, IntakeKind.Grazed, kcal, null);
         animal.Mind.LastFedMinute = world.Minute;
         if (ForageHere(world, animal.Tile) is not (PoolId id, ForagePool pool)) return true;

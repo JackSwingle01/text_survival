@@ -96,20 +96,27 @@ public class NpcNeedTests(ITestOutputHelper output)
         Assert.DoesNotContain(log, e => e is NeedStuck);
     }
 
-    /// Asleep alone on a Rest plan at Need, thirsty with no water to hand: each time it wakes from sleeping badly it decides
+    /// Asleep on a Rest plan at Need, thirsty with no water to hand: each time its sleep is broken it decides
     /// again and passes water over for the same reason, which is no news, so the drop is told once.
     [Fact]
     public void ANeedPassedOverAgain_ForTheSameReason_IsToldOnce()
     {
         var (w, npc) = Alone(15);
         npc.Body.SleepDebtMinutes = SleepDebt.OnsetMinutes(SpeciesTable.Of(npc.Species)) + 60;
-        npc.Body.CompanyPct = 0;
         Live(w, npc, 1);
         Assert.Equal(Goal.Rest, MindOf(npc).Plan?.Goal);
         npc.Body.HydrationMl = (Priorities.WaterNeedPct - 0.05) * Body.MaxHydrationMlOf(npc.Body);
-        var (log, _) = Live(w, npc, 240);
-        output.WriteLine(string.Join("\n", log.Where(e => e is NeedDropped or SleptBadly)));
-        Assert.True(log.Count(e => e is SleptBadly) >= 2, "it wakes from sleeping badly more than once");
+        var log = new List<WorldEvent>();
+        int decided = 0;
+        for (int hour = 0; hour < 4; hour++)
+        {
+            npc.Doing = null;
+            var (heard, decisions) = Live(w, npc, 60);
+            log.AddRange(heard);
+            if (decisions.Any(d => d.Over.Any(o => o.Goal == Goal.Water))) decided++;
+        }
+        output.WriteLine(string.Join("\n", log.Where(e => e is NeedDropped)));
+        Assert.True(decided >= 2, $"it passed water over in {decided} hours, not more than one");
         Assert.Single(log.OfType<NeedDropped>(), d => d.Who == npc.Id && d.Goal == Goal.Water);
     }
 

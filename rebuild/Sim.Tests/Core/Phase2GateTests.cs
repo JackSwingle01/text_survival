@@ -90,7 +90,7 @@ public class Phase2GateTests(ITestOutputHelper output)
         // fed to live, not to fatten.
         double handFed = Math.Clamp(DailyKcal - gathered, 0, Math.Max(0, Body.MaxCaloriesKcal - w.Agent(P).Body.CaloriesKcal));
         t.HandFedKcal += handFed;
-        Body.Eat(w.Agent(P).Body, handFed);
+        Body.Eat(w.Agent(P).Body, Species.Human, handFed);
 
         TendFire(w);
         Drink(w, t);

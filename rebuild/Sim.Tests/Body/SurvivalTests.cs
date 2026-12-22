@@ -99,7 +99,7 @@ public class SurvivalTests
         {
             if (minute % 60 == 0)
             {
-                Body.Eat(b, Body.MetabolismKcalPerDay(b, 1.0) / 24);
+                Body.Eat(b, Species.Human, Body.MetabolismKcalPerDay(b, 1.0) / 24);
                 Body.Drink(b, Body.MaxHydrationMl - b.HydrationMl);
             }
             Body.Update(b, Room(), rng);
@@ -115,7 +115,7 @@ public class SurvivalTests
         b.CaloriesKcal = 0;
         Live(b, Room(), 1);
         Assert.True(Deprivations.Has(b, Deprivation.Hungry));
-        Body.Eat(b, Body.MaxCaloriesKcal);
+        Body.Eat(b, Species.Human, Body.MaxCaloriesKcal);
         int lastHungry = 0, firstWellFed = 0;
         LiveAtMaintenance(b, 3 * 1440, minute =>
         {
@@ -138,7 +138,7 @@ public class SurvivalTests
         Assert.True(Deprivations.Has(b, Deprivation.Hungry));
         Assert.False(Effects.Has(b, EffectKind.WellFed));
 
-        Body.Eat(b, Body.MaxCaloriesKcal);
+        Body.Eat(b, Species.Human, Body.MaxCaloriesKcal);
         int lastHungry = 0, firstWellFed = 0;
         LiveAtMaintenance(b, 2 * 1440, minute =>
         {
@@ -268,7 +268,7 @@ public class SurvivalTests
         var d = Body.Process(b, Room(), 60);
         double burnedKcal = Body.MetabolismKcalPerDay(b, 1.0) / 24;
         Assert.Equal(burnedKcal, d.FatBurnedKg * Body.KcalPerKgFat + d.MuscleBurnedKg * Body.KcalPerKgMuscle, 9);
-        Assert.Equal(Body.ForbesConstantKg / (Body.ForbesConstantKg + fatBefore), d.MuscleBurnedKg / (d.FatBurnedKg + d.MuscleBurnedKg), 9);
+        Assert.Equal(Body.ForbesConstantKg(Species.Human) / (Body.ForbesConstantKg(Species.Human) + fatBefore), d.MuscleBurnedKg / (d.FatBurnedKg + d.MuscleBurnedKg), 9);
         Body.Apply(b, d, TestRng());
         Assert.Equal(0, b.CaloriesKcal);
         Assert.True(b.FatKg < fatBefore);
@@ -281,7 +281,7 @@ public class SurvivalTests
         var b = Baseline();
         b.CaloriesKcal = 1500;
         double fatBefore = b.FatKg;
-        Body.Eat(b, 3000);
+        Body.Eat(b, Species.Human, 3000);
         Assert.Equal(Body.MaxCaloriesKcal, b.CaloriesKcal, 9);
         Assert.Equal(2500 / Body.KcalPerKgFat, b.FatKg - fatBefore, 9); // kcal in = kcal stored + kcal laid down
     }
@@ -295,7 +295,7 @@ public class SurvivalTests
         var rng = TestRng();
         for (int minute = 0; minute < 3 * 1440; minute++)
         {
-            if (minute % 1440 == 720) Body.Eat(b, 4500); // one big meal a day, well over a day's burn
+            if (minute % 1440 == 720) Body.Eat(b, Species.Human, 4500); // one big meal a day, well over a day's burn
             Body.Update(b, Room(), rng);
         }
         Assert.True(b.FatKg > 7.5 + 0.2, $"fat {b.FatKg:0.000} kg after three well-fed days");

@@ -146,7 +146,7 @@ public class BodyTests
         Body.SetCondition(gut, OrganOf(gut, "Liver"), 0);
         Body.SetCondition(gut, OrganOf(gut, "Stomach"), 0);
         gut.CaloriesKcal = 0;
-        Body.Eat(gut, 1000);
+        Body.Eat(gut, Species.Human, 1000);
         Assert.Equal(500, gut.CaloriesKcal, 9); // a destroyed gut absorbs half
 
         var legs = Baseline();
@@ -614,8 +614,8 @@ public class BodyTests
         healthy.CaloriesKcal = sick.CaloriesKcal = 0;
         Body.SetCondition(sick, OrganOf(sick, "Liver"), 0);
         Body.SetCondition(sick, OrganOf(sick, "Stomach"), 0);
-        Body.Eat(healthy, 1000);
-        Body.Eat(sick, 1000);
+        Body.Eat(healthy, Species.Human, 1000);
+        Body.Eat(sick, Species.Human, 1000);
         Assert.Equal(1000, healthy.CaloriesKcal, 6);
         Assert.True(sick.CaloriesKcal < 1000);
     }
