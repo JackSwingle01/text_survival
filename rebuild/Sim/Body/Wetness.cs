@@ -43,7 +43,7 @@ public static class Wetness
 
     /// Water goes in and out of wood through its thickness, as cold does: by weight to the two thirds.
     public static double PaceFactor(Resource r, double kg) =>
-        Items.Resources[r].WetsThroughItsThickness ? Math.Pow(kg / StickKg, -2.0 / 3) : 1;
+        Items.Resources[r].IsWood ? Math.Pow(kg / StickKg, -2.0 / 3) : 1;
 
     public static HeldEffect[]? Effects(double level) => level > 0 ? [new(EffectKind.Wet, level, false)] : null;
 
