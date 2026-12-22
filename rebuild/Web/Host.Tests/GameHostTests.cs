@@ -1676,7 +1676,7 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         h.NewGame(Seed);
         var me = h.World.Agent(AgentId.Player);
         var told = Narration.ForPlayer(h.World, new Frostbitten(h.World.Minute, me.Id, me.Tile, "Left Arm", InjurySite.Hand));
-        Assert.Equal(("bad", "ui/effects"), Words.Log(told!) is var line ? (line.Tone, line.Icon) : default);
+        Assert.Equal(("bad", "ui/effects"), Words.Log(told!) is var line ? (line.Kind, line.Icon) : default);
     }
 
     /// The buried scenario opens on a found stock under the snow: its line says buried, and digging out is its action.
