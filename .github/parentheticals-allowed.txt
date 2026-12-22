@@ -140,7 +140,7 @@
 1 rebuild/Sim.Tests/Reports/KillChanceTableReport.cs
 2 rebuild/Sim.Tests/Reports/NpcBench.cs
 3 rebuild/Sim.Tests/Reports/NpcBenchReport.cs
-7 rebuild/Sim.Tests/Reports/SettlingReplayRecorder.cs
+6 rebuild/Sim.Tests/Reports/SettlingReplayRecorder.cs
 6 rebuild/Sim.Tests/Reports/SimReplayRecorder.cs
 10 rebuild/Sim.Tests/Reports/SmallGameReport.cs
 1 rebuild/Sim.Tests/Things/BladeWearTests.cs
