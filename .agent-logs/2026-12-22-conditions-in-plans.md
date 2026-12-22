@@ -14,6 +14,6 @@ Revised (test EnumCatchAllTests): the verb list no longer has a catch-all over `
 Revised (review): packing asked the conditions of a carcass someone had finished, and threw → it asks only of sources still there
 Revised (review): a buried find on the NPC's own tile was forecast to give nothing → a gather that waits on clearing is forecast as one that starts later
 Revised (review): after a dig it gathered for the digging minutes too → clearing comes off the step's minutes
-Follow-up: a fire's site is fixed when the plan is made, so an NPC planned to fetch tinder and wood from its camp to light a fire five tiles away
+Follow-up: a trip is judged by the core it ends with, never by the hands: at -37 °F and below NPCs lose the use of them in about two hours with the core still normal, and then cannot strike a fire
 Follow-up: an NPC short of a remedy leaves a warm camp for it in deadly cold, with no wood carried for a fire on the way
 Follow-up: an NPC does not plan with a shovel or blade that lies on its camp pile, only with one it carries
