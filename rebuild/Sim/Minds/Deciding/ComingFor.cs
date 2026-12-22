@@ -72,10 +72,13 @@ internal sealed partial class Deciding
             reached = t;
             return true;
         }
-        var routes = Trip.Routes(world, Id, Planner.MaxRouteMinutes, refused: View.Avoiding(Here), until: Reached);
+        var known = goals.Where(t => Trip.MayReach(world, agent, t)).ToList();
+        if (known.Count == 0) return null;
+        // A goal its view refuses is on no way round: only the straight search can reach it.
+        var routes = known.Exists(t => !View.Avoids(t, Here)) ? Trip.Routes(world, Id, Planner.MaxRouteMinutes, refused: View.Avoiding(Here), until: Reached) : null;
         if (reached == null) routes = Trip.Routes(world, Id, Planner.MaxRouteMinutes, until: Reached);
         if (reached is not TileId goal) return null;
-        double minutes = routes.Minutes[goal];
+        double minutes = routes!.Minutes[goal];
         return new(WaitHere, 1, minutes, goal, Steps: [new PlanStep(StepVerb.Go, goal)], Route: [.. routes.RouteTo(goal)], RouteMinutes: minutes);
     }
 }

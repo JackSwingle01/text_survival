@@ -352,7 +352,7 @@ export function sameVerb(before, verb, after) {
 
 /** The new-game screen's Advanced options, the world-generation choices: whether a settling pass runs first, for how
  *  many days and with how big a band. Off by default, since the pass takes minutes. */
-export const WORLD_GEN = { settle: false, days: 10, people: 20, camp: 1, season: 'Summer' };
+export const WORLD_GEN = { settle: false, days: 3, people: 20, camp: 1, season: 'Summer' };
 
 /** The most an Advanced number takes: days or people past it would only stall the page. */
 export const WORLD_GEN_MAX = 999;
@@ -703,6 +703,14 @@ export function pressGate() {
 
 /** The drawer a tap on a plain data-open leaves open: that one, or none when it was already open. */
 export const drawerAfter = (drawer, open) => (drawer?.kind === open ? null : { kind: open });
+
+/** A location feature's slot in the dock. A person and an animal are both `agent`: the animal is the one to hunt. */
+export const featureSlot = (t) => (t.kind === 'agent' && !t.menu.some((x) => x.kind === 'hunt') ? 'person' : t.kind);
+
+/** The dock's order by slot. `tile` is this tile's work: every slot not named here. */
+const DOCK_ORDER = ['fire', 'camp', 'wait', 'sleep', 'tile', 'make', 'person'];
+const dockRank = ({ slot }) => DOCK_ORDER.indexOf(DOCK_ORDER.includes(slot) ? slot : 'tile');
+export const dockOrder = (entries) => entries.toSorted((a, b) => dockRank(a) - dockRank(b));
 
 /** A stack's icon: its own when the view's `resource` has one, else that of its category, the view's `kind`. */
 const OWN_ICON = {

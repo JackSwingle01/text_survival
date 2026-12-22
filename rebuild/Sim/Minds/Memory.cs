@@ -19,6 +19,8 @@ public sealed class Memory : IMemory
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public TileId? LookedFrom { get; set; }
     /// Never saved: the same tile and budget give the same view, so after a load the first look casts it afresh.
     internal SightView? View;
+    /// Never saved: every tile a carcass is remembered on, and maybe some it no longer is. Gathered from Places at the first look.
+    HashSet<TileId>? carcassTiles;
 
     /// For what reads a person's detail.
     public static Memory Of(Agent agent) =>
@@ -96,13 +98,16 @@ public sealed class Memory : IMemory
     public void SawGone(World world, Agent self, Noticing noticing, IReadOnlyCollection<(TileId Tile, Species Species)> herds)
     {
         Memories.SawHerdsGone(Sightings, noticing, herds);
-        foreach (var (tile, id) in Carcasses.ToList())
-            if (noticing.Sees(tile) && Survival.Carcasses.Find(world, tile, id) == null)
-            {
-                var place = Places[tile];
-                place.Carcasses!.RemoveAll(c => c.Id == id);
-                if (place.Carcasses.Count == 0) place.Carcasses = null;
-            }
+        carcassTiles ??= [.. Carcasses.Select(c => c.Tile)];
+        if (carcassTiles.Count == 0) return;
+        carcassTiles.RemoveWhere(tile => Places.GetValueOrDefault(tile)?.Carcasses == null);
+        foreach (var tile in carcassTiles)
+        {
+            if (!noticing.Sees(tile)) continue;
+            var place = Places[tile];
+            place.Carcasses!.RemoveAll(c => !c.Bones && Survival.Carcasses.Find(world, tile, c.Id) == null);
+            if (place.Carcasses.Count == 0) place.Carcasses = null;
+        }
     }
 
     public void SawLand(World world, Agent self, Noticing noticing)
@@ -118,16 +123,14 @@ public sealed class Memory : IMemory
         var dens = Memories.Dens(world);
         // Every other tile in view would show nothing to remember, so it is not visited at all.
         view.TreesOrWater ??= [.. view.Tiles.Where(t => Pools.At(world, t).Any(p => p is TreePool) || m.TerrainAt(t).IsPassable() && Work.HasOpenWater(world, t))];
-        var look = new SortedSet<TileId>(view.TreesOrWater);
-        look.UnionWith(pits.Keys);
         // Each tile in view asked, not the world's sign tiles or every place remembered: a view is the smaller.
         foreach (var t in view.Tiles)
-            if (Places.ContainsKey(t) || dens.Contains(t) || Signs.MayLieOn(world, t)) look.Add(t);
-        foreach (var t in look)
         {
             if (t == self.Tile) continue;
             var mem = Places.GetValueOrDefault(t);
-            var signs = Memories.Look(world, noticing, t, mem?.Signs);
+            bool mayHoldSign = pits.ContainsKey(t) || Signs.MayLieOn(world, t);
+            if (mem == null && !mayHoldSign && !view.TreesOrWater.Contains(t) && !dens.Contains(t)) continue;
+            var signs = mayHoldSign || !noticing.Attends ? Memories.Look(world, noticing, t, mem?.Signs) : null;
             bool knowsPit = mem?.Fire != null || signs?.Any(s => s.Kind == SignKind.FirePit) == true;
             var glimpse = Memories.Glimpse(world, t, pits.TryGetValue(t, out var pit) ? pit : null, dens, knowsPit);
             if (mem == null && glimpse.IsBare && signs == null) continue;
@@ -172,9 +175,11 @@ public sealed class Memory : IMemory
         return [.. known.Select(k => (k.Key, k.Value))];
     }
 
+    static readonly Direction[] TrailWays = [Direction.East, Direction.South, Direction.West, Direction.North];
+
     static IEnumerable<TileId> SeenNeighbours(GeneratedMap m, GroundMemory explored, TileId t)
     {
-        foreach (var dir in new[] { Direction.East, Direction.South, Direction.West, Direction.North })
+        foreach (var dir in TrailWays)
         {
             var n = Map.Step(t, dir);
             if (m.InBounds(n) && explored.Contains(n)) yield return n;
@@ -239,6 +244,7 @@ public sealed class Memory : IMemory
         mem.FireHours = pit != null && Fire.IsActive(pit) ? Math.Round(Fire.HoursItWillBurn(world, pit), 1) : null;
         mem.Station = Stations.MarkAt(world, tile);
         mem.Carcasses = carcasses;
+        if (carcasses != null) carcassTiles?.Add(tile);
         var bodies = Nearby.At(world, tile).Where(a => Fauna.HasHands(a) && a.Id != self.Id && !Sim.IsAlive(a)).OrderBy(a => a.Id)
             .Select(a => new SeenBody(a.Body.DiedMinute ?? now, Remains.ReadingOf(world, a))).ToList(); // dead this minute: MarkDead comes with its survival step
         mem.Bodies = bodies.Count > 0 ? bodies : null;
@@ -261,6 +267,7 @@ public sealed class Memory : IMemory
         if (Snares.Holding(world, tile, carcass.Id) != null) return;
         if (!Places.TryGetValue(tile, out var mem)) Places[tile] = mem = new TileMemory { SeenMinute = world.Minute };
         mem.Carcasses ??= [];
+        carcassTiles?.Add(tile);
         int at = mem.Carcasses.FindIndex(c => c.Id == carcass.Id);
         var seen = new SeenCarcass(carcass.Id, carcass.Animal, carcass.DiedMinute, Remains.StageOf(world, tile, carcass) == RemainsStage.Bones,
             at >= 0 ? mem.Carcasses[at].Read : null);

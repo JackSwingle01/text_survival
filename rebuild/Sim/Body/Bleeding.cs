@@ -22,8 +22,8 @@ public static class Bleeding
     public static double MlPerHour(BodyState body) => MlPerHourIn(body, 0);
 
     /// A forecast: the rate after the hours given of clotting, nothing else changing.
-    public static double MlPerHourIn(BodyState body, double hours) =>
-        LevelIn(body, hours) * FullBleedMlPerHour * Math.Pow(body.WeightKg / Body.BaselineWeightKg, BloodFlowPerWeightExponent);
+    public static double MlPerHourIn(BodyState body, double hours) => LevelIn(body, hours) is > 0 and var level
+        ? level * FullBleedMlPerHour * Math.Pow(body.WeightKg / Body.BaselineWeightKg, BloodFlowPerWeightExponent) : 0;
 
     public static double HoursUntilStops(BodyState body)
     {
