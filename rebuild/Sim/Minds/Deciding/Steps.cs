@@ -54,9 +54,9 @@ internal sealed partial class Deciding
     bool WorkedHere(Next answer) => answer.Steps == null && !(answer.Trip is [var leaf] && answer.At == leaf.Tile)
         && (answer.At is not TileId at || at == Here);
 
-    /// The Work step: its planner's act here, handed back to be planned anew once it answers with a walk or a source.
+    /// The Work step: its planner's act here, handed back once it answers with a walk or a source; an idle pick's, done once.
     StepWork WorkHere() => mind.Plan is { } plan && Answer(plan).Step is { } answer
-        ? WorkedHere(answer) ? StepWork.Do(AsMove(answer)) : StepWork.HandBack
+        ? !WorkedHere(answer) ? StepWork.HandBack : plan.Priority == Priority.None ? StepWork.Finish(AsMove(answer)) : StepWork.Do(AsMove(answer))
         : StepWork.Done;
 
     static Leaf LeafOf(PlanStep step)
@@ -312,7 +312,7 @@ internal sealed partial class Deciding
         return worst;
     }
 
-    Pursuit PlanFor(Goal goal, Priority priority) => goal.Asked ? ForAsked(goal) : goal.Kind switch
+    Pursuit PlanFor(Goal goal, Priority priority) => goal.Asked ? ForAsked(goal) : priority == Priority.None ? IdleFor(goal) : goal.Kind switch
     {
         GoalKind.Warmth => ForWarmth(priority),
         GoalKind.Water => ForWater(priority),
@@ -322,9 +322,9 @@ internal sealed partial class Deciding
         GoalKind.Health => ForHealth(priority),
         GoalKind.Company => ForCompany(priority),
         GoalKind.Store => goal.Store == StoreKind.Fuel ? ForWarmth(Priority.Want) : Hands ? StockCamp(StoreReq(goal with { Amount = TopUpLine(goal) }), goal) : default,
-        GoalKind.Kit => ForKit(),
+        GoalKind.Upkeep => ForUpkeep(),
         GoalKind.March => ForMarch(),
-        GoalKind.Make or GoalKind.Explore => throw new ArgumentOutOfRangeException(nameof(goal), goal.Kind, "Only asked"),
+        GoalKind.Make or GoalKind.Explore or GoalKind.Kit => throw new ArgumentOutOfRangeException(nameof(goal), goal.Kind, "Only asked, or idle"),
     };
 
     /// A camp's own store's top-up line: water in litres, food in kcal.

@@ -15,7 +15,7 @@ if another one could be added by editing a content file alone, it is a member.
 One of the things a body must keep up or answer, in code `Stat`. Five are kept up: warmth, water, food, rest and
 company; every person has all five, an animal water, food, rest and company. Two are answered, not kept up: Health,
 ranked by `Priorities.HealthPriority`, and Dirty, last and never above Want. Each stat's priority is a goal on the
-ladder; a store, the kit, the march and a **job** are goals too, but no stat.
+ladder; a store, upkeep, the march and a **job** are goals too, but no stat.
 
 **Company**:
 The stat for being with one's own kind. It drains apart from them, faster the higher the species'
@@ -43,20 +43,26 @@ store is the fire beyond tonight, of the fuel on the pile: warmth wants only ton
 Wanted only by day, with a camp to bring the haul home to tonight, and never above Want.
 _Avoid_: hunger, calories, nutrition
 
-**Kit**:
+**Upkeep**:
 The goal of keeping one's tools fit: a blade dull past `Deciding.SharpenAtPct` is sharpened. A goal that is no stat:
-it is of the tools, not the body. Never above Want, where it is upkeep: it weighs half in the **Want pick**.
-_Avoid_: maintenance, upkeep
+it is of the tools, not the body. Never above Want: it weighs half in the **Want pick**. In code `GoalKind.Upkeep`.
+_Avoid_: maintenance, kit
+
+**Kit**:
+The carried load: what `Deciding.PackKit` packs for a trip. Fixing the kit, with no trip, is an item of the **idle
+tier**: at camp, putting down what is not in the kit and taking up what is.
+_Avoid_: gear, loadout
 
 **Priority**:
-How urgent a goal is right now: Critical, Need or Want. Priority decides first; within Critical and Need, goals
+How urgent a goal is right now: Critical, Need or Want, or none. Priority decides first; within Critical and Need, goals
 rank in the ladder's order, `Priorities.Ladder`, and an agent acts on its top-ranked goal with a step; among Wants,
-the **Want pick** chooses.
-_Avoid_: tier, level, urgency score
+the **Want pick** chooses. A plan of the **idle tier** has no priority, `Priority.None`, so any goal at a priority
+displaces it.
+_Avoid_: level, urgency score
 
 **Ladder**:
 The order the mind's goals rank in within Critical and Need, by their kinds, `Priorities.Ladder`; Wants go to the
-**Want pick**. It is the only chooser of goals: a detour is the only break-in that keeps the plan, and an interrupt ends it.
+**Want pick**, and below Want is the **idle tier**. It is the only chooser of goals: a detour is the only break-in that keeps the plan, and an interrupt ends it.
 _Avoid_: hierarchy
 
 **Critical**:
@@ -69,17 +75,25 @@ _Avoid_: wanted, required
 
 **Want**:
 The priority for anything beyond the day's survival: a camp's stores, comfort, upkeep and every **job** asked. A stat
-with nothing to top up, its body sated, is at no priority at all, so the other Wants get their turn.
+with nothing to top up, its body sated, is at no priority at all, so the other Wants get their turn; with no Want that
+has a step, the **idle tier** chooses.
 _Avoid_: optional, luxury
 
 **Want pick**:
 How a mind with nothing at Need or worse chooses among its Wants: one is drawn at random, as likely as its goal's fixed
 weight is of theirs together, and planned; a Want its planner has no step for drops out and the draw is made again
-from the rest, so each planner runs at most once. Water and food, and the camp's water, food and fuel stores, weigh 2, the kit 0.5, and every other
+from the rest, so each planner runs at most once. Water and food, and the camp's water, food and fuel stores, weigh 2, upkeep 0.5, and every other
 goal, a job included, 1. The draw is
 on the agent's own stream, so a run replays; a plan drawn holds until it ends, as every plan does. In code
 `Deciding.WantPick` and `Priorities.WantWeight`.
 _Avoid_: roulette, random Want
+
+**Idle tier**:
+What a mind does with no Want that has a step, `Deciding.Idle`. Out of its active hours it sleeps. In them it draws,
+unweighted, among the items past their lines: wash, fix the **kit**, nap, talk, take finished things off the fire,
+explore a leg, a snack of one meal from what lies here at any hunger; an item with no step drops out and the draw is
+made again. Each is a one-step plan at no priority, done once. With none applying, it waits on no plan.
+_Avoid_: idling, chores, fallback
 
 **Source**:
 A place where a stat can be met right now, with what it offers there: grazing, open water, snow, a
@@ -99,10 +113,10 @@ _Avoid_: path, trip
 
 **Goal**:
 What the ladder ranks and a plan is for: a small record of what it is for, whose camp gets its takings, how much
-satisfies it and, optionally, how. Its what is a stat, a **store**, a recipe, new ground, a person, the kit or the march;
+satisfies it and, optionally, how. Its what is a stat, a **store**, a recipe, new ground, a person, upkeep, the kit or the march;
 its how is said only of hunting. A stat's goal is its what alone. In code `Goal`, its what a `GoalKind`. A plan's goal is the
-top-ranked one with a step, or at Want the one the Want pick drew, met when it falls below that priority, which is the
-plan's done test.
+top-ranked one with a step, at Want the one the Want pick drew, or the idle tier's pick at no priority; met when it falls
+below that priority, which is the plan's done test.
 _Avoid_: aim, purpose, need
 
 **Plan**:

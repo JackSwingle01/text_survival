@@ -21,6 +21,4 @@ internal sealed partial class Deciding
         double trip = here.Minutes[t] + ToSite(Camp).MinutesTo(t, here.Minutes[t]) + Work.WashMinutes;
         return WalkTo(t) is { } go ? go with { ForecastMinutes = trip, At = t } : null;
     }
-
-    Next? WashBeforeIdling() => Effects.Severity(Body, EffectKind.Dirty) > 0 ? WashHere() : null;
 }

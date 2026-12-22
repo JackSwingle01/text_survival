@@ -18,7 +18,7 @@ public static class BandWords
         GoalKind.Make => job.Recipe is { } recipe ? $"build {Names.A(Names.Lower(Recipes.Get(recipe).Name))}" : "work the meat and fish at the fire and racks",
         GoalKind.Explore => "explore new ground",
         GoalKind.Company => $"come along with {Cause.Describe(world, job.By!.Value)}",
-        GoalKind.Warmth or GoalKind.Water or GoalKind.Food or GoalKind.Rest or GoalKind.Dirty or GoalKind.Health or GoalKind.Kit or GoalKind.March
+        GoalKind.Warmth or GoalKind.Water or GoalKind.Food or GoalKind.Rest or GoalKind.Dirty or GoalKind.Health or GoalKind.Upkeep or GoalKind.March or GoalKind.Kit
             => throw new ArgumentOutOfRangeException(nameof(job), job.Kind, "Not a job anyone is asked"),
     };
 
@@ -33,7 +33,7 @@ public static class BandWords
             GoalKind.Store => $"{line} {StoreUnit(job.Store)} at camp",
             GoalKind.Explore => $"{line} new tiles",
             GoalKind.Make or GoalKind.Company or GoalKind.Warmth or GoalKind.Water or GoalKind.Food or GoalKind.Rest or GoalKind.Dirty or GoalKind.Health
-                or GoalKind.Kit or GoalKind.March => $"{line} built",
+                or GoalKind.Upkeep or GoalKind.March or GoalKind.Kit => $"{line} built",
         };
     }
 
@@ -119,9 +119,12 @@ public static class BandWords
     public static string For(World world, Goal goal) => goal.Asked ? Job(world, goal) : Goals.StatOf(goal) is Stat stat ? Need(stat) : goal.Kind switch
     {
         GoalKind.Store => $"the camp's {StoreName(goal.Store)}",
+        GoalKind.Upkeep => "their tools",
         GoalKind.Kit => "their kit",
+        GoalKind.Make => "what is finished at the fire",
+        GoalKind.Explore => "new ground",
         GoalKind.March => "the march",
-        GoalKind.Make or GoalKind.Explore or GoalKind.Warmth or GoalKind.Water or GoalKind.Food or GoalKind.Rest or GoalKind.Dirty or GoalKind.Health
+        GoalKind.Warmth or GoalKind.Water or GoalKind.Food or GoalKind.Rest or GoalKind.Dirty or GoalKind.Health
             or GoalKind.Company => throw new ArgumentOutOfRangeException(nameof(goal), goal.Kind, "A stat's, or only asked"),
     };
 

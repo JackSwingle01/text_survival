@@ -6,9 +6,9 @@ internal sealed partial class Deciding
 {
     GoalPriorities? bodyWants;
 
-    /// Water and food are seen to only by a plan at Need. The march and the asked goal are read here with the body, so their rising stops what it does.
+    /// A stat is seen to only by a plan with a priority, water and food only by one at Need. The march and the asked goal are read here with the body, so their rising stops what it does.
     GoalPriorities BodyWants => bodyWants ??= new(Survival.Priorities.OfBody(Body, agent.Species, mind.FatUsedToKg(Body, agent.Species), world,
-        s => mind.Plan is { } p && p.Goal == Goals.Of(s) && (s is not (Stat.Water or Stat.Food) || p.Priority >= Priority.Need)),
+        s => mind.Plan is { Priority: > Priority.None } p && p.Goal == Goals.Of(s) && (s is not (Stat.Water or Stat.Food) || p.Priority >= Priority.Need)),
         March: march != null ? MarchPriority() : Priority.None, Asked: mind.AskedGoal, AskedPriority: AskedPriority());
 
     /// The body's ladder read again once it has chosen: a plan taken holds its stat's hysteresis, as every later read will.
@@ -36,7 +36,7 @@ internal sealed partial class Deciding
         WaterStore = StoreWanted(Goal.WaterStore, () => Units(WaterStock, CampPile), WaterStock.Amount),
         FoodStore = StoreWanted(Goal.FoodStore, () => Units(FoodStock, CampPile), FoodStock.Amount),
         FuelStore = StoreWanted(Goal.FuelStore, () => FuelStoreHeld(Camp), SpareFireHours),
-        Kit = Hands && KitWanted() ? Priority.Want : Priority.None,
+        Upkeep = Hands && UpkeepWanted() ? Priority.Want : Priority.None,
     };
 
     static Priority NoWant(Priority p) => p == Priority.Want ? Priority.None : p;
@@ -51,7 +51,7 @@ internal sealed partial class Deciding
 
     Priority OffHoursRest(Priority rest)
     {
-        bool resting = mind.Plan?.Goal == Goal.Rest;
+        bool resting = mind.Plan is { Priority: > Priority.None } p && p.Goal == Goal.Rest;
         bool owed = Body.SleepDebtMinutes > (resting ? 0 : OffHoursRestWakingDayPct * SleepDebt.WakingDayMinutes(Stats));
         return rest < Priority.Need && owed && !Fauna.ActiveNow(world, agent.Species) ? Priority.Need : rest;
     }

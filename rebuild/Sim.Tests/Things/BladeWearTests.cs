@@ -167,7 +167,7 @@ public class BladeWearTests
         var (w, npc, knife) = WithNpc(15, stone: true);
         var a = Decides(w, npc);
         Assert.True(Sharpens(a), $"chose {a}");
-        Assert.Equal((Goal.Kit, Priority.Want), (npc.Mind.Plan?.Goal, npc.Mind.Plan?.Priority));
+        Assert.Equal((Goal.Upkeep, Priority.Want), (npc.Mind.Plan?.Goal, npc.Mind.Plan?.Priority));
         Assert.NotEqual(StepOutcome.Refused, Sim.Step(w, a, Verbs.UntilDoneMinutes).Outcome);
         Assert.Equal(23, knife.Durability);
     }

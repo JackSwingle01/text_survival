@@ -37,7 +37,7 @@ internal sealed partial class Deciding
         GoalKind.Make => goal.Recipe == null ? NothingToProcess(goal.For ?? Camp) : mind.AskedDone >= goal.Amount,
         GoalKind.Explore => Explored() - goal.Base >= goal.Amount,
         GoalKind.Company => false,
-        GoalKind.Warmth or GoalKind.Water or GoalKind.Food or GoalKind.Rest or GoalKind.Dirty or GoalKind.Health or GoalKind.Kit or GoalKind.March
+        GoalKind.Warmth or GoalKind.Water or GoalKind.Food or GoalKind.Rest or GoalKind.Dirty or GoalKind.Health or GoalKind.Upkeep or GoalKind.March or GoalKind.Kit
             => throw new ArgumentOutOfRangeException(nameof(goal), goal.Kind, "Not a goal that is asked"),
     };
 
@@ -78,8 +78,8 @@ internal sealed partial class Deciding
             },
             GoalKind.Make => goal.Recipe is { } recipe ? Build(recipe) : Process(),
             GoalKind.Explore => ExploreLeg(goal),
-            GoalKind.Warmth or GoalKind.Water or GoalKind.Food or GoalKind.Rest or GoalKind.Dirty or GoalKind.Health or GoalKind.Company or GoalKind.Kit
-                or GoalKind.March => throw new ArgumentOutOfRangeException(nameof(goal), goal.Kind, "Not a goal that is asked"),
+            GoalKind.Warmth or GoalKind.Water or GoalKind.Food or GoalKind.Rest or GoalKind.Dirty or GoalKind.Health or GoalKind.Company or GoalKind.Upkeep
+                or GoalKind.March or GoalKind.Kit => throw new ArgumentOutOfRangeException(nameof(goal), goal.Kind, "Not a goal that is asked"),
         });
     }
 

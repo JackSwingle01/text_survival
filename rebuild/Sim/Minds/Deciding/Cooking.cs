@@ -90,11 +90,4 @@ internal sealed partial class Deciding
     double CookMinutes(Leaf leaf) => RawOf(leaf) is Resource r && CookFor(r) is { } cook ? StationMinutes(cook) : 0;
 
     static Resource? RawOf(Leaf leaf) => leaf.Via switch { Via.PickUp => (Resource)leaf.Index, Via.Butcher or Via.Hunt => Resource.RawMeat, Via.Gather => null };
-
-    /// Water no longer wanted: what the melt made is taken, then it is stopped, so it holds no place on the fire.
-    Next? StopMelting()
-    {
-        if (PrioritiesNow[Goal.Water] > Priority.None || StationHere is not { } st || !MeltSet(st)) return null;
-        return TakeWater(st) ?? StopWork(MeltRecipe);
-    }
 }

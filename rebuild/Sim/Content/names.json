@@ -351,8 +351,9 @@
   "Store": "the camp's stores",
   "Make": "making",
   "Explore": "new ground",
-  "Kit": "kit",
-  "March": "the march"
+  "Upkeep": "upkeep",
+  "March": "the march",
+  "Kit": "their kit"
  },
  "StepVerb": {
   "Go": "walking",

@@ -253,7 +253,7 @@
 2 rebuild/Sim/Minds/Deciding/Cooking.cs
 1 rebuild/Sim/Minds/Deciding/Deciding.cs
 2 rebuild/Sim/Minds/Deciding/Flight.cs
-7 rebuild/Sim/Minds/Deciding/Gathering.cs
+5 rebuild/Sim/Minds/Deciding/Gathering.cs
 2 rebuild/Sim/Minds/Deciding/Health.cs
 1 rebuild/Sim/Minds/Deciding/Kit.cs
 1 rebuild/Sim/Minds/Deciding/March.cs
