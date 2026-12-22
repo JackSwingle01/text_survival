@@ -704,6 +704,14 @@ export function pressGate() {
 /** The drawer a tap on a plain data-open leaves open: that one, or none when it was already open. */
 export const drawerAfter = (drawer, open) => (drawer?.kind === open ? null : { kind: open });
 
+/** A location feature's slot in the dock. A person and an animal are both `agent`: the animal is the one to hunt. */
+export const featureSlot = (t) => (t.kind === 'agent' && !t.menu.some((x) => x.kind === 'hunt') ? 'person' : t.kind);
+
+/** The dock's order by slot. `tile` is this tile's work: every slot not named here. */
+const DOCK_ORDER = ['fire', 'camp', 'wait', 'sleep', 'tile', 'make', 'person'];
+const dockRank = ({ slot }) => DOCK_ORDER.indexOf(DOCK_ORDER.includes(slot) ? slot : 'tile');
+export const dockOrder = (entries) => entries.toSorted((a, b) => dockRank(a) - dockRank(b));
+
 /** A stack's icon: its own when the view's `resource` has one, else that of its category, the view's `kind`. */
 const OWN_ICON = {
   Hide: 'ui/hide',

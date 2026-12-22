@@ -1349,7 +1349,7 @@ const SCENES = [
       ['close what they opened', ['press?', X]],
       ['tap your own tile', ['tile', 0]],
       ['close Here', ['press', X]],
-      ['open the companion', ['press', '.dock .verb[data-open^="feature:"]', '^(?!Items)']],
+      ['open the companion', ['press', '.dock .verb[data-open^="feature:"]', 'things to do']],
       ['give the companion something', ['press', '#sideBody [data-verb]', 'Give']],
       ['ask for water', ['press', '#sideBody [data-verb]', 'Ask for water']],
       ['ask them along', ['press', '#sideBody [data-verb]', 'Come with me']],
