@@ -239,7 +239,7 @@ every person sits right under Fire; then Wait, Drink, Hunt, Make (`main.js:851-9
 borrows its first verb's icon: Give → `volunteer_activism`, the hand-heart (`main.js:908-920`,
 `util.js:48,155`). Elsewhere the same person shows as `person`, which breaks "a thing has one icon".
 
-**Fix:** order it Fire, Camp/Make camp, Sleep, Wait, this tile's work (Forage, Drink, Hunt, carcass, items),
+**Fix:** order it Fire, Camp/Make camp, Wait, Sleep, this tile's work (Forage, Drink, Hunt, carcass, items),
 Make, then people. Give people their `FEATURE_ICON` or, better, their pixel portrait (`npc/...`, already
 rendered by `img()`).
 

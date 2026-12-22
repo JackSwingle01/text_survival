@@ -33,7 +33,7 @@ jobs:
           if [ "$lines" -ge "$OPUS_FROM_LINES" ]; then model=claude-opus-5-5; else model=claude-sonnet-5-5; fi
           echo "$lines changed lines: $model"
           echo "name=$model" >> "$GITHUB_OUTPUT"
-      - uses: anthropics/claude-code-action@d305b0f28abc435c6c13fb5a49abec683fbfc74f # v1, 2026-11-20
+      - uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1, 2026-11-20
         env:
           # Opus launched the four reviewers in the background, ended its turn, and the run exited
           # before they reported, so nothing was posted. Foreground agents make it wait for them.
