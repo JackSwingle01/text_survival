@@ -628,8 +628,30 @@ public static class Items
 
     public static double ChopFactor(Gear? axe) => axe == null ? 1 : Def(axe).ChopFactor ?? 1;
 
-    public static double WeightKg(Inventory inv) =>
-        Totals(inv).Sum(x => x.Kg) + inv.Gear.Sum(WeightKg) + (inv.Projects?.Sum(p => WeightKg(p.Materials)) ?? 0);
+    public static double WeightKg(Inventory inv)
+    {
+        double gear = 0, projects = 0;
+        foreach (var g in inv.Gear) gear += WeightKg(g);
+        if (inv.Projects is { } made)
+            foreach (var p in made) projects += WeightKg(p.Materials);
+        return ResourcesKg(inv) + gear + projects;
+    }
+
+    /// Totals summed in its order, without the query: every step and every forecast weighs the pack.
+    static double ResourcesKg(Inventory inv)
+    {
+        if (!HasResources(inv)) return 0;
+        double sum = 0;
+        using var pieces = inv.Pieces.GetEnumerator();
+        bool more = pieces.MoveNext();
+        foreach (var (r, kg) in inv.Amounts)
+        {
+            for (; more && pieces.Current.Key < r; more = pieces.MoveNext()) sum += pieces.Current.Value.Sum();
+            sum += kg;
+        }
+        for (; more; more = pieces.MoveNext()) sum += pieces.Current.Value.Sum();
+        return sum;
+    }
 
     /// Null for an agent without hands.
     public static Inventory? PackOf(Agent agent) => Fauna.HasHands(agent) ? agent.Mind.Pack : null;

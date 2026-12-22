@@ -59,6 +59,7 @@ sealed class ViewBuilder(World world, int gen, AgentId? who = null)
             Alerts: Alerts(body, priorities, sky),
             Place: Place(),
             Fire: FireHere(),
+            HoldsLitTorch: Survival.Fire.HoldsLitTorch(world, AgentId.Player),
             LocationFeatures: features, Walk: walk, Tile: tile, PackVerbs: carried, Make: make,
             Pack: Pack(),
             Body: BodyOf(body),
@@ -209,15 +210,16 @@ sealed class ViewBuilder(World world, int gen, AgentId? who = null)
             new("water", Math.Clamp(b.HydrationPct, 0, 1), [$"{b.HydrationMl / 1000:0.0} L"]),
             new("rest", RestedPct(b), [], RestedAtWantPct, RestedAtNeedPct),
             new("company", Math.Clamp(b.CompanyPct, 0, 1), [], Priorities.CompanyWantPct, Priorities.CompanyNeedPct),
-            new("vitality", Body.Vitality(b), [VitalityWords(b)]),
+            new("vitality", Body.Vitality(b), VitalityWords(b)),
         ];
     }
 
     /// What holds vitality where it is: the lowest of breath, blood and consciousness.
-    static string VitalityWords(BodyState b)
+    static string[] VitalityWords(BodyState b)
     {
         var (function, pct) = Body.VitalityLimit(b);
-        return pct >= 1 ? "Breath, blood and consciousness whole" : $"Held down by {Names.Of(function)}, at {Names.Pct(pct)}";
+        string held = pct >= 1 ? "Breath, blood and consciousness whole" : $"Held down by {Names.Of(function)}, at {Names.Pct(pct)}";
+        return Deprivations.Has(b, Deprivation.Thirsty) ? [held, "Thirst thins the blood"] : [held];
     }
 
     /// Only what is past a line, by danger (ui-design §Alerts). Mild stages are the bar's colour, not a chip.

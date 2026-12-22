@@ -60,11 +60,12 @@ internal sealed partial class Deciding
     Priority WarmthNow()
     {
         var site = FireSite;
+        double coreF = site == Here ? Body.CoreTempF : CoreAtCampF();
         bool seeingTo = mind.Plan?.Goal == Goal.Warmth, needHeld = seeingTo && mind.Plan!.Priority >= Priority.Need;
         double fireHours = NoCampTonight ? 0 : RememberedLeftAt(site) + ForecastAt(site, 0).Hours, tonightHours = TonightHours() - NightSlackHours;
         int lightLeftMinutes = Weather.MinutesUntilDark(world, world.Minute);
-        double gatheringMinutes = fireHours < tonightHours && lightLeftMinutes > 0 && !needHeld ? GatheringMinutes(site) : 0;
-        return WarmthPriority(site == Here ? Body.CoreTempF : CoreAtCampF(), seeingTo, fireHours, tonightHours, lightLeftMinutes, gatheringMinutes, needHeld);
+        double gatheringMinutes = fireHours < tonightHours && lightLeftMinutes > 0 && !needHeld && CorePriority(coreF, seeingTo) == Priority.None ? GatheringMinutes(site) : 0;
+        return WarmthPriority(coreF, seeingTo, fireHours, tonightHours, lightLeftMinutes, gatheringMinutes, needHeld);
     }
 
     double GatheringMinutes(TileId site)

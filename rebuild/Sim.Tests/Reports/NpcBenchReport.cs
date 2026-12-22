@@ -27,12 +27,12 @@ public class NpcBenchReport(ITestOutputHelper output)
         int days = int.TryParse(Environment.GetEnvironmentVariable("NPC_BENCH_DAYS"), out int d) ? d : DefaultDays;
         var outFile = Environment.GetEnvironmentVariable("NPC_BENCH_OUT");
         var writing = new object();
-        var lines = seeds.AsParallel().AsOrdered().Select(seed =>
+        var lines = Seeds.InParallel(seeds, seed =>
         {
             string line = Run(seed, days);
             if (outFile is { Length: > 0 }) lock (writing) File.AppendAllText(outFile, line + Environment.NewLine);
             return line;
-        }).ToList();
+        });
         foreach (var line in lines) output.WriteLine(line);
     }
 

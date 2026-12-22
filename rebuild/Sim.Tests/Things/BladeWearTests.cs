@@ -203,7 +203,7 @@ public class BladeWearTests
         npc.Body.BloodPct = 0.7;
         var a = Decides(w, npc);
         Assert.True(Sharpens(a), $"chose {a}");
-        Assert.Equal(Priority.Need, npc.Mind.LastDecision!.Dropped[Goal.Health].Priority);
+        Assert.Equal(Priority.Need, npc.Mind.PassedOver!.Single(d => d.Goal == Goal.Health).Priority);
     }
 
     /// Cut short, the sharpen holds the knife in its project: a Need comes first, and then its Kit Want goes on with it.

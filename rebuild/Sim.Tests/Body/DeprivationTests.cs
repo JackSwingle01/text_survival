@@ -111,9 +111,9 @@ public class DeprivationTests
     }
 
     /// Thirst at full thins the blood the body reads, as if 15% were lost: limbs at 0.7 through the lost-blood scale.
-    /// What the body has stored, and what keeps it alive, are an unthirsty body's.
+    /// Vitality falls by the same scale. What the body has stored is an unthirsty body's, and it lives.
     [Fact]
-    public void ThirstAtFull_LowersSpeedAndStrengthThroughBlood_AndLeavesStoredBloodAndAliveAlone()
+    public void ThirstAtFull_LowersSpeedAndStrengthThroughBlood_AndVitality_AndLeavesStoredBloodAlone()
     {
         var watered = BodyState.BaselineHuman();
         var thirsty = BodyState.BaselineHuman();
@@ -122,20 +122,35 @@ public class DeprivationTests
         Assert.True(Body.Strength(thirsty) < Body.Strength(watered));
         Assert.Equal(watered.BloodPct, thirsty.BloodPct);
         Assert.Equal(Body.BloodVolumeMl(watered), Body.BloodVolumeMl(thirsty));
-        Assert.Equal(Body.Vitality(watered), Body.Vitality(thirsty));
+        Assert.Equal(0.7 * Body.Vitality(watered), Body.Vitality(thirsty), 9);
         Assert.True(Body.IsAlive(thirsty));
     }
 
-    /// All three at their worst leave alive and vitality as a body with full stores has them.
+    /// Hunger and tiredness at their worst take nothing from vitality beyond what thirst does.
     [Fact]
-    public void AllThreeAtFull_LeaveVitalityAlone()
+    public void HungerAndTirednessAtFull_LeaveVitalityAlone()
     {
-        var full = BodyState.BaselineHuman();
+        var thirsty = BodyState.BaselineHuman();
+        Deprive.Thirsty(thirsty, 1);
         var deprived = BodyState.BaselineHuman();
         Deprive.Thirsty(deprived, 1);
         Deprive.Tired(deprived, 1);
         Deprive.Hungry(deprived, 1);
-        Assert.Equal(Body.Vitality(full), Body.Vitality(deprived));
+        Assert.Equal(Body.Vitality(thirsty), Body.Vitality(deprived));
+    }
+
+    /// Thirst lowers vitality without moving the blood loss that kills.
+    [Theory]
+    [InlineData(0.51, true)]
+    [InlineData(0.50, false)]
+    public void ThirstAtFull_LeavesTheLethalBloodLossWhereItWas(double bloodPct, bool lives)
+    {
+        var watered = BodyState.BaselineHuman();
+        var thirsty = BodyState.BaselineHuman();
+        Deprive.Thirsty(thirsty, 1);
+        watered.BloodPct = thirsty.BloodPct = bloodPct;
+        Assert.Equal(lives, Body.Vitality(watered) > 0);
+        Assert.Equal(lives, Body.Vitality(thirsty) > 0);
     }
 
     /// Animals live outside the person's survival model (Fauna): they have stores, and no deprivation yet.

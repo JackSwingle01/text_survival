@@ -1,4 +1,4 @@
-Last modified: 2026-12-12
+Last modified: 2026-12-22
 
 # The settling pass is world generation, and off by default
 
@@ -26,3 +26,6 @@ generation screen that counts the days, estimates the time left and can stop the
 config, dropped once a good feel is found. It comes on by default once a settle takes at most 20 s in Chrome on
 a laptop. Coarser stepping for animals far from people was measured and rejected: every agent still steps every
 minute. Spec `documentation/specs/2026-12-12-discoveries-that-need-design.md`.
+
+**Amended 2026-12-22 (#1155):** a pass is 3 days unless asked otherwise, down from 10, so the player's first
+morning is then day 4. It stays off by default. Decided by Jack from the 2026-12-14 playtest.

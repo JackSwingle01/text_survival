@@ -51,18 +51,18 @@ public class NpcNeedTests(ITestOutputHelper output)
         return at;
     }
 
-    /// Lives the NPC on, minute by minute: what happened, and each decision it made.
-    static (List<WorldEvent> Log, List<Decision> Decisions) Live(World w, Agent npc, int minutes)
+    /// Lives the NPC on, minute by minute: what happened, and each decision it made with what it passed over.
+    static (List<WorldEvent> Log, List<(Decision Made, List<PassedOver> Over)> Decisions) Live(World w, Agent npc, int minutes)
     {
         var log = new List<WorldEvent>();
-        var decisions = new List<Decision>();
+        var decisions = new List<(Decision Made, List<PassedOver> Over)>();
         long until = w.Minute + minutes;
         while (w.Minute < until && Sim.IsAlive(npc))
         {
             log.AddRange(Sim.Advance(w, 1));
-            if (MindOf(npc).LastDecision is { } d && (decisions.Count == 0 || !ReferenceEquals(decisions[^1], d)))
+            if (MindOf(npc).LastDecision is { } d && (decisions.Count == 0 || !ReferenceEquals(decisions[^1].Made, d)))
             {
-                decisions.Add(d);
+                decisions.Add((d, MindOf(npc).PassedOver ?? []));
                 if (Tracing) Trace.Add($"{d.Minute} at {npc.Tile} serves {d.Serves} [{string.Join(",", d.Ranked)}] plan {MindOf(npc).Plan} doing {Sim.ActivityOf(npc)}");
             }
         }
@@ -216,9 +216,9 @@ public class NpcNeedTests(ITestOutputHelper output)
             Assert.True(stuck.Count == 0, $"{s}: stuck {string.Join("; ", stuck)}");
             var dropped = log.OfType<NeedDropped>().Where(e => e.Who == npc.Id).ToList();
             Assert.All(dropped, d => Assert.False(string.IsNullOrWhiteSpace(d.Reason), $"{s}: {d} has no reason"));
-            foreach (var d in decisions)
+            foreach (var (d, over) in decisions)
                 foreach (var (stat, priority) in d.Ranked.TakeWhile(x => x.Goal != d.Serves).Where(x => x.Priority >= Priority.Need))
-                    Assert.True(d.Dropped.TryGetValue(stat, out var why) && dropped.Any(x => x.Minute <= d.Minute && x.Goal == stat && x.Priority == why.Priority && x.Reason == why.Reason),
+                    Assert.True(over.Exists(o => o.Goal == stat && dropped.Any(x => x.Minute <= d.Minute && new PassedOver(x.Goal, x.Priority, x.Reason) == o)),
                         $"{s}: at minute {d.Minute} it served {d.Serves?.ToString() ?? "nothing"} over {stat} at {priority} with no NeedDropped");
         }, iter: 60);
     }

@@ -54,7 +54,9 @@ public sealed class Noticing
     {
         var herd = (target.Tile, target.Species);
         if ((herds ??= []).TryGetValue(herd, out bool noticed)) return noticed;
-        return herds[herd] = Reaches(new Target(target.Tile, Scent.OfHerd(world, target.Tile, target.Species), Stealth(target.Species)));
+        // By eye first: a herd in sight needs no nose, and its scent is read off every member.
+        var seen = new Target(target.Tile, 0, Stealth(target.Species));
+        return herds[herd] = Reaches(seen) || Reaches(seen with { ScentLevel = nose > 0 ? Scent.OfHerd(world, target.Tile, target.Species) : 0, Visible = false });
     }
 
     /// One unhurt animal of this kind there: whether it would know one were still there.

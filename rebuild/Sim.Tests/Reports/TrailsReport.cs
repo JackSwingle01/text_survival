@@ -14,9 +14,9 @@ public class TrailsReport(ITestOutputHelper output)
     [ReportFact("TRAILS_REPORT")]
     public void Print()
     {
-        var seeds = (Environment.GetEnvironmentVariable("TRAILS_REPORT_SEEDS") ?? BenchSeeds).Split(',').Select(int.Parse);
+        var seeds = (Environment.GetEnvironmentVariable("TRAILS_REPORT_SEEDS") ?? BenchSeeds).Split(',').Select(int.Parse).ToList();
         int days = int.TryParse(Environment.GetEnvironmentVariable("TRAILS_REPORT_DAYS"), out int d) ? d : 60;
-        foreach (var line in seeds.AsParallel().AsOrdered().Select(seed => Run(seed, days)).ToList()) output.WriteLine(line);
+        foreach (var line in Seeds.InParallel(seeds, seed => Run(seed, days))) output.WriteLine(line);
     }
 
     static string Run(int seed, int days)

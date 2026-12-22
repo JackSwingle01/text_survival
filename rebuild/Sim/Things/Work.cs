@@ -78,50 +78,50 @@ public static class Work
     /// Each opens a work session, lives it a minute at a time and settles it at the end, however it stopped.
     internal static readonly ActivityDef[] Activities =
     [
-        Worked<Gather>("gather", "gather", Refusal, null, Chunking.HeldInChunks, (world, agent, g, v) => Pools.Def(world, new PoolId(agent.Tile, g.Pool)) switch
+        Worked<Gather>("gather", "gather", Refusal, Begin, null, Chunking.HeldInChunks, (world, agent, g, v) => Pools.Def(world, new PoolId(agent.Tile, g.Pool)) switch
             {
                 ForagePool => v with { Durations = Verbs.ForageDurations },
                 StockPool stock when StingOdds(world, agent, stock) is { } stings => v with { Odds = stings },
                 _ => v,
             },
             (world, tile, g) => GatherHold(world, new PoolId(tile, g.Pool))),
-        Worked<Butcher>("butcher", "butcher", Refusal, Hold.Labouring, Chunking.HeldInChunks),
+        Worked<Butcher>("butcher", "butcher", Refusal, Begin, Hold.Labouring, Chunking.HeldInChunks),
         Feeding.EatDef(offer: (world, agent, e, v) => e.From == null && Items.PackOf(agent) is { } pack ? v with
         {
             Resource = e.Food,
             Variants = Verbs.Ways(world, Verbs.PieceWays(pack, e.Food, c => e with { Kg = c.SumKg(), Pieces = c }), v.Minutes,
                 a => EatMinutesFor(pack, (Eat)a)),
         } : v with { Resource = e.Food }),
-        Worked<UseRemedy>("useremedy", "remedy", Refusal, Hold.Busy, offer: (_, agent, u, v) => v with { Remedy = Remedies.Would(agent.Body, u), Resource = u.Remedy }),
+        Worked<UseRemedy>("useremedy", "remedy", Refusal, Begin, Hold.Busy, offer: (_, agent, u, v) => v with { Remedy = Remedies.Would(agent.Body, u), Resource = u.Remedy }),
         Feeding.DrinkDef(),
-        Worked<Wash>("wash", "wash", Refusal, Hold.Busy),
-        Worked<WalkAbout>("walkabout", "walkabout", Refusal, Hold.Walking, Chunking.HeldInChunks),
-        Worked<PutDown>("putdown", "putdown", Refusal, Hold.Busy, offer: (world, agent, p, v) => v with
+        Worked<Wash>("wash", "wash", Refusal, Begin, Hold.Busy),
+        Worked<WalkAbout>("walkabout", "walkabout", Refusal, Begin, Hold.Walking, Chunking.HeldInChunks),
+        Worked<PutDown>("putdown", "putdown", Refusal, Begin, Hold.Busy, offer: (world, agent, p, v) => v with
         {
             Resource = p.Resource,
             Variants = Verbs.Ways(world, Verbs.AmountWays(Items.PackOf(agent)!, p.Resource, kg => p with { Kg = kg }, c => p with { Kg = c.SumKg(), Pieces = c }), v.Minutes),
         }),
-        Worked<PickUp>("pickup", "take", Refusal, Hold.Busy, offer: (world, agent, u, v) => v with
+        Worked<PickUp>("pickup", "take", Refusal, Begin, Hold.Busy, offer: (world, agent, u, v) => v with
         {
             Resource = u.Resource,
             Variants = Verbs.Ways(world, Verbs.AmountWays(u.From is CacheId c ? world.Caches[c].Contents : Items.PileAt(world, agent.Tile)!, u.Resource,
                 kg => u with { Kg = kg }, c => u with { Kg = c.SumKg(), Pieces = c }), v.Minutes),
         }),
-        Worked<Bury>("bury", "putdown", Refusal, Hold.Busy, offer: (world, agent, b, v) => v with
+        Worked<Bury>("bury", "putdown", Refusal, Begin, Hold.Busy, offer: (world, agent, b, v) => v with
         {
             Resource = b.Resource,
             Variants = Verbs.Ways(world, Verbs.AmountWays(Items.PackOf(agent)!, b.Resource, kg => b with { Kg = kg }, c => b with { Kg = c.SumKg(), Pieces = c }), v.Minutes),
         }),
-        Worked<RepairCache>("repaircache", "repair", Refusal, Hold.Busy),
-        Worked<DigOut>("digout", "dig", Refusal, Hold.Labouring),
-        Worked<BreakFree>("breakfree", "breakfree", Refusal, Hold.Labouring),
-        Worked<SearchBody>("searchbody", "searchbody", Refusal, Hold.Busy),
-        Worked<Wear>("wear", "wear", Refusal, Hold.Busy, offer: (_, _, w, v) => v with { Gear = w.Gear }),
-        Worked<TakeOff>("takeoff", "takeoff", Refusal, Hold.Busy, offer: (_, _, t, v) => v with { Gear = t.Gear }),
-        Worked<PutDownGear>("putdowngear", "putdown", Refusal, Hold.Busy, offer: (_, _, p, v) => v with { Gear = p.Gear }),
-        Worked<PickUpGear>("pickupgear", "take", Refusal, Hold.Busy, offer: (_, _, u, v) => v with { Gear = u.Gear }),
-        Worked<BuryBody>("burybody", "dig", Refusal, Hold.Labouring),
-        Worked<PourOut>("pourout", "putdown", Refusal, Hold.Busy, offer: (_, _, _, v) => v with { Resource = Resource.Water }),
+        Worked<RepairCache>("repaircache", "repair", Refusal, Begin, Hold.Busy),
+        Worked<DigOut>("digout", "dig", Refusal, Begin, Hold.Labouring),
+        Worked<BreakFree>("breakfree", "breakfree", Refusal, Begin, Hold.Labouring),
+        Worked<SearchBody>("searchbody", "searchbody", Refusal, Begin, Hold.Busy),
+        Worked<Wear>("wear", "wear", Refusal, Begin, Hold.Busy, offer: (_, _, w, v) => v with { Gear = w.Gear }),
+        Worked<TakeOff>("takeoff", "takeoff", Refusal, Begin, Hold.Busy, offer: (_, _, t, v) => v with { Gear = t.Gear }),
+        Worked<PutDownGear>("putdowngear", "putdown", Refusal, Begin, Hold.Busy, offer: (_, _, p, v) => v with { Gear = p.Gear }),
+        Worked<PickUpGear>("pickupgear", "take", Refusal, Begin, Hold.Busy, offer: (_, _, u, v) => v with { Gear = u.Gear }),
+        Worked<BuryBody>("burybody", "dig", Refusal, Begin, Hold.Labouring),
+        Worked<PourOut>("pourout", "putdown", Refusal, Begin, Hold.Busy, offer: (_, _, _, v) => v with { Resource = Resource.Water }),
     ];
 
     public static Hold GatherHold(World world, PoolId pool) => Pools.Def(world, pool) switch
@@ -132,11 +132,11 @@ public static class Work
     };
 
     /// hold: the same wherever it is done; holdWhere, where the place decides it.
-    static ActivityDef<T> Worked<T>(string save, string page, Func<World, T, Refusal?> refuse, Hold? hold, Chunking chunking = Chunking.Whole, Func<World, Agent, T, Verb, Verb>? offer = null,
+    static ActivityDef<T> Worked<T>(string save, string page, Func<World, T, Refusal?> refuse, Func<World, T, List<WorldEvent>, WorkSession> begin, Hold? hold, Chunking chunking = Chunking.Whole, Func<World, Agent, T, Verb, Verb>? offer = null,
         Func<World, TileId, T, Hold>? holdWhere = null) where T : Activity => new(save)
         {
             Refuse = refuse,
-            Begin = (world, a, events) => new Begun(Work: Begin(world, a, events)),
+            Begin = (world, a, events) => new Begun(Work: begin(world, a, events)),
             Minute = (world, agent, d, events) => d.Work is { } s ? Minute(world, agent, s, events) : null,
             End = (world, agent, d, events) => { if (d.Work is { } s) End(world, agent, s, events); },
             Holds = hold,
@@ -362,9 +362,11 @@ public static class Work
         _ => [],
     };
 
-    public static Faculty[] GatherNeeds(PoolDef? pool) => pool is ForagePool ? [Faculty.Speed, Faculty.Dexterity, Faculty.Perception] : [Faculty.Speed, Faculty.Dexterity];
+    static readonly Faculty[] ForageNeeds = [Faculty.Speed, Faculty.Dexterity, Faculty.Perception], HarvestNeeds = [Faculty.Speed, Faculty.Dexterity];
 
-    public static Faculty[] ButcherNeeds => [Faculty.Dexterity];
+    public static Faculty[] GatherNeeds(PoolDef? pool) => pool is ForagePool ? ForageNeeds : HarvestNeeds;
+
+    public static readonly Faculty[] ButcherNeeds = [Faculty.Dexterity];
 
     /// What bars any work before its own refusal: nothing to work with, or a body that can't do it.
     static Refusal? Unfit(World world, Activity activity, out Agent agent, out Inventory pack)
@@ -779,152 +781,204 @@ public static class Work
 
     // ---- the session ----
 
-    /// Starts work Refusal allowed. Instant work happens here.
-    public static WorkSession Begin(World world, Activity activity, List<WorldEvent> events)
+    /// What every Begin checks first: work starts only where its Refusal allowed it. Instant work happens in its Begin.
+    static Agent Starting(World world, Activity activity)
     {
         if (Survival.Activities.Of(activity).Refuses(world, activity) is { } refused) throw new InvalidOperationException($"Work.Begin on a refused activity: {refused}");
-        var agent = world.Agent(activity.Who);
+        return world.Agent(activity.Who);
+    }
+
+    public static WorkSession Begin(World world, Gather g, List<WorldEvent> events) =>
+        new() { Activity = g, Pool = new PoolId(Starting(world, g).Tile, g.Pool) };
+
+    public static WorkSession Begin(World world, WalkAbout w, List<WorldEvent> events)
+    {
+        Starting(world, w);
+        return new WorkSession { Activity = w, TargetMinutes = WalkAboutMinutes };
+    }
+
+    public static WorkSession Begin(World world, Butcher b, List<WorldEvent> events)
+    {
+        var agent = Starting(world, b);
+        var c = Carcasses.Find(world, agent.Tile, b.Carcass)!;
+        c.Mode ??= b.Mode ?? ButcherMode.Careful;
+        return new WorkSession { Activity = b };
+    }
+
+    public static WorkSession Begin(World world, Eat e, List<WorldEvent> events)
+    {
+        var agent = Starting(world, e);
         var pack = Items.PackOf(agent)!;
         var body = agent.Body;
-        switch (activity)
+        var eaten = new Inventory();
+        // A cut of meat is eaten whole; the player's pieces are theirs to choose, anyone else's follow the eating order.
+        double kg = Items.Move(pack, eaten, e.Food, e.Kg, order: agent.Id == AgentId.Player ? null : Nausea.EatingOrder, chosen: e.Pieces);
+        var def = Items.Resources[e.Food];
+        double kcal = kg * def.KcalPerKg;
+        Body.Eat(body, kcal);
+        // Thawing and warming what was frozen takes the body's own heat.
+        Body.SpendKcal(body, ItemEffects.Freezing.EatKcalPerKg * ItemEffects.FrozenKg(Items.PiecesOf(eaten, e.Food)));
+        body.HydrationMl = Math.Clamp(body.HydrationMl + kg * def.HydrationMlPerKg, 0, Body.MaxHydrationMl);
+        events.Add(new Ate(world.Minute, agent.Id, agent.Tile, e.Food, kg, kcal, Items.Count(eaten, e.Food)));
+        if (Nausea.AfterMeal(body, e.Food, eaten, world.Rng("eat", agent.Id)))
+            events.Add(new EffectStarted(world.Minute, agent.Id, agent.Tile, EffectKind.Nauseous));
+        return new WorkSession { Activity = e, TargetMinutes = EatMinutesOf(eaten, e.Food) };
+    }
+
+    public static WorkSession Begin(World world, UseRemedy u, List<WorldEvent> events)
+    {
+        var agent = Starting(world, u);
+        var (effect, wound) = Remedies.Use(agent.Body, Items.PackOf(agent)!, u);
+        events.Add(new UsedRemedy(world.Minute, agent.Id, agent.Tile, u.Remedy, wound, effect));
+        return new WorkSession { Activity = u, TargetMinutes = Remedies.DraughtOf(u.Remedy) != null ? DraughtMinutes : DressMinutes };
+    }
+
+    public static WorkSession Begin(World world, Drink d, List<WorldEvent> events)
+    {
+        var agent = Starting(world, d);
+        var pack = Items.PackOf(agent)!;
+        var body = agent.Body;
+        double room = (Body.MaxHydrationMl - body.HydrationMl) / 1000;
+        double liters = Math.Round(Math.Min(Math.Min(d.Liters, MaxDrinkLiters), room), 2);
+        var (from, stagnant) = DrinkSource(world, agent, pack);
+        if (from == DrinksFrom.Pack) liters = Items.Take(pack, Resource.Water, liters);
+        else if (from == DrinksFrom.Fire) liters = Stations.DrinkWater(world, agent, liters);
+        Body.Drink(body, liters * 1000);
+        // Cold water takes the edge off overheating.
+        if (Effects.Has(body, EffectKind.Hyperthermia))
+            Effects.Set(body, EffectKind.Hyperthermia, Effects.Severity(body, EffectKind.Hyperthermia) - 0.15 * (liters / 0.25));
+        events.Add(new Drank(world.Minute, agent.Id, agent.Tile, liters));
+        if (Nausea.AfterDrink(body, stagnant, liters, world.Rng("drink", agent.Id)))
+            events.Add(new EffectStarted(world.Minute, agent.Id, agent.Tile, EffectKind.Nauseous));
+        return new WorkSession { Activity = d, TargetMinutes = DrinkMinutes };
+    }
+
+    public static WorkSession Begin(World world, PourOut p, List<WorldEvent> events)
+    {
+        var agent = Starting(world, p);
+        events.Add(new PouredOut(world.Minute, agent.Id, agent.Tile, Items.Take(Items.PackOf(agent)!, Resource.Water, p.Liters)));
+        return new WorkSession { Activity = p };
+    }
+
+    public static WorkSession Begin(World world, PutDown s, List<WorldEvent> events)
+    {
+        var agent = Starting(world, s);
+        var pack = Items.PackOf(agent)!;
+        if (s.Into is CacheId into) PutIn(world, agent, pack, s.Resource, s.Kg, s.Pieces, into, events);
+        else
         {
-            case Gather g:
-                return new WorkSession { Activity = activity, Pool = new PoolId(agent.Tile, g.Pool) };
-            case WalkAbout:
-                return new WorkSession { Activity = activity, TargetMinutes = WalkAboutMinutes };
-            case Butcher b:
-                {
-                    var c = Carcasses.Find(world, agent.Tile, b.Carcass)!;
-                    c.Mode ??= b.Mode ?? ButcherMode.Careful;
-                    return new WorkSession { Activity = activity };
-                }
-            case Eat e:
-                {
-                    var eaten = new Inventory();
-                    // A cut of meat is eaten whole; the player's pieces are theirs to choose, anyone else's follow the eating order.
-                    double kg = Items.Move(pack, eaten, e.Food, e.Kg, order: agent.Id == AgentId.Player ? null : Nausea.EatingOrder, chosen: e.Pieces);
-                    var def = Items.Resources[e.Food];
-                    double kcal = kg * def.KcalPerKg;
-                    Body.Eat(body, kcal);
-                    // Thawing and warming what was frozen takes the body's own heat.
-                    Body.SpendKcal(body, ItemEffects.Freezing.EatKcalPerKg * ItemEffects.FrozenKg(Items.PiecesOf(eaten, e.Food)));
-                    body.HydrationMl = Math.Clamp(body.HydrationMl + kg * def.HydrationMlPerKg, 0, Body.MaxHydrationMl);
-                    events.Add(new Ate(world.Minute, agent.Id, agent.Tile, e.Food, kg, kcal, Items.Count(eaten, e.Food)));
-                    if (Nausea.AfterMeal(body, e.Food, eaten, world.Rng("eat", agent.Id)))
-                        events.Add(new EffectStarted(world.Minute, agent.Id, agent.Tile, EffectKind.Nauseous));
-                    return new WorkSession { Activity = activity, TargetMinutes = EatMinutesOf(eaten, e.Food) };
-                }
-            case UseRemedy u:
-                {
-                    var (effect, wound) = Remedies.Use(body, pack, u);
-                    events.Add(new UsedRemedy(world.Minute, agent.Id, agent.Tile, u.Remedy, wound, effect));
-                    return new WorkSession { Activity = activity, TargetMinutes = Remedies.DraughtOf(u.Remedy) != null ? DraughtMinutes : DressMinutes };
-                }
-            case Drink d:
-                {
-                    double room = (Body.MaxHydrationMl - body.HydrationMl) / 1000;
-                    double liters = Math.Round(Math.Min(Math.Min(d.Liters, MaxDrinkLiters), room), 2);
-                    var (from, stagnant) = DrinkSource(world, agent, pack);
-                    if (from == DrinksFrom.Pack) liters = Items.Take(pack, Resource.Water, liters);
-                    else if (from == DrinksFrom.Fire) liters = Stations.DrinkWater(world, agent, liters);
-                    Body.Drink(body, liters * 1000);
-                    // Cold water takes the edge off overheating.
-                    if (Effects.Has(body, EffectKind.Hyperthermia))
-                        Effects.Set(body, EffectKind.Hyperthermia, Effects.Severity(body, EffectKind.Hyperthermia) - 0.15 * (liters / 0.25));
-                    events.Add(new Drank(world.Minute, agent.Id, agent.Tile, liters));
-                    if (Nausea.AfterDrink(body, stagnant, liters, world.Rng("drink", agent.Id)))
-                        events.Add(new EffectStarted(world.Minute, agent.Id, agent.Tile, EffectKind.Nauseous));
-                    return new WorkSession { Activity = activity, TargetMinutes = DrinkMinutes };
-                }
-            case PourOut p:
-                events.Add(new PouredOut(world.Minute, agent.Id, agent.Tile, Items.Take(pack, Resource.Water, p.Liters)));
-                return new WorkSession { Activity = activity };
-            case PutDown { Into: CacheId into } s:
-                PutIn(world, agent, pack, s.Resource, s.Kg, s.Pieces, into, events);
-                return new WorkSession { Activity = activity };
-            case PutDown s:
-                {
-                    int had = Items.Count(pack, s.Resource);
-                    double kg = Items.Move(pack, Items.PileAt(world, agent.Tile, new Cause(agent.Id, $"put down by {Cause.Describe(world, agent.Id)}")), s.Resource, s.Kg, chosen: s.Pieces);
-                    events.Add(new PutOnPile(world.Minute, agent.Id, agent.Tile, s.Resource, kg, had - Items.Count(pack, s.Resource)));
-                    return new WorkSession { Activity = activity };
-                }
-            case PickUp u:
-                {
-                    Items.TakeFrom(world, agent.Id, u.From, u.Resource, u.Kg, events, pack, Items.RoomKg(pack, u.Resource), u.Pieces);
-                    return new WorkSession { Activity = activity };
-                }
-            case Bury b:
-                {
-                    var id = Caches.BuriedAt(world, agent.Tile) ?? Caches.Place(world, agent.Tile, CacheKind.BuriedInSnow, new Cause(agent.Id, $"buried by {Cause.Describe(world, agent.Id)}"));
-                    PutIn(world, agent, pack, b.Resource, b.Kg, b.Pieces, id, events);
-                    return new WorkSession { Activity = activity };
-                }
-            case RepairCache r:
-                Caches.Repair(world.Caches[r.Cache]);
-                return new WorkSession { Activity = activity };
-            case Wear w:
-                {
-                    var gear = pack.Gear.First(x => x.Kind == w.Gear);
-                    var slot = Items.Def(gear).Slot!.Value;
-                    pack.Gear.Remove(gear);
-                    foreach (var off in body.Worn.Where(x => Items.Def(x).Slot == slot).ToList())
-                    {
-                        body.Worn.Remove(off);
-                        pack.Gear.Add(off);
-                    }
-                    body.Worn.Add(gear);
-                    return new WorkSession { Activity = activity };
-                }
-            case TakeOff t:
-                {
-                    var off = body.Worn.First(x => x.Kind == t.Gear);
-                    body.Worn.Remove(off);
-                    Items.Receive(world, agent, new Inventory { Gear = [off] }, events);
-                    return new WorkSession { Activity = activity };
-                }
-            case PutDownGear p:
-                {
-                    var down = MostWorn(pack, p.Gear);
-                    pack.Gear.Remove(down);
-                    var into = p.Into is CacheId c ? world.Caches[c].Contents
-                        : Items.PileAt(world, agent.Tile, new Cause(agent.Id, $"put down by {Cause.Describe(world, agent.Id)}"));
-                    into.Gear.Add(down);
-                    // Water the containers left can't hold goes down with it.
-                    Items.Move(pack, into, Resource.Water, Math.Max(0, -Items.WaterRoomKg(pack)));
-                    return new WorkSession { Activity = activity };
-                }
-            case PickUpGear { From: CacheId from } u:
-                {
-                    var cached = world.Caches[from].Contents;
-                    var taken = LeastWorn(cached, u.Gear)!;
-                    cached.Gear.Remove(taken);
-                    pack.Gear.Add(taken);
-                    Caches.Tidy(world, from);
-                    return new WorkSession { Activity = activity };
-                }
-            case PickUpGear u:
-                {
-                    var pile = world.Tiles[agent.Tile].Pile!;
-                    var taken = LeastWorn(pile, u.Gear)!;
-                    pile.Gear.Remove(taken);
-                    pack.Gear.Add(taken);
-                    Items.TidyPile(world, agent.Tile);
-                    return new WorkSession { Activity = activity };
-                }
-            case Wash:
-                return new WorkSession { Activity = activity, TargetMinutes = WashMinutes };
-            case DigOut:
-                return new WorkSession { Activity = activity, TargetMinutes = DigMinutes(world, agent.Tile) };
-            case BreakFree f:
-                return new WorkSession { Activity = activity, TargetMinutes = BreakFreeMinutes(world, agent.Tile, f.Carcass) };
-            case BuryBody:
-                return new WorkSession { Activity = activity, TargetMinutes = BuryBodyMinutesWith(pack) };
-            case SearchBody:
-                return new WorkSession { Activity = activity, TargetMinutes = SearchBodyMinutes };
-            default:
-                throw new NotSupportedException($"{activity.GetType().Name} is not work");
+            int had = Items.Count(pack, s.Resource);
+            double kg = Items.Move(pack, Items.PileAt(world, agent.Tile, new Cause(agent.Id, $"put down by {Cause.Describe(world, agent.Id)}")), s.Resource, s.Kg, chosen: s.Pieces);
+            events.Add(new PutOnPile(world.Minute, agent.Id, agent.Tile, s.Resource, kg, had - Items.Count(pack, s.Resource)));
         }
+        return new WorkSession { Activity = s };
+    }
+
+    public static WorkSession Begin(World world, PickUp u, List<WorldEvent> events)
+    {
+        var agent = Starting(world, u);
+        var pack = Items.PackOf(agent)!;
+        Items.TakeFrom(world, agent.Id, u.From, u.Resource, u.Kg, events, pack, Items.RoomKg(pack, u.Resource), u.Pieces);
+        return new WorkSession { Activity = u };
+    }
+
+    public static WorkSession Begin(World world, Bury b, List<WorldEvent> events)
+    {
+        var agent = Starting(world, b);
+        var id = Caches.BuriedAt(world, agent.Tile) ?? Caches.Place(world, agent.Tile, CacheKind.BuriedInSnow, new Cause(agent.Id, $"buried by {Cause.Describe(world, agent.Id)}"));
+        PutIn(world, agent, Items.PackOf(agent)!, b.Resource, b.Kg, b.Pieces, id, events);
+        return new WorkSession { Activity = b };
+    }
+
+    public static WorkSession Begin(World world, RepairCache r, List<WorldEvent> events)
+    {
+        Starting(world, r);
+        Caches.Repair(world.Caches[r.Cache]);
+        return new WorkSession { Activity = r };
+    }
+
+    public static WorkSession Begin(World world, Wear w, List<WorldEvent> events)
+    {
+        var agent = Starting(world, w);
+        var pack = Items.PackOf(agent)!;
+        var body = agent.Body;
+        var gear = pack.Gear.First(x => x.Kind == w.Gear);
+        var slot = Items.Def(gear).Slot!.Value;
+        pack.Gear.Remove(gear);
+        foreach (var off in body.Worn.Where(x => Items.Def(x).Slot == slot).ToList())
+        {
+            body.Worn.Remove(off);
+            pack.Gear.Add(off);
+        }
+        body.Worn.Add(gear);
+        return new WorkSession { Activity = w };
+    }
+
+    public static WorkSession Begin(World world, TakeOff t, List<WorldEvent> events)
+    {
+        var agent = Starting(world, t);
+        var off = agent.Body.Worn.First(x => x.Kind == t.Gear);
+        agent.Body.Worn.Remove(off);
+        Items.Receive(world, agent, new Inventory { Gear = [off] }, events);
+        return new WorkSession { Activity = t };
+    }
+
+    public static WorkSession Begin(World world, PutDownGear p, List<WorldEvent> events)
+    {
+        var agent = Starting(world, p);
+        var pack = Items.PackOf(agent)!;
+        var down = MostWorn(pack, p.Gear);
+        pack.Gear.Remove(down);
+        var into = p.Into is CacheId c ? world.Caches[c].Contents
+            : Items.PileAt(world, agent.Tile, new Cause(agent.Id, $"put down by {Cause.Describe(world, agent.Id)}"));
+        into.Gear.Add(down);
+        // Water the containers left can't hold goes down with it.
+        Items.Move(pack, into, Resource.Water, Math.Max(0, -Items.WaterRoomKg(pack)));
+        return new WorkSession { Activity = p };
+    }
+
+    public static WorkSession Begin(World world, PickUpGear u, List<WorldEvent> events)
+    {
+        var agent = Starting(world, u);
+        var pack = Items.PackOf(agent)!;
+        if (u.From is CacheId from)
+        {
+            var cached = world.Caches[from].Contents;
+            var taken = LeastWorn(cached, u.Gear)!;
+            cached.Gear.Remove(taken);
+            pack.Gear.Add(taken);
+            Caches.Tidy(world, from);
+        }
+        else
+        {
+            var pile = world.Tiles[agent.Tile].Pile!;
+            var taken = LeastWorn(pile, u.Gear)!;
+            pile.Gear.Remove(taken);
+            pack.Gear.Add(taken);
+            Items.TidyPile(world, agent.Tile);
+        }
+        return new WorkSession { Activity = u };
+    }
+
+    public static WorkSession Begin(World world, Wash w, List<WorldEvent> events)
+    {
+        Starting(world, w);
+        return new WorkSession { Activity = w, TargetMinutes = WashMinutes };
+    }
+
+    public static WorkSession Begin(World world, DigOut d, List<WorldEvent> events) =>
+        new() { Activity = d, TargetMinutes = DigMinutes(world, Starting(world, d).Tile) };
+
+    public static WorkSession Begin(World world, BreakFree f, List<WorldEvent> events) =>
+        new() { Activity = f, TargetMinutes = BreakFreeMinutes(world, Starting(world, f).Tile, f.Carcass) };
+
+    public static WorkSession Begin(World world, BuryBody b, List<WorldEvent> events) =>
+        new() { Activity = b, TargetMinutes = BuryBodyMinutesWith(Items.PackOf(Starting(world, b))!) };
+
+    public static WorkSession Begin(World world, SearchBody s, List<WorldEvent> events)
+    {
+        Starting(world, s);
+        return new WorkSession { Activity = s, TargetMinutes = SearchBodyMinutes };
     }
 
     /// One minute of work lived. Returns why to stop, if anything: done, nothing left, a body that can no longer do it, or too dark for the next minute -
