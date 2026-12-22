@@ -209,7 +209,7 @@ sealed class ViewBuilder(World world, int gen, AgentId? who = null)
             new("water", Math.Clamp(b.HydrationPct, 0, 1), [$"{b.HydrationMl / 1000:0.0} L"]),
             new("rest", RestedPct(b), [], RestedAtWantPct, RestedAtNeedPct),
             new("company", Math.Clamp(b.CompanyPct, 0, 1), [], Priorities.CompanyWantPct, Priorities.CompanyNeedPct),
-            new("vitality", Body.Vitality(b), [VitalityWords(b)]),
+            new("vitality", Body.Vitality(b), [VitalityWords(b), .. Deprivations.Has(b, Deprivation.Thirsty) ? ["Thirst thins the blood"] : Array.Empty<string>()]),
         ];
     }
 
