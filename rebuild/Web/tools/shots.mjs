@@ -319,6 +319,7 @@ const STATES = {
   // body-fx.js, the body felt on the map: cold closing in blue, a spent body's dark edges
   cold: { scenario: 'cold', steps: [] },
   spent: { scenario: 'spent', steps: [] },
+  deprived: { scenario: 'deprived', steps: [] },
   'fed-pack': { scenario: 'fed', steps: [page.open('pack')] },
   'fed-pack-use': {
     scenario: 'fed',
@@ -494,6 +495,9 @@ const STATES = {
     ],
   },
   'sore-body': { scenario: 'sore', steps: [page.open('body')] },
+  // Company under its Want line: the Lonely chip, and the Body drawer's company bar.
+  lonely: { scenario: 'lonely', steps: [] },
+  'lonely-body': { scenario: 'lonely', steps: [page.open('body')] },
   // Coughing after a long chill, with pine needle tea and pine needles carried, then the body soothed by the tea.
   'cough-pack': { scenario: 'cough', steps: [page.open('pack')] },
   'cough-body': {

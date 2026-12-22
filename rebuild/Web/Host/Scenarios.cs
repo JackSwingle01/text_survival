@@ -6,7 +6,7 @@ namespace Survival.Web;
 /// of the boundary a player's client uses; the page calls it only for ?scenario=.
 public static class Scenarios
 {
-    public static readonly IReadOnlyList<string> Names = ["supplied", "fight", "dead", "won", "winter", "trails", "bleeding", "wounds", "frostbite", "fall", "nauseous", "teas", "sore", "cough", "cuts", "wet", "carcass", "frozen", "dusk", "nightfire", "freezing", "warming", "lowfire", "buried", "frozenin", "occupied", "dead-body", "fed", "sheet", "remains", "found", "used", "used-winter", "opinion", "asked", "cold", "spent", "working", "prowler", "body", "den", "melted"];
+    public static readonly IReadOnlyList<string> Names = ["supplied", "fight", "dead", "won", "winter", "trails", "bleeding", "wounds", "frostbite", "fall", "nauseous", "teas", "sore", "cough", "cuts", "wet", "carcass", "frozen", "dusk", "nightfire", "freezing", "warming", "lowfire", "buried", "frozenin", "occupied", "dead-body", "fed", "sheet", "remains", "found", "used", "used-winter", "opinion", "asked", "cold", "spent", "deprived", "working", "prowler", "body", "den", "melted", "lonely"];
 
     /// Prints laid for a scenario lie this near the player, where a few animals' fresh prints are noticed.
     const double PrintsNoticedTiles = 2;
@@ -17,8 +17,12 @@ public static class Scenarios
     const double ColdScenarioCoreF = 93.5;
     /// The spent scenario's sleep debt, as a share of the way from tired to fully spent: under where collapse begins.
     const double SpentScenarioPctOfRamp = 0.55;
+    /// An empty water store is lethal thirst, so the deprived scenario leaves this much of it.
+    const double DeprivedScenarioWaterPct = 0.01;
     /// The wounds scenario's blows: a minor cut and a severe one.
     const double ShallowCut = 0.4, DeepCut = 1.3;
+    /// The lonely scenario's company: halfway between its Need and Want lines.
+    const double LonelyScenarioCompanyPct = (Priorities.CompanyNeedPct + Priorities.CompanyWantPct) / 2;
     /// The lowfire scenario's burning sticks: a few minutes of flame.
     const double LowFireKg = 0.15;
 
@@ -164,6 +168,10 @@ public static class Scenarios
                 Effects.Set(p.Body, EffectKind.Sore, 0.4);
                 Effects.Set(p.Body, EffectKind.Stiff, 0.5);
                 break;
+            // Company under its Want line, where loneliness starts to cost sleep.
+            case "lonely":
+                p.Body.CompanyPct = LonelyScenarioCompanyPct;
+                break;
             case "cough":
                 {
                     var pack = Items.Pack(w, AgentId.Player);
@@ -267,6 +275,14 @@ public static class Scenarios
                 {
                     var human = SpeciesTable.Of(Species.Human);
                     p.Body.SleepDebtMinutes = SleepDebt.OnsetMinutes(human) + SpentScenarioPctOfRamp * (SleepDebt.FullMinutes(human) - SleepDebt.OnsetMinutes(human));
+                    Sim.Step(w, new Wait(AgentId.Player), 1);
+                    break;
+                }
+            // No food in the stomach and the water store almost gone, nothing else wrong: Hungry and Thirsty near full.
+            case "deprived":
+                {
+                    p.Body.CaloriesKcal = 0;
+                    p.Body.HydrationMl = DeprivedScenarioWaterPct * Body.MaxHydrationMlOf(p.Body);
                     Sim.Step(w, new Wait(AgentId.Player), 1);
                     break;
                 }
