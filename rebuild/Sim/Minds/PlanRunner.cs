@@ -131,7 +131,7 @@ public sealed class PlanRunner(World world, Agent agent, WorldView view, ISteppe
         {
             var s = steps[i];
             double walk = s.At == from ? 0 : i == 0 && route is [.., var end] && end == s.At ? routeMinutes
-                : ToSite(s.At).MinutesTo(from, MapGen.Manhattan(s.At, from) * GuessTileMinutes);
+                : WalkMinutes(from, s.At, MapGen.Manhattan(s.At, from) * GuessTileMinutes);
             minutes += walk + s.WorkMinutes;
             steps[i] = s with { DueMinute = world.Minute + (long)(TimeLimitFactor * minutes) + MinStepMinutes };
             from = s.At;
@@ -223,6 +223,16 @@ public sealed class PlanRunner(World world, Agent agent, WorldView view, ISteppe
         return routes;
     }
 
+    /// ToSite's minutes from one tile alone, searched no farther than it.
+    double WalkMinutes(TileId from, TileId site, double otherwise)
+    {
+        if ((site == Here ? fromHere : toSite?.GetValueOrDefault(site)) is { } known) return known.MinutesTo(from, otherwise);
+        if (!MayReach(from)) return otherwise;
+        return Routes(into: site == Here ? null : site, until: (t, _) => t == from).MinutesTo(from, otherwise);
+    }
+
+    bool MayReach(TileId tile) => Trip.MayReach(world, agent, tile, view.Avoiding(Here));
+
     /// Into a threatened site, no way at all.
     RouteMap Routes(TileId? into, Func<TileId, int, bool>? until = null)
     {
@@ -232,8 +242,9 @@ public sealed class PlanRunner(World world, Agent agent, WorldView view, ISteppe
 
     public Move? WalkTo(TileId target)
     {
+        if (target == Here || !MayReach(target)) return null;
         var routes = fromHere ?? Routes(into: null, until: (t, _) => t == target);
-        if (target == Here || !routes.Reaches(target)) return null;
+        if (!routes.Reaches(target)) return null;
         Mind.Route = [.. routes.RouteTo(target)];
         return stepper.Cross(routes.FirstStep(target)!.Value);
     }

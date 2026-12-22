@@ -174,7 +174,16 @@ public static class Weather
         return (lightAt, left > 0 ? minute + left : lightAt + MinutesUntilDark(world, lightAt));
     }
 
-    public static double DaylightLevel(World world, long minute) => Sun.ClearSkyLevel(minute) * (1 - CloudDarkeningLevel * At(world, minute).CloudCoverPct);
+    public static double DaylightLevel(World world, long minute)
+    {
+        // Every mind asks the same few hours over and over, so the sky keeps them.
+        if (world.FixedWeather != null) return Daylight(world, minute);
+        ref var kept = ref Timeline(world).DaylightCell(minute);
+        if (kept.Minute != minute) kept = (minute, Daylight(world, minute));
+        return kept.Level;
+    }
+
+    static double Daylight(World world, long minute) => Sun.ClearSkyLevel(minute) * (1 - CloudDarkeningLevel * At(world, minute).CloudCoverPct);
 
     public static double SkyLightLevel(World world, TileId tile, long minute) =>
         Map.IsDark(Map.Of(world), tile) ? 0 : UnderCover(DaylightLevel(world, minute), Map.OverheadCover(Map.Of(world), tile));
@@ -192,6 +201,14 @@ public static class Weather
 
     /// A forecast, reading the weather as it will be.
     public static int MinutesUntilDark(World world, long minute)
+    {
+        if (world.FixedWeather != null) return DarkIn(world, minute);
+        var sky = Timeline(world);
+        if (sky.DarkIn.Minute != minute) sky.DarkIn = (minute, DarkIn(world, minute));
+        return sky.DarkIn.Left;
+    }
+
+    static int DarkIn(World world, long minute)
     {
         if (IsDark(DaylightLevel(world, minute))) return 0;
         long day = minute - MinuteOfDay(minute);
@@ -439,6 +456,13 @@ internal sealed class WeatherTimeline(int seed)
     int nextFront;
     // Front k is drawn when front k-1 begins; fronts 0 and 1 both at the pre-roll start.
     long nextStart = -Weather.PreRollMinutes, nextGeneratedAt = -Weather.PreRollMinutes;
+
+    const int DaylightKept = 4096; // a power of two past two days of minutes
+    readonly (long Minute, double Level)[] daylight = [.. Enumerable.Repeat((long.MinValue, 0.0), DaylightKept)];
+
+    internal ref (long Minute, double Level) DaylightCell(long minute) => ref daylight[minute & DaylightKept - 1];
+
+    internal (long Minute, int Left) DarkIn = (long.MinValue, 0);
 
     public WeatherSample At(long minute)
     {

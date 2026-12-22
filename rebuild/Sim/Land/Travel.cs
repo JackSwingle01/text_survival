@@ -35,8 +35,10 @@ public static class Traversal
 
     /// A walker sets out only from ground it could stand on: a route searched into a site asks from every neighbour.
     public static string? Blocked(World world, Agent agent, TileId from, TileId to) =>
-        FlightMinutesPerTile(agent) != null ? Map.BlockedInFlight(Map.Of(world), from, to)
-            : Map.Blocked(Map.Of(world), from, to) ?? (Map.Of(world).TerrainAt(from).IsPassable() ? null : NowhereToSetOutFrom);
+        FlightMinutesPerTile(agent) != null ? Map.BlockedInFlight(Map.Of(world), from, to) : BlockedOnFoot(Map.Of(world), from, to);
+
+    internal static string? BlockedOnFoot(GeneratedMap m, TileId from, TileId to) =>
+        Map.Blocked(m, from, to) ?? (m.TerrainAt(from).IsPassable() ? null : NowhereToSetOutFrom);
 
     public const string NowhereToSetOutFrom = "no ground to set out from";
 

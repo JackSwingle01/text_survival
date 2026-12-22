@@ -149,6 +149,13 @@ static class MapGen
     }
     public static int Manhattan(TileId a, TileId b) => Math.Abs(a.X - b.X) + Math.Abs(a.Y - b.Y);
 
+    /// The tile and the 8 around it, on the map or off: what Chebyshev puts within 1.
+    public static IEnumerable<TileId> WithinOne(TileId p)
+    {
+        for (int dx = -1; dx <= 1; dx++)
+            for (int dy = -1; dy <= 1; dy++) yield return new TileId(p.X + dx, p.Y + dy);
+    }
+
     /// Steps apart counting a diagonal as one: within 1, the tile or one of the 8 around it.
     public static int Chebyshev(TileId a, TileId b) => Math.Max(Math.Abs(a.X - b.X), Math.Abs(a.Y - b.Y));
 

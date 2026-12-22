@@ -27,8 +27,13 @@ public class ArchitectureTests
     }
 
     /// Every Sim source file, in every folder, without the build's output.
-    internal static IEnumerable<string> SimFiles() =>
-        Directory.EnumerateFiles(SimSourceDir(), "*.cs", SearchOption.AllDirectories)
+    internal static IEnumerable<string> SimFiles() => SourceFiles(SimSourceDir());
+
+    /// Every source file of the web host.
+    internal static IEnumerable<string> HostFiles() => SourceFiles(Path.Combine(SimSourceDir(), "..", "Web", "Host"));
+
+    static IEnumerable<string> SourceFiles(string dir) =>
+        Directory.EnumerateFiles(dir, "*.cs", SearchOption.AllDirectories)
             .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}")
                      && !f.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}"))
             .Order(StringComparer.Ordinal);

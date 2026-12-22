@@ -727,8 +727,8 @@ body sees, from its eyes and its consciousness; no verb needs it, and fitness le
 _Avoid_: ability, stat, attribute, skill
 
 **Vitality**:
-How near death a body is: the lowest of its breath, its blood and its consciousness, read from tissue and blood
-alone, since effects disable but never kill. At zero the body is dead: its death is named that moment, for people and
+How near death a body is: the lowest of its breath, its blood and its consciousness, read from tissue and blood,
+which thirst thins, since effects disable but never kill. Thirst lowers it and never ends it. At zero the body is dead: its death is named that moment, for people and
 animals alike, and dead is read from that name, never worked out again. It is the player's health bar.
 _Avoid_: hit points, condition, and health anywhere but the bar's label
 

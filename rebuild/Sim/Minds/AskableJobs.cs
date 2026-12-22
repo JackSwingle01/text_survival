@@ -36,18 +36,15 @@ public static class AskableJobs
             (GoalKind.Store, _, How.Hunting) => DefaultKills,
             (GoalKind.Store, StoreKind.Water, _) => mouths * Npc.WaterStockL,
             (GoalKind.Store, StoreKind.Food, _) => mouths * Npc.FoodStockKcal,
-            (GoalKind.Store, StoreKind.Fuel, _) => Math.Round(Fire.KgFor(Resource.PineFirewood, DefaultFuelNights * NightHours(world))),
+            (GoalKind.Store, StoreKind.Fuel, _) => Math.Round(Fire.KgFor(Resource.PineFirewood, DefaultFuelNights * NextWholeNightHours(world))),
             (GoalKind.Store, StoreKind.Materials, _) => DefaultMaterialsKg,
             (GoalKind.Explore, _, _) => DefaultNewTiles,
             _ => null,
         };
     }
 
-    static double NightHours(World world)
-    {
-        long dusk = world.Minute + Weather.MinutesUntilDark(world, world.Minute);
-        return Weather.MinutesUntilDaylight(world, dusk) / 60.0;
-    }
+    static double NextWholeNightHours(World world) =>
+        Weather.MinutesUntilDaylight(world, Weather.NextLightAndDark(world, world.Minute).DarkAt) / 60.0;
 
     public static Goal GoalOf(World world, AskableJob job, TileId camp, double? amount = null, string? recipe = null)
     {

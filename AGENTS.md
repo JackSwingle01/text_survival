@@ -47,8 +47,10 @@ For the clean-room rebuild, in `rebuild/`:
   is in `rebuild/Sim/Sonar.globalconfig`.
 - `NpcBenchReport` and `FoodBenchReport` report who kills and eats what over seeds, and never gate; they
   run only with `NPC_BENCH=1` and `FOOD_BENCH=1`.
-- Main's numbers are measured nightly and kept on the `baselines` branch: the NPC bench, the food chain bench and the cohesion gate's lines. `git fetch origin
-  baselines`, then `git show FETCH_HEAD:npc-bench.txt`, `FETCH_HEAD:food-bench.txt` or `FETCH_HEAD:cohesion-gate.txt`. Compare with those, not a "before" run.
+- `DesignGoalTests` hold what play should be like whether or not it is yet, such as that rushing the pass fails. A failure is a
+  balance to-do and never gates; they run only with `DESIGN_GOALS=1`, and nightly.
+- Main's numbers are measured nightly and kept on the `baselines` branch: the NPC bench, the food chain bench, the design goals and the cohesion gate's lines. `git fetch origin
+  baselines`, then `git show FETCH_HEAD:npc-bench.txt`, `FETCH_HEAD:food-bench.txt`, `FETCH_HEAD:design-goals.txt` or `FETCH_HEAD:cohesion-gate.txt`. Compare with those, not a "before" run.
 - Agents choosing which checks to run or add use the `mp:verification` skill.
 - A quick test takes under 5 s on CI's runner: a PR's CI warns about one that doesn't, and the nightly
   run fails it, in the `quick-durations` check. Make it quicker, or, if it

@@ -355,4 +355,22 @@ public class ItemsTests
         var wrap = Items.Facts(Resource.FibreWrap).Select(f => f.Label).ToList();
         Assert.Contains("Stops bleeding", wrap);
     }
+
+    /// The pack is weighed without Totals' query, in its order, so the two agree to the last bit.
+    [Fact]
+    public void APacksWeight_IsItsTotalsSummed()
+    {
+        var rng = TestKit.TestRng();
+        for (int i = 0; i < 200; i++)
+        {
+            var inv = new Inventory();
+            foreach (var r in Items.Resources.Keys)
+                if (rng.NextInt(3) == 0)
+                {
+                    if (Items.IsDiscrete(r)) inv.Pieces[r] = [rng.NextDouble(), 1 + rng.NextDouble()];
+                    else inv.Amounts[r] = rng.NextDouble();
+                }
+            Assert.Equal(Items.Totals(inv).Sum(x => x.Kg), Items.WeightKg(inv));
+        }
+    }
 }

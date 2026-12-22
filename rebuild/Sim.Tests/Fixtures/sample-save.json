@@ -3491,7 +3491,16 @@
           "March": "None",
           "Asked": null,
           "AskedPriority": "None"
-        }
+        },
+        "PassedOver": [
+          {
+            "Goal": {
+              "Kind": "Company"
+            },
+            "Priority": "Need",
+            "Reason": "skips: knows none of its kind"
+          }
+        ]
       },
       "Crossing": {
         "From": "22,42",

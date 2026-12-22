@@ -163,7 +163,8 @@ internal sealed partial class Deciding
         double best = Math.Max(Math.Max(Stats.GrazeKcalPerMinute, Fauna.IsPrey(agent.Species) ? 0 : Fauna.FeedKcalPerMinute), Fauna.RichestBiteKcal(agent.Species));
         var ask = Ask(Goal.Food, priority, Fauna.RoomKcal(agent)) with { BestPerMinute = best };
         bool routeAway = CanMove && (Stats.GrazeKcalPerMinute > 0 || Fauna.FoodKnown(memory).Any());
-        var pick = Planner.Choose(world, Id, View, ask, t => FoodAt(t), routeAway, lead);
+        var pick = Planner.Choose(world, Id, View, ask, t => FoodAt(t), routeAway, lead,
+            payingTiles: Stats.GrazeKcalPerMinute > 0 ? null : Fauna.FoodKnown(memory));
         if ((pick.At == null || pick.PerMinute < Fauna.BurnKcalPerMinute(Body)) && CanMove && Roams && hunting.Together)
             pick = Roam(priority) ?? pick;
         return EatStep(pick, hunting);

@@ -62,7 +62,8 @@ the floor, not the rule above.
 **A lazy camera (a dead zone).** The camera moves only when the player's own tile, or the tile they
 picked, would otherwise be covered or leave the screen, and then only as far as it must. It never
 re-centres for its own sake, and it never jumps: every move eases. A walk is the one exception: the
-camera follows the walker, gliding with it a frame at a time. Once the player drags the map off
+camera follows the walker, gliding with it a frame at a time. A walk puts the picked tile away, so nothing
+draws the camera back once it lands. Once the player drags the map off
 themselves it is theirs: the camera lets the player go and keeps only the picked tile clear, until they move.
 
 **One action, one motion (the controls and the camera).** Movement draws the eye before the player chooses to
@@ -116,7 +117,7 @@ or press drops it.
 double zoom, a tablet and two phones, each upright and on its side, at every step
 of a scripted run through the game's actions by real input. Each step fails if the main boxes change,
 if the page's layout shift goes over the web's standard, if the camera moves while the player, or on a dragged map the picked tile, was in
-view without it, or if the control it presses is covered where it would be pressed. With `--twice`,
+view without it, if a walk leaves a tile picked or the camera turns back once it lands, or if the control it presses is covered where it would be pressed. With `--twice`,
 each step is played again with every press doubled, and fails if that leaves the page differently
 from a single press. The run also fails on any action the page offered that no step pressed, so a new
 verb or drawer needs a step in `SCENES`. `--report <dir>` writes each step's screenshot and verdicts
