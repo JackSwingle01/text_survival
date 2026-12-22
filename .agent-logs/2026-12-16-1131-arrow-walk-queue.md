@@ -18,4 +18,5 @@ Revised (review): Escape returned before the line that clears the slot, so a pre
 Revised (review): ui-rules.md says one gate drops every doubled press and no handler guards itself → its rule names the arrow key as the exception, and how the kept press works
 Revised (review): the pending walk save's timer id stayed set after it fired, and the hidden-tab save checked less than the timer did → the id is cleared when it fires, and both check the same busy states
 Revised: the push was refused, as this run's GitHub App may not change workflow files → nightly.yml is left as it was, and adding --walk-keys to it is a follow-up
+Revised (review): the pending save was put off for as long as the player kept walking, and a tab hidden during a step never landed or saved it → a walk landing saves at once past WALK_SAVE_CAP_MS or in a hidden tab, and a walk goes on by the clock while hidden
 Follow-up: add `check shots-walk-keys --walk-keys` to the web job in .github/workflows/nightly.yml, beside shots-drawer-held, and name it in the header's web line; this run's token could not push workflow files

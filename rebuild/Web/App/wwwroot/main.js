@@ -65,6 +65,7 @@ import {
   KIND_ICON,
   pressGate,
   WALK_SAVE_MS,
+  savesAtLanding,
   chainsWalk,
   vitalLevel,
   vitalPctLine,
@@ -223,7 +224,21 @@ const verbTime = (vb) =>
 // ---------------------------------------------------------------- running a verb: paced chunks
 
 const logKey = (l) => `${l.minute}|${l.text}`;
-const frameP = () => new Promise((r) => requestAnimationFrame(r));
+const frameP = () =>
+  new Promise((r) => {
+    const done = () => {
+      cancelAnimationFrame(frame);
+      document.removeEventListener('visibilitychange', put);
+      r();
+    };
+    // A hidden tab draws no frames: a walk goes on by the clock, so that it lands and is saved. Anything else waits for the tab.
+    const put = () => {
+      if (document.hidden && S.walking) setTimeout(done);
+    };
+    const frame = requestAnimationFrame(done);
+    document.addEventListener('visibilitychange', put);
+    put();
+  });
 
 /** Plays the clock from one minute to another over ms, a frame at a time, and the map's light and the top strip follow it. */
 async function playClock(from, to, ms, underway, doneFrom) {
@@ -403,8 +418,10 @@ async function run(id, extra = {}, taken = null) {
       // Steps in a row save once, when the player stands still: a save each step held up the next behind it in the worker.
       const dir = S.nextWalk;
       S.nextWalk = null;
-      next = dir && chainsWalk(v) && $('veil').hidden ? walkVerb(v, dir) : null;
-      saveWhenStill();
+      next = dir && !document.hidden && chainsWalk(v) && $('veil').hidden ? walkVerb(v, dir) : null;
+      walkUnsavedAt ??= performance.now();
+      if (savesAtLanding(document.hidden, performance.now() - walkUnsavedAt)) autosave(v, true);
+      else saveWhenStill();
     } else await autosave(v);
   } catch (e) {
     console.error(e);
@@ -2426,6 +2443,7 @@ async function doUpload() {
 async function loading(work) {
   S.loading = true;
   clearTimeout(walkSaveTimer); // the walk it waited on was the last game's
+  walkUnsavedAt = null;
   try {
     await S.idle;
     return await work();
@@ -2575,9 +2593,10 @@ const aGame = new Promise((r) => {
 }); // window.ui.ready: settles once there is a game to look at
 let buildId = 'unknown';
 
-let walkSaveTimer = 0;
+let walkSaveTimer = 0,
+  walkUnsavedAt = null; // when the first walk since the last save landed
 /** Autosaves once the player has stood still WALK_SAVE_MS since the last walk landed, or waits as long again while
- *  anything is under way. A tab put away saves at once: the page may not come back. */
+ *  anything is under way. A tab put away saves at once, or once the walk under way lands: the page may not come back. */
 function saveWhenStill() {
   clearTimeout(walkSaveTimer);
   walkSaveTimer = setTimeout(() => {
@@ -2597,6 +2616,7 @@ async function autosave(v, walked = false) {
     return;
   clearTimeout(walkSaveTimer); // this save writes what a walk's pending one would
   walkSaveTimer = 0;
+  walkUnsavedAt = null;
   const meta = saveMeta(); // read now: the page takes presses again while the save is written, and a press changes S.view
   S.savedMinute = v.minute;
   try {

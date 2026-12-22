@@ -14,7 +14,8 @@
 //   node shots.mjs <wwwroot> --idle                 the idle clock: a minute a second, still under the Save drawer
 //                                                   only, a press starts at once and once, no layout shift, a predator stops it
 //   node shots.mjs <wwwroot> --walk-keys            arrow keys: one pressed during a step walks when it lands, a quick
-//                                                   second tap walks again, and steps in a row autosave once, after the last
+//                                                   second tap walks again, steps in a row autosave once, after the last, and
+//                                                   walking on, or a tab hidden during a step, still saves
 //   node shots.mjs <wwwroot> --band-follow [--phone]   the band page: someone followed across tiles, the column's boxes still
 //   node shots.mjs <wwwroot> --band-menu [--phone]     the band page's tile menu: three people's panels; at dusk a pile shut,
 //                                                   pressed open, and still open once the night has run on
@@ -1193,6 +1194,34 @@ async function walkKeysCheck(cdp) {
   if (w.starts.length !== 5) problems.push(`five chained presses walked ${w.starts.length} steps`);
   if (w.saves.length !== 1 || !(w.saves[0] > last))
     problems.push(`five steps in a row wrote ${w.saves.length} autosaves, not one after the last`);
+  // 5. Walking on without a pause: saved while still walking, not only once it stops.
+  await fresh();
+  for (let i = 0; i < 40 && !(await walks()).saves.length; i++) {
+    const d = i % 2 ? 'west' : 'east';
+    if (i) await walking(cdp, i);
+    await keyPress(cdp, ARROW[d], ARROW[d]);
+  }
+  w = await walks();
+  console.log(`  walking on: ${w.lands.length} steps landed before the first save`);
+  if (!w.saves.length) problems.push('walking on without a pause never autosaved');
+  await cdp.evaluate(page.idle);
+  // 6. The tab put away during a step, when no frame is drawn: the step lands and is saved.
+  await fresh();
+  await keyPress(cdp, 'ArrowRight', 'ArrowRight');
+  await walking(cdp, 1);
+  await cdp.evaluate(`(() => {
+    window.requestAnimationFrame = () => 0;
+    Object.defineProperty(document, 'hidden', { configurable: true, get: () => true });
+    document.dispatchEvent(new Event('visibilitychange'));
+    return true;
+  })()`);
+  await sleep(4000);
+  w = await walks();
+  console.log(`  hidden during a step: ${w.lands.length} landed, ${w.saves.length} saves`);
+  if (w.lands.length !== 1 || w.saves.length !== 1)
+    problems.push(
+      `a tab hidden during a step landed ${w.lands.length} walks and wrote ${w.saves.length} autosaves, not one of each`,
+    );
   for (const p of problems) console.error(`  ${p}`);
   return problems;
 }

@@ -50,6 +50,8 @@ import {
   KIND_ICON,
   pressGate,
   chainsWalk,
+  savesAtLanding,
+  WALK_SAVE_CAP_MS,
   DOUBLE_MS,
   DOUBLE_PX,
   vitalLevel,
@@ -1110,6 +1112,13 @@ test('a walk hands on the arrow pressed during it only when it arrived, alive, o
     'the host handed over a sleep',
   );
   assert.equal(chainsWalk({ ...landed, underway: { ...landed.underway, finished: false } }), false, 'still under way');
+});
+
+test('a walk is saved as it lands in a hidden tab, or once walking has gone unsaved for the cap (#1131)', () => {
+  assert.equal(savesAtLanding(false, 0), false);
+  assert.equal(savesAtLanding(false, WALK_SAVE_CAP_MS - 1), false);
+  assert.equal(savesAtLanding(false, WALK_SAVE_CAP_MS), true, 'walking without a pause');
+  assert.equal(savesAtLanding(true, 0), true, 'a tab put away');
 });
 
 test('an injury flashes once when it lands, stays marked until the body is seen, and a run starts with old news (#773)', () => {
