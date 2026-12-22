@@ -841,7 +841,7 @@ public class AnimalTests(ITestOutputHelper output)
     [Fact]
     public void AnNpcJoiningThePlayersFight_LivesItsJoiningMinuteOnce()
     {
-        // Two things could live it: the scheduler, and the player's round.
+        // The scheduler and the player's round could each live the joining minute.
         var w = TestWorlds.New(17);
         var camp = Map.Of(w).Camp;
         var wolves = Agents.Spawn(w, Species.Wolf, camp);

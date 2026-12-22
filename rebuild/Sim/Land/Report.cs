@@ -101,13 +101,13 @@ public static class Report
                                 Invariant($"{tr.Name}: {ts.Felled} felled{(Pools.HasTrees(w, id) ? "" : ", cleared")}"));
                             break;
                         // By the find's pool, not its name: a find can be called what the shelter in its way is.
-                        case ShelterFind sf when w.WaitingShelters.GetValueOrDefault(t, -1) == i && Shelters.At(w, t)?.PoolIndex != i:
+                        case ShelterFind sf when w.WaitingShelters.GetValueOrDefault(t, -1) == i && Shelters.At(w, t)?.FoundPoolIndex != i:
                             Add(t, "shelter find", FindCategory.Structure, null, $"{sf.Name} ({sf.Shelter.Kind}), found, waiting for the tile");
                             break;
                         case ShelterFind sf when !FoundByAnyone(w, id):
                             Add(t, "shelter find", FindCategory.Structure, null, $"{sf.Name} ({sf.Shelter.Kind}), hidden");
                             break;
-                        case ShelterFind sf when Shelters.At(w, t) is { } other && other.PoolIndex != i:
+                        case ShelterFind sf when Shelters.At(w, t) is { } other && other.FoundPoolIndex != i:
                             Add(t, "shelter find", FindCategory.Structure, null, $"{sf.Name} ({sf.Shelter.Kind}), found, the {other.Name} stands in its place");
                             break;
                         case ShelterFind: break; // found: standing, the shelter's own row says so

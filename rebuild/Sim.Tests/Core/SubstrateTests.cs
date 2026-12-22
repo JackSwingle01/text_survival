@@ -90,7 +90,7 @@ public class SubstrateTests
         var trail = LocationFeature.Trail(camp, Direction.East);
         Assert.Equal(Direction.East, trail.TrailDirection);
         Assert.Contains(trail, LocationFeatures.At(w, camp));
-        // One edge is one ref (review): named from either end it is the same thing, listed once, on its west end.
+        // One edge is one ref: named from either end it is the same thing, listed once, on its west end.
         Assert.Equal(trail, LocationFeature.Trail(east, Direction.West));
         Assert.DoesNotContain(LocationFeatures.At(w, east), t => t.TrailDirection != null);
         Assert.True(LocationFeatures.Exists(w, trail));

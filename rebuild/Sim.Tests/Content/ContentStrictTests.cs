@@ -316,7 +316,7 @@ public class ContentStrictTests
         found.AddRange(Enum.GetValues<ButcherMode>().SelectMany(m => WritableCollections(Carcasses.ModeProps(m), $"ModeProps({m})", new(ReferenceEqualityComparer.Instance))));
         Assert.True(found.Count == 0, string.Join("\n", found.Take(40)));
 
-        // The cases the review named, cast back the way a careless caller would.
+        // Cast back the way a careless caller would.
         Assert.False(Content.Tables.Diets[Diet.Omnivore] is List<Resource>);
         Assert.False(SpeciesTable.Of(Species.Caribou).Grazes is List<Fodder>);
         Assert.False(Content.Tables.Forage["MixedForest"].Items is List<ForageItem>);

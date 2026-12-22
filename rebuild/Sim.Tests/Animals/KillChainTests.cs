@@ -76,7 +76,7 @@ public class KillChainTests
         throw new InvalidOperationException("no blow landed in 200 tries");
     }
 
-    /// The spear is on the ground by the time the kill is put down to anyone.
+    /// The thrower's hands are empty by the time the kill is put down to anyone, so they cannot name the weapon.
     [Fact]
     public void A_ThrownSpear_IsNamedOnTheKill()
     {
@@ -225,7 +225,7 @@ public class KillChainTests
     }
 
     /// The cause is the damage that crossed the line, however empty the stomach: exhaustion is not one, since
-    /// effects never kill. The body is an NPC's that froze on seed 99.
+    /// effects never kill.
     [Fact]
     public void A_Death_IsNamedForWhatKilled_NotForAnEmptyStomach()
     {

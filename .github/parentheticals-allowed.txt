@@ -71,7 +71,7 @@
 2 rebuild/Sim.Tests/Core/Phase3GateTests.cs
 1 rebuild/Sim.Tests/Core/StepOutcomeTests.cs
 1 rebuild/Sim.Tests/Core/StepRulesTests.cs
-7 rebuild/Sim.Tests/Core/SubstrateTests.cs
+6 rebuild/Sim.Tests/Core/SubstrateTests.cs
 8 rebuild/Sim.Tests/Core/VerbsTests.cs
 1 rebuild/Sim.Tests/Fire/FireDeterrenceTests.cs
 7 rebuild/Sim.Tests/Fire/FireForecastTests.cs

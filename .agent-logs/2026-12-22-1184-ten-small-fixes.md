@@ -20,3 +20,8 @@ Revised (review): `2026-11-21-effects-for-bodies-and-things` is the record `Expo
 Revised: `Carcasses.TakeReady` held a third copy of the 0.01, whether a resource is all cut → it reads `AllCutBelowKg` too.
 Revised: every fight has frames, so `app.js`'s no-rounds branch and the replay's unread `info` were dead → removed with `traceNote`. `ProgressTests` checked the removed members → it checks that every replayed fight has frames.
 Revised: "Review N:" history also stood in `AnimalTests`, `ArchitectureTests`, `CombatTests`, `Phase3GateTests`, `OddsTests`, `ReportTests` and a `MakeTests` heading → those went too. "Body review B4" and its like stay: they name findings in `2026-11-21-body-review.md`.
+Revised: `Phase2GateTests` and four more places in the web host held the same inline distance → they read `MapGen.Manhattan` too. `GameHostTests` keeps two sums over a track's drawn ends, which are view fields and no `TileId`.
+Revised (review): `PoolIndex` lost that the shelter was found, which `ReplacedBy` reads from its being null → `FoundPoolIndex`.
+Revised (review): `ExposureTests` lost emergent-world-design §3.4, which holds the formula, and the same section states the square-root wind → both headers name it.
+Revised (review): the `OddsTests` comment was false for light snow, and three in `SkillsTests`, `KillChainTests` and `AnimalTests` overstated or lost their why → reworded. "Review" history in `SubstrateTests`, `StepRulesTests` and `ContentStrictTests` went as well.
+Revised (review): the review would move the distance to `Map` or `TileId` rather than make `MapGen` public → kept as built, since the issue names `MapGen.Manhattan` and about ninety places call it; the pull request says so.

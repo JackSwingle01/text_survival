@@ -104,8 +104,7 @@ public class SkillsTests
         Assert.True(lit && missed);
     }
 
-    /// A fire that dies on its kindling teaches a miss's worth, so lighting tinder over and over is no way to
-    /// practise.
+    /// A fire that dies on its kindling teaches a miss's worth.
     [Fact]
     public void AFireThatNeverTakesALog_TeachesNoMoreThanAMiss()
     {
