@@ -20,13 +20,15 @@ public static class Wetness
         _ => 0,
     };
 
-    /// Fire heat or warm air, whichever is faster (the air holds the fire's warming), or the floor; wind speeds it if dry.
-    public static double DryingPerHour(double fireF, double airF, double windLevel, bool falling)
+    /// Fire heat or the air's, whichever is faster; a fire makes its own room in damp air, through the air it warms too. Wind speeds it if dry.
+    public static double DryingPerHour(double fireF, double airF, double windLevel, bool falling, double airDryingFactor = 1, double fireAirF = 0)
     {
-        double kcalPerHour = Math.Max(Math.Max(fireF > 0 ? 300 + fireF * 25 : 0, airF > 32 ? (airF - 32) * 10 : 0), FloorKcalPerHour(airF));
+        double kcalPerHour = Math.Max(fireF > 0 ? 300 + fireF * 25 : 0, AirKcalPerHour(airF) * airDryingFactor + AirKcalPerHour(airF + fireAirF) - AirKcalPerHour(airF));
         if (!falling) kcalPerHour *= 1 + windLevel * 1.5;
         return kcalPerHour / (MlPerFullSoak * EvaporativeKcalPerMl);
     }
+
+    static double AirKcalPerHour(double airF) => Math.Max((airF - 32) * 10, FloorKcalPerHour(airF));
 
     static double FloorKcalPerHour(double airF) => FloorKcalPerHourAtFreezing * Math.Pow(2, Math.Min(0, airF - 32) / FloorHalvingF);
 
@@ -35,13 +37,13 @@ public static class Wetness
 
     public static double ItemNext(double wet, StandingExposure e, int minutes, double paceFactor)
     {
-        double dryingPerHour = DryingPerHour(e.FireHeatF - e.AirHeatF, e.ItemAirF + e.SunF, e.WindLevel, e.Falling != Precipitation.None);
+        double dryingPerHour = DryingPerHour(e.FireHeatF - e.AirHeatF, e.AirF + e.SunF, e.WindLevel, e.Falling != Precipitation.None, e.AirDryingFactor, e.AirHeatF);
         return Math.Clamp(wet + (ItemWettingPerMinute(e) - dryingPerHour / 60) * paceFactor * minutes, 0, 1);
     }
 
     const double StickKg = 0.3;
 
-    /// Water goes in and out of wood through its thickness, as cold does: by weight to the two thirds.
+    /// Through its thickness, as cold does: by weight to the two thirds.
     public static double PaceFactor(Resource r, double kg) =>
         Items.Resources[r].IsWood ? Math.Pow(kg / StickKg, -2.0 / 3) : 1;
 

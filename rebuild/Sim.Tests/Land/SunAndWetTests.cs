@@ -5,7 +5,7 @@ public class SunAndWetTests
 {
     static readonly AgentId P = AgentId.Player;
     static readonly Surface Dry = new(0, 0, 0, 0, 0, 0, 0, 0, false, 0);
-    static readonly StandingExposure Still = new(60, 0, 0, Precipitation.None);
+    static readonly StandingExposure Still = new(60, 0, 0, Precipitation.None, 1);
     static readonly StandingExposure Rain = Still with { Falling = Precipitation.Rain, FallingPct = 0.8 };
     static readonly LitterWet Soaked = new(1, 1);
 
@@ -35,7 +35,7 @@ public class SunAndWetTests
     [Fact]
     public void WoodOnDampSoil_DrawsUpItsDampness_AndNoMore()
     {
-        var cold = new StandingExposure(-40, 0, 0, Precipitation.None);
+        var cold = new StandingExposure(-40, 0, 0, Precipitation.None, 1);
         var lain = Lying(default, Dry with { DampnessLevel = 0.6 }, cold, 5 * 1440);
         Assert.InRange(lain.StickLevel, 0.4, 0.6);
     }

@@ -14,7 +14,7 @@ public readonly record struct LitterWet(double StickLevel, double LogLevel)
     public LitterWet Next(Surface ground, StandingExposure openAir, int minutes)
     {
         var lying = ground.SnowDepthM > BuriedAtDepthM
-            ? new StandingExposure(Math.Min(openAir.AirF, Ground.FreezingPointF), 0, 0, Precipitation.None) : openAir;
+            ? new StandingExposure(Math.Min(openAir.AirF, Ground.FreezingPointF), 0, 0, Precipitation.None, openAir.AirDryingFactor) : openAir;
         double Step(double wet, double paceFactor) => Wetness.ItemNext(wet, lying with
         {
             SoakPerMinute = ground.LyingWettingRate + Math.Max(0, ground.DampnessLevel - wet) * SoilWettingPerHour / 60,

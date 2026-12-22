@@ -179,9 +179,9 @@ public class ExposureTests
     // Departures from the old wiring: a level set this minute is read before it fades, so Shivering's heat counts in
     // full, paid from metabolism; the air holds no wind chill and the wind is in the body's heat loss alone; wet clothing
     // dries a little in any weather, slower the colder; and a body at rest burns 1.3 times its basal rate.
-    [InlineData(false, 11.525, 0.6, 0.6, 0, -3.0495932036103586, 92.730269218541821, 0.32238259245405199)]
+    [InlineData(false, 11.525, 0.6, 0.6, 0, -3.0495932036103586, 92.65602997139402, 0.34656650722646626)]
     // As above, and the bark and kindling burn first, so a little more birch burns at minute 30.
-    [InlineData(true, 23.160755608696206, 0.6, 0.6, 57.317789580245353, 0.95548852835102882, 98.524913587356977, 0.1085682867150595)]
+    [InlineData(true, 23.160755608696206, 0.6, 0.6, 57.317789580245353, 0.95548852835102882, 98.519351264731824, 0.11664348591732639)]
     public void FactorOneTile_IsBitForBitThePinnedWiring(bool fire, double airF, double wind, double dryingWind, double fireBonusF,
         double rateFPerHour, double coreAfter4hF, double wetAfter4h)
     {

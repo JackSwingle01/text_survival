@@ -9,14 +9,14 @@ public enum Season { Winter, Spring, Summer, Fall }
 public enum WindDirection { North, Northeast, East, Southeast, South, Southwest, West, Northwest, Calm }
 public enum FrontType { ClearSpell, StormSystem, ColdSnap, Warming, UnsettledPeriod, ProlongedBlizzard, IceStorm }
 
-public sealed record WeatherRow(double? FootingDelta = null, double VisibilityFactor = 1, double SunlightCutPct = 0,
+public sealed record WeatherRow(double? FootingDelta = null, double VisibilityFactor = 1, double SunlightCutPct = 0, double HumidityLevel = 0,
     double SnowfallWeMPerHour = 0, double RainfallMPerHour = 0,
     IReadOnlyList<double>? UnsettledPrecipPct = null, IReadOnlyList<double>? UnsettledCloudPct = null);
 
 /// TemperatureC is the front's own air and the day's swing over it (Sun.AirSwingC). Direct sun on a body or thing is Exposure's, on top.
 public readonly record struct WeatherSample(
     long Minute, WeatherCondition Rolled, double TemperatureC, double WindLevel,
-    double PrecipitationPct, double CloudCoverPct, WindDirection Heading, FrontType Front = FrontType.ClearSpell)
+    double PrecipitationPct, double CloudCoverPct, WindDirection Heading, FrontType Front = FrontType.ClearSpell, double SwingC = 0)
 {
     /// Rolled condition with its phase set by air temperature. Derived, never stored, so a `with` on
     /// TemperatureC can't leave it stale; wetting, ground, visibility and sun all read this one value.
@@ -27,6 +27,11 @@ public readonly record struct WeatherSample(
     public WindDirection WindDirection => WindMph < 3.0 ? WindDirection.Calm : Heading;
 
     public double VisibilityFactor => Content.Tables.Weather[Condition].VisibilityFactor;
+
+    /// The front's own air keeps its water through the day's swing, so it fills up as the night cools it.
+    public double AirWaterM => HumidityLevel * GroundAir.CapacityM((TemperatureC - SwingC) * 9 / 5 + 32);
+
+    double HumidityLevel => Math.Max(Content.Tables.Weather[Condition].HumidityLevel, GroundAir.OrdinaryHumidityLevel + Weather.OvercastHumidityDelta * CloudCoverPct);
 
     public double SunlightLevel => Weather.Sunlight(Minute, Condition, CloudCoverPct);
 
@@ -49,6 +54,7 @@ public enum LightPhase { Day, Dawn, Dusk, LastLight, Night }
 public static class Weather
 {
     public const double MaxWindMph = 45.0;
+    internal const double OvercastHumidityDelta = 0.3;
 
     /// Between the two edges either phase is plausible and the front's own choice stands.
     public const double RainAboveC = 1.0, SnowBelowC = -1.0;
@@ -68,7 +74,6 @@ public static class Weather
     // ---- calendar: world minute 0 is July 1, 09:00 ----
 
     const int StartDayOfYear = 182, StartMinuteOfDay = 9 * 60;
-    /// The timeline starts 30 days before minute 0, so turn 1 opens a month into the fronts.
     public const long PreRollMinutes = 30 * 1440L;
 
     static long CalendarMinute(long minute) => minute + (StartDayOfYear - 1) * 1440L + StartMinuteOfDay;
@@ -267,7 +272,7 @@ public static class Weather
     {
         var now = At(world, world.Minute);
         double swingC = world.FixedWeather != null ? 0 : Sun.AirSwingC(minute, now.CloudCoverPct) - Sun.AirSwingC(world.Minute, now.CloudCoverPct);
-        return now with { Minute = minute, TemperatureC = now.TemperatureC + swingC };
+        return now with { Minute = minute, TemperatureC = now.TemperatureC + swingC, SwingC = now.SwingC + swingC };
     }
 
     static WeatherTimeline Timeline(World world) => world.WeatherCache ??= new WeatherTimeline(world.Seed);
@@ -476,7 +481,8 @@ internal sealed class WeatherTimeline(int seed)
             if (spells[mid].Start <= minute) lo = mid; else hi = mid - 1;
         }
         var s = spells[lo];
-        return new WeatherSample(minute, s.Condition, s.TemperatureC + Sun.AirSwingC(minute, s.CloudCoverPct), s.WindLevel, s.PrecipitationPct, s.CloudCoverPct, s.Heading, s.Front);
+        double swingC = Sun.AirSwingC(minute, s.CloudCoverPct);
+        return new WeatherSample(minute, s.Condition, s.TemperatureC + swingC, s.WindLevel, s.PrecipitationPct, s.CloudCoverPct, s.Heading, s.Front, swingC);
     }
 
     public IEnumerable<Weather.Spell> SpellsUntil(long minute)

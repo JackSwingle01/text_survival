@@ -263,6 +263,12 @@ carcass, a bear in a den. It holds off people and animals that are no predators,
 meets the occupants in a fight. It clears when the occupants leave, take fright, or are met in an encounter.
 _Avoid_: guarded, claimed, owned
 
+**Ground air**:
+The air standing over a place, the top layer of its ground. It takes up what the ground gives off, wind clears it toward
+the wider air, and what cooling air cannot hold settles as dew. Everything dries into it, the ground included, and the
+fuller it is the slower they dry; a fire makes its own room. Worked out with the ground, never saved.
+_Avoid_: humidity stat, air dampness
+
 **Sun**:
 How high the sun stands, by the day of the year and the hour: the one source of day and night. Light, the sun's
 warmth on bodies and things, the air's swing from afternoon to dawn and the hours animals keep are all read from it.

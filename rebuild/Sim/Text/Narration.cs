@@ -213,6 +213,7 @@ public static class Narration
         Slowed.FireOut => "the fire is out",
         Slowed.Snowing => "snow is falling on it",
         Slowed.Raining => "rain is falling on it",
+        Slowed.DampAir => "the air is damp",
         Slowed.NoSnow => "there is no snow left here to melt",
     };
 
