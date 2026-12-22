@@ -46,8 +46,8 @@ public class SunAndWetTests
         var buried = Dry with { SnowDepthM = 0.2 };
         Assert.Equal(0, Lying(default, buried, Rain with { AirF = 20 }, 240).StickLevel);
         Assert.Equal(Lying(Soaked, buried, Still with { AirF = 20 }, 240), Lying(Soaked, buried, Still with { AirF = 20, SunF = 12, WindLevel = 0.8 }, 240));
-        Assert.Equal(0, default(LitterWet).FoundLevel(1, Dry));
-        Assert.True(default(LitterWet).FoundLevel(1, buried) > 0);
+        Assert.Equal(0, default(LitterWet).Found(1, Dry).WetLevel);
+        Assert.True(default(LitterWet).Found(1, buried).WetLevel > 0);
     }
 
     [Fact]
@@ -59,10 +59,10 @@ public class SunAndWetTests
         for (int hour = 0; hour < 10 * 24; hour += 6)
         {
             w.Minute = hour * 60;
-            levels.Add(Ground.FoundWetLevel(w, camp, Resource.Stick, 0.3));
+            levels.Add(Ground.FoundWater(w, camp, Resource.Stick, 0.3).WetLevel);
         }
         Assert.True(levels.Max() - levels.Min() > 0.3, string.Join(" ", levels.Select(l => l.ToString("0.00"))));
-        Assert.Equal(0, Ground.FoundWetLevel(w, camp, Resource.Stone, 0.3));
+        Assert.Equal(0, Ground.FoundWater(w, camp, Resource.Stone, 0.3).WetLevel);
     }
 
     [Fact]

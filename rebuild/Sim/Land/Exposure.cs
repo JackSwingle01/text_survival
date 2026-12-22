@@ -28,6 +28,8 @@ public readonly record struct StandingExposure(double AirF, double FireHeatF, do
     double FallingPct = 0, double SoakPerMinute = 0, double InsulationLevel = 0, double SunF = 0)
 {
     public double ItemAirF => AirF + AirHeatF;
+
+    public double HeatedAirF => AirF + SunF + FireHeatF;
 }
 
 /// GLOSSARY: Exposure. The airs hold no wind: it reaches a body only through skin and clothing. Radiant heat (Warmth)

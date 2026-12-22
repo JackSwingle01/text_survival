@@ -1002,8 +1002,9 @@ public static partial class Content
                 yield return $"effects.json {k}: heldBy {by}: only an effect that freezes holds a growth";
             if ((k == EffectKind.Frozen) != (e.Freezing != null)) yield return $"effects.json {k}: Frozen, and only Frozen, states freezing";
             if (e.Freezing is { } fr && (e.Holders.Contains(EffectHolder.Body) || e.Growth != null || !(fr.HoursThrough > 0 && fr.AtKg > 0 && fr.AtDeltaF > 0
-                && fr.EatMinutesPerKg >= 0 && fr.EatKcalPerKg >= 0 && fr.ButcherFactor >= 1 && fr.CookFactor >= 1)))
-                yield return $"effects.json {k}: freezing {fr}: a row for things, with no growth curve; hoursThrough, atKg and atDeltaF above 0, the eating costs 0 or more, the work factors 1 or more";
+                && fr.EatMinutesPerKg >= 0 && fr.EatKcalPerKg >= 0 && fr.ButcherFactor >= 1 && fr.CookFactor >= 1
+                && fr.FromWetLevel is > 0 and <= 1 && fr.StiffFromLevel is > 0 and <= 1 && fr.MeltHeatPct is >= 0 and <= 1)))
+                yield return $"effects.json {k}: freezing {fr}: a row for things, with no growth curve; hoursThrough, atKg and atDeltaF above 0, the eating costs 0 or more, the work factors 1 or more, the levels in (0, 1], meltHeatPct in 0-1";
             if (e.ScentPerSpoiling != 0 && !(e.ScentPerSpoiling > 0 && e.ScentPerSpoiling < double.PositiveInfinity && e.Holders.SequenceEqual([EffectHolder.Item])))
                 yield return $"effects.json {k}: scentPerSpoiling {e.ScentPerSpoiling} above 0, and only on a row for things";
             if (e.Nausea is { } n && !(n.FromSpoilingLevel is > 0 and < 1 && n.ChanceAtSpoiled is >= 0 and <= 1 && n.OnsetSeverity is > 0 and <= 1

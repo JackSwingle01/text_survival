@@ -101,10 +101,13 @@
  // costs the body the heat to thaw and warm it (about 70% water: 0.7 × 80 to melt, plus warming to 37 C); it is half as
  // slow again to butcher and twice as slow to cook. A carcass lying still this long, frozen past frozenInAt, is frozen to
  // the ground (Conditions' Frozen in, #469); breaking it free takes breakFreeMinutes at breakFreeAtKg, by the cube root
- // of its weight. Starting values.
+ // of its weight. Wood, tinder and hides freeze from fromWetLevel up, by the water they hold: from stiffFromLevel tinder
+ // takes no spark and a hide is not worked. meltHeatPct: melting ice
+ // takes this share again of the heat that drying the same water takes (334 of 2,600 J a gram). Starting values.
  "Frozen": { "severityPerHour": 0, "treatmentAboveSeverity": null, "holders": ["Item"],
   "freezing": { "hoursThrough": 1, "atKg": 0.5, "atDeltaF": 32, "eatMinutesPerKg": 20, "eatKcalPerKg": 85, "butcherFactor": 1.5, "cookFactor": 2,
-   "frozenInAt": 0.5, "freezeOnHours": 2, "breakFreeMinutes": 10, "breakFreeAtKg": 50 } },
+   "frozenInAt": 0.5, "freezeOnHours": 2, "breakFreeMinutes": 10, "breakFreeAtKg": 50,
+   "fromWetLevel": 0.1, "stiffFromLevel": 0.5, "meltHeatPct": 0.13 } },
  // Water drawn from a still source while it is not ice: severity is the share of it that was, mixed by weight with what
  // else the container holds, and it never fades. Nauseous's stagnantChancePerLiter reads it. Which sources are still is
  // content: a site water's, a site stock's and a find's "stagnant". Heat clears it, in ItemEffects.MadeFrom: boiling water

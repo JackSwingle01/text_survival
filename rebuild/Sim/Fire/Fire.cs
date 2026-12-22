@@ -569,9 +569,11 @@ public static class Fire
                 if (Items.Have(pack, a.Tinder) < a.TinderKg - 1e-9)
                     return new($"not enough {Names.Of(a.Tinder)}", new MissingResource(a.Tinder, a.TinderKg - Items.Have(pack, a.Tinder)));
                 if (NotHeld(pack, a.Tinder, a.Pieces) is { } tinderGone) return tinderGone;
-                double tinderWet = Wetness.Of(pack, a.Tinder, a.Pieces);
-                if (Wetness.TooWetToLight(tinderWet))
-                    return new($"the {Names.Of(a.Tinder)} is too wet to take a spark: let it dry", new MissingState(Lack.DryMaterial, Wetness.Def.TinderLightsBelowLevel, tinderWet));
+                var tinderWater = Wetness.WaterOf(pack, a.Tinder, a.Pieces);
+                if (tinderWater.Stiff)
+                    return new($"the {Names.Of(a.Tinder)} is frozen: thaw it or dry it", new MissingState(Lack.DryMaterial, ItemEffects.Freezing.StiffFromLevel, tinderWater.FrozenLevel));
+                if (Wetness.TooWetToLight(tinderWater.WetLevel))
+                    return new($"the {Names.Of(a.Tinder)} is too wet to take a spark: let it dry", new MissingState(Lack.DryMaterial, Wetness.Def.TinderLightsBelowLevel, tinderWater.WetLevel));
                 if (Items.Have(pack, Resource.Stick) < a.KindlingKg - 1e-9)
                     return new("not enough sticks", new MissingResource(Resource.Stick, a.KindlingKg - Items.Have(pack, Resource.Stick)));
                 return null;
@@ -735,12 +737,12 @@ public static class Fire
             var goingOn = new Inventory();
             double moved = Items.Move(pack, goingOn, fuel, kg, RoomKg(f), chosen: chosen);
             if (moved <= 0) return 0;
-            double inPit = AddFuel(f, fuel, moved, Wetness.Of(goingOn, fuel));
+            double inPit = AddFuel(f, fuel, moved, Wetness.FuelLevel(Wetness.WaterOf(goingOn, fuel)));
             f.UnburnedKg[fuel] = f.UnburnedKg.GetValueOrDefault(fuel) + moved - inPit; // rounding at the brim
             return moved;
         }
         double offered = Math.Min(kg, Items.Have(pack, fuel));
-        double added = offered > 0 ? AddFuel(f, fuel, offered, Wetness.Of(pack, fuel)) : 0;
+        double added = offered > 0 ? AddFuel(f, fuel, offered, Wetness.FuelLevel(Wetness.WaterOf(pack, fuel))) : 0;
         if (added <= 0) return 0;
         double taken = Items.Take(pack, fuel, added);
         if (taken > added) f.UnburnedKg[fuel] = f.UnburnedKg.GetValueOrDefault(fuel) + taken - added;
@@ -839,7 +841,7 @@ public static class Fire
     /// The surest catch the pack holds enough of, dry enough to light; plain tinder, the one a person plans to find, if none.
     public static Resource TinderToStrike(Inventory pack, double kg) => Tinders.FirstOrDefault(r => Items.Have(pack, r) >= kg && Lights(pack, r), Resource.Tinder);
 
-    static bool Lights(Inventory fuel, Resource tinder) => !Wetness.TooWetToLight(Wetness.Of(fuel, tinder));
+    static bool Lights(Inventory fuel, Resource tinder) => Wetness.TakesASpark(Wetness.WaterOf(fuel, tinder));
 
     /// The one fire forecast: what fire can be had, if whoever asks strikes a cold pit and then puts on NextFuel each
     /// minute. Needs no body and no mind: a strike's odds are read from the level and dexterity given.
