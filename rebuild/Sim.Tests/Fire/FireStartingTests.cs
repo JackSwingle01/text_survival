@@ -45,8 +45,8 @@ public class FireStartingTests
         Assert.Null(Sim.Refusal(w, add));
         Assert.True(Offered());
         Assert.Null(Next()); // nothing for it to light
-        pit.EmberHoursRemaining = 0.1; // too cool for the log
-        TestKit.GivePieces(pack, Resource.BirchFirewood, 1);
+        pit.EmberHoursRemaining = 0.05; // too cool for the log
+        TestKit.GivePieces(pack, Resource.PineFirewood, 1);
         Assert.Equal(tinder, Next()?.Fuel);
         double had = Items.Have(pack, tinder), aStrikes = Items.WouldMoveKg(pack, tinder, Verbs.TinderKg);
         Sim.Step(w, add, 1);
@@ -59,6 +59,28 @@ public class FireStartingTests
             Assert.Equal(Names.Cap(why), Sim.Refusal(w, add)?.Reason);
             Assert.False(Offered());
         }
+    }
+
+    /// A strike's worth burns at half its peak heat, too cool for birch but for the hottest tinders.
+    [Theory]
+    [MemberData(nameof(EveryTinder))]
+    public void Tinder_IsLaidOnEmbers_OnlyWhereTheWoodThenCatches(Resource tinder)
+    {
+        var w = Night(out var pack);
+        if (Items.IsDiscrete(tinder)) TestKit.GivePieces(pack, tinder, 2);
+        else TestKit.Give(pack, tinder, 0.5);
+        TestKit.GivePieces(pack, Resource.BirchFirewood, 1);
+        var pit = new FireState { Tile = w.Agent(P).Tile, Pit = PitType.Open, HasEmbers = true, EmberHoursRemaining = 0.1, EmberDurationHours = 1, EmberStartTempF = 600 };
+        w.Fires[new FireId(w.NextFireId++)] = pit;
+        var next = Fire.Forecast(new FireAsk(pit, pit.Pit, pack, null, 12)).Next;
+        if (tinder == Resource.Tinder) Assert.Null(next);
+        if (next == null) return;
+        for (int minute = 0; minute < 10; minute++, next = Fire.NextFuel(pit, pack))
+        {
+            if (next is { } step) Assert.Null(Sim.Refusal(w, new AddFuel(P, step.Fuel, step.Kg)));
+            Sim.Step(w, next is { } put ? new AddFuel(P, put.Fuel, put.Kg) : new Wait(P), 1);
+        }
+        Assert.True(pit.BurningKg.ContainsKey(Resource.BirchFirewood));
     }
 
     [Fact]
