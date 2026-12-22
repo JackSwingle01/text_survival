@@ -27,8 +27,13 @@ public class ArchitectureTests
     }
 
     /// Every Sim source file, in every folder, without the build's output.
-    internal static IEnumerable<string> SimFiles() =>
-        Directory.EnumerateFiles(SimSourceDir(), "*.cs", SearchOption.AllDirectories)
+    internal static IEnumerable<string> SimFiles() => SourceFiles(SimSourceDir());
+
+    /// Every source file of the web host.
+    internal static IEnumerable<string> HostFiles() => SourceFiles(Path.Combine(SimSourceDir(), "..", "Web", "Host"));
+
+    static IEnumerable<string> SourceFiles(string dir) =>
+        Directory.EnumerateFiles(dir, "*.cs", SearchOption.AllDirectories)
             .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}")
                      && !f.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}"))
             .Order(StringComparer.Ordinal);
@@ -98,7 +103,8 @@ public class ArchitectureTests
              ("Ground.cs", "ClassOf", "the key of a tile's ground class, not a wind")]),
         (@"\bMap\.OverheadCover\(", "reads a tile's overhead cover",
             [("Map.cs", "OverheadCover", "its definition"),
-             ("Ground.cs", "ClassOf", "the ground class key")]),
+             ("Ground.cs", "ClassOf", "the ground class key"),
+             ("Weather.cs", "SkyLightLevel", "how much daylight the cover lets down: light, nothing about warmth")]),
         (@"\bMap\.TemperatureDeltaF\(", "reads a tile's own cold",
             [("Map.cs", "TemperatureDeltaF", "its definition"),
              ("Ground.cs", "ClassOf", "the ground class key")]),
@@ -119,6 +125,7 @@ public class ArchitectureTests
              ("Trip.cs", "PricerNow", "each minute of a crossing priced, and split between its tiles, against that minute's sky (Traversal.Advance, Traversal.TileLivedIn)"),
              ("Trip.cs", "Routes", "the same crossings' minutes for a route search, under the one sky of its minute"),
              ("Sight.cs", "BudgetTiles", "how far a person can see: the weather's visibility, nothing about warmth"),
+             ("Tracks.cs", "Sum", "what the sky wears off a track, added up over its minutes"),
              ("Noticing.cs", "WindNow", "which way scent carries: the wind's heading, nothing about warmth")]),
     ];
 

@@ -12,7 +12,6 @@ internal sealed record ContentTables(
     IReadOnlyDictionary<string, GearDef> Gear,
     IReadOnlyDictionary<EquipSlot, double> SlotCoverage,
     StartingPackDef StartingPack,
-    IReadOnlyDictionary<Resource, IReadOnlyList<double>> StartingCamp,
     IReadOnlyList<KitGear> StartingClothes,
     IReadOnlyDictionary<Resource, FuelProps> Fuels,
     IReadOnlyDictionary<PitType, PitProps> Pits,
@@ -37,7 +36,7 @@ internal sealed record ContentTables(
     Footing Footing,
     WaterIce WaterIce,
     UnderSnowAir UnderSnow,
-    IReadOnlyDictionary<string, IReadOnlyList<ForageItem>> Forage,
+    IReadOnlyDictionary<string, ForageTable> Forage,
     DiscoveryTables Discoveries,
     IReadOnlyDictionary<string, IReadOnlyList<Accident>> Accidents,
     IReadOnlyList<Recipe> MakeRecipes,
@@ -53,7 +52,7 @@ internal sealed record ContentTables(
 
 // ---- rows that have no home in a system's own file ----
 
-/// The starting pack (items.json): kilos listed piece by piece, summed in order, and its gear.
+/// items.json's starting pack: kilos listed piece by piece, summed in order, and its gear.
 public sealed record StartingPackDef(IReadOnlyDictionary<Resource, IReadOnlyList<double>> Kg, IReadOnlyList<KitGear> Gear);
 /// A piece of kit by gear kind; durability, when given, is both its condition and its maximum.
 public sealed record KitGear(string Kind, int? Durability = null);
@@ -63,7 +62,7 @@ public static partial class Content
     // ---- the files as written: dictionaries keyed by name, checked and turned into tables below ----
 
     sealed record ItemsFile(Dictionary<string, ResourceDef> Resources, Dictionary<string, GearDef> Gear,
-        Dictionary<string, double> SlotCoverage, PackFile StartingPack, Dictionary<string, IReadOnlyList<double>> StartingCamp, IReadOnlyList<KitGear> StartingClothes);
+        Dictionary<string, double> SlotCoverage, PackFile StartingPack, IReadOnlyList<KitGear> StartingClothes);
     sealed record PackFile(Dictionary<string, IReadOnlyList<double>> Kg, IReadOnlyList<KitGear> Gear);
     sealed record FireFile(Dictionary<string, FuelProps> Fuels, Dictionary<string, PitProps> Pits, DeterrenceProps Deterrence);
     sealed record SpeciesFile(Dictionary<string, SpeciesRow> Species, Dictionary<string, Temperament> Temperaments,
@@ -78,7 +77,7 @@ public static partial class Content
         double SmellFactor, double BaseScent,
         FatRange? AutumnFatPct = null, PersonBuild? Female = null, int? FlightMinutesPerTile = null, double PerceptionFactor = 1,
         double StealthFactor = 1, double HealDays = Fauna.DefaultHealDays,
-        IReadOnlyList<Ability>? Abilities = null, IReadOnlyList<Resource>? Grazes = null, IReadOnlyDictionary<Resource, double>? SpecialYieldsKg = null);
+        IReadOnlyList<Ability>? Abilities = null, IReadOnlyList<Fodder>? Grazes = null, IReadOnlyDictionary<Resource, double>? SpecialYieldsKg = null);
     sealed record EffectRow(IReadOnlyList<EffectHolder> Holders, double SeverityPerHour, double? TreatmentAboveSeverity, double CoreTempFPerHour = 0,
         Dictionary<string, double>? BodyFunctions = null,
         double MetabolicHeatDelta = 0, double HealingDelta = 0, double? HungerFreeHours = null, NauseaDef? Nausea = null, double WaterMlPerHour = 0,
@@ -128,7 +127,7 @@ public static partial class Content
         var shelters = Deserialize<SheltersFile>(Text("shelters.json"), "shelters.json");
         var butchering = Deserialize<Dictionary<string, ButcherFile>>(Text("butchering.json"), "butchering.json");
         var terrain = Deserialize<TerrainFile>(Text("terrain.json"), "terrain.json");
-        var forage = Deserialize<Dictionary<string, IReadOnlyList<ForageItem>>>(Text("forage.json"), "forage.json");
+        var forage = Deserialize<Dictionary<string, ForageTable>>(Text("forage.json"), "forage.json");
         var discoveries = Deserialize<DiscoveriesFile>(Text("discoveries.json"), "discoveries.json");
         var accidents = Deserialize<Dictionary<string, IReadOnlyList<Accident>>>(Text("accidents.json"), "accidents.json");
         var recipeRows = Deserialize<Dictionary<string, RecipeFileRow>>(Text("recipes.json"), "recipes.json");
@@ -149,7 +148,6 @@ public static partial class Content
         var resources = Keyed<Resource, ResourceDef>(items.Resources, "items.json resources", problems, complete: true);
         var slots = Keyed<EquipSlot, double>(items.SlotCoverage, "items.json slotCoverage", problems, complete: true);
         var packKg = Keyed<Resource, IReadOnlyList<double>>(items.StartingPack.Kg, "items.json startingPack", problems);
-        var campKg = Keyed<Resource, IReadOnlyList<double>>(items.StartingCamp, "items.json startingCamp", problems);
         var fuels = Keyed<Resource, FuelProps>(fire.Fuels, "fire.json fuels", problems);
         var pits = Keyed<PitType, PitProps>(fire.Pits, "fire.json pits", problems, complete: true);
         var speciesRows = Keyed<Species, SpeciesRow>(species.Species, "species.json species", problems, complete: true);
@@ -197,7 +195,7 @@ public static partial class Content
 
         // Then references, shapes and ranges.
         problems.AddRange(LocationProblems(locations, loot, items.Gear, kinds, terrains, speciesRows));
-        problems.AddRange(ItemProblems(items, resources, slots, packKg, campKg));
+        problems.AddRange(ItemProblems(items, resources, slots, packKg));
         problems.AddRange(FireProblems(fuels, pits, fire.Deterrence));
         problems.AddRange(SpeciesProblems(species, speciesRows));
         problems.AddRange(DietProblems(diets, resources));
@@ -215,8 +213,8 @@ public static partial class Content
         problems.AddRange(InfectionProblems(injuries.Infection));
         problems.AddRange(WeatherProblems(conditions));
         var makeRecipes = MakeRecipes(recipeRows, items.Gear, resources, problems);
-        problems.AddRange(PieceProblems(resources, forage, locations, discoveries, loot, terrain.Felling, firewoodKg, packKg, campKg));
-        problems.AddRange(FirewoodProblems(firewoodKg.Keys.ToHashSet(), forage, locations, discoveries, loot, packKg, makeRecipes, materials));
+        problems.AddRange(PieceProblems(resources, forage, locations, discoveries, loot, terrain.Felling, firewoodKg, packKg, speciesRows));
+        problems.AddRange(FelledWoodProblems(firewoodKg.Keys.ToHashSet(), forage, locations, discoveries, loot, packKg, makeRecipes, materials));
         problems.AddRange(MeatProblems(locations, discoveries, loot));
         problems.AddRange(DeadRows(locations, loot, terrain, forage, discoveries, accidents));
         foreach (var kind in CodeGear) if (!items.Gear.ContainsKey(kind)) problems.Add($"items.json: no gear kind '{kind}', which the code names");
@@ -233,7 +231,7 @@ public static partial class Content
                     Gives = d.Gives == null ? null : new ReadOnlyDictionary<EffectKind, GivenEffect>(d.Gives.ToDictionary()),
                 }
             } : r.Value)), new ReadOnlyDictionary<string, GearDef>(items.Gear), ReadOnly(slots),
-            new StartingPackDef(ReadOnly(packKg), items.StartingPack.Gear), ReadOnly(campKg), items.StartingClothes,
+            new StartingPackDef(ReadOnly(packKg), items.StartingPack.Gear), items.StartingClothes,
             ReadOnly(fuels), ReadOnly(pits), fire.Deterrence,
             ReadOnly(speciesRows.ToDictionary(s => s.Key, s => ToStats(s.Value, species.Temperaments[s.Value.Temperament]))),
             ReadOnly(diets), species.Sightings, ReadOnly(killChances), ReadOnly(injuryChances),
@@ -254,7 +252,7 @@ public static partial class Content
             terrain.Footing,
             terrain.WaterIce,
             terrain.UnderSnow,
-            new ReadOnlyDictionary<string, IReadOnlyList<ForageItem>>(forage),
+            new ReadOnlyDictionary<string, ForageTable>(forage),
             new DiscoveryTables(new ReadOnlyDictionary<string, FindDef>(discoveries.Finds), new ReadOnlyDictionary<string, FindDef>(discoveries.Details),
                 ReadOnly(draws), discoveries.Cave, discoveries.CavePerMap, ReadOnly(detailDraws), discoveries.ExamineOnly),
             new ReadOnlyDictionary<string, IReadOnlyList<Accident>>(accidents),
@@ -278,6 +276,7 @@ public static partial class Content
             if (row.FootingDelta < 0) yield return $"{at}: footingDelta {row.FootingDelta} is below 0";
             if (row.VisibilityFactor is < 0 or > 1) yield return $"{at}: visibilityFactor {row.VisibilityFactor} is outside 0-1";
             if (row.SunlightCutPct is < 0 or > 1) yield return $"{at}: sunlightCutPct {row.SunlightCutPct} is outside 0-1";
+            if (row.HumidityLevel is < 0 or > 1) yield return $"{at}: humidityLevel {row.HumidityLevel} is outside 0-1";
             if (row.SnowfallWeMPerHour < 0) yield return $"{at}: snowfallWeMPerHour {row.SnowfallWeMPerHour} is below 0";
             if (row.RainfallMPerHour < 0) yield return $"{at}: rainfallMPerHour {row.RainfallMPerHour} is below 0";
             foreach (var (name, range) in new[] { ("unsettledPrecipPct", row.UnsettledPrecipPct), ("unsettledCloudPct", row.UnsettledCloudPct) })
@@ -345,7 +344,7 @@ public static partial class Content
         return words;
     }
 
-    /// names.json People: what a person may be called, each picked by their birth (Npc.Name).
+    /// names.json People: what a person may be called, each picked by their birth.
     static IReadOnlyList<string> PersonNames(Dictionary<string, Dictionary<string, string>> rows, List<string> problems)
     {
         var names = (rows.GetValueOrDefault(PeopleTable)?.OrderBy(x => int.Parse(x.Key)).Select(x => x.Value).ToList() ?? []).AsReadOnly();
@@ -428,8 +427,8 @@ public static partial class Content
 
     static IReadOnlyDictionary<TKey, T> ReadOnly<TKey, T>(Dictionary<TKey, T> d) where TKey : notnull => new ReadOnlyDictionary<TKey, T>(d);
 
-    /// A table keyed by enum name, exactly as the enum spells it (the JSON reader alone would take
-    /// "tinder" or "Pine, Oak"), built in the enum's order. complete: every value must have a row.
+    /// A table keyed by enum name, exactly as the enum spells it, where the JSON reader alone would take any casing
+    /// or a comma-joined list of names. Built in the enum's order. complete: every value must have a row.
     static Dictionary<TEnum, T> Keyed<TEnum, T>(IReadOnlyDictionary<string, T> rows, string at, List<string> problems, bool complete = false)
         where TEnum : struct, Enum
     {
@@ -475,7 +474,7 @@ public static partial class Content
                 foreach (var p in NullsIn(value, $"{path}.{char.ToLowerInvariant(prop.Name[0])}{prop.Name[1..]}")) yield return p;
     }
 
-    static readonly IReadOnlyList<Resource> NoGrazing = Array.AsReadOnly(Array.Empty<Resource>());
+    static readonly IReadOnlyList<Fodder> NoGrazing = Array.AsReadOnly(Array.Empty<Fodder>());
 
     static SpeciesStats ToStats(SpeciesRow r, Temperament t) =>
         new(r.Body, r.WeightKg, r.FatPct, r.MusclePct, r.Role, r.AttackDamage, r.AttackType,
@@ -586,7 +585,7 @@ public static partial class Content
         return recipes.AsReadOnly();
     }
 
-    /// A station-worked recipe (Stations): nothing is rolled, nothing is held in hand, and one piece goes on and one
+    /// A station-worked recipe: nothing is rolled, nothing is held in hand, and one piece goes on and one
     /// piece or an amount comes off, or the tile's snow goes on and grams of water come off, until its cap waits.
     static IEnumerable<string> StationProblems(string at, RecipeFileRow row, List<MaterialInput> materials, List<string> items,
         IReadOnlyList<Capability> faster, List<Outcome> outcomes, IReadOnlyDictionary<Resource, ResourceDef> resources)
@@ -611,8 +610,8 @@ public static partial class Content
             yield return $"{at}: a station-worked recipe makes, as a sharePct (0-1] of its input, one piece of a discrete resource from a piece, an amount from an amount, or a share of its weight in a continuous one from a piece";
     }
 
-    /// An outcome never leaves a fraction of a piece (#289): waste or saving on a discrete input is whole pieces, no
-    /// more than the recipe takes; on a continuous one a share (0-1]; on an input of both forms, never.
+    /// An outcome never leaves a fraction of a piece: waste or saving on a discrete input is whole pieces, no
+    /// more than the recipe takes; on a continuous one a share above 0, up to 1; on an input of both forms, never.
     static string? AmountProblem(Effect e, List<MaterialInput> materials, IReadOnlyDictionary<Resource, ResourceDef> resources)
     {
         var (input, amount) = e switch { WasteMaterial w => (w.Input, w.Amount), SaveMaterial s => (s.Input, s.Amount), _ => throw new NotSupportedException(e.GetType().Name) };
@@ -676,7 +675,7 @@ public static partial class Content
     }
 
     /// A repair works on pieces that wear, each kind in one repair recipe, none of them a tool of its own work; it
-    /// restores a share (0-1] of the missing condition and takes no items.
+    /// restores a share above 0, up to 1, of the missing condition and takes no items.
     static IEnumerable<string> RepairProblems(string at, RecipeFileRow row, List<string> items, IReadOnlyDictionary<string, GearDef> gear, HashSet<string> repaired)
     {
         var r = row.Result;
@@ -726,10 +725,8 @@ public static partial class Content
     internal const double MaxOutcomePct = 0.5;
 
     static IEnumerable<string> ItemProblems(ItemsFile f, Dictionary<Resource, ResourceDef> resources, Dictionary<EquipSlot, double> slots,
-        Dictionary<Resource, IReadOnlyList<double>> packKg, Dictionary<Resource, IReadOnlyList<double>> campKg)
+        Dictionary<Resource, IReadOnlyList<double>> packKg)
     {
-        foreach (var (r, pieces) in campKg)
-            if (pieces.Count == 0 || pieces.Any(kg => kg <= 0) || !resources[r].Discrete) yield return $"items.json startingCamp: {r} needs pieces of more than 0 kg";
         foreach (var (r, def) in resources)
         {
             if (def.Category == ResourceCategory.Food && def.KcalPerKg <= 0) yield return $"items.json: food {r} gives no kcal";
@@ -850,7 +847,7 @@ public static partial class Content
                     yield return $"species.json {name} {predator} {quarry}: {Fauna.MaxHunters} rows of {Combat.KillChanceHerds} chances 0-1";
     }
 
-    /// Every hunt with a kill chance has an injury chance, and no other: the gate (Fauna.HuntPays) reads both.
+    /// Every hunt with a kill chance has an injury chance, and no other: Fauna.HuntPays reads both.
     static IEnumerable<string> InjuryTableProblems(Dictionary<Species, IReadOnlyDictionary<Species, IReadOnlyList<IReadOnlyList<double>>>> kill,
         Dictionary<Species, IReadOnlyDictionary<Species, IReadOnlyList<IReadOnlyList<double>>>> injury)
     {
@@ -897,6 +894,8 @@ public static partial class Content
             bool grazes = r.Grazes is { Count: > 0 };
             if (r.Diet == Diet.Herbivore && !grazes) yield return $"{at}: a herbivore needs a grazing list";
             if (grazes != r.GrazeKcalPerMinute > 0) yield return $"{at}: a grazing list needs grazeKcalPerMinute above 0, and a rate needs a list";
+            if (grazes && r.Grazes!.Any(f => f.Field != null) && r.Grazes!.Any(f => f.Item != null))
+                yield return $"{at}: a grazing list names pasture fields or forage items, not both (Fauna weighs the two apart)";
             bool person = s == Survival.Species.Human;
             if (person != (r.Abilities?.Contains(Ability.Hands) == true)) yield return $"{at}: hands are a person's ability, and a person has them";
             if (person != (r.AutumnFatPct != null) || person != (r.Female != null))
@@ -923,7 +922,7 @@ public static partial class Content
     }
 
     /// A species lives as its role meets a threat: prey graze and flee, predators hunt in a pack or alone,
-    /// big scavengers scavenge, and small ones (ravens, foxes) are opportunists; people forage. Hares, small
+    /// big scavengers scavenge, and small ones are opportunists; people forage. Hares, small
     /// prey, live as prey.
     static string? SpeciesBehaviorProblem(SpeciesRow r)
     {
@@ -985,7 +984,7 @@ public static partial class Content
                 if (level is <= 0 or > 1 || masked == k) yield return $"effects.json {k}: masks {masked} by {level}: another effect, by a level in (0, 1]";
             foreach (var masked in bodyFunctionMasks[k].Keys)
                 if (functions[masked].Count == 0) yield return $"effects.json {k}: masks the body functions of {masked}, which takes none";
-            // Only the survival tick reads a fade factor, for the fade it owns (Body.ProcessCough); Decay would ignore any other.
+            // Only the survival tick's Body.ProcessCough reads a fade factor; Decay would ignore any other.
             foreach (var (sped, factor) in fadeFactors[k])
                 if (sped != EffectKind.Cough || factor < 1) yield return $"effects.json {k}: fades {sped} {factor} times as fast: only Cough's fade reads it, by 1 or more";
             foreach (var masked in coreTempMasks[k].Keys)
@@ -1003,8 +1002,9 @@ public static partial class Content
                 yield return $"effects.json {k}: heldBy {by}: only an effect that freezes holds a growth";
             if ((k == EffectKind.Frozen) != (e.Freezing != null)) yield return $"effects.json {k}: Frozen, and only Frozen, states freezing";
             if (e.Freezing is { } fr && (e.Holders.Contains(EffectHolder.Body) || e.Growth != null || !(fr.HoursThrough > 0 && fr.AtKg > 0 && fr.AtDeltaF > 0
-                && fr.EatMinutesPerKg >= 0 && fr.EatKcalPerKg >= 0 && fr.ButcherFactor >= 1 && fr.CookFactor >= 1)))
-                yield return $"effects.json {k}: freezing {fr}: a row for things, with no growth curve; hoursThrough, atKg and atDeltaF above 0, the eating costs 0 or more, the work factors 1 or more";
+                && fr.EatMinutesPerKg >= 0 && fr.EatKcalPerKg >= 0 && fr.ButcherFactor >= 1 && fr.CookFactor >= 1
+                && fr.FromWetLevel is > 0 and <= 1 && fr.StiffFromLevel is > 0 and <= 1 && fr.MeltHeatPct is >= 0 and <= 1)))
+                yield return $"effects.json {k}: freezing {fr}: a row for things, with no growth curve; hoursThrough, atKg and atDeltaF above 0, the eating costs 0 or more, the work factors 1 or more, the levels in (0, 1], meltHeatPct in 0-1";
             if (e.ScentPerSpoiling != 0 && !(e.ScentPerSpoiling > 0 && e.ScentPerSpoiling < double.PositiveInfinity && e.Holders.SequenceEqual([EffectHolder.Item])))
                 yield return $"effects.json {k}: scentPerSpoiling {e.ScentPerSpoiling} above 0, and only on a row for things";
             if (e.Nausea is { } n && !(n.FromSpoilingLevel is > 0 and < 1 && n.ChanceAtSpoiled is >= 0 and <= 1 && n.OnsetSeverity is > 0 and <= 1
@@ -1067,7 +1067,7 @@ public static partial class Content
     }
 
     static IEnumerable<string> TerrainProblems(TerrainFile f, Dictionary<Terrain, TerrainRow> terrains, Dictionary<Cave, CaveRow> caves,
-        IReadOnlyDictionary<string, IReadOnlyList<ForageItem>> forage, IReadOnlyDictionary<Species, SpeciesRow> species)
+        IReadOnlyDictionary<string, ForageTable> forage, IReadOnlyDictionary<Species, SpeciesRow> species)
     {
         foreach (var (t, r) in terrains)
         {
@@ -1115,7 +1115,6 @@ public static partial class Content
         : animals.FirstOrDefault(a => species.TryGetValue(a.Animal, out var row) && !SpeciesStats.IsSmallGameBy(row.Role, row.WeightKg)) is { } agent
             ? $"{agent.Animal} is not small game (an animal that lives as an agent)" : null;
 
-    /// A named place may be windier than any terrain (the Wind Gap funnels it).
     /// Every wood a tree can be has a firewood weight and burns; a mixed stand's shares are fractions that make
     /// a whole; every count is [min, max] and every weight above 0.
     static IEnumerable<string> FellingProblems(FellingFile f, Dictionary<Resource, double> firewoodKg, Dictionary<Resource, double> mixedWood,
@@ -1140,29 +1139,27 @@ public static partial class Content
         foreach (var r in woods.Distinct()) if (!firewoodKg.ContainsKey(r)) yield return $"{at}: no firewoodKg for {r}, which trees can be";
     }
 
+    /// A named place may be windier than any terrain, so a place's check passes a higher maxWind.
     static string? Ground(double hazard, double wind, double cover, double visibility, double maxWind = 2) =>
         hazard is < 0 or > 1 ? $"hazard {hazard} is not in 0-1"
         : wind < 0 || wind > maxWind ? $"wind {wind} is not in 0-{maxWind}"
         : cover is < 0 or > 1 ? $"cover {cover} is not in 0-1"
         : visibility is < 0 or > 2 ? $"visibility {visibility} is not in 0-2" : null;
 
-    static string? ForageRefProblem(ForageRef r, IReadOnlyDictionary<string, IReadOnlyList<ForageItem>> forage) =>
+    static string? ForageRefProblem(ForageRef r, IReadOnlyDictionary<string, ForageTable> forage) =>
         !forage.ContainsKey(r.Table) ? $"no forage table '{r.Table}'" : r.Density <= 0 ? $"forage density {r.Density}" : null;
 
-    /// Everything a carcass can give (Carcasses.Create and the special yields).
-    static readonly Resource[] CarcassYields =
-        [Resource.RawMeat, Resource.RawFat, Resource.Bone, Resource.Sinew, Resource.Hide, Resource.Feather, Resource.Ivory, Resource.MammothHide];
-
     /// Every table that yields a discrete resource yields whole pieces inside its kind's range.
-    static IEnumerable<string> PieceProblems(IReadOnlyDictionary<Resource, ResourceDef> resources, IReadOnlyDictionary<string, IReadOnlyList<ForageItem>> forage,
+    static IEnumerable<string> PieceProblems(IReadOnlyDictionary<Resource, ResourceDef> resources, IReadOnlyDictionary<string, ForageTable> forage,
         IReadOnlyList<LocationDef> locations, DiscoveriesFile discoveries, IReadOnlyDictionary<string, IReadOnlyList<LootRoll>> loot, FellingFile felling,
-        Dictionary<Resource, double> firewoodKg, Dictionary<Resource, IReadOnlyList<double>> packKg, Dictionary<Resource, IReadOnlyList<double>> campKg)
+        Dictionary<Resource, double> firewoodKg, Dictionary<Resource, IReadOnlyList<double>> packKg,
+        IReadOnlyDictionary<Species, SpeciesRow> species)
     {
         IEnumerable<string> Range(string at, Resource r, double lo, double hi) =>
             resources[r] is { Discrete: true } d && (lo < d.MinPieceKg - 1e-9 || hi > d.MaxPieceKg + 1e-9)
                 ? [$"{at}: a piece of {r} at {lo}-{hi} kg is outside its range, {d.MinPieceKg}-{d.MaxPieceKg} kg (items.json)"] : [];
         foreach (var (table, rows) in forage)
-            foreach (var i in rows) foreach (var p in Range($"forage.json {table}", i.Resource, i.MinKg, i.MaxKg)) yield return p;
+            foreach (var i in rows.Items) foreach (var p in Range($"forage.json {table}", i.Resource, i.MinKg, i.MaxKg)) yield return p;
         foreach (var l in locations)
             foreach (var f in l.All)
                 switch (f)
@@ -1184,30 +1181,28 @@ public static partial class Content
             if (pieces.Kg is [var lo, var hi]) foreach (var p in Range($"terrain.json felling {r}", r, lo, hi)) yield return p;
         foreach (var (r, pieces) in packKg)
             foreach (var kg in pieces) foreach (var p in Range("items.json startingPack", r, kg, kg)) yield return p;
-        foreach (var (r, pieces) in campKg)
-            foreach (var kg in pieces) foreach (var p in Range("items.json startingCamp", r, kg, kg)) yield return p;
-        // A carcass gives its last pieces evenly (Carcasses.TakeReady): that needs a range at least two-fold.
-        foreach (var r in CarcassYields)
+        // Carcasses.TakeReady gives a carcass's last pieces evenly: that needs a range at least two-fold.
+        foreach (var r in CarcassYields.Possible(species.Values.Select(s => s.SpecialYieldsKg?.Keys ?? [])))
             if (resources[r] is { Discrete: true } d && d.MinPieceKg > d.MaxPieceKg / 2)
                 yield return $"items.json: {r} comes off a carcass, and its pieces need to run from at most half the largest";
     }
 
-    /// Firewood (what felling cuts) comes only from axe work: no forage, loot or starting pack yields it, a find or a site
+    /// Felled wood comes only from axe work: no forage, loot or starting pack yields it, a find or a site
     /// stock gives it only to an axe, and nothing is made or built of it.
-    static IEnumerable<string> FirewoodProblems(HashSet<Resource> firewood, IReadOnlyDictionary<string, IReadOnlyList<ForageItem>> forage,
+    static IEnumerable<string> FelledWoodProblems(HashSet<Resource> felledWood, IReadOnlyDictionary<string, ForageTable> forage,
         IReadOnlyList<LocationDef> locations, DiscoveriesFile discoveries, IReadOnlyDictionary<string, IReadOnlyList<LootRoll>> loot,
         Dictionary<Resource, IReadOnlyList<double>> packKg, IReadOnlyList<Recipe> recipes, Dictionary<Resource, ShelterMaterial> materials)
     {
         const string axe = "firewood comes only from axe work";
         foreach (var (table, rows) in forage)
-            foreach (var i in rows) if (firewood.Contains(i.Resource)) yield return $"forage.json {table}: {i.Resource}: {axe}";
+            foreach (var i in rows.Items) if (felledWood.Contains(i.Resource)) yield return $"forage.json {table}: {i.Resource}: {axe}";
         foreach (var l in locations)
             foreach (var f in l.All)
                 switch (f)
                 {
-                    case SiteForage fo: foreach (var i in fo.Items) if (firewood.Contains(i.Resource)) yield return $"locations.json {l.Id} forage: {i.Resource}: {axe}"; break;
+                    case SiteForage fo: foreach (var i in fo.Items) if (felledWood.Contains(i.Resource)) yield return $"locations.json {l.Id} forage: {i.Resource}: {axe}"; break;
                     case SiteStock { Items: { } stock }:
-                        foreach (var i in stock) if (firewood.Contains(i.Resource) && i.RequiresTool != ToolType.Axe) yield return $"locations.json {l.Id} {((SiteStock)f).Name}: {i.Resource}: {axe}";
+                        foreach (var i in stock) if (felledWood.Contains(i.Resource) && i.RequiresTool != ToolType.Axe) yield return $"locations.json {l.Id} {((SiteStock)f).Name}: {i.Resource}: {axe}";
                         break;
                 }
         IEnumerable<FindItem> Flat(IEnumerable<FindItem> items) => items.SelectMany(i => i.Shuffle is { } s ? Flat(s) : [i]);
@@ -1215,18 +1210,18 @@ public static partial class Content
         {
             var items = Flat(d.Items ?? []).ToList();
             foreach (var i in items)
-                if ((i.AnyOf ?? (i.Resource is Resource one ? [one] : [])).Any(firewood.Contains) && i.RequiresTool != ToolType.Axe)
+                if ((i.AnyOf ?? (i.Resource is Resource one ? [one] : [])).Any(felledWood.Contains) && i.RequiresTool != ToolType.Axe)
                     yield return $"discoveries.json {name}: {axe}";
             if (items.Where(i => i.AnyOf != null).Select(i => i.AnyOf!.Count).Distinct().Count() > 1)
                 yield return $"discoveries.json {name}: its anyOf lists are one draw, so they name as many each";
         }
         IEnumerable<LootRoll> Rolls(IEnumerable<LootRoll> rolls) => rolls.SelectMany(x => x.Of is { } of ? Rolls(of).Prepend(x) : [x]);
         foreach (var (name, rolls) in loot)
-            foreach (var x in Rolls(rolls)) if (x.Resource is Resource r && firewood.Contains(r)) yield return $"loot.json {name}: {r}: {axe}";
-        foreach (var r in packKg.Keys) if (firewood.Contains(r)) yield return $"items.json startingPack: {r}: {axe}";
+            foreach (var x in Rolls(rolls)) if (x.Resource is Resource r && felledWood.Contains(r)) yield return $"loot.json {name}: {r}: {axe}";
+        foreach (var r in packKg.Keys) if (felledWood.Contains(r)) yield return $"items.json startingPack: {r}: {axe}";
         foreach (var recipe in recipes)
-            foreach (var r in recipe.Materials.SelectMany(m => m.AnyOf)) if (firewood.Contains(r)) yield return $"recipes.json {recipe.Name}: {r} is only ever fuel";
-        foreach (var r in materials.Keys) if (firewood.Contains(r)) yield return $"shelters.json materials: {r} is only ever fuel";
+            foreach (var r in recipe.Materials.SelectMany(m => m.AnyOf)) if (felledWood.Contains(r)) yield return $"recipes.json {recipe.Name}: {r} is only ever fuel";
+        foreach (var r in materials.Keys) if (felledWood.Contains(r)) yield return $"shelters.json materials: {r} is only ever fuel";
     }
 
     /// Found meat is a real carcass: no salvage, find or site stock holds raw meat.
@@ -1244,12 +1239,13 @@ public static partial class Content
             if (Rolls(rolls).Any(x => x.Resource == Resource.RawMeat)) yield return $"loot.json {name}: {carcass}";
     }
 
-    static IEnumerable<string> ForageProblems(IReadOnlyDictionary<string, IReadOnlyList<ForageItem>> forage)
+    static IEnumerable<string> ForageProblems(IReadOnlyDictionary<string, ForageTable> forage)
     {
-        foreach (var (name, items) in forage)
+        foreach (var (name, (pasture, items)) in forage)
         {
             if (items.Count == 0) yield return $"forage.json {name}: no items";
             if (items.Any(i => i.MinKg <= 0 || i.MinKg > i.MaxKg || i.Abundance <= 0)) yield return $"forage.json {name}: a bad item";
+            if (pasture.Grass < 0 || pasture.Shrub < 0) yield return $"forage.json {name}: pasture below 0";
         }
         foreach (var name in CodeForage) if (!forage.ContainsKey(name)) yield return $"forage.json: no table '{name}', which the code names";
     }
@@ -1275,7 +1271,7 @@ public static partial class Content
                 if (d.Find != null && !f.Finds.ContainsKey(d.Find)) yield return $"discoveries.json {where}: no find '{d.Find}'";
                 if (d.SpawnChance is <= 0 or > 1 || d.ExpectedHours <= 0) yield return $"discoveries.json {where}: {d.Find ?? d.WaitsFor} chance or hours";
             }
-        // Only a land terrain's draw knows the tile's small game (SmallGame.BaseAt).
+        // Only a land terrain's draw knows the tile's small game.
         bool OfSmallGame(string find) => f.Finds.TryGetValue(find, out var d) && (d.SmallGameFactor != null || d.Carcass?.SmallGame == true);
         foreach (var (t, list) in draws)
             if (terrains.TryGetValue(t, out var row) && row.SmallGame == null && list.FirstOrDefault(d => d.Find != null && OfSmallGame(d.Find)) is { } bad)
@@ -1446,7 +1442,7 @@ public static partial class Content
     /// Every row is used: a table, find, detail, pool or loot table nothing names is a typo'd name
     /// somewhere else, or content that silently never appears.
     static IEnumerable<string> DeadRows(IReadOnlyList<LocationDef> locations, IReadOnlyDictionary<string, IReadOnlyList<LootRoll>> loot,
-        TerrainFile terrain, IReadOnlyDictionary<string, IReadOnlyList<ForageItem>> forage, DiscoveriesFile discoveries,
+        TerrainFile terrain, IReadOnlyDictionary<string, ForageTable> forage, DiscoveriesFile discoveries,
         IReadOnlyDictionary<string, IReadOnlyList<Accident>> accidents)
     {
         var forageUsed = terrain.Terrains.Values.Select(t => t.Forage?.Table).Concat(terrain.Caves.Values.Select(c => c.Forage.Table)).Concat(CodeForage).ToHashSet();

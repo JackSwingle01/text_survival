@@ -164,7 +164,7 @@ public class PredatorEngagementTests(ITestOutputHelper output)
         var (then, _) = Minds.Decide(w, w.Agent(pack), []);
         // Still hungry, it may roam off for prey (a food plan to a tile that pays nothing), whichever way that lies.
         var mind = w.Agent(pack).Mind;
-        bool roaming = mind.Plan is { Goal: Goal.Food } && mind.Steps is [{ Verb: StepVerb.Go }, ..];
+        bool roaming = mind.Plan is { Goal.Kind: GoalKind.Food } && mind.Steps is [{ Verb: StepVerb.Go }, ..];
         Assert.False(!roaming && then is Travel t && MapGen.Manhattan(Map.Step(start, t.Dir), here) < MapGen.Manhattan(start, here),
             $"with {change} it still came on: {then}");
     }

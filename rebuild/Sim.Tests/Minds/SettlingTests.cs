@@ -2,7 +2,7 @@ using Survival;
 using Xunit.Abstractions;
 
 /// The settling pass (Settling.cs) and the march it puts in the NPC mind. The quick tests run a small band for a few
-/// hours through the same code as the game's twenty people and ten days; the Slow one runs the game's own.
+/// hours through the same code as the game's own pass; the Slow one runs that itself.
 public class SettlingTests(ITestOutputHelper output)
 {
     const int Seed = 11;
@@ -72,8 +72,8 @@ public class SettlingTests(ITestOutputHelper output)
         Assert.All(People(w), a => Assert.True((a.Mind).Camp is TileId c && MapGen.Manhattan(a.Tile, c) <= 1, $"{a.Id} at {a.Tile} camps at {(a.Mind).Camp}"));
     }
 
-    /// A step of the march serves the job; any other walk a person takes with nothing hunting it serves a stat of its own.
-    static bool Walks(World w, Agent a) => Minds.Decide(w, a, []).Activity is Travel && (a.Mind).LastDecision!.Serves == Goal.Job;
+    /// A step of the march serves the march; any other walk a person takes with nothing hunting it serves a stat of its own.
+    static bool Walks(World w, Agent a) => Minds.Decide(w, a, []).Activity is Travel && (a.Mind).LastDecision!.Serves == Goal.March;
 
     /// The march halts for the dark and, short of dusk, for the camp it must make; on a pass tile it stops for nothing,
     /// and nobody starts into the pass too late to get through it.
@@ -160,7 +160,7 @@ public class SettlingTests(ITestOutputHelper output)
     }
 
     /// Stopped part way, the pass ends at that minute: whoever has not crossed stays as an ordinary NPC, as at the end
-    /// of a full pass, and the player's game and its weather's grace begin then, not on the day the pass was to end.
+    /// of a full pass, and the player's game begins then, not on the day the pass was to end.
     [Fact]
     public void AStoppedPass_EndsAtTheCurrentMinute_WithTheMarchersLeftAsOrdinaryNpcs()
     {
@@ -211,12 +211,12 @@ public class SettlingTests(ITestOutputHelper output)
             var settlers = People(w).Where(a => Sim.IsAlive(a) && !Company.IsCompany(a, w.Agent(AgentId.Player))).ToList();
             output.WriteLine($"  left behind: {w.Fires.Count - pits} fire pits, {w.Tiles.Values.Count(t => t.Pile != null) - piles} piles, " +
                 $"{w.Shelters.Count - shelters} shelters, {People(w).Count(a => !Sim.IsAlive(a))} bodies, {w.Trails.Count} trodden edges; camp {Map.Of(w).Camp}, far side {Map.Of(w).Exit}; " +
-                $"on the camp's pile {(w.Tiles.GetValueOrDefault(Map.Of(w).Camp)?.Pile is { } left ? Items.WeightKg(left) : 0):0.0} kg of {Items.WeightKg(made.Tiles[Map.Of(w).Camp].Pile!):0.0}");
+                $"on the camp's pile {(w.Tiles.GetValueOrDefault(Map.Of(w).Camp)?.Pile is { } left ? Items.WeightKg(left) : 0):0.0} kg");
             foreach (var a in settlers) output.WriteLine($"  {Names.Person(w, a.Id)} at {a.Tile}, camp {(a.Mind).Camp}, holding opinions of {a.Mind.LearnedOpinions?.Count ?? 0}");
             Assert.Equal(pass.InValley, settlers.Count);
             Assert.Equal(SettlingPass.People, pass.Crossed + pass.Dead + pass.InValley);
             Assert.Equal(SettlingPass.Days * 1440, w.Minute);
-            Assert.Equal(11, Weather.DayNumber(w.Minute));
+            Assert.Equal(4, Weather.DayNumber(w.Minute));
             return Save.ToJson(w);
         }
         Assert.Equal(Run(), Run());

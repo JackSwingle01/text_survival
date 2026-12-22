@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { layoutShiftScore, measure, unpressed, reportHtml, twiceDiff } from './steady.mjs';
+import { isArrow, walkDir } from '../App/wwwroot/keys.js';
+import { keyName, layoutShiftScore, measure, unpressed, reportHtml, twiceDiff } from './steady.mjs';
 
 const shift = (t, value, step = 's', recent = false) => ({ t, value, recent, step, sources: ['#x moved 0,10 px'] });
 const BOXES = {
@@ -77,6 +78,15 @@ test('a camera that moves to keep the player out from under a sheet is not', () 
   assert.equal(r.steps[1].camera, 'moved 80 px (to keep the player in view)');
 });
 
+test('on a panned map a camera that moves while the picked tile stays clear is red, wherever the player is', () => {
+  const sheet = [0, 283, 390, 240];
+  const panned = { panned: true, world: [-1000, -1080], player: [171, 179, 48], covers: [sheet] };
+  const picked = measure({ frames: [frame('load'), frame('pick', { ...panned, picked: [219, 99, 48] })], shifts: [] });
+  assert.match(picked.steps[1].problems[0], /^camera: moved 80 px though the picked tile stayed in view/);
+  const closed = measure({ frames: [frame('load'), frame('close', panned)], shifts: [] });
+  assert.match(closed.steps[1].problems[0], /^camera: moved 80 px on a panned map with nothing picked/);
+});
+
 test("the world moving with a canvas that moved is the box check's, not the camera's", () => {
   const r = measure({
     frames: [frame('load'), frame('grow', { centre: [195, 339], world: [-1000, -944] })],
@@ -97,6 +107,73 @@ test('a walk may move the camera, and says how far it went in one frame', () => 
   });
   assert.deepEqual(r.steps[1].problems, []);
   assert.equal(r.steps[1].camera, 'moved 48 px (a walk; biggest step in one frame 20 px)');
+});
+
+test('a walk that leaves a tile picked is red', () => {
+  const r = measure({
+    frames: [
+      frame('load', { picked: [267, 259, 48] }),
+      frame('walk', { walking: true, world: [-1048, -1000], picked: [219, 259, 48] }),
+      frame('walk', { at: '11,10', world: [-1048, -1000], picked: [219, 259, 48] }),
+    ],
+    shifts: [],
+  });
+  assert.deepEqual(r.steps[1].problems, ['camera: a walk left a tile picked']);
+});
+
+test('a camera that turns back once the walker lands is red', () => {
+  const r = measure({
+    frames: [
+      frame('load'),
+      frame('walk', { walking: true, world: [-1024, -1000] }),
+      frame('walk', { walking: true, world: [-1048, -1000] }),
+      frame('walk', { at: '11,10', world: [-1018, -1000] }),
+    ],
+    shifts: [],
+  });
+  assert.deepEqual(r.steps[1].problems, ['camera: turned back 30 px once the walk landed']);
+});
+
+test('a walk on a panned map that brings the camera past the player and back again is red', () => {
+  const walk = (worlds) =>
+    measure({
+      frames: [
+        frame('pan', { panned: true, world: [-1200, -1000] }),
+        ...worlds.map((x) => frame('walk', { walking: true, world: [x, -1000] })),
+        frame('walk', { at: '9,10', world: [-952, -1000] }),
+      ],
+      shifts: [],
+    }).steps[1].problems;
+  assert.deepEqual(walk([-1100, -1000, -960]), []);
+  assert.deepEqual(walk([-1100, -920, -940]), ['camera: went back 32 px on its way to the player']);
+});
+
+test('a key press is named by what it does: the walk letters as one, the arrows as one, a chord by its letter', () => {
+  const name = (key, held = {}) => keyName({ key, ...held });
+  assert.deepEqual(
+    ['w', 'A', 's', 'D'].map((k) => name(k)),
+    ['walk', 'walk', 'walk', 'walk'],
+  );
+  // It runs in the page, so it can't ask keys.js what the page's keys are: it must agree with it instead.
+  for (const k of [...'abcdefghijklmnopqrstuvwxyz ', 'ArrowUp', 'ArrowLeft', 'Enter', 'Escape']) {
+    assert.equal(name(k) === 'walk', !!walkDir(k), k);
+    assert.equal(name(k) === 'arrow', isArrow(k), k);
+  }
+  assert.deepEqual([name('ArrowUp'), name('7'), name(' '), name('B')], ['arrow', 'digit', 'space', 'b']);
+  assert.deepEqual([name('s', { ctrlKey: true }), name('S', { metaKey: true })], ['ctrl+s', 'ctrl+s']);
+});
+
+test('a camera that centres the walker first and then glides on after it has not turned back', () => {
+  const r = measure({
+    frames: [
+      frame('load'),
+      frame('walk', { walking: true, world: [-850, -1000] }),
+      frame('walk', { walking: true, world: [-870, -1000] }),
+      frame('walk', { at: '11,10', world: [-880, -1000] }),
+    ],
+    shifts: [],
+  });
+  assert.deepEqual(r.steps[1].problems, []);
 });
 
 test('the actions offered that no step pressed are listed once, in order, with where they were offered', () => {

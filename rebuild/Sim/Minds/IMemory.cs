@@ -15,6 +15,10 @@ public interface IMemory
 
     bool KnowsGround(TileId tile);
 
+    [JsonIgnore] bool KnowsAllGround { get; }
+
+    [JsonIgnore] int GroundSeenCount { get; }
+
     TileMemory? Place(World world, TileId tile);
 
     IEnumerable<KeyValuePair<AgentId, Sighting>> Sightings { get; }

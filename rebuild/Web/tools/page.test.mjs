@@ -11,6 +11,8 @@ import {
   walkedSoFar,
   cameraTarget,
   lazyCamera,
+  pannedCamera,
+  panStep,
   clearOf,
   gridFit,
   oddsWhy,
@@ -49,13 +51,13 @@ import {
   img,
   KIND_ICON,
   pressGate,
+  chainsWalk,
+  savesAtLanding,
+  WALK_SAVE_CAP_MS,
   DOUBLE_MS,
   DOUBLE_PX,
   vitalLevel,
   vitalPctLine,
-  fireUrgency,
-  fireMinutes,
-  fireFuelText,
   injuryClass,
   effectTrend,
   trendValues,
@@ -126,7 +128,7 @@ test('a verb pressed in one view is found again in the next, by what it is and i
 });
 
 test('the settling pass is off unless the Advanced options turn it on, and a typed number falls back when it is no count', () => {
-  assert.deepEqual(WORLD_GEN, { settle: false, days: 10, people: 20, camp: 1, season: 'Summer' });
+  assert.deepEqual(WORLD_GEN, { settle: false, days: 3, people: 20, camp: 1, season: 'Summer' });
   assert.equal(worldGenNumber('3', 10), 3);
   assert.equal(worldGenNumber('2.7', 10), 2);
   assert.equal(worldGenNumber('5000', 10), WORLD_GEN_MAX);
@@ -342,6 +344,60 @@ test('a lazy camera stays put where what is clear could not show a tile with the
     x: 10.5,
     y: 20.5,
   });
+});
+
+// A 1400 × 800 px map with a 400 px drawer on the right, panned 20 cells east of where the camera rests: drawn at x 30.5.
+const WIDE = { w: 1400, h: 800 },
+  DRAWER = { top: 0, right: 400, bottom: 0 },
+  REST = { x: 10.5, y: 20.5 },
+  PAN = { x: 20, y: 0 };
+
+test('a panned camera stays put when the tile picked is drawn in the clear, though the player is off screen', () => {
+  // One cell right of the middle, as drawn: 724 px, well left of the drawer. Judged from REST it would be 960 px off.
+  assert.deepEqual(pannedCamera(REST, PAN, { x: 31, y: 20 }, ME, DRAWER, 48, WIDE), REST);
+  // The picked tile put away: nothing to keep clear, so it stays too.
+  assert.deepEqual(pannedCamera(REST, PAN, null, ME, DRAWER, 48, WIDE), REST);
+});
+
+test('a panned camera moves only enough to clear a picked tile from under the drawer', () => {
+  // Its middle drawn at 1084 px; two cells short of the drawer at 1000 is 904, so it moves 180 px, 3.75 cells.
+  assert.deepEqual(pannedCamera(REST, PAN, { x: 38, y: 20 }, ME, DRAWER, 48, WIDE), { x: 14.25, y: 20.5 });
+});
+
+const LAND = { w: 60, h: 40 };
+test('a pan goes as far as asked with nothing picked, whatever covers the player', () => {
+  assert.deepEqual(panStep(REST, { x: 3, y: -2 }, null, DRAWER, 48, WIDE, LAND), { x: 3, y: -2 });
+});
+
+test("a pan stops with the map's edge at the middle of the view, and pulls nothing back that is past it already", () => {
+  assert.deepEqual(panStep(REST, { x: -20, y: 30 }, null, NONE, 48, WIDE, LAND), { x: -10.5, y: 19.5 });
+  const past = { x: 63, y: 20.5 };
+  assert.deepEqual(panStep(past, { x: 1, y: 1 }, null, NONE, 48, WIDE, LAND), { x: 0, y: 1 });
+  assert.deepEqual(panStep(past, { x: -1, y: 0 }, null, NONE, 48, WIDE, LAND), { x: -1, y: 0 });
+});
+
+test('a pan stops where the picked tile would leave the view, and slides on along the other way', () => {
+  // 1400 px wide: the tile picked 14 cells left of the middle is drawn from 28 px in, so the map moves 28 px and no more.
+  const picked = { x: -3, y: 20 },
+    at = { x: 11, y: 20.5 };
+  assert.deepEqual(panStep(at, { x: 0.5, y: 0 }, picked, NONE, 48, WIDE, LAND), { x: 0.5, y: 0 });
+  const slid = panStep(at, { x: 1, y: 1 }, picked, NONE, 48, WIDE, LAND);
+  assert.ok(Math.abs(slid.x * 48 - 28) < 0.01, `${slid.x * 48} px`);
+  assert.equal(slid.y, 1);
+});
+
+test('a pan is free where too little of the map is clear for the picked tile to be kept in it', () => {
+  const sliver = { top: 0, right: 300, bottom: 0 };
+  assert.deepEqual(panStep(REST, { x: 1, y: 0 }, ME, sliver, 48, { w: 400, h: 800 }, LAND), { x: 1, y: 0 });
+});
+
+test('with no pan the camera is the lazy camera, keeping the player in view as well', () => {
+  const none = { x: 0, y: 0 };
+  for (const picked of [null, { x: 11, y: 20 }, { x: 25, y: 20 }])
+    assert.deepEqual(
+      pannedCamera(REST, none, picked, ME, DRAWER, 48, WIDE),
+      lazyCamera(REST, [picked, ME].filter(Boolean), DRAWER, 48, WIDE),
+    );
 });
 
 test('a cover on the left keeps the player right of it', () => {
@@ -1084,6 +1140,49 @@ test('a press that doubles the last one, at the same point or of the same key, d
   );
 });
 
+test('a walk key always counts, so two quick taps walk two steps, and it does not stand in for the last press (#1131)', () => {
+  const counts = pressGate();
+  assert.equal(counts({ at: 0, key: 'd' }), true);
+  assert.equal(counts({ at: 150, key: 'd' }), true, 'a tap, release and tap within DOUBLE_MS');
+  assert.equal(counts({ at: 200, key: 'x' }), true);
+  assert.equal(counts({ at: 250, key: 'A' }), true);
+  assert.equal(counts({ at: 300, key: 'x' }), false, 'the letter between does not let a doubled key through');
+});
+
+test('an arrow always counts: it pans while it is held, so a tap then a hold pans on (#1159)', () => {
+  const counts = pressGate();
+  assert.equal(counts({ at: 0, key: 'ArrowRight' }), true);
+  assert.equal(counts({ at: 150, key: 'ArrowRight' }), true);
+});
+
+test('a walk hands on the letter pressed during it only when it arrived, alive, out of a fight, with nothing to read (#1131)', () => {
+  const landed = {
+    outcome: 'surviving',
+    combat: null,
+    receipt: null,
+    underway: { kind: 'walk', finished: true, outcome: 'finished' },
+  };
+  assert.equal(chainsWalk(landed), true);
+  for (const outcome of ['interrupted', 'refused', 'stopped'])
+    assert.equal(chainsWalk({ ...landed, underway: { ...landed.underway, outcome } }), false, outcome);
+  assert.equal(chainsWalk({ ...landed, combat: { actions: [] } }), false, 'a fight');
+  assert.equal(chainsWalk({ ...landed, outcome: 'died' }), false, 'a death');
+  assert.equal(chainsWalk({ ...landed, receipt: { lines: [] } }), false, 'a receipt to read');
+  assert.equal(
+    chainsWalk({ ...landed, underway: { ...landed.underway, kind: 'sleep' } }),
+    false,
+    'the host handed over a sleep',
+  );
+  assert.equal(chainsWalk({ ...landed, underway: { ...landed.underway, finished: false } }), false, 'still under way');
+});
+
+test('a walk is saved as it lands in a hidden tab, or once walking has gone unsaved for the cap (#1131)', () => {
+  assert.equal(savesAtLanding(false, 0), false);
+  assert.equal(savesAtLanding(false, WALK_SAVE_CAP_MS - 1), false);
+  assert.equal(savesAtLanding(false, WALK_SAVE_CAP_MS), true, 'walking without a pause');
+  assert.equal(savesAtLanding(true, 0), true, 'a tab put away');
+});
+
 test('an injury flashes once when it lands, stays marked until the body is seen, and a run starts with old news (#773)', () => {
   const view = (dealts, outcome = 'surviving') => ({
     outcome,
@@ -1300,6 +1399,11 @@ test('company turns low and critical at its own Want and Need lines; the other v
   assert.deepEqual([food(0.4), food(0.3), food(0.1)], ['', 'low', 'crit']);
 });
 
+test('rest turns low past its Want line and critical past its Need line, which its VitalDto carries (#1133)', () => {
+  const rest = (pct) => vitalLevel({ stat: 'rest', pct, wantPct: 0.5, needPct: 0.35 });
+  assert.deepEqual([rest(0.5), rest(0.35), rest(0.28), rest(0.15)], ['', 'low', 'crit', 'crit']);
+});
+
 test("a person's panel in the menu has a Company bar beside the others, coloured as it stands", () => {
   const lonely = actor(7, 'Sura');
   lonely.panel = {
@@ -1319,30 +1423,6 @@ test("a vital's tooltip opens on its plain percentage, coloured by how low it st
   assert.equal(vitalPctLine({ stat: 'food', pct: 0.3 }), 'w:30%');
   assert.equal(vitalPctLine({ stat: 'food', pct: 0.1 }), 'b:10%');
   assert.equal(vitalPctLine({ stat: 'company', pct: 0.4, wantPct: 0.5, needPct: 0.25 }), 'w:40%');
-});
-
-test("the fire's colour follows its minutes left, as the old fire panel's did, and embers count their own (#1054)", () => {
-  const lit = (hours) => ({ phase: 'Steady', burning: true, fuelHours: hours, emberHours: 0, fuel: [] });
-  assert.deepEqual([lit(2), lit(0.75), lit(0.25), lit(0.1)].map(fireUrgency), [
-    'fire-safe',
-    'fire-caution',
-    'fire-warning',
-    'fire-critical',
-  ]);
-  assert.equal(fireMinutes(lit(0.5)), 30);
-  assert.equal(fireUrgency({ phase: 'Cold', burning: false, fuelHours: 0, emberHours: 0, fuel: [] }), 'cold');
-  const embers = { phase: 'Embers', burning: false, fuelHours: 0, emberHours: 1.5, fuel: [] };
-  assert.equal(fireMinutes(embers), 90);
-  assert.equal(fireUrgency(embers), 'fire-safe');
-  assert.equal(fireUrgency({ ...embers, emberHours: 0.1 }), 'fire-critical');
-});
-
-test("the fire's fuel in kg: burning with the unlit beside it, or what is ready when it is out (#1054)", () => {
-  const kg = (kg, burning) => ({ name: 'Oak Branch', kg, burning, hours: 1 });
-  assert.equal(fireFuelText({ phase: 'Steady', fuel: [kg(0.5, true), kg(1.25, false)] }), '0.5 kg (+1.3 kg)');
-  assert.equal(fireFuelText({ phase: 'Steady', fuel: [kg(0.5, true), kg(0.05, false)] }), '0.6 kg');
-  assert.equal(fireFuelText({ phase: 'Cold', fuel: [kg(2, false)] }), '2.0 kg ready');
-  assert.equal(fireFuelText({ phase: 'Cold', fuel: [] }), 'None');
 });
 
 test("an injury's class is the old panel's, minor to critical, read off its severity (#1054)", () => {

@@ -5,20 +5,52 @@ namespace Survival;
 /// The band's words: what a job is called, and the dusk report.
 public static class BandWords
 {
-    public static string Job(World world, Job d) => d.Kind switch
+    /// What a job asks, in the leader's words: "fetch water for the camp", "build a lean-to".
+    public static string Job(World world, Goal job) => job.Kind switch
     {
-        JobKind.Forage => $"forage for {Names.Of(d.Focus)} at {Where(world, d.At)}",
-        JobKind.Trap => $"set snares at {Where(world, d.At)}",
-        JobKind.Hunt => $"hunt small game at {Where(world, d.At)}",
-        JobKind.Build => $"build {Names.A(Names.Lower(Recipes.Get(d.Recipe!).Name))}",
-        JobKind.Process => "work the meat and fish at the fire and racks",
-        JobKind.Water => "fetch water for the camp",
-        JobKind.Explore => "explore new ground",
-        JobKind.ComeAlong => $"come along with {Cause.Describe(world, d.AskedBy!.Value)}",
+        GoalKind.Store => (job.Store, job.How) switch
+        {
+            (_, How.Hunting) => "hunt small game",
+            (_, How.Snares) => "set snares",
+            (StoreKind.Water, _) => "fetch water for the camp",
+            (StoreKind.Food or StoreKind.Fuel or StoreKind.Materials or null, _) => $"forage for {StoreName(job.Store)}",
+        },
+        GoalKind.Make => job.Recipe is { } recipe ? $"build {Names.A(Names.Lower(Recipes.Get(recipe).Name))}" : "work the meat and fish at the fire and racks",
+        GoalKind.Explore => "explore new ground",
+        GoalKind.Company => $"come along with {Cause.Describe(world, job.By!.Value)}",
+        GoalKind.Warmth or GoalKind.Water or GoalKind.Food or GoalKind.Rest or GoalKind.Dirty or GoalKind.Health or GoalKind.Upkeep or GoalKind.March or GoalKind.Kit
+            => throw new ArgumentOutOfRangeException(nameof(job), job.Kind, "Not a job anyone is asked"),
     };
 
-    /// A ground not picked yet is the person's to pick.
-    static string Where(World world, TileId? t) => t is { } at ? At(world, at) : "a ground of their choosing";
+    /// How far a job has come against its line: "2 of 5 kg of fuel at camp", "18 of 30 new tiles", "0 of 1 built".
+    public static string Progress(Goal job, double done, double of)
+    {
+        string Number(double x) => Math.Max(0, x).ToString(x == Math.Floor(x) || job.Store == StoreKind.Food ? "0" : "0.0", CultureInfo.InvariantCulture);
+        string line = $"{Number(done)} of {Number(of)}";
+        return job.Kind switch
+        {
+            GoalKind.Store when job.How == How.Hunting => $"{line} {(of == 1 ? "kill" : "kills")}",
+            GoalKind.Store => $"{line} {StoreUnit(job.Store)} at camp",
+            GoalKind.Explore => $"{line} new tiles",
+            GoalKind.Make or GoalKind.Company or GoalKind.Warmth or GoalKind.Water or GoalKind.Food or GoalKind.Rest or GoalKind.Dirty or GoalKind.Health
+                or GoalKind.Upkeep or GoalKind.March or GoalKind.Kit => $"{line} built",
+        };
+    }
+
+    static string StoreUnit(StoreKind? store) => store switch
+    {
+        StoreKind.Water => "L",
+        StoreKind.Food => "kcal",
+        StoreKind.Fuel or StoreKind.Materials or null => "kg",
+    } + $" of {StoreName(store)}";
+
+    static string StoreName(StoreKind? store) => store switch
+    {
+        StoreKind.Water => "water",
+        StoreKind.Food => "food",
+        StoreKind.Fuel => "fuel",
+        StoreKind.Materials or null => "materials",
+    };
 
     public static string At(World world, TileId t) =>
         t == Map.Of(world).Camp ? "camp" : $"{Names.Lower(Names.TerrainOf(Map.Of(world), t, world.Minute))} {t.X},{t.Y}";
@@ -45,16 +77,13 @@ public static class BandWords
             yield return $"  In the night, {Names.Person(world, who)} slept badly, alone.";
     }
 
-    public const string BackAtDusk = "back at camp at dusk";
-
     static string Line(World world, PersonDay p)
     {
         if (p.DiedOf != null) return Died(p);
         string job = p.Job is { } d ? Job(world, d) : "free for the day";
-        string outcome = p.Job?.Closed is { } closed ? $": {closed}" : p.Job != null ? ": still at it when night fell" : "";
-        string held = p.HeldFor is { } stat ? $"; turned aside for {Need(Goals.Of(stat))}" : "";
-        string away = p.AtCamp ? "" : p.Job?.Closed == BackAtDusk ? "; out again after dusk" : "; out of camp at nightfall";
-        return $"{job}{outcome}{Brought(p)}{Found(world, p)}{held}{away}.";
+        string outcome = p.Met ? ": done" : p.Job is { } held && p.Progress is var (done, of) ? $": {Progress(held, done, of)}" : "";
+        string away = p.AtCamp ? "" : "; out of camp at nightfall";
+        return $"{job}{outcome}{Brought(p)}{Found(world, p)}{away}.";
     }
 
     static string Died(PersonDay p) => $"died {(p.AtCamp ? "at camp" : "away from camp")}: {p.DiedOf}.";
@@ -66,7 +95,7 @@ public static class BandWords
         if (p.Brought.FuelKg >= 0.05) what.Add($"{Kg(p.Brought.FuelKg)} kg of fuel");
         if (p.Brought.WaterL >= 0.05) what.Add($"{Kg(p.Brought.WaterL)} L of water");
         if (what.Count > 0) return $"; brought {string.Join(" and ", what)}";
-        return p.Job?.Kind is JobKind.Forage or JobKind.Hunt or JobKind.Trap or JobKind.Water ? "; brought nothing home" : "";
+        return p.Job?.Kind == GoalKind.Store ? "; brought nothing home" : "";
     }
 
     static string Found(World world, PersonDay p)
@@ -81,22 +110,33 @@ public static class BandWords
             if (sign.Count > 0) what.Add($"sign of {Names.And(sign)}");
         }
         if (what.Count > 0) return $"; found {string.Join(", ", what)}";
-        return p.Job?.Kind == JobKind.Explore ? "; found nothing new" : "";
+        return p.Job?.Kind == GoalKind.Explore ? "; found nothing new" : "";
     }
 
     static string Animal(Species s) => Names.Lower(Names.Of(s));
 
-    public static string Need(Goal goal) => goal switch
+    /// What a plan is for: "water", "the camp's food", "fetch water for the camp".
+    public static string For(World world, Goal goal) => goal.Asked ? Job(world, goal) : Goals.StatOf(goal) is Stat stat ? Need(stat) : goal.Kind switch
     {
-        Goal.Warmth => "warmth",
-        Goal.Water => "water",
-        Goal.Food => "food",
-        Goal.Rest => "sleep",
-        Goal.Dirty => "washing",
-        Goal.Health => "their hurts",
-        Goal.Company => "company",
-        Goal.Job => "their job",
-        Goal.Kit => "their kit",
+        GoalKind.Store => $"the camp's {StoreName(goal.Store)}",
+        GoalKind.Upkeep => "their tools",
+        GoalKind.Kit => "their kit",
+        GoalKind.Make => "what is finished at the fire",
+        GoalKind.Explore => "new ground",
+        GoalKind.March => "the march",
+        GoalKind.Warmth or GoalKind.Water or GoalKind.Food or GoalKind.Rest or GoalKind.Dirty or GoalKind.Health
+            or GoalKind.Company => throw new ArgumentOutOfRangeException(nameof(goal), goal.Kind, "A stat's, or only asked"),
+    };
+
+    public static string Need(Stat stat) => stat switch
+    {
+        Stat.Warmth => "warmth",
+        Stat.Water => "water",
+        Stat.Food => "food",
+        Stat.Rest => "sleep",
+        Stat.Dirty => "washing",
+        Stat.Health => "their hurts",
+        Stat.Company => "company",
     };
 
 
@@ -105,5 +145,5 @@ public static class BandWords
     /// Each stat at Want or above, the most pressing first: "needs food, badly", "needs water", "wants sleep".
     public static IReadOnlyList<string> Wants(StatPriorities priorities) =>
         [.. Enum.GetValues<Stat>().Where(s => priorities[s] >= Priority.Want).OrderByDescending(s => priorities[s]).ThenBy(s => s)
-            .Select(s => priorities[s] == Priority.Critical ? $"needs {Need(Goals.Of(s))}, badly" : priorities[s] == Priority.Need ? $"needs {Need(Goals.Of(s))}" : $"wants {Need(Goals.Of(s))}")];
+            .Select(s => priorities[s] == Priority.Critical ? $"needs {Need(s)}, badly" : priorities[s] == Priority.Need ? $"needs {Need(s)}" : $"wants {Need(s)}")];
 }

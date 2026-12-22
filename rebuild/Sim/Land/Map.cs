@@ -62,6 +62,14 @@ public sealed record TreeRow(string Name, double MinutesToFell);
 public sealed record Felling(Pieces Firewood, IReadOnlyDictionary<Resource, double> FirewoodKg, double FirewoodKgSpreadPct,
     IReadOnlyList<(Resource Wood, double Share)> MixedWood, Pieces Sticks, Pieces Tinder)
 {
+    public IReadOnlyList<(Resource Resource, Pieces Pieces)> SmallYields { get; } = [(Resource.Stick, Sticks), (Resource.Tinder, Tinder)];
+
+    public bool Gives(Resource r)
+    {
+        for (int i = 0; i < SmallYields.Count; i++) if (SmallYields[i].Resource == r) return true;
+        return FirewoodKg.ContainsKey(r);
+    }
+
     public Resource MixedWoodAt(double roll)
     {
         double below = 0;
@@ -136,6 +144,53 @@ public sealed class GeneratedMap(int width, int height, Terrain[,] terrain, Cave
     /// priced, and dear to work out (TileTraversalFactor seeds a LegacyRng). Two readers at once write the same value.
     readonly int[] baseTraversalMinutes = new int[width * height];
     internal ref int BaseTraversalMinutesCell(TileId t) => ref baseTraversalMinutes[t.Y * Width + t.X];
+
+    /// Each tile's steps in MapGen.NeighborSteps' order, worked out when first asked, as the base minutes are. One number a step,
+    /// so of two readers at once neither sees half of one.
+    readonly int[] steps = new int[width * height * MapGen.NeighborSteps.Length];
+
+    /// The step from a tile to its neighbour that way, which must be on the map.
+    internal StepAcross StepFrom(TileId from, int way)
+    {
+        ref int cell = ref steps[(from.Y * Width + from.X) * MapGen.NeighborSteps.Length + way];
+        int packed = cell;
+        if (packed == 0)
+        {
+            var to = Neighbor(from, way);
+            cell = packed = StepAcross.Pack(Traversal.BlockedOnFoot(this, from, to) == null, Map.BlockedInFlight(this, from, to) == null,
+                EdgeBetween(from, to)?.TraversalMinutes() ?? 0);
+        }
+        return new StepAcross(packed);
+    }
+
+    static TileId Neighbor(TileId t, int way) => new(t.X + MapGen.NeighborSteps[way].Dx, t.Y + MapGen.NeighborSteps[way].Dy);
+
+    int[]? footRegions;
+
+    /// Tiles a walker can go between share a region, from 1; only the map's barriers divide them.
+    internal int FootRegion(TileId tile) => (footRegions ??= FootRegions())[tile.Y * Width + tile.X];
+
+    int[] FootRegions()
+    {
+        var regions = new int[Width * Height];
+        int found = 0;
+        var open = new Stack<TileId>();
+        for (int i = 0; i < regions.Length; i++)
+        {
+            if (regions[i] != 0) continue;
+            regions[i] = ++found;
+            open.Push(new TileId(i % Width, i / Width));
+            while (open.TryPop(out var t))
+                for (int way = 0; way < MapGen.NeighborSteps.Length; way++)
+                {
+                    var n = Neighbor(t, way);
+                    if (!InBounds(n) || regions[n.Y * Width + n.X] != 0 || !StepFrom(t, way).OnFoot) continue;
+                    regions[n.Y * Width + n.X] = found;
+                    open.Push(n);
+                }
+        }
+        return regions;
+    }
 }
 
 /// The world's terrain and how tiles connect. Terrain is a pure function of the seed.
@@ -186,7 +241,6 @@ public static class Map
         Direction.East => new(from.X + 1, from.Y),
         Direction.South => new(from.X, from.Y + 1),
         Direction.West => new(from.X - 1, from.Y),
-        _ => throw new ArgumentOutOfRangeException(nameof(dir), dir, null),
     };
 
     public static string? Blocked(GeneratedMap m, TileId from, TileId to)
@@ -199,7 +253,7 @@ public static class Map
         {
             EdgeType.Ravine => "a deep ravine blocks the way",
             EdgeType.Cliff => "a sheer cliff blocks the way",
-            _ => throw new InvalidOperationException($"No words for the blocking edge {e}"),
+            EdgeType.River or EdgeType.Climb or EdgeType.GameTrail or EdgeType.TrailMarker or EdgeType.CutTrail => throw new InvalidOperationException($"No words for the blocking edge {e}"),
         } : null;
     }
 
@@ -320,7 +374,7 @@ public static class Map
     {
         Cave.Entrance => Landform.CaveMouth,
         Cave.Floor => Landform.CavePassage,
-        _ => m.TerrainAt(t) switch
+        Cave.None => m.TerrainAt(t) switch
         {
             Terrain.Forest => Landform.Forest,
             Terrain.Clearing => Landform.Clearing,
@@ -331,7 +385,6 @@ public static class Map
             Terrain.Rock => Landform.Rock,
             Terrain.Mountain => Landform.Mountain,
             Terrain.DeepWater => Landform.DeepWater,
-            var other => throw new ArgumentOutOfRangeException(nameof(t), other, "A terrain with no landform"),
         },
     };
 
@@ -342,6 +395,6 @@ public static class Map
         {
             Cave.Entrance => "Cave Entrance",
             Cave.Floor => "Cave Passage",
-            _ => Names.Cap(Names.TerrainOf(m, t, minute)),
+            Cave.None => Names.Cap(Names.TerrainOf(m, t, minute)),
         }) + (m.BesideRiver(t) ? " (river)" : "");
 }

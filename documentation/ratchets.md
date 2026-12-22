@@ -1,4 +1,4 @@
-Last modified: 2026-12-12
+Last modified: 2026-12-22
 
 # Ratchets
 
@@ -36,23 +36,21 @@ Add the check with its exception list first (a test, or a CI step), then a secti
 - **batch:** 2
 
 ```bash
-awk '/OverCommentLimit = new\(\)/{f=1;next} f&&/^ *};/{exit} f' rebuild/Sim.Tests/Architecture/CommentHygieneTests.cs |
-  { grep -oP '\["\K[^"]+' || true; } |
-  while read -r f; do find rebuild/Sim -name "$f" -not -path '*/obj/*' -not -path '*/bin/*'; done
+python3 .github/scripts/comment_hygiene.py remaining
 ```
 
 Bring each file's comment share (comment lines over non-blank lines) to 10% or under (any file may
-have 3 comment lines whatever its share), then take it
-off `OverCommentLimit` in `rebuild/Sim.Tests/Architecture/CommentHygieneTests.cs`. Comments say
+have 3 comment lines whatever its share), then commit:
+the pre-commit hook's `./run lint --fix` takes it off `.github/comment-share-allowed.txt`. Comments say
 why only (`principles-code.md`, "Self-documenting"; `documentation/clean-room-architecture.md`,
 "Comments say why only"). Delete history, restated code and narration. Where a comment explains
 what the code does, rename or extract until the code says it. Keep every comment that gives a
 reason the code can't, and shorten it. Change no behaviour: the fast suite
 (`dotnet test rebuild/Sim.Tests --filter "Category!=Slow"`) stays green with no test changed except
-the list entries. `CommentHygieneTests` passes.
+the list entries. `./run lint` passes.
 
-When empty: delete `OverCommentLimit` and its branch in `SimComments_StayUnderTheRatchet`, so every
-Sim file is held to the 10% limit.
+When empty: delete `.github/comment-share-allowed.txt` and the ceiling branch in
+`.github/scripts/comment_hygiene.py`, so every Sim file is held to the 10% limit.
 
 ## enum-catch-all
 
@@ -78,7 +76,7 @@ Where every named value already has an arm without `when` (the catch-all only th
 the enum's names), delete the catch-all. Change no other arm. Behaviour is
 unchanged for every named value; the only difference is that a value outside the enum's names now
 throws `SwitchExpressionException`, which is accepted (`rebuild/Sim/Sim.csproj` keeps CS8524 quiet for
-this reason). The build proves every named value is covered (CS8509 is an error in Sim; CS8510 flags a
+this reason). The build proves every named value is covered (CS8509 is an error in Sim and the web host; CS8510 flags a
 value listed twice). `EnumSwitches_HaveNoCatchAllArm` passes
 (`dotnet test rebuild/Sim.Tests -c Release --filter "FullyQualifiedName~EnumCatchAllTests"`), and the
 fast suite (`dotnet test rebuild/Sim.Tests -c Release --filter "Category!=Slow&Category!=LongRun"`)

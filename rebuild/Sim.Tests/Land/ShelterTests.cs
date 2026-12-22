@@ -41,31 +41,29 @@ public class ShelterTests
         w.Fires[new FireId(w.NextFireId++)] = f;
     }
 
-    // ---- the old temperature step ----
+    // ---- the temperature step ----
 
     [Theory]
-    [InlineData("calm", 30.53625944553523, 19.419973477794883)]
-    // The snowy sky's air holds no wind chill, which the old step's did. The calm sky had no chill: still the old step.
-    [InlineData("snowy", 15.6853543137474, -4.7625253800729865)]
-    public void ShelterStep_MatchesOld(string sky, double oldIdleF, double oldMovingF)
+    [InlineData("calm", 31.47149493233524, 21.453753991121744)]
+    [InlineData("snowy", 15.525842274799153, -3.7609298363452051)]
+    public void ShelterStep_WithNoWindCoverage_IsAsRecorded(string sky, double idleF, double movingF)
     {
         var w = At(sky == "calm" ? Calm : Snowy);
         var camp = Map.Of(w).Camp;
         var s = Weather.At(w, 0);
-        // The old game never read wind coverage: with none, the port is the old step exactly.
-        Assert.Equal(oldIdleF, Exposure.At(w, camp, Cover.In(Overhang with { WindLevel = 0 })).AirBeforeFireF, Digits);
-        Assert.Equal(oldMovingF, Exposure.At(w, camp, Cover.In(default)).AirBeforeFireF, Digits);
-        Assert.Equal(oldMovingF, Exposure.Walking(w, camp, s).AirF, Digits);
+        Assert.Equal(idleF, Exposure.At(w, camp, Cover.In(Overhang with { WindLevel = 0 })).AirBeforeFireF, Digits);
+        Assert.Equal(movingF, Exposure.At(w, camp, Cover.In(default)).AirBeforeFireF, Digits);
+        Assert.Equal(movingF, Exposure.Walking(w, camp, s).AirF, Digits);
     }
 
-    /// Wind coverage cuts the wind that reaches you: the old step at camp, its tile's wind factor
+    /// Wind coverage cuts the wind that reaches you: camp's wind factor
     /// times what the walls let through. Moving forfeits the shelter.
     [Theory]
     // The bark and kindling burn first, so the camp fire has a little more birch burning.
-    [InlineData("calm", 30.617350893324215, 19.419973477794883, 112.19672113057332)]
+    [InlineData("calm", 31.544572677803057, 21.453753991121744, 113.02534263920978)]
     // The snowy air holds no wind chill, and the fire warms it without one.
-    [InlineData("snowy", 16.319943683555618, -4.7625253800729865, 97.46248519128963)]
-    public void CampOverhang_ThroughSurroundings_MatchesOldWithWindCoverageRead(string sky, double idleF, double movingF, double effectiveF)
+    [InlineData("snowy", 16.124397271351906, -3.7609298363452051, 96.843333937711392)]
+    public void CampOverhang_ThroughSurroundings_IsAsRecorded(string sky, double idleF, double movingF, double effectiveF)
     {
         var w = At(sky == "calm" ? Calm : Snowy);
         Assert.NotNull(Shelters.At(w, Map.Of(w).Camp));

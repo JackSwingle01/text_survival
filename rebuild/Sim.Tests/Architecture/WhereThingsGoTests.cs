@@ -14,7 +14,7 @@ public class WhereThingsGoTests
 
     static string RebuildDir => Path.GetDirectoryName(ArchitectureTests.SimSourceDir())!;
 
-    static string CodeOf(string path) => CommentHygieneTests.CodeOnly(File.ReadAllText(path));
+    static string CodeOf(string path) => CSharpSource.CodeOnly(File.ReadAllText(path));
 
     static List<(string File, string Code)> SimCode() =>
         [.. ArchitectureTests.SimFiles().Select(f => (Path.GetFileName(f), CodeOf(f)))];

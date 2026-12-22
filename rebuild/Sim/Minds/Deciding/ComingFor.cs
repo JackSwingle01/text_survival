@@ -19,9 +19,9 @@ internal sealed partial class Deciding
     bool QuarrySensed(PlanStep head) => ComesForPeople
         && (HuntHere() != null || Fauna.Hunger(agent) > StalksHunger && CanMove && PeopleSensed() is { Count: > 0 } people && !people.Contains(head.At));
 
-    /// What its last look turned up that its planners would set out for: someone to come for, or carrion.
+    /// What its last look turned up that its planners would set out for: someone to come for, or carrion while it idles or waits.
     internal bool SawSomethingToGoFor() => CanMove && (ComesForPeople && !HeadedForPeople && (PersonHere() != null || Fauna.Hunger(agent) > StalksHunger && PeopleSensed().Count > 0)
-        || (mind.Plan == null && mind.Steps.Count == 0 || mind.Steps is [{ Verb: StepVerb.Wait }, ..]) && Scavenges && Fauna.Attractor(world, agent) is TileId t && t != Here);
+        || (mind.Plan == null && mind.Steps.Count == 0 || mind.Plan is { Priority: Priority.None } || mind.Steps is [{ Verb: StepVerb.Wait }, ..]) && Scavenges && Fauna.Attractor(world, agent) is TileId t && t != Here);
 
     bool HeadedForPeople => mind.Plan?.Goal == Goal.Food && mind.Steps is [{ Verb: StepVerb.Go } head, ..] && PeopleSensed().Contains(head.At);
 
@@ -72,10 +72,13 @@ internal sealed partial class Deciding
             reached = t;
             return true;
         }
-        var routes = Trip.Routes(world, Id, Planner.MaxRouteMinutes, refused: View.Avoiding(Here), until: Reached);
+        var known = goals.Where(t => Trip.MayReach(world, agent, t)).ToList();
+        if (known.Count == 0) return null;
+        // A goal its view refuses is on no way round: only the straight search can reach it.
+        var routes = known.Exists(t => !View.Avoids(t, Here)) ? Trip.Routes(world, Id, Planner.MaxRouteMinutes, refused: View.Avoiding(Here), until: Reached) : null;
         if (reached == null) routes = Trip.Routes(world, Id, Planner.MaxRouteMinutes, until: Reached);
         if (reached is not TileId goal) return null;
-        double minutes = routes.Minutes[goal];
+        double minutes = routes!.Minutes[goal];
         return new(WaitHere, 1, minutes, goal, Steps: [new PlanStep(StepVerb.Go, goal)], Route: [.. routes.RouteTo(goal)], RouteMinutes: minutes);
     }
 }

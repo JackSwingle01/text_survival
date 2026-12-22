@@ -56,7 +56,7 @@ static class TileSheet
         {
             var lines = new List<SheetFactDto>();
             if (underfoot && Fire.CurrentPitAt(world, t) is { } pit && Fire.IsActive(pit))
-                lines.Add(new("ui/fuel", "Fuel", Names.Hours(Fire.HoursItWillBurn(pit))));
+                lines.Add(new("ui/fuel", "Fuel", Names.Hours(Fire.HoursItWillBurn(world, pit))));
             else if (!underfoot && Fire.Burns(phase) && mem?.FireHours is double hours)
                 lines.Add(new("ui/fuel", "Fuel", Names.Hours(hours), visited));
             if (underfoot && Fire.PitAt(world, t) is FireId fire && world.Stations.GetValueOrDefault(fire) is { } station)
@@ -121,7 +121,6 @@ static class TileSheet
         // Whose it is is learned only by one who knew them, as their body's is.
         SignKind.Grave => new(new("ui/burial", "Grave"), [new("ui/clock", "Dug", null, sign.MadeMinute)]),
         SignKind.Felled => new(new("forest", "Felled trees"), [new("ui/inspect", "Stumps", sign.Stumps!.Value.ToString(System.Globalization.CultureInfo.InvariantCulture))]),
-        _ => throw new ArgumentOutOfRangeException(nameof(sign), sign.Kind, null),
     };
 
     /// A pile by its weight, in four parts that are always there, so the sheet keeps its height as its goods change: its food by
@@ -200,8 +199,9 @@ static class TileSheet
             OpinionCause.FedTheFire => ("ui/fuel", $"You fed the fire at {p.Their} camp"),
             OpinionCause.GaveToThePile => ("ui/give", $"You added to {p.Their} pile"),
             OpinionCause.TookFromThePile => ("ui/storage", $"You took from {p.Their} pile"),
+            OpinionCause.GaveWhatINeeded => ("ui/give", $"You gave {p.Them} what was needed"),
+            OpinionCause.GaveMe => ("ui/give", $"You gave {p.Them} something"),
             OpinionCause.TimeTogether => throw new ArgumentOutOfRangeException(nameof(c), c.What, "time together is never kept as a cause"),
-            _ => throw new ArgumentOutOfRangeException(nameof(c), c.What, null),
         };
         return new(icon, line, null, c.Minute);
     }
@@ -220,7 +220,6 @@ static class TileSheet
         SnareFound.Empty => "Empty",
         SnareFound.Catch => "Took a catch",
         SnareFound.Broken => $"Broken by {Names.A(Names.Of(seen.By ?? throw new ArgumentException("a broken snare is remembered with its breaker", nameof(seen))))}",
-        _ => throw new ArgumentOutOfRangeException(nameof(seen), seen.Found, null),
     };
 
     static List<SheetEntryDto> Forage(TileMemory? mem, bool underfoot)

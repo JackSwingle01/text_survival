@@ -340,7 +340,7 @@
   "Ice": "ice",
   "Mud": "mud"
  },
- "Goal": {
+ "GoalKind": {
   "Warmth": "warmth",
   "Water": "water",
   "Food": "food",
@@ -348,8 +348,12 @@
   "Dirty": "a wash",
   "Health": "healing",
   "Company": "company",
-  "Job": "the job",
-  "Kit": "kit"
+  "Store": "the camp's stores",
+  "Make": "making",
+  "Explore": "new ground",
+  "Upkeep": "upkeep",
+  "March": "the march",
+  "Kit": "their kit"
  },
  "StepVerb": {
   "Go": "walking",

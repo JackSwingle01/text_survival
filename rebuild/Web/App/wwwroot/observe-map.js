@@ -113,8 +113,8 @@ export function createObserverMap(canvas, get) {
       ctx.setTransform(dpr * k, 0, 0, dpr * k, 0, 0);
       const ox = sx(0) / k,
         oy = sy(0) / k;
-      terrain.draw(ctx, { m, ox, oy, x0, y0, x1, y1, camera: cam, ground, world: worldState(V.clock) });
-      terrain.drawPrints(ctx, { m, ox, oy, x0, y0, x1, y1, ground });
+      terrain.draw(ctx, { m, ox, oy, x0, y0, x1, y1, camera: cam, groundStates: ground, look: worldState(V.clock) });
+      terrain.drawPrints(ctx, { m, ox, oy, x0, y0, x1, y1 });
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     } else {
       bakeFlat(m);
@@ -146,8 +146,7 @@ export function createObserverMap(canvas, get) {
       if (p.x < x0 - 1 || p.x > x1 + 1 || p.y < y0 - 1 || p.y > y1 + 1) continue;
       const px = sx(p.x),
         py = sy(p.y);
-      const burning = p.fire && p.fire !== 'Cold' && p.fire !== 'Embers';
-      if (burning) {
+      if (p.fireBurns) {
         const g = ctx.createRadialGradient(px + s / 2, py + s / 2, 1, px + s / 2, py + s / 2, Math.max(4, s * 1.4));
         g.addColorStop(0, 'rgba(255,170,60,.5)');
         g.addColorStop(1, 'rgba(255,120,30,0)');

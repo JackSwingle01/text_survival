@@ -32,7 +32,7 @@ public static class Work
 
     /// The meal's time: longer by each frozen kilo, by how frozen it is.
     public static int EatMinutesOf(Inventory eaten, Resource food) =>
-        EatMinutes + (int)Math.Ceiling(ItemEffects.Freezing.EatMinutesPerKg * ItemEffects.FrozenKg(Items.PiecesOf(eaten, food)) - 1e-9);
+        EatMinutes + (int)Math.Ceiling(ItemEffects.Freezing.EatMinutesPerKg * ItemEffects.FrozenKg(eaten, food) - 1e-9);
 
     /// A forecast of the meal's time, judged on the pieces eating would take from the pack.
     public static int EatMinutesFor(Inventory pack, Eat e)
@@ -78,50 +78,50 @@ public static class Work
     /// Each opens a work session, lives it a minute at a time and settles it at the end, however it stopped.
     internal static readonly ActivityDef[] Activities =
     [
-        Worked<Gather>("gather", "gather", null, Chunking.HeldInChunks, (world, agent, g, v) => Pools.Def(world, new PoolId(agent.Tile, g.Pool)) switch
+        Worked<Gather>("gather", "gather", Refusal, Begin, null, Chunking.HeldInChunks, (world, agent, g, v) => Pools.Def(world, new PoolId(agent.Tile, g.Pool)) switch
             {
                 ForagePool => v with { Durations = Verbs.ForageDurations },
                 StockPool stock when StingOdds(world, agent, stock) is { } stings => v with { Odds = stings },
                 _ => v,
             },
             (world, tile, g) => GatherHold(world, new PoolId(tile, g.Pool))),
-        Worked<Butcher>("butcher", "butcher", Hold.Labouring, Chunking.HeldInChunks),
+        Worked<Butcher>("butcher", "butcher", Refusal, Begin, Hold.Labouring, Chunking.HeldInChunks),
         Feeding.EatDef(offer: (world, agent, e, v) => e.From == null && Items.PackOf(agent) is { } pack ? v with
         {
             Resource = e.Food,
             Variants = Verbs.Ways(world, Verbs.PieceWays(pack, e.Food, c => e with { Kg = c.SumKg(), Pieces = c }), v.Minutes,
                 a => EatMinutesFor(pack, (Eat)a)),
         } : v with { Resource = e.Food }),
-        Worked<UseRemedy>("useremedy", "remedy", Hold.Busy, offer: (_, agent, u, v) => v with { Remedy = Remedies.Would(agent.Body, u), Resource = u.Remedy }),
+        Worked<UseRemedy>("useremedy", "remedy", Refusal, Begin, Hold.Busy, offer: (_, agent, u, v) => v with { Remedy = Remedies.Would(agent.Body, u), Resource = u.Remedy }),
         Feeding.DrinkDef(),
-        Worked<Wash>("wash", "wash", Hold.Busy),
-        Worked<WalkAbout>("walkabout", "walkabout", Hold.Walking, Chunking.HeldInChunks),
-        Worked<PutDown>("putdown", "putdown", Hold.Busy, offer: (world, agent, p, v) => v with
+        Worked<Wash>("wash", "wash", Refusal, Begin, Hold.Busy),
+        Worked<WalkAbout>("walkabout", "walkabout", Refusal, Begin, Hold.Walking, Chunking.HeldInChunks),
+        Worked<PutDown>("putdown", "putdown", Refusal, Begin, Hold.Busy, offer: (world, agent, p, v) => v with
         {
             Resource = p.Resource,
             Variants = Verbs.Ways(world, Verbs.AmountWays(Items.PackOf(agent)!, p.Resource, kg => p with { Kg = kg }, c => p with { Kg = c.SumKg(), Pieces = c }), v.Minutes),
         }),
-        Worked<PickUp>("pickup", "take", Hold.Busy, offer: (world, agent, u, v) => v with
+        Worked<PickUp>("pickup", "take", Refusal, Begin, Hold.Busy, offer: (world, agent, u, v) => v with
         {
             Resource = u.Resource,
             Variants = Verbs.Ways(world, Verbs.AmountWays(u.From is CacheId c ? world.Caches[c].Contents : Items.PileAt(world, agent.Tile)!, u.Resource,
                 kg => u with { Kg = kg }, c => u with { Kg = c.SumKg(), Pieces = c }), v.Minutes),
         }),
-        Worked<Bury>("bury", "putdown", Hold.Busy, offer: (world, agent, b, v) => v with
+        Worked<Bury>("bury", "putdown", Refusal, Begin, Hold.Busy, offer: (world, agent, b, v) => v with
         {
             Resource = b.Resource,
             Variants = Verbs.Ways(world, Verbs.AmountWays(Items.PackOf(agent)!, b.Resource, kg => b with { Kg = kg }, c => b with { Kg = c.SumKg(), Pieces = c }), v.Minutes),
         }),
-        Worked<RepairCache>("repaircache", "repair", Hold.Busy),
-        Worked<DigOut>("digout", "dig", Hold.Labouring),
-        Worked<BreakFree>("breakfree", "breakfree", Hold.Labouring),
-        Worked<SearchBody>("searchbody", "searchbody", Hold.Busy),
-        Worked<Wear>("wear", "wear", Hold.Busy, offer: (_, _, w, v) => v with { Gear = w.Gear }),
-        Worked<TakeOff>("takeoff", "takeoff", Hold.Busy, offer: (_, _, t, v) => v with { Gear = t.Gear }),
-        Worked<PutDownGear>("putdowngear", "putdown", Hold.Busy, offer: (_, _, p, v) => v with { Gear = p.Gear }),
-        Worked<PickUpGear>("pickupgear", "take", Hold.Busy, offer: (_, _, u, v) => v with { Gear = u.Gear }),
-        Worked<BuryBody>("burybody", "dig", Hold.Labouring),
-        Worked<PourOut>("pourout", "putdown", Hold.Busy, offer: (_, _, _, v) => v with { Resource = Resource.Water }),
+        Worked<RepairCache>("repaircache", "repair", Refusal, Begin, Hold.Busy),
+        Worked<DigOut>("digout", "dig", Refusal, Begin, Hold.Labouring),
+        Worked<BreakFree>("breakfree", "breakfree", Refusal, Begin, Hold.Labouring),
+        Worked<SearchBody>("searchbody", "searchbody", Refusal, Begin, Hold.Busy),
+        Worked<Wear>("wear", "wear", Refusal, Begin, Hold.Busy, offer: (_, _, w, v) => v with { Gear = w.Gear }),
+        Worked<TakeOff>("takeoff", "takeoff", Refusal, Begin, Hold.Busy, offer: (_, _, t, v) => v with { Gear = t.Gear }),
+        Worked<PutDownGear>("putdowngear", "putdown", Refusal, Begin, Hold.Busy, offer: (_, _, p, v) => v with { Gear = p.Gear }),
+        Worked<PickUpGear>("pickupgear", "take", Refusal, Begin, Hold.Busy, offer: (_, _, u, v) => v with { Gear = u.Gear }),
+        Worked<BuryBody>("burybody", "dig", Refusal, Begin, Hold.Labouring),
+        Worked<PourOut>("pourout", "putdown", Refusal, Begin, Hold.Busy, offer: (_, _, _, v) => v with { Resource = Resource.Water }),
     ];
 
     public static Hold GatherHold(World world, PoolId pool) => Pools.Def(world, pool) switch
@@ -132,11 +132,11 @@ public static class Work
     };
 
     /// hold: the same wherever it is done; holdWhere, where the place decides it.
-    static ActivityDef<T> Worked<T>(string save, string page, Hold? hold, Chunking chunking = Chunking.Whole, Func<World, Agent, T, Verb, Verb>? offer = null,
+    static ActivityDef<T> Worked<T>(string save, string page, Func<World, T, Refusal?> refuse, Func<World, T, List<WorldEvent>, WorkSession> begin, Hold? hold, Chunking chunking = Chunking.Whole, Func<World, Agent, T, Verb, Verb>? offer = null,
         Func<World, TileId, T, Hold>? holdWhere = null) where T : Activity => new(save)
         {
-            Refuse = Refusal,
-            Begin = (world, a, events) => new Begun(Work: Begin(world, a, events)),
+            Refuse = refuse,
+            Begin = (world, a, events) => new Begun(Work: begin(world, a, events)),
             Minute = (world, agent, d, events) => d.Work is { } s ? Minute(world, agent, s, events) : null,
             End = (world, agent, d, events) => { if (d.Work is { } s) End(world, agent, s, events); },
             Holds = hold,
@@ -362,187 +362,257 @@ public static class Work
         _ => [],
     };
 
-    public static Faculty[] GatherNeeds(PoolDef? pool) => pool is ForagePool ? [Faculty.Speed, Faculty.Dexterity, Faculty.Perception] : [Faculty.Speed, Faculty.Dexterity];
+    static readonly Faculty[] ForageNeeds = [Faculty.Speed, Faculty.Dexterity, Faculty.Perception], HarvestNeeds = [Faculty.Speed, Faculty.Dexterity];
 
-    public static Faculty[] ButcherNeeds => [Faculty.Dexterity];
+    public static Faculty[] GatherNeeds(PoolDef? pool) => pool is ForagePool ? ForageNeeds : HarvestNeeds;
 
-    public static Refusal? Refusal(World world, Activity activity)
+    public static readonly Faculty[] ButcherNeeds = [Faculty.Dexterity];
+
+    /// What bars any work before its own refusal: nothing to work with, or a body that can't do it.
+    static Refusal? Unfit(World world, Activity activity, out Agent agent, out Inventory pack)
     {
-        var agent = world.Agent(activity.Who);
-        var pack = Items.PackOf(agent);
+        agent = world.Agent(activity.Who);
+        pack = Items.PackOf(agent)!;
         if (pack == null) return new("carries nothing to work with");
-        if (BodyRefusal(world, agent, activity) is { } crippled) return crippled;
-        switch (activity)
+        return BodyRefusal(world, agent, activity);
+    }
+
+    public static Refusal? Refusal(World world, Gather g)
+    {
+        if (Unfit(world, g, out var agent, out var pack) is { } unfit) return unfit;
+        var pools = Pools.At(world, agent.Tile);
+        if (g.Pool < 0 || g.Pool >= pools.Count) return new("nothing like that here");
+        var id = new PoolId(agent.Tile, g.Pool);
+        if (!Pools.Knows(world, agent.Id, id)) return new("nothing like that here"); // a hidden pool names nothing yet
+        if (Conditions.Refusal(world, agent.Id, new LocationFeature(LocationFeatureKind.Pool, agent.Tile, g.Pool)) is { } barred) return barred;
+        var def = pools[g.Pool];
+        if (NeedsLight(world, agent.Tile, g) && TooDarkToWork(world, agent)) return Dark;
+        return def switch
         {
-            case Gather g:
-                {
-                    var pools = Pools.At(world, agent.Tile);
-                    if (g.Pool < 0 || g.Pool >= pools.Count) return new("nothing like that here");
-                    var id = new PoolId(agent.Tile, g.Pool);
-                    if (!Pools.Knows(world, agent.Id, id)) return new("nothing like that here"); // a hidden pool names nothing yet
-                    if (Conditions.Refusal(world, agent.Id, new LocationFeature(LocationFeatureKind.Pool, agent.Tile, g.Pool)) is { } barred) return barred;
-                    var def = pools[g.Pool];
-                    if (NeedsLight(world, agent.Tile, activity) && TooDarkToWork(world, agent)) return Dark;
-                    return def switch
-                    {
-                        TreePool when !Pools.HasTrees(world, id) => new("all the trees here have been felled"),
-                        ShelterFind f => new($"the {f.Name} is shelter, not something to gather"),
-                        CarcassFind or PileFind => new("nothing like that here"), // found, it lies on the tile as itself
-                        SmallGameFind or SmallGameDen => new("nothing like that here"),
-                        StockPool when Pools.IsShut(world, id) => new("the water here is ice"),
-                        StockPool when !Pools.HasStock(world, id) => new(NothingLeft(world, id)),
-                        StockPool when Pools.MissingTool(world, id, pack) is ToolType t => new($"you need {Names.A(Names.Of(t))}", new MissingTool(t)),
-                        StockPool when Pools.WaterFull(world, id, pack) => WaterFull(pack),
-                        TreePool when ToolRefusal(def, pack) is { } noAxe => noAxe,
-                        TreePool when PieceRefusal(world, id, pack) is { } noRoom => noRoom,
-                        _ => ToolRefusal(def, pack),
-                    };
-                }
-            case Butcher b:
-                {
-                    var c = Carcasses.Find(world, agent.Tile, b.Carcass);
-                    if (c == null) return new("no such carcass here");
-                    if (Remains.IsAPersons(c) && Remains.IsPerson(agent)) return Remains.NoOneButchersAPerson;
-                    if (Conditions.Refusal(world, agent.Id, new LocationFeature(LocationFeatureKind.Carcass, agent.Tile, c.Id)) is { } barred) return barred;
-                    if (Carcasses.IsButchered(c)) return new("there's nothing left to butcher");
-                    if (b.Mode is ButcherMode asked && c.Mode is ButcherMode started && asked != started)
-                        return new($"this carcass is being butchered {Names.Of(started)}, not {Names.Of(asked)}");
-                    bool blade = Items.HasCuttingTool(pack);
-                    if (Carcasses.AllCut(c, blade) && c.Pending.Count == 0) return new(NeedsABlade, new MissingCapability(Capability.Cutting));
-                    if (Carcasses.AllCut(c, blade) && Items.PackRoomKg(pack) <= 0)
-                        return new(PackFull, new MissingState(Lack.PackRoomKg, Have: Items.PackRoomKg(pack)));
-                    return NeedsLight(world, agent.Tile, activity) && TooDarkToWork(world, agent) ? Dark : null;
-                }
-            case WalkAbout:
-                return Pools.ForageAt(world, agent.Tile) == null ? new("nothing to forage here") : null;
-            case Eat e:
-                if (e.Kg <= 0) throw new ArgumentOutOfRangeException(nameof(activity), e.Kg, "Eat a positive amount");
-                if (Items.Resources[e.Food].Category != ResourceCategory.Food) return new($"{Names.Cap(Names.Of(e.Food))} is not food");
-                if (Nausea.TooSickToEat(agent.Body)) return new(Nausea.TooSick);
-                if (Items.Have(pack, e.Food) <= 0) return new($"no {Names.Of(e.Food)} to eat", new MissingResource(e.Food, e.Kg));
-                return NotHeld(pack, e.Food, e.Pieces, "your pack");
-            case UseRemedy u:
-                return Remedies.Refusal(agent.Body, pack, u);
-            case Drink d:
-                if (d.Liters <= 0) throw new ArgumentOutOfRangeException(nameof(activity), d.Liters, "Drink a positive amount");
-                if (Items.Have(pack, Resource.Water) <= 0 && !CanDrinkHere(world, agent.Tile) && Stations.WaterHereKg(world, agent) <= Items.SliverKg)
-                    return new("no water here", new MissingResource(Resource.Water, d.Liters));
-                return (Body.MaxHydrationMl - agent.Body.HydrationMl) / 1000 < 0.01 ? new("not thirsty") : null;
-            case Wash:
-                return WashingWater(world, agent, pack) == null
-                    ? new(NoWashingWater, new MissingResource(Resource.Water, WashLiters - Items.Have(pack, Resource.Water)))
-                    : null;
-            case PourOut p:
-                if (p.Liters <= 0) throw new ArgumentOutOfRangeException(nameof(activity), p.Liters, "Pour out a positive amount");
-                return Items.Have(pack, Resource.Water) <= 0 ? new("no water to pour out", new MissingResource(Resource.Water, p.Liters)) : null;
-            case PutDown { Into: CacheId into } s:
-                if (s.Kg <= 0) throw new ArgumentOutOfRangeException(nameof(activity), s.Kg, "Put in a positive amount");
-                if (CacheHere(world, agent, into) is not { } putIn) return new("no such cache here");
-                if (Conditions.Refusal(world, agent.Id, putIn) is { } putInBarred) return putInBarred;
-                if (Caches.RoomKg(world.Caches[into]) <= 0) return new($"the {Names.Of(world.Caches[into].Kind)} is full");
-                if (Items.Have(pack, s.Resource) <= 0) return new($"no {Names.Of(s.Resource)} to put in", new MissingResource(s.Resource, s.Kg));
-                return NotHeld(pack, s.Resource, s.Pieces, "your pack")
-                    ?? CacheRoomRefusal(pack, s.Resource, s.Pieces, Caches.RoomKg(world.Caches[into]), $"the {Names.Of(world.Caches[into].Kind)}");
-            case Bury b:
-                if (b.Kg <= 0) throw new ArgumentOutOfRangeException(nameof(activity), b.Kg, "Bury a positive amount");
-                if (Items.Resources[b.Resource].Category != ResourceCategory.Food) return new("only food is buried in the snow");
-                if (Ground.Underfoot(world, agent.Tile).SnowDepthM < Caches.Row(CacheKind.BuriedInSnow).BuryDepthM)
-                    return new("the snow here is too thin to bury anything in");
-                double snowRoom = Caches.BuriedAt(world, agent.Tile) is CacheId buried
-                    ? Caches.RoomKg(world.Caches[buried])
-                    : Caches.Row(CacheKind.BuriedInSnow).CapacityKg;
-                if (snowRoom <= 0) return new("the snow cache here is full");
-                if (Items.Have(pack, b.Resource) <= 0) return new($"no {Names.Of(b.Resource)} to bury", new MissingResource(b.Resource, b.Kg));
-                return NotHeld(pack, b.Resource, b.Pieces, "your pack") ?? CacheRoomRefusal(pack, b.Resource, b.Pieces, snowRoom, "the snow cache here");
-            case DigOut:
-                if (!Conditions.AnyBuriedAt(world, agent.Id, agent.Tile)) return new(NothingBuried);
-                return Conditions.CanDig(agent) ? null : new(NothingToDigWith, new MissingCapability(Capability.Digging));
-            case BreakFree f:
-                {
-                    if (Carcasses.Find(world, agent.Tile, f.Carcass) is null) return new("no such carcass here");
-                    var carcass = new LocationFeature(LocationFeatureKind.Carcass, agent.Tile, f.Carcass);
-                    var conditions = Conditions.Of(world, agent.Id, carcass);
-                    if (conditions.FirstOrDefault(c => c.Kind == ConditionKind.FrozenIn) is not { } frozenIn) return new(NotFrozenIn);
-                    // Anything else in the way bars breaking it free as it bars butchering.
-                    if (conditions.FirstOrDefault(c => c.Blocking && c.Kind != ConditionKind.FrozenIn) is { } other) return new(other.Reason!, other.Missing);
-                    return frozenIn.Missing is { } missing ? new(NothingToBreakItFreeWith, missing) : null;
-                }
-            case BuryBody b:
-                {
-                    if (!Remains.IsHumanBody(world, b.Body)) return new(NothingToBury);
-                    // The run's outcome reads the player's body; a body fought over is left alone, as Remains.Hour leaves it.
-                    if (Remains.PersonOf(b.Body) == AgentId.Player) return new(NotThePlayersBody, Never: true);
-                    if (Remains.PersonOf(b.Body) is { } person && Combat.EncounterOf(world, person) != null) return new(FoughtOver);
-                    if (agent.Tile != b.Body.Tile) return new(Conditions.OutOfReach);
-                    // A grave is dug around bones frozen to the ground as on any other ground.
-                    return Conditions.Of(world, agent.Id, b.Body).FirstOrDefault(c => c.Blocking && c.Kind != ConditionKind.FrozenIn) is { } barred
-                        ? new(barred.Reason!, barred.Missing) : null;
-                }
-            case SearchBody sb:
-                {
-                    if (Remains.SearchableBody(world, sb.Body) is not { } dead) return new("no body to search");
-                    if (Conditions.Refusal(world, agent.Id, LocationFeatures.OfAgent(world, dead.Id)) is { } barred) return barred;
-                    return Remains.CarriesAnything(dead) ? null : new(Remains.NothingOnIt);
-                }
-            case RepairCache r:
-                if (CacheHere(world, agent, r.Cache) is not { } mend) return new("no such cache here");
-                if (!world.Caches[r.Cache].TornOpen) return new("it is not torn open");
-                return Conditions.Refusal(world, agent.Id, mend);
-            case PickUp { From: CacheId from } u:
-                if (u.Kg <= 0) throw new ArgumentOutOfRangeException(nameof(activity), u.Kg, "Take a positive amount");
-                if (CacheHere(world, agent, from) is not { } takeFrom) return new("no such cache here");
-                if (Items.Have(world.Caches[from].Contents, u.Resource) <= 0) return new($"no {Names.Of(u.Resource)} in the {Names.Of(world.Caches[from].Kind)}");
-                return Conditions.Refusal(world, agent.Id, takeFrom) ?? NotHeld(world.Caches[from].Contents, u.Resource, u.Pieces, $"the {Names.Of(world.Caches[from].Kind)}")
-                    ?? PackRoomRefusal(world.Caches[from].Contents, u.Resource, u.Pieces, pack);
-            case PutDown s:
-                if (s.Kg <= 0) throw new ArgumentOutOfRangeException(nameof(activity), s.Kg, "Put down a positive amount");
-                // Putting down, on a pile already here or the first thing that makes one: one gate.
-                if (Conditions.PutDownRefusal(world, agent.Id, agent.Tile) is { } pileBarred) return pileBarred;
-                if (Items.Have(pack, s.Resource) <= 0) return new($"no {Names.Of(s.Resource)} to put down", new MissingResource(s.Resource, s.Kg));
-                return NotHeld(pack, s.Resource, s.Pieces, "your pack");
-            case PickUp u:
-                if (u.Kg <= 0) throw new ArgumentOutOfRangeException(nameof(activity), u.Kg, "Take a positive amount");
-                var pile = world.Tiles.GetValueOrDefault(agent.Tile)?.Pile;
-                if (pile == null || Items.Have(pile, u.Resource) <= 0) return new($"no {Names.Of(u.Resource)} in the pile here");
-                return Conditions.Refusal(world, agent.Id, LocationFeatures.PileAt(world, agent.Tile)!.Value) ?? NotHeld(pile, u.Resource, u.Pieces, "the pile here")
-                    ?? PackRoomRefusal(pile, u.Resource, u.Pieces, pack);
-            case Wear w:
-                var gear = pack.Gear.FirstOrDefault(x => x.Kind == w.Gear);
-                if (gear == null) return new($"no {GearWords(w.Gear)} in your pack", new MissingGear(w.Gear));
-                return Items.Def(gear).Slot == null ? new($"{Items.Def(gear).Name} is not something to wear") : null;
-            case TakeOff t:
-                return agent.Body.Worn.Any(x => x.Kind == t.Gear) ? null : new($"you are not wearing {Names.GearWords(t.Gear)}");
-            case PutDownGear { Into: CacheId into } p:
-                {
-                    if (CacheHere(world, agent, into) is not { } gearIn) return new("no such cache here");
-                    if (Conditions.Refusal(world, agent.Id, gearIn) is { } gearInBarred) return gearInBarred;
-                    if (!pack.Gear.Any(x => x.Kind == p.Gear)) return new($"no {GearWords(p.Gear)} in your pack", new MissingGear(p.Gear));
-                    // The water the containers left can't hold goes in with it.
-                    var down = MostWorn(pack, p.Gear);
-                    double held = Items.Works(down) ? Items.Def(down).WaterLiters : 0;
-                    double spill = Math.Max(0, Items.Have(pack, Resource.Water) - (Items.WaterCapacityL(pack) - held));
-                    return Items.WeightKg(down) + spill > Caches.RoomKg(world.Caches[into]) + 1e-9
-                        ? new($"no room in the {Names.Of(world.Caches[into].Kind)} for {GearWords(p.Gear)}") : null;
-                }
-            case PutDownGear p:
-                if (Conditions.PutDownRefusal(world, agent.Id, agent.Tile) is { } gearPileBarred) return gearPileBarred;
-                return pack.Gear.Any(x => x.Kind == p.Gear) ? null : new($"no {GearWords(p.Gear)} in your pack", new MissingGear(p.Gear));
-            case PickUpGear { From: CacheId from } u:
-                {
-                    if (CacheHere(world, agent, from) is not { } gearFrom) return new("no such cache here");
-                    if (LeastWorn(world.Caches[from].Contents, u.Gear) is not { } cached) return new($"no {GearWords(u.Gear)} in the {Names.Of(world.Caches[from].Kind)}");
-                    return Conditions.Refusal(world, agent.Id, gearFrom) ?? GearRoomRefusal(pack, cached);
-                }
-            case PickUpGear u:
-                {
-                    if (world.Tiles.GetValueOrDefault(agent.Tile)?.Pile is not { } gearPile || LeastWorn(gearPile, u.Gear) is not { } piled)
-                        return new($"no {GearWords(u.Gear)} in the pile here");
-                    if (Conditions.Refusal(world, agent.Id, LocationFeatures.PileAt(world, agent.Tile)!.Value) is { } takeBarred) return takeBarred;
-                    return GearRoomRefusal(pack, piled);
-                }
-            default:
-                throw new NotSupportedException($"{activity.GetType().Name} is not work");
+            TreePool when !Pools.HasTrees(world, id) => new("all the trees here have been felled"),
+            ShelterFind f => new($"the {f.Name} is shelter, not something to gather"),
+            CarcassFind or PileFind => new("nothing like that here"), // found, it lies on the tile as itself
+            SmallGameFind or SmallGameDen => new("nothing like that here"),
+            StockPool when Pools.IsShut(world, id) => new("the water here is ice"),
+            StockPool when !Pools.HasStock(world, id) => new(NothingLeft(world, id)),
+            StockPool when Pools.MissingTool(world, id, pack) is ToolType t => new($"you need {Names.A(Names.Of(t))}", new MissingTool(t)),
+            StockPool when Pools.WaterFull(world, id, pack) => WaterFull(pack),
+            TreePool when ToolRefusal(def, pack) is { } noAxe => noAxe,
+            TreePool when PieceRefusal(world, id, pack) is { } noRoom => noRoom,
+            _ => ToolRefusal(def, pack),
+        };
+    }
+
+    public static Refusal? Refusal(World world, Butcher b)
+    {
+        if (Unfit(world, b, out var agent, out var pack) is { } unfit) return unfit;
+        var c = Carcasses.Find(world, agent.Tile, b.Carcass);
+        if (c == null) return new("no such carcass here");
+        if (Remains.IsAPersons(c) && Remains.IsPerson(agent)) return Remains.NoOneButchersAPerson;
+        if (Conditions.Refusal(world, agent.Id, new LocationFeature(LocationFeatureKind.Carcass, agent.Tile, c.Id)) is { } barred) return barred;
+        if (Carcasses.IsButchered(c)) return new("there's nothing left to butcher");
+        if (b.Mode is ButcherMode asked && c.Mode is ButcherMode started && asked != started)
+            return new($"this carcass is being butchered {Names.Of(started)}, not {Names.Of(asked)}");
+        bool blade = Items.HasCuttingTool(pack);
+        if (Carcasses.AllCut(c, blade) && c.Pending.Count == 0) return new(NeedsABlade, new MissingCapability(Capability.Cutting));
+        if (Carcasses.AllCut(c, blade) && Items.PackRoomKg(pack) <= 0)
+            return new(PackFull, new MissingState(Lack.PackRoomKg, Have: Items.PackRoomKg(pack)));
+        return NeedsLight(world, agent.Tile, b) && TooDarkToWork(world, agent) ? Dark : null;
+    }
+
+    public static Refusal? Refusal(World world, WalkAbout w)
+    {
+        if (Unfit(world, w, out var agent, out _) is { } unfit) return unfit;
+        return Pools.ForageAt(world, agent.Tile) == null ? new("nothing to forage here") : null;
+    }
+
+    public static Refusal? Refusal(World world, Eat e)
+    {
+        if (Unfit(world, e, out var agent, out var pack) is { } unfit) return unfit;
+        if (e.Kg <= 0) throw new ArgumentOutOfRangeException(nameof(e), e.Kg, "Eat a positive amount");
+        if (Items.Resources[e.Food].Category != ResourceCategory.Food) return new($"{Names.Cap(Names.Of(e.Food))} is not food");
+        if (Nausea.TooSickToEat(agent.Body)) return new(Nausea.TooSick);
+        if (Items.Have(pack, e.Food) <= 0) return new($"no {Names.Of(e.Food)} to eat", new MissingResource(e.Food, e.Kg));
+        return NotHeld(pack, e.Food, e.Pieces, "your pack");
+    }
+
+    public static Refusal? Refusal(World world, UseRemedy u)
+    {
+        if (Unfit(world, u, out var agent, out var pack) is { } unfit) return unfit;
+        return Remedies.Refusal(agent.Body, pack, u);
+    }
+
+    public static Refusal? Refusal(World world, Drink d)
+    {
+        if (Unfit(world, d, out var agent, out var pack) is { } unfit) return unfit;
+        if (d.Liters <= 0) throw new ArgumentOutOfRangeException(nameof(d), d.Liters, "Drink a positive amount");
+        if (Items.Have(pack, Resource.Water) <= 0 && !CanDrinkHere(world, agent.Tile) && Stations.WaterHereKg(world, agent) <= Items.SliverKg)
+            return new("no water here", new MissingResource(Resource.Water, d.Liters));
+        return (Body.MaxHydrationMl - agent.Body.HydrationMl) / 1000 < 0.01 ? new("not thirsty") : null;
+    }
+
+    public static Refusal? Refusal(World world, Wash w)
+    {
+        if (Unfit(world, w, out var agent, out var pack) is { } unfit) return unfit;
+        return WashingWater(world, agent, pack) == null
+            ? new(NoWashingWater, new MissingResource(Resource.Water, WashLiters - Items.Have(pack, Resource.Water)))
+            : null;
+    }
+
+    public static Refusal? Refusal(World world, PourOut p)
+    {
+        if (Unfit(world, p, out _, out var pack) is { } unfit) return unfit;
+        if (p.Liters <= 0) throw new ArgumentOutOfRangeException(nameof(p), p.Liters, "Pour out a positive amount");
+        return Items.Have(pack, Resource.Water) <= 0 ? new("no water to pour out", new MissingResource(Resource.Water, p.Liters)) : null;
+    }
+
+    public static Refusal? Refusal(World world, PutDown s)
+    {
+        if (Unfit(world, s, out var agent, out var pack) is { } unfit) return unfit;
+        if (s.Into is CacheId into)
+        {
+            if (s.Kg <= 0) throw new ArgumentOutOfRangeException(nameof(s), s.Kg, "Put in a positive amount");
+            if (CacheHere(world, agent, into) is not { } putIn) return new("no such cache here");
+            if (Conditions.Refusal(world, agent.Id, putIn) is { } putInBarred) return putInBarred;
+            if (Caches.RoomKg(world.Caches[into]) <= 0) return new($"the {Names.Of(world.Caches[into].Kind)} is full");
+            if (Items.Have(pack, s.Resource) <= 0) return new($"no {Names.Of(s.Resource)} to put in", new MissingResource(s.Resource, s.Kg));
+            return NotHeld(pack, s.Resource, s.Pieces, "your pack")
+                ?? CacheRoomRefusal(pack, s.Resource, s.Pieces, Caches.RoomKg(world.Caches[into]), $"the {Names.Of(world.Caches[into].Kind)}");
         }
+        if (s.Kg <= 0) throw new ArgumentOutOfRangeException(nameof(s), s.Kg, "Put down a positive amount");
+        // Putting down, on a pile already here or the first thing that makes one: one gate.
+        if (Conditions.PutDownRefusal(world, agent.Id, agent.Tile) is { } pileBarred) return pileBarred;
+        if (Items.Have(pack, s.Resource) <= 0) return new($"no {Names.Of(s.Resource)} to put down", new MissingResource(s.Resource, s.Kg));
+        return NotHeld(pack, s.Resource, s.Pieces, "your pack");
+    }
+
+    public static Refusal? Refusal(World world, Bury b)
+    {
+        if (Unfit(world, b, out var agent, out var pack) is { } unfit) return unfit;
+        if (b.Kg <= 0) throw new ArgumentOutOfRangeException(nameof(b), b.Kg, "Bury a positive amount");
+        if (Items.Resources[b.Resource].Category != ResourceCategory.Food) return new("only food is buried in the snow");
+        if (Ground.Underfoot(world, agent.Tile).SnowDepthM < Caches.Row(CacheKind.BuriedInSnow).BuryDepthM)
+            return new("the snow here is too thin to bury anything in");
+        double snowRoom = Caches.BuriedAt(world, agent.Tile) is CacheId buried
+            ? Caches.RoomKg(world.Caches[buried])
+            : Caches.Row(CacheKind.BuriedInSnow).CapacityKg;
+        if (snowRoom <= 0) return new("the snow cache here is full");
+        if (Items.Have(pack, b.Resource) <= 0) return new($"no {Names.Of(b.Resource)} to bury", new MissingResource(b.Resource, b.Kg));
+        return NotHeld(pack, b.Resource, b.Pieces, "your pack") ?? CacheRoomRefusal(pack, b.Resource, b.Pieces, snowRoom, "the snow cache here");
+    }
+
+    public static Refusal? Refusal(World world, DigOut d)
+    {
+        if (Unfit(world, d, out var agent, out _) is { } unfit) return unfit;
+        if (!Conditions.AnyBuriedAt(world, agent.Id, agent.Tile)) return new(NothingBuried);
+        return Conditions.CanDig(agent) ? null : new(NothingToDigWith, new MissingCapability(Capability.Digging));
+    }
+
+    public static Refusal? Refusal(World world, BreakFree f)
+    {
+        if (Unfit(world, f, out var agent, out _) is { } unfit) return unfit;
+        if (Carcasses.Find(world, agent.Tile, f.Carcass) is null) return new("no such carcass here");
+        var carcass = new LocationFeature(LocationFeatureKind.Carcass, agent.Tile, f.Carcass);
+        var conditions = Conditions.Of(world, agent.Id, carcass);
+        if (conditions.FirstOrDefault(c => c.Kind == ConditionKind.FrozenIn) is not { } frozenIn) return new(NotFrozenIn);
+        // Anything else in the way bars breaking it free as it bars butchering.
+        if (conditions.FirstOrDefault(c => c.Blocking && c.Kind != ConditionKind.FrozenIn) is { } other) return new(other.Reason!, other.Missing);
+        return frozenIn.Missing is { } missing ? new(NothingToBreakItFreeWith, missing) : null;
+    }
+
+    public static Refusal? Refusal(World world, BuryBody b)
+    {
+        if (Unfit(world, b, out var agent, out _) is { } unfit) return unfit;
+        if (!Remains.IsHumanBody(world, b.Body)) return new(NothingToBury);
+        // The run's outcome reads the player's body; a body fought over is left alone, as Remains.Hour leaves it.
+        if (Remains.PersonOf(b.Body) == AgentId.Player) return new(NotThePlayersBody, Never: true);
+        if (Remains.PersonOf(b.Body) is { } person && Combat.EncounterOf(world, person) != null) return new(FoughtOver);
+        if (agent.Tile != b.Body.Tile) return new(Conditions.OutOfReach);
+        // A grave is dug around bones frozen to the ground as on any other ground.
+        return Conditions.Of(world, agent.Id, b.Body).FirstOrDefault(c => c.Blocking && c.Kind != ConditionKind.FrozenIn) is { } barred
+            ? new(barred.Reason!, barred.Missing) : null;
+    }
+
+    public static Refusal? Refusal(World world, SearchBody sb)
+    {
+        if (Unfit(world, sb, out var agent, out _) is { } unfit) return unfit;
+        if (Remains.SearchableBody(world, sb.Body) is not { } dead) return new("no body to search");
+        if (Conditions.Refusal(world, agent.Id, LocationFeatures.OfAgent(world, dead.Id)) is { } barred) return barred;
+        return Remains.CarriesAnything(dead) ? null : new(Remains.NothingOnIt);
+    }
+
+    public static Refusal? Refusal(World world, RepairCache r)
+    {
+        if (Unfit(world, r, out var agent, out _) is { } unfit) return unfit;
+        if (CacheHere(world, agent, r.Cache) is not { } mend) return new("no such cache here");
+        if (!world.Caches[r.Cache].TornOpen) return new("it is not torn open");
+        return Conditions.Refusal(world, agent.Id, mend);
+    }
+
+    public static Refusal? Refusal(World world, PickUp u)
+    {
+        if (Unfit(world, u, out var agent, out var pack) is { } unfit) return unfit;
+        if (u.From is CacheId from)
+        {
+            if (u.Kg <= 0) throw new ArgumentOutOfRangeException(nameof(u), u.Kg, "Take a positive amount");
+            if (CacheHere(world, agent, from) is not { } takeFrom) return new("no such cache here");
+            if (Items.Have(world.Caches[from].Contents, u.Resource) <= 0) return new($"no {Names.Of(u.Resource)} in the {Names.Of(world.Caches[from].Kind)}");
+            return Conditions.Refusal(world, agent.Id, takeFrom) ?? NotHeld(world.Caches[from].Contents, u.Resource, u.Pieces, $"the {Names.Of(world.Caches[from].Kind)}")
+                ?? PackRoomRefusal(world.Caches[from].Contents, u.Resource, u.Pieces, pack);
+        }
+        if (u.Kg <= 0) throw new ArgumentOutOfRangeException(nameof(u), u.Kg, "Take a positive amount");
+        var pile = world.Tiles.GetValueOrDefault(agent.Tile)?.Pile;
+        if (pile == null || Items.Have(pile, u.Resource) <= 0) return new($"no {Names.Of(u.Resource)} in the pile here");
+        return Conditions.Refusal(world, agent.Id, LocationFeatures.PileAt(world, agent.Tile)!.Value) ?? NotHeld(pile, u.Resource, u.Pieces, "the pile here")
+            ?? PackRoomRefusal(pile, u.Resource, u.Pieces, pack);
+    }
+
+    public static Refusal? Refusal(World world, Wear w)
+    {
+        if (Unfit(world, w, out _, out var pack) is { } unfit) return unfit;
+        var gear = pack.Gear.FirstOrDefault(x => x.Kind == w.Gear);
+        if (gear == null) return new($"no {GearWords(w.Gear)} in your pack", new MissingGear(w.Gear));
+        return Items.Def(gear).Slot == null ? new($"{Items.Def(gear).Name} is not something to wear") : null;
+    }
+
+    public static Refusal? Refusal(World world, TakeOff t)
+    {
+        if (Unfit(world, t, out var agent, out _) is { } unfit) return unfit;
+        return agent.Body.Worn.Any(x => x.Kind == t.Gear) ? null : new($"you are not wearing {Names.GearWords(t.Gear)}");
+    }
+
+    public static Refusal? Refusal(World world, PutDownGear p)
+    {
+        if (Unfit(world, p, out var agent, out var pack) is { } unfit) return unfit;
+        if (p.Into is CacheId into)
+        {
+            if (CacheHere(world, agent, into) is not { } gearIn) return new("no such cache here");
+            if (Conditions.Refusal(world, agent.Id, gearIn) is { } gearInBarred) return gearInBarred;
+            if (!pack.Gear.Any(x => x.Kind == p.Gear)) return new($"no {GearWords(p.Gear)} in your pack", new MissingGear(p.Gear));
+            // The water the containers left can't hold goes in with it.
+            var down = MostWorn(pack, p.Gear);
+            double held = Items.Works(down) ? Items.Def(down).WaterLiters : 0;
+            double spill = Math.Max(0, Items.Have(pack, Resource.Water) - (Items.WaterCapacityL(pack) - held));
+            return Items.WeightKg(down) + spill > Caches.RoomKg(world.Caches[into]) + 1e-9
+                ? new($"no room in the {Names.Of(world.Caches[into].Kind)} for {GearWords(p.Gear)}") : null;
+        }
+        if (Conditions.PutDownRefusal(world, agent.Id, agent.Tile) is { } gearPileBarred) return gearPileBarred;
+        return pack.Gear.Any(x => x.Kind == p.Gear) ? null : new($"no {GearWords(p.Gear)} in your pack", new MissingGear(p.Gear));
+    }
+
+    public static Refusal? Refusal(World world, PickUpGear u)
+    {
+        if (Unfit(world, u, out var agent, out var pack) is { } unfit) return unfit;
+        if (u.From is CacheId from)
+        {
+            if (CacheHere(world, agent, from) is not { } gearFrom) return new("no such cache here");
+            if (LeastWorn(world.Caches[from].Contents, u.Gear) is not { } cached) return new($"no {GearWords(u.Gear)} in the {Names.Of(world.Caches[from].Kind)}");
+            return Conditions.Refusal(world, agent.Id, gearFrom) ?? GearRoomRefusal(pack, cached);
+        }
+        if (world.Tiles.GetValueOrDefault(agent.Tile)?.Pile is not { } gearPile || LeastWorn(gearPile, u.Gear) is not { } piled)
+            return new($"no {GearWords(u.Gear)} in the pile here");
+        if (Conditions.Refusal(world, agent.Id, LocationFeatures.PileAt(world, agent.Tile)!.Value) is { } takeBarred) return takeBarred;
+        return GearRoomRefusal(pack, piled);
     }
 
     /// True of any stock run out: a picked bush, a worked-out outcrop, a fallen tree broken up.
@@ -711,152 +781,204 @@ public static class Work
 
     // ---- the session ----
 
-    /// Starts work Refusal allowed. Instant work happens here.
-    public static WorkSession Begin(World world, Activity activity, List<WorldEvent> events)
+    /// What every Begin checks first: work starts only where its Refusal allowed it. Instant work happens in its Begin.
+    static Agent Starting(World world, Activity activity)
     {
-        if (Refusal(world, activity) is { } refused) throw new InvalidOperationException($"Work.Begin on a refused activity: {refused}");
-        var agent = world.Agent(activity.Who);
+        if (Survival.Activities.Of(activity).Refuses(world, activity) is { } refused) throw new InvalidOperationException($"Work.Begin on a refused activity: {refused}");
+        return world.Agent(activity.Who);
+    }
+
+    public static WorkSession Begin(World world, Gather g, List<WorldEvent> events) =>
+        new() { Activity = g, Pool = new PoolId(Starting(world, g).Tile, g.Pool) };
+
+    public static WorkSession Begin(World world, WalkAbout w, List<WorldEvent> events)
+    {
+        Starting(world, w);
+        return new WorkSession { Activity = w, TargetMinutes = WalkAboutMinutes };
+    }
+
+    public static WorkSession Begin(World world, Butcher b, List<WorldEvent> events)
+    {
+        var agent = Starting(world, b);
+        var c = Carcasses.Find(world, agent.Tile, b.Carcass)!;
+        c.Mode ??= b.Mode ?? ButcherMode.Careful;
+        return new WorkSession { Activity = b };
+    }
+
+    public static WorkSession Begin(World world, Eat e, List<WorldEvent> events)
+    {
+        var agent = Starting(world, e);
         var pack = Items.PackOf(agent)!;
         var body = agent.Body;
-        switch (activity)
+        var eaten = new Inventory();
+        // A cut of meat is eaten whole; the player's pieces are theirs to choose, anyone else's follow the eating order.
+        double kg = Items.Move(pack, eaten, e.Food, e.Kg, order: agent.Id == AgentId.Player ? null : Nausea.EatingOrder, chosen: e.Pieces);
+        var def = Items.Resources[e.Food];
+        double kcal = kg * def.KcalPerKg;
+        Body.Eat(body, kcal);
+        // Thawing and warming what was frozen takes the body's own heat.
+        Body.SpendKcal(body, ItemEffects.Freezing.EatKcalPerKg * ItemEffects.FrozenKg(eaten, e.Food));
+        body.HydrationMl = Math.Clamp(body.HydrationMl + kg * def.HydrationMlPerKg, 0, Body.MaxHydrationMl);
+        events.Add(new Ate(world.Minute, agent.Id, agent.Tile, e.Food, kg, kcal, Items.Count(eaten, e.Food)));
+        if (Nausea.AfterMeal(body, e.Food, eaten, world.Rng("eat", agent.Id)))
+            events.Add(new EffectStarted(world.Minute, agent.Id, agent.Tile, EffectKind.Nauseous));
+        return new WorkSession { Activity = e, TargetMinutes = EatMinutesOf(eaten, e.Food) };
+    }
+
+    public static WorkSession Begin(World world, UseRemedy u, List<WorldEvent> events)
+    {
+        var agent = Starting(world, u);
+        var (effect, wound) = Remedies.Use(agent.Body, Items.PackOf(agent)!, u);
+        events.Add(new UsedRemedy(world.Minute, agent.Id, agent.Tile, u.Remedy, wound, effect));
+        return new WorkSession { Activity = u, TargetMinutes = Remedies.DraughtOf(u.Remedy) != null ? DraughtMinutes : DressMinutes };
+    }
+
+    public static WorkSession Begin(World world, Drink d, List<WorldEvent> events)
+    {
+        var agent = Starting(world, d);
+        var pack = Items.PackOf(agent)!;
+        var body = agent.Body;
+        double room = (Body.MaxHydrationMl - body.HydrationMl) / 1000;
+        double liters = Math.Round(Math.Min(Math.Min(d.Liters, MaxDrinkLiters), room), 2);
+        var (from, stagnant) = DrinkSource(world, agent, pack);
+        if (from == DrinksFrom.Pack) liters = Items.Take(pack, Resource.Water, liters);
+        else if (from == DrinksFrom.Fire) liters = Stations.DrinkWater(world, agent, liters);
+        Body.Drink(body, liters * 1000);
+        // Cold water takes the edge off overheating.
+        if (Effects.Has(body, EffectKind.Hyperthermia))
+            Effects.Set(body, EffectKind.Hyperthermia, Effects.Severity(body, EffectKind.Hyperthermia) - 0.15 * (liters / 0.25));
+        events.Add(new Drank(world.Minute, agent.Id, agent.Tile, liters));
+        if (Nausea.AfterDrink(body, stagnant, liters, world.Rng("drink", agent.Id)))
+            events.Add(new EffectStarted(world.Minute, agent.Id, agent.Tile, EffectKind.Nauseous));
+        return new WorkSession { Activity = d, TargetMinutes = DrinkMinutes };
+    }
+
+    public static WorkSession Begin(World world, PourOut p, List<WorldEvent> events)
+    {
+        var agent = Starting(world, p);
+        events.Add(new PouredOut(world.Minute, agent.Id, agent.Tile, Items.Take(Items.PackOf(agent)!, Resource.Water, p.Liters)));
+        return new WorkSession { Activity = p };
+    }
+
+    public static WorkSession Begin(World world, PutDown s, List<WorldEvent> events)
+    {
+        var agent = Starting(world, s);
+        var pack = Items.PackOf(agent)!;
+        if (s.Into is CacheId into) PutIn(world, agent, pack, s.Resource, s.Kg, s.Pieces, into, events);
+        else
         {
-            case Gather g:
-                return new WorkSession { Activity = activity, Pool = new PoolId(agent.Tile, g.Pool) };
-            case WalkAbout:
-                return new WorkSession { Activity = activity, TargetMinutes = WalkAboutMinutes };
-            case Butcher b:
-                {
-                    var c = Carcasses.Find(world, agent.Tile, b.Carcass)!;
-                    c.Mode ??= b.Mode ?? ButcherMode.Careful;
-                    return new WorkSession { Activity = activity };
-                }
-            case Eat e:
-                {
-                    var eaten = new Inventory();
-                    // A cut of meat is eaten whole; the player's pieces are theirs to choose, anyone else's follow the eating order.
-                    double kg = Items.Move(pack, eaten, e.Food, e.Kg, order: agent.Id == AgentId.Player ? null : Nausea.EatingOrder, chosen: e.Pieces);
-                    var def = Items.Resources[e.Food];
-                    double kcal = kg * def.KcalPerKg;
-                    Body.Eat(body, kcal);
-                    // Thawing and warming what was frozen takes the body's own heat.
-                    Body.SpendKcal(body, ItemEffects.Freezing.EatKcalPerKg * ItemEffects.FrozenKg(Items.PiecesOf(eaten, e.Food)));
-                    body.HydrationMl = Math.Clamp(body.HydrationMl + kg * def.HydrationMlPerKg, 0, Body.MaxHydrationMl);
-                    events.Add(new Ate(world.Minute, agent.Id, agent.Tile, e.Food, kg, kcal, Items.Count(eaten, e.Food)));
-                    if (Nausea.AfterMeal(body, e.Food, eaten, world.Rng("eat", agent.Id)))
-                        events.Add(new EffectStarted(world.Minute, agent.Id, agent.Tile, EffectKind.Nauseous));
-                    return new WorkSession { Activity = activity, TargetMinutes = EatMinutesOf(eaten, e.Food) };
-                }
-            case UseRemedy u:
-                {
-                    var (effect, wound) = Remedies.Use(body, pack, u);
-                    events.Add(new UsedRemedy(world.Minute, agent.Id, agent.Tile, u.Remedy, wound, effect));
-                    return new WorkSession { Activity = activity, TargetMinutes = Remedies.DraughtOf(u.Remedy) != null ? DraughtMinutes : DressMinutes };
-                }
-            case Drink d:
-                {
-                    double room = (Body.MaxHydrationMl - body.HydrationMl) / 1000;
-                    double liters = Math.Round(Math.Min(Math.Min(d.Liters, MaxDrinkLiters), room), 2);
-                    var (from, stagnant) = DrinkSource(world, agent, pack);
-                    if (from == DrinksFrom.Pack) liters = Items.Take(pack, Resource.Water, liters);
-                    else if (from == DrinksFrom.Fire) liters = Stations.DrinkWater(world, agent, liters);
-                    Body.Drink(body, liters * 1000);
-                    // Cold water takes the edge off overheating.
-                    if (Effects.Has(body, EffectKind.Hyperthermia))
-                        Effects.Set(body, EffectKind.Hyperthermia, Effects.Severity(body, EffectKind.Hyperthermia) - 0.15 * (liters / 0.25));
-                    events.Add(new Drank(world.Minute, agent.Id, agent.Tile, liters));
-                    if (Nausea.AfterDrink(body, stagnant, liters, world.Rng("drink", agent.Id)))
-                        events.Add(new EffectStarted(world.Minute, agent.Id, agent.Tile, EffectKind.Nauseous));
-                    return new WorkSession { Activity = activity, TargetMinutes = DrinkMinutes };
-                }
-            case PourOut p:
-                events.Add(new PouredOut(world.Minute, agent.Id, agent.Tile, Items.Take(pack, Resource.Water, p.Liters)));
-                return new WorkSession { Activity = activity };
-            case PutDown { Into: CacheId into } s:
-                PutIn(world, agent, pack, s.Resource, s.Kg, s.Pieces, into, events);
-                return new WorkSession { Activity = activity };
-            case PutDown s:
-                {
-                    int had = Items.Count(pack, s.Resource);
-                    double kg = Items.Move(pack, Items.PileAt(world, agent.Tile, new Cause(agent.Id, $"put down by {Cause.Describe(world, agent.Id)}")), s.Resource, s.Kg, chosen: s.Pieces);
-                    events.Add(new PutOnPile(world.Minute, agent.Id, agent.Tile, s.Resource, kg, had - Items.Count(pack, s.Resource)));
-                    return new WorkSession { Activity = activity };
-                }
-            case PickUp u:
-                {
-                    Items.TakeFrom(world, agent.Id, u.From, u.Resource, u.Kg, events, pack, Items.RoomKg(pack, u.Resource), u.Pieces);
-                    return new WorkSession { Activity = activity };
-                }
-            case Bury b:
-                {
-                    var id = Caches.BuriedAt(world, agent.Tile) ?? Caches.Place(world, agent.Tile, CacheKind.BuriedInSnow, new Cause(agent.Id, $"buried by {Cause.Describe(world, agent.Id)}"));
-                    PutIn(world, agent, pack, b.Resource, b.Kg, b.Pieces, id, events);
-                    return new WorkSession { Activity = activity };
-                }
-            case RepairCache r:
-                Caches.Repair(world.Caches[r.Cache]);
-                return new WorkSession { Activity = activity };
-            case Wear w:
-                {
-                    var gear = pack.Gear.First(x => x.Kind == w.Gear);
-                    var slot = Items.Def(gear).Slot!.Value;
-                    pack.Gear.Remove(gear);
-                    foreach (var off in body.Worn.Where(x => Items.Def(x).Slot == slot).ToList())
-                    {
-                        body.Worn.Remove(off);
-                        pack.Gear.Add(off);
-                    }
-                    body.Worn.Add(gear);
-                    return new WorkSession { Activity = activity };
-                }
-            case TakeOff t:
-                {
-                    var off = body.Worn.First(x => x.Kind == t.Gear);
-                    body.Worn.Remove(off);
-                    Items.Receive(world, agent, new Inventory { Gear = [off] }, events);
-                    return new WorkSession { Activity = activity };
-                }
-            case PutDownGear p:
-                {
-                    var down = MostWorn(pack, p.Gear);
-                    pack.Gear.Remove(down);
-                    var into = p.Into is CacheId c ? world.Caches[c].Contents
-                        : Items.PileAt(world, agent.Tile, new Cause(agent.Id, $"put down by {Cause.Describe(world, agent.Id)}"));
-                    into.Gear.Add(down);
-                    // Water the containers left can't hold goes down with it.
-                    Items.Move(pack, into, Resource.Water, Math.Max(0, -Items.WaterRoomKg(pack)));
-                    return new WorkSession { Activity = activity };
-                }
-            case PickUpGear { From: CacheId from } u:
-                {
-                    var cached = world.Caches[from].Contents;
-                    var taken = LeastWorn(cached, u.Gear)!;
-                    cached.Gear.Remove(taken);
-                    pack.Gear.Add(taken);
-                    Caches.Tidy(world, from);
-                    return new WorkSession { Activity = activity };
-                }
-            case PickUpGear u:
-                {
-                    var pile = world.Tiles[agent.Tile].Pile!;
-                    var taken = LeastWorn(pile, u.Gear)!;
-                    pile.Gear.Remove(taken);
-                    pack.Gear.Add(taken);
-                    Items.TidyPile(world, agent.Tile);
-                    return new WorkSession { Activity = activity };
-                }
-            case Wash:
-                return new WorkSession { Activity = activity, TargetMinutes = WashMinutes };
-            case DigOut:
-                return new WorkSession { Activity = activity, TargetMinutes = DigMinutes(world, agent.Tile) };
-            case BreakFree f:
-                return new WorkSession { Activity = activity, TargetMinutes = BreakFreeMinutes(world, agent.Tile, f.Carcass) };
-            case BuryBody:
-                return new WorkSession { Activity = activity, TargetMinutes = BuryBodyMinutesWith(pack) };
-            case SearchBody:
-                return new WorkSession { Activity = activity, TargetMinutes = SearchBodyMinutes };
-            default:
-                throw new NotSupportedException($"{activity.GetType().Name} is not work");
+            int had = Items.Count(pack, s.Resource);
+            double kg = Items.Move(pack, Items.PileAt(world, agent.Tile, new Cause(agent.Id, $"put down by {Cause.Describe(world, agent.Id)}")), s.Resource, s.Kg, chosen: s.Pieces);
+            events.Add(new PutOnPile(world.Minute, agent.Id, agent.Tile, s.Resource, kg, had - Items.Count(pack, s.Resource)));
         }
+        return new WorkSession { Activity = s };
+    }
+
+    public static WorkSession Begin(World world, PickUp u, List<WorldEvent> events)
+    {
+        var agent = Starting(world, u);
+        var pack = Items.PackOf(agent)!;
+        Items.TakeFrom(world, agent.Id, u.From, u.Resource, u.Kg, events, pack, Items.RoomKg(pack, u.Resource), u.Pieces);
+        return new WorkSession { Activity = u };
+    }
+
+    public static WorkSession Begin(World world, Bury b, List<WorldEvent> events)
+    {
+        var agent = Starting(world, b);
+        var id = Caches.BuriedAt(world, agent.Tile) ?? Caches.Place(world, agent.Tile, CacheKind.BuriedInSnow, new Cause(agent.Id, $"buried by {Cause.Describe(world, agent.Id)}"));
+        PutIn(world, agent, Items.PackOf(agent)!, b.Resource, b.Kg, b.Pieces, id, events);
+        return new WorkSession { Activity = b };
+    }
+
+    public static WorkSession Begin(World world, RepairCache r, List<WorldEvent> events)
+    {
+        Starting(world, r);
+        Caches.Repair(world.Caches[r.Cache]);
+        return new WorkSession { Activity = r };
+    }
+
+    public static WorkSession Begin(World world, Wear w, List<WorldEvent> events)
+    {
+        var agent = Starting(world, w);
+        var pack = Items.PackOf(agent)!;
+        var body = agent.Body;
+        var gear = pack.Gear.First(x => x.Kind == w.Gear);
+        var slot = Items.Def(gear).Slot!.Value;
+        pack.Gear.Remove(gear);
+        foreach (var off in body.Worn.Where(x => Items.Def(x).Slot == slot).ToList())
+        {
+            body.Worn.Remove(off);
+            pack.Gear.Add(off);
+        }
+        body.Worn.Add(gear);
+        return new WorkSession { Activity = w };
+    }
+
+    public static WorkSession Begin(World world, TakeOff t, List<WorldEvent> events)
+    {
+        var agent = Starting(world, t);
+        var off = agent.Body.Worn.First(x => x.Kind == t.Gear);
+        agent.Body.Worn.Remove(off);
+        Items.Receive(world, agent, new Inventory { Gear = [off] }, events);
+        return new WorkSession { Activity = t };
+    }
+
+    public static WorkSession Begin(World world, PutDownGear p, List<WorldEvent> events)
+    {
+        var agent = Starting(world, p);
+        var pack = Items.PackOf(agent)!;
+        var down = MostWorn(pack, p.Gear);
+        pack.Gear.Remove(down);
+        var into = p.Into is CacheId c ? world.Caches[c].Contents
+            : Items.PileAt(world, agent.Tile, new Cause(agent.Id, $"put down by {Cause.Describe(world, agent.Id)}"));
+        into.Gear.Add(down);
+        // Water the containers left can't hold goes down with it.
+        Items.Move(pack, into, Resource.Water, Math.Max(0, -Items.WaterRoomKg(pack)));
+        return new WorkSession { Activity = p };
+    }
+
+    public static WorkSession Begin(World world, PickUpGear u, List<WorldEvent> events)
+    {
+        var agent = Starting(world, u);
+        var pack = Items.PackOf(agent)!;
+        if (u.From is CacheId from)
+        {
+            var cached = world.Caches[from].Contents;
+            var taken = LeastWorn(cached, u.Gear)!;
+            cached.Gear.Remove(taken);
+            pack.Gear.Add(taken);
+            Caches.Tidy(world, from);
+        }
+        else
+        {
+            var pile = world.Tiles[agent.Tile].Pile!;
+            var taken = LeastWorn(pile, u.Gear)!;
+            pile.Gear.Remove(taken);
+            pack.Gear.Add(taken);
+            Items.TidyPile(world, agent.Tile);
+        }
+        return new WorkSession { Activity = u };
+    }
+
+    public static WorkSession Begin(World world, Wash w, List<WorldEvent> events)
+    {
+        Starting(world, w);
+        return new WorkSession { Activity = w, TargetMinutes = WashMinutes };
+    }
+
+    public static WorkSession Begin(World world, DigOut d, List<WorldEvent> events) =>
+        new() { Activity = d, TargetMinutes = DigMinutes(world, Starting(world, d).Tile) };
+
+    public static WorkSession Begin(World world, BreakFree f, List<WorldEvent> events) =>
+        new() { Activity = f, TargetMinutes = BreakFreeMinutes(world, Starting(world, f).Tile, f.Carcass) };
+
+    public static WorkSession Begin(World world, BuryBody b, List<WorldEvent> events) =>
+        new() { Activity = b, TargetMinutes = BuryBodyMinutesWith(Items.PackOf(Starting(world, b))!) };
+
+    public static WorkSession Begin(World world, SearchBody s, List<WorldEvent> events)
+    {
+        Starting(world, s);
+        return new WorkSession { Activity = s, TargetMinutes = SearchBodyMinutes };
     }
 
     /// One minute of work lived. Returns why to stop, if anything: done, nothing left, a body that can no longer do it, or too dark for the next minute -
@@ -894,7 +1016,7 @@ public static class Work
                                 {
                                     if (!Items.IsDiscrete(r))
                                     {
-                                        Items.Add(got, r, kg * yieldFactor);
+                                        Items.Add(got, r, kg * yieldFactor, Wetness.Effects(Ground.FoundWater(world, agent.Tile, r, kg)));
                                         s.Finds.Add(new Find(world.Minute, r, kg * yieldFactor));
                                         continue;
                                     }
@@ -902,7 +1024,7 @@ public static class Work
                                     if (pieceRng.NextDouble() < yieldFactor - pieces) pieces++;
                                     for (int i = 0; i < pieces; i++)
                                     {
-                                        Items.AddPiece(got, r, kg);
+                                        Items.AddPiece(got, r, kg, Wetness.Effects(Ground.FoundWater(world, agent.Tile, r, kg)));
                                         s.Finds.Add(new Find(world.Minute, r, kg));
                                     }
                                 }

@@ -75,6 +75,7 @@ public sealed class World
     public SortedSet<Tutorial>? Tutorials { get; set; }
     /// Owned by Pools.
     internal Dictionary<TileId, IReadOnlyList<PoolDef>>? PoolCache;
+    internal readonly Dictionary<TileId, SmallGameMix?> SmallGameCache = [];
     /// Read by the food chain bench (IntakeSinkTests); null in play, never saved.
     internal IIntakeSink? Intake;
     /// Every event Journal.File passes, for the CLI's --dev record; null in play, never saved.
@@ -132,7 +133,6 @@ public sealed class World
         world.Agents[AgentId.Player] = NewPlayer(world);
         Survival.Shelters.Place(world, map.Camp, Survival.Shelters.CampOverhang);
         Survival.Shelters.PlaceBedding(world, map.Camp, BeddingKind.Camp, new Cause(null, Items.StartingCampCause));
-        Items.LayStartingCamp(world, map.Camp);
         Map.PlaceSiteShelters(world);
         Survival.Caches.PlaceSites(world);
         beforeAnimals?.Invoke(world);

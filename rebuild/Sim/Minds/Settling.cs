@@ -5,7 +5,7 @@ namespace Survival;
 /// march is the pass's own: the world holds the pass only while it runs, so none of it reaches the player's game or a save.
 public sealed class SettlingPass
 {
-    public const int People = 20, Days = 10;
+    public const int People = 20, Days = 3;
     public const int SmallestHousehold = 2, LargestHousehold = 4;
     const double HouseholdOpinion = 0.8;
     const int RouteAgeMinutes = 120;
@@ -47,7 +47,7 @@ public sealed class SettlingPass
         if (lengthMinutes < 1) throw new ArgumentOutOfRangeException(nameof(lengthMinutes), lengthMinutes, "A settling pass lasts at least a minute");
         if (world.Settling != null) throw new InvalidOperationException("A settling pass is already under way in this world");
         Agents.Remove(world, AgentId.Player);
-        (world.PlayerBeganMinute, world.WeatherCache) = (world.Minute + lengthMinutes, null);
+        world.PlayerBeganMinute = world.Minute + lengthMinutes;
         var pass = new SettlingPass(world, lengthMinutes, atCamp);
         var camp = Map.Of(world).Camp;
         var ids = Enumerable.Range(0, people).Select(_ => Npc.Spawn(world, camp, camp)).ToList();
@@ -97,7 +97,7 @@ public sealed class SettlingPass
     {
         if (world.Settling != this) throw new InvalidOperationException("This settling pass has finished");
         LengthMinutes = ElapsedMinutes;
-        (world.PlayerBeganMinute, world.WeatherCache) = (world.Minute, null);
+        world.PlayerBeganMinute = world.Minute;
     }
 
     /// The player's game begins: they and the people with them arrive at the camp as in any new game.

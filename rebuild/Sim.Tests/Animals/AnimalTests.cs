@@ -325,13 +325,14 @@ public class AnimalTests(ITestOutputHelper output)
         var w = FoodTests.Pasture();
         var tile = new TileId(20, 1);
         var bison = Animals.Spawn(w, Species.Bison, tile, 1);
-        var deer = Animals.Spawn(w, Species.Caribou, tile, 1);
+        var deer = Animals.Spawn(w, Species.Megaloceros, tile, 1);
         foreach (var a in bison.In(w).Concat(deer.In(w))) TestKit.SetHunger(a, 1.0);
         Sim.Advance(w, 30);
         var pool = new PoolId(tile, 0);
-        Assert.True(Pools.GrazedLevel(w, pool, Resource.Tinder) > 0);   // bison: grass
-        Assert.True(Pools.GrazedLevel(w, pool, Resource.Usnea) > 0);    // caribou: lichen
+        Assert.True(Pools.GrazedLevel(w, pool, Pasture.Grass) > 0);     // bison: grass
+        Assert.True(Pools.GrazedLevel(w, pool, Pasture.Shrub) > 0);     // megaloceros: shrub
         Assert.Equal(0, Pools.GrazedLevel(w, pool, Resource.Berries));  // nobody here eats berries
+        Assert.Equal(0, Pools.GrazedLevel(w, pool, Resource.Usnea));    // nor any item a person forages
     }
 
     // ---- old bugs fixed ----
@@ -740,8 +741,8 @@ public class AnimalTests(ITestOutputHelper output)
         var caribou = w.Agent(id[0]);
         var mind = caribou.Mind;
         caribou.Body.HydrationMl = 0.3 * Body.MaxHydrationMlOf(caribou.Body);
-        for (int i = 0; i < 60 && !(mind.Plan is { Goal: Goal.Water } && mind.Route.Count >= 3); i++) Idle(w, 1);
-        Assert.True(mind.Plan is { Goal: Goal.Water } && mind.Route.Count >= 3, $"no walk to water: {mind.Plan}");
+        for (int i = 0; i < 60 && !(mind.Plan is { Goal.Kind: GoalKind.Water } && mind.Route.Count >= 3); i++) Idle(w, 1);
+        Assert.True(mind.Plan is { Goal.Kind: GoalKind.Water } && mind.Route.Count >= 3, $"no walk to water: {mind.Plan}");
         var route = mind.Route.ToList();
         var water = TestKit.PlanTarget(caribou);
         var start = caribou.Tile;

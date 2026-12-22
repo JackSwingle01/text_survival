@@ -7,7 +7,7 @@ namespace Survival.Web.Tests;
 /// gate and from Sim's own contracts, not from the view code.
 public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
 {
-    const int Seed = 1;
+    const int Seed = 1, CalmSeed = 2;
 
     static ViewDto Parse(string json) => JsonSerializer.Deserialize(json, HostJson.Default.ViewDto)!;
 
@@ -55,10 +55,14 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         var v = Parse(h.View());
         var wouldYou = v.LocationFeatures.SelectMany(t => t.Menu).Single(x => x.Kind == "work");
 
-        var page = band.Jobs.SelectMany(j => j.Choices.Count == 0 ? [j.Label] : j.Choices.Select(c => $"{j.Label} {Names.A(Names.Lower(c.Name))}"));
+        var page = band.Jobs.SelectMany(j => j.Choices.Count == 0 ? [j.Label] : j.Choices.Select(c => $"{j.Label} {Names.A(Names.Lower(c.Name))}")).ToList();
+        // "Would you...?" names each job's amount after a colon: its default, then twice that.
+        var offered = wouldYou.Variants!.Select(x => x.Label.Split(':')[0]).Distinct();
 
-        Assert.Equal(page, wouldYou.Variants!.Select(x => x.Label));
-        Assert.Contains(band.Jobs, j => j.Kind == "Build" && j.Choices.Any(c => c.Id == "lean_to"));
+        Assert.Equal(page, offered);
+        Assert.Contains(band.Jobs, j => j.Id == "build" && j.Choices.Any(c => c.Id == "lean_to"));
+        // Its default is the store full for everyone who keeps the asker's camp: the player and the companion.
+        Assert.Contains(wouldYou.Variants!, x => x.Label == "Fetch water: " + AskableJobs.Amount(2 * Npc.WaterStockL, "L"));
     }
 
     /// The companion at camp offers the proposals: each, taken, ends at once with its answer as a line in the log.
@@ -309,7 +313,63 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         var company = Assert.Single(v.Vitals, x => x.Stat == "company");
         Assert.Equal(0.4, company.Pct, 3);
         Assert.Equal((Priorities.CompanyWantPct, Priorities.CompanyNeedPct), (company.WantPct, company.NeedPct));
-        Assert.All(v.Vitals.Where(x => x.Stat != "company"), x => Assert.Null(x.WantPct));
+        Assert.All(v.Vitals.Where(x => x.Stat is not ("company" or "rest")), x => Assert.Null(x.WantPct));
+    }
+
+    /// The rest bar falls along the Sim's own tiredness lines, not straight to the full hour, and carries its Want and Need lines
+    /// so the page's colour turns where the Sim's does: amber past Want, red past Need.
+    [Theory]
+    [InlineData("0h", 1.0, "")]
+    [InlineData("want", 0.5, "")]
+    [InlineData("need", 0.35, "low")]
+    [InlineData("24h", 0.2833, "crit")]
+    [InlineData("36h", 0.15, "crit")]
+    public void The_rest_bar_falls_along_the_sims_tiredness_lines(string awake, double shown, string level)
+    {
+        var human = SpeciesTable.Of(Species.Human);
+        double debt = awake switch
+        {
+            "want" => SleepDebt.WakingDayMinutes(human),
+            "need" => SleepDebt.OnsetMinutes(human),
+            _ => double.Parse(awake.TrimEnd('h'), System.Globalization.CultureInfo.InvariantCulture) * 60,
+        };
+        var h = new GameHost();
+        h.NewGame(Seed);
+        h.World.Agent(AgentId.Player).Body.SleepDebtMinutes = debt;
+        var v = Parse(h.View());
+        var rest = Assert.Single(v.Vitals, x => x.Stat == "rest");
+        Assert.Equal(shown, rest.Pct, 3);
+        Assert.Equal(rest.Pct, v.Body.RestedPct);
+        string Level(double pct) => pct < rest.NeedPct ? "crit" : pct < rest.WantPct ? "low" : "";
+        Assert.Equal(level, Level(rest.Pct));
+    }
+
+    /// Loneliness costs nothing above the Want line, so the chip shows only once the drain alone takes company under it;
+    /// the same hour beside someone fills it instead, and no chip shows.
+    [Theory]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    public void Alone_under_the_want_line_shows_the_lonely_chip_and_with_company_none(bool withCompany, bool lonely)
+    {
+        var h = new GameHost();
+        h.NewGame(Seed);
+        var player = h.World.Agent(AgentId.Player);
+        foreach (var other in h.World.Agents.Values.Where(a => !a.Mind.FromInput && a.Species == Species.Human).Select(a => a.Id).ToList()) Agents.Remove(h.World, other);
+        if (withCompany) Npc.Spawn(h.World, player.Tile);
+        player.Body.CompanyPct = Priorities.CompanyWantPct + 0.01;
+        Assert.DoesNotContain(Parse(h.View()).Alerts, a => a.Id == "lonely");
+
+        Sim.Step(h.World, new Wait(AgentId.Player), 60);
+
+        Assert.Equal(lonely, player.Body.CompanyPct < Priorities.CompanyWantPct);
+        var chips = Parse(h.View()).Alerts.Where(a => a.Id == "lonely");
+        if (!lonely) Assert.Empty(chips);
+        else
+        {
+            var chip = Assert.Single(chips);
+            Assert.Equal("Lonely", chip.Text);
+            Assert.Equal("Sleep is less restful", chip.Lines[^1]);
+        }
     }
 
     /// The food bar's tooltip shows the muscle beside the fat, and an impaired chip names what holds it down, each
@@ -543,6 +603,16 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         var spent = new GameHost(); spent.NewGame(Seed);
         var s = Parse(Scenarios.Apply(spent, "spent"));
         Assert.Contains(s.Body.Effects, e => e.Name == "Tired" && e.Severity > 0.5);
+    }
+
+    /// The deprived scenario is hungry and thirsty near full with nothing else wrong, for the shot that shows the map in colour.
+    [Fact]
+    public void The_deprived_scenario_is_hungry_and_thirsty_and_nothing_else()
+    {
+        var h = new GameHost(); h.NewGame(Seed);
+        var d = Parse(Scenarios.Apply(h, "deprived"));
+        Assert.Equal(["Hungry", "Thirsty"], d.Body.Effects.Select(e => e.Name).Order());
+        Assert.All(d.Body.Effects, e => Assert.True(e.Severity > 0.95, $"{e.Name} {e.Severity}"));
     }
 
     /// A cleanser is offered for the festering cut with what it would do, and the body screen shows its infection.
@@ -1314,7 +1384,7 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
     public void A_trodden_tile_shows_on_the_map_and_in_signs_and_is_remembered_out_of_sight()
     {
         var h = new GameHost();
-        h.NewGame(Seed);
+        h.NewGame(CalmSeed);
         var w = h.World;
         var p = w.Agent(AgentId.Player);
         var t = InSightOfPlayer(w);
@@ -1596,6 +1666,51 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         Assert.Equal(0, v.Clock.DaylightLevel);
         Assert.Equal(0, v.Clock.DaylightLeftMinutes);
         Assert.Null(Sim.Refusal(h.World, new Make(AgentId.Player, "crude_edge")));
+        var pit = h.World.Fires.Values.Single();
+        PlaceMarkDto Mark() => Parse(h.View()).Map.Places.Single(p => p.Fire != null);
+        Assert.True(Mark().FireBurns);
+        (pit.HasEmbers, pit.EmberHoursRemaining) = (true, 1);
+        Assert.Equal(("Embers", false), (Mark().Fire, Mark().FireBurns));
+    }
+
+    /// A lit torch is told of the player and of whoever they see carrying one now, never of someone out of sight: the map
+    /// lights its carrier.
+    [Fact]
+    public void A_lit_torch_is_told_of_whoever_is_seen_carrying_it()
+    {
+        var h = new GameHost();
+        h.NewGame(Seed);
+        Assert.False(Parse(h.View()).HoldsLitTorch);
+        var v = Parse(Scenarios.Apply(h, "torchlight"));
+        Assert.True(v.HoldsLitTorch);
+        Assert.DoesNotContain(v.Map.Sightings, s => s.HoldsLitTorch);
+
+        var w = h.World;
+        var me = w.Agent(AgentId.Player);
+        var companion = w.Agents.Values.First(a => a.Species == Species.Human && a.Id != AgentId.Player);
+        Assert.Equal(me.Tile, companion.Tile);
+        w.Fires.Values.Single(f => f.CarriedBy == AgentId.Player).CarriedBy = companion.Id;
+        v = Parse(h.View());
+        Assert.False(v.HoldsLitTorch);
+        var carrier = Assert.Single(v.Map.Sightings, s => s.HoldsLitTorch);
+        Assert.Equal((me.Tile.X, me.Tile.Y), (carrier.X, carrier.Y));
+
+        Run(h, v.Walk.First(x => x.Refused == null));
+        var inView = Sight.InView(w, me).ToHashSet();
+        companion.Tile = Enumerable.Range(0, Map.Of(w).Width).Select(x => new TileId(x, 0)).First(t => !inView.Contains(t));
+        Assert.True(Fire.HoldsLitTorch(w, companion.Id));
+        Assert.DoesNotContain(Parse(h.View()).Map.Sightings, s => s.HoldsLitTorch);
+    }
+
+    /// Frostbite is told in the journal, so its line needs an icon like any other: without one, the act that brought it threw.
+    [Fact]
+    public void Frostbite_is_a_journal_line_with_an_icon()
+    {
+        var h = new GameHost();
+        h.NewGame(Seed);
+        var me = h.World.Agent(AgentId.Player);
+        var told = Narration.ForPlayer(h.World, new Frostbitten(h.World.Minute, me.Id, me.Tile, "Left Arm", InjurySite.Hand));
+        Assert.Equal(("bad", "ui/effects"), Words.Log(told!) is var line ? (line.Kind, line.Icon) : default);
     }
 
     /// The buried scenario opens on a found stock under the snow: its line says buried, and digging out is its action.

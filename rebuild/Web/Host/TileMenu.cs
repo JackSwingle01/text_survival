@@ -46,7 +46,7 @@ static class TileMenu
             var p = Priorities.Of(w, a.Id);
             var wants = Enum.GetValues<Stat>().Where(s => p[s] >= Priority.Want).OrderByDescending(s => p[s]).ThenBy(s => s).ToList();
             entries.Add(new(new("ui/target", "Wants", wants.Count == 0 ? "Nothing pressing" : null),
-                [.. wants.Select(s => new SheetFactDto(NeedIcon(Goals.Of(s)), Names.Cap(BandWords.Need(Goals.Of(s))), HowBadly(p[s])))]));
+                [.. wants.Select(s => new SheetFactDto(NeedIcon(s), Names.Cap(BandWords.Need(s)), HowBadly(p[s])))]));
             entries.Add(One("shelter", "Camp", mind.Camp is not TileId c ? "None" : c == a.Tile ? "Here" : Away(w, a, c)));
         }
         else
@@ -57,7 +57,7 @@ static class TileMenu
             if (mind.Camp is TileId den) entries.Add(One("danger", "Den", den == a.Tile ? "Here" : Away(w, a, den)));
         }
         if (mind.Plan is { } plan)
-            entries.Add(new(new(NeedIcon(plan.Goal), "Plan", $"For {BandWords.Need(plan.Goal)}"), [
+            entries.Add(new(new(NeedIcon(plan.Goal), "Plan", $"For {BandWords.For(w, plan.Goal)}"), [
                 new("ui/clock", "Time", $"{Names.Hours((w.Minute - plan.StartedMinute) / 60.0)} of {Names.Hours(plan.TimeLimitMinutes / 60.0)}"),
                 .. mind.Steps.Take(4).Select(step => StepFact(w, a, step, plan)),
             ]));
@@ -77,7 +77,7 @@ static class TileMenu
     {
         Priority.Critical => "Urgent",
         Priority.Need => "Strong",
-        _ => "Mild",
+        Priority.Want or Priority.None => "Mild",
     };
 
     /// A tile as someone's mind holds it, from where they stand: here, their camp, or its ground and how far off which way.
@@ -89,16 +89,24 @@ static class TileMenu
         return $"{Names.Cap(Names.TerrainOf(Map.Of(w), t, w.Minute))}, {tiles} {(tiles == 1 ? "tile" : "tiles")} {Names.Of(Map.HeadingTo(a.Tile, t))}";
     }
 
-    static string NeedIcon(Goal g) => g switch
+    static string NeedIcon(Goal g) => g.Asked ? "ui/project" : g.Kind switch
     {
-        Goal.Warmth => "ui/temperature",
-        Goal.Water or Goal.Dirty => "ui/water",
-        Goal.Food => "ui/food",
-        Goal.Rest => "ui/moon",
-        Goal.Health => "ui/medicine",
-        Goal.Company => "ui/company",
-        Goal.Job => "ui/project",
-        Goal.Kit => "ui/gear",
-        _ => throw new ArgumentOutOfRangeException(nameof(g), g, null),
+        GoalKind.Warmth => "ui/temperature",
+        GoalKind.Water or GoalKind.Dirty => "ui/water",
+        GoalKind.Food => "ui/food",
+        GoalKind.Rest => "ui/moon",
+        GoalKind.Health => "ui/medicine",
+        GoalKind.Company => "ui/company",
+        GoalKind.Store => g.Store switch
+        {
+            StoreKind.Water => "ui/water",
+            StoreKind.Food => "ui/food",
+            StoreKind.Fuel => "ui/temperature",
+            StoreKind.Materials or null => "ui/project",
+        },
+        GoalKind.Upkeep or GoalKind.Kit => "ui/gear",
+        GoalKind.March or GoalKind.Make or GoalKind.Explore => "ui/project",
     };
+
+    static string NeedIcon(Stat s) => NeedIcon(Goals.Of(s));
 }

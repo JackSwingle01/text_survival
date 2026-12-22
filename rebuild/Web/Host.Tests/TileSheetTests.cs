@@ -633,7 +633,7 @@ public class TileSheetTests
     public void Every_step_and_activity_has_an_icon()
     {
         foreach (var step in Enum.GetValues<StepVerb>())
-            Assert.NotNull(Words.ActivityIcon(new Sighting(default, Species.Wolf, 1, 0) { Goal = Goal.Food, Step = step }));
+            Assert.NotNull(Words.ActivityIcon(new Sighting(default, Species.Wolf, 1, 0) { Goal = GoalKind.Food, Step = step }));
         foreach (var def in Activities.All) Assert.NotEmpty(Words.ActivityIcon(def.Save));
     }
 
@@ -647,6 +647,18 @@ public class TileSheetTests
         Assert.Equal([($"You took from {their} pile", (long?)w.Minute - 29), ($"You fed the fire at {their} camp", w.Minute - 30)],
             opinion.Causes.Select(c => (c.Label, c.Minute)));
         Assert.Contains("\"opinion\":{\"value\":", h.View());
+    }
+
+    /// Something given to her by hand is one of her causes too, said as the gift.
+    [Fact]
+    public void A_person_you_gave_to_names_the_gift()
+    {
+        var (h, w, p, her) = Fed();
+        Opinion.Write(her, p, OpinionWriters.GaveMe, w.Minute - 2);
+        Opinion.Write(her, p, OpinionWriters.GaveWhatINeeded, w.Minute - 1);
+        var them = her.Body.Sex == Sex.Female ? "her" : "him";
+        Assert.Equal([$"You gave {them} what was needed", $"You gave {them} something"],
+            Entry(Menu(h, p.Tile), her).Opinion!.Causes.Take(2).Select(c => c.Label));
     }
 
     /// The other side of the scale: a fight leaves the opinion below zero, said as the fight.

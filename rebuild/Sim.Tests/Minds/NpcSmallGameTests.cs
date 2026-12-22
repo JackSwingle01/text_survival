@@ -33,7 +33,7 @@ public class NpcSmallGameTests
         for (int dx = -NoForageTiles; dx <= NoForageTiles; dx++)
             for (int dy = -NoForageTiles; dy <= NoForageTiles; dy++)
                 if (m.InBounds(new TileId(marsh.X + dx, marsh.Y + dy))) w.PoolCache[new TileId(marsh.X + dx, marsh.Y + dy)] = [];
-        while (!Weather.IsTwilight(w.Minute) || Work.TooDarkToWork(w, npc)) w.Minute += 10;
+        while (!Sun.IsNearHorizon(w.Minute) || Work.TooDarkToWork(w, npc)) w.Minute += 10;
         npc.Body.CaloriesKcal = 0;
         return (w, npc, marsh);
     }

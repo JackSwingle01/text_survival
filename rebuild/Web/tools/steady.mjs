@@ -11,9 +11,20 @@ export const REGIONS = { top: '#top', map: '#mapArea', panels: '#panels', dock: 
  *  the map canvas's centre, where the world's origin is drawn (page px), the player's and the picked tile, what
  *  covers the map, and whether a walk is drawn. Also every layout shift, and every press: the drawer or act a click
  *  reached, and each verb sent to the game. */
-/** A key as the coverage names it: the arrows as one, the digits as one. */
-export const keyName = (k) =>
-  /^Arrow/.test(k) ? 'arrow' : /^[1-9]$/.test(k) ? 'digit' : k === ' ' ? 'space' : k.toLowerCase();
+/** A key press as the coverage names it: the walk letters as one, the arrows as one, the digits as one, and a chord by
+ *  its letter. It runs in the page too, so it calls nothing of this file's. */
+export const keyName = ({ key, ctrlKey, metaKey }) =>
+  ctrlKey || metaKey
+    ? `ctrl+${key.toLowerCase()}`
+    : /^Arrow/.test(key)
+      ? 'arrow'
+      : /^[wasd]$/i.test(key)
+        ? 'walk'
+        : /^[1-9]$/.test(key)
+          ? 'digit'
+          : key === ' '
+            ? 'space'
+            : key.toLowerCase();
 
 export const RECORDER = `(() => {
   const keyName = ${keyName};
@@ -36,8 +47,8 @@ export const RECORDER = `(() => {
     pressed(v ? 'verb:' + v.kind : b.dataset.open ? 'open:' + b.dataset.open.replace(/:.*/, '') : b.dataset.act ? 'act:' + b.dataset.act
       : b.dataset.mins ? 'pick:minutes' : b.dataset.focus ? 'pick:focus' : 'act:vitals');
   }, true);
-  addEventListener('keydown', e => { if (window.ui?.S?.view) pressed('key:' + keyName(e.key)); }, true);
-  // A drag or a zoom on the map moves the camera because the player asked: the step's frames say so (measure).
+  addEventListener('keydown', e => { if (window.ui?.S?.view) pressed('key:' + keyName(e)); }, true);
+  // A drag, a zoom or a held arrow on the map moves the camera because the player asked: the step's frames say so (measure).
   const asked = what => { rec.asked = rec.step; once(what); };
   addEventListener('wheel', e => { if (e.target.id === 'world') asked('gesture:zoom'); }, true);
   addEventListener('pointermove', e => { if (e.target.id === 'world' && e.buttons) asked('gesture:drag'); }, true);
@@ -46,6 +57,7 @@ export const RECORDER = `(() => {
   (function tick(t) {
     requestAnimationFrame(tick);
     const S = window.ui?.S, map = window.ui?.map; if (!S?.view || !map) return;
+    if (map.panning()) rec.asked = rec.step;
     const tipEl = document.getElementById('ftip'); if (tipEl && !tipEl.hidden) once('tip');
     // Every verb the page sends the game, however it was pressed (a key, the fight grid), as a press of its kind.
     const c = window.ui.client;
@@ -57,7 +69,7 @@ export const RECORDER = `(() => {
     const f = { step: rec.step,
       boxes: Object.fromEntries(Object.entries(REGIONS).map(([k, sel]) => [k, box(sel)])),
       centre: w && [w[0] + w[2] / 2, w[1] + w[3] / 2], world: o && w && [Math.round(w[0] + o.x), Math.round(w[1] + o.y)],
-      player: tile(p), picked: tile(S.selected), at: p.x + ',' + p.y, walking: !!S.walking, asked: rec.asked === rec.step,
+      player: tile(p), picked: tile(S.selected), panned: map.panned(), at: p.x + ',' + p.y, walking: !!S.walking, asked: rec.asked === rec.step,
       covers: ['drawer', 'tcard', 'status', 'combatside'].map(shown).filter(Boolean) };
     const key = JSON.stringify(f);
     if (key !== last) { last = key; rec.frames.push({ t, ...f }); }
@@ -96,7 +108,8 @@ function boxChange(name, a, b) {
 
 /** The verdicts for one scene (one page load): per step, its layout shifts, the boxes that changed and how the camera
  *  moved, with the problems each check found; and the scene's layout shift score. A step that walks may move the
- *  camera (the one exception to the lazy camera); its smoothness is reported, not judged. */
+ *  camera (the one exception to the lazy camera) after the walker only, and leaves no tile picked; one begun on a panned
+ *  map brings it back to the player without going back on itself. Its smoothness is reported, not judged. */
 export function measure({ frames, shifts }) {
   const steps = [];
   for (const f of frames) {
@@ -135,22 +148,49 @@ export function measure({ frames, shifts }) {
     const walked = fs.some((f) => f.walking) || first.at !== end.at,
       asked = fs.some((f) => f.asked);
     let camera = travel < 2 ? 'still' : `moved ${Math.round(travel)} px`;
-    if (walked) camera += ` (a walk; biggest step in one frame ${Math.round(jump)} px)`;
-    else if (asked) {
+    if (walked) {
+      camera += ` (a walk; biggest step in one frame ${Math.round(jump)} px)`;
+      // Once landed, the camera only finishes its glide after the walker: any way back is a second motion.
+      // Its heading is its last move while walking: before that it may have come round to centre the walker.
+      const landed = fs.findLast((f) => f.walking),
+        before = landed && fs.findLast((f) => f.walking && Math.hypot(...own(f, landed)) >= 1);
+      if (before) {
+        const heading = own(before, landed),
+          after = own(landed, end),
+          back = -(heading[0] * after[0] + heading[1] * after[1]) / Math.hypot(...heading);
+        if (back >= 2) problems.push(`camera: turned back ${Math.round(back)} px once the walk landed`);
+      }
+      if (first.panned && travel >= 2) {
+        let farthest = 0,
+          back = 0;
+        for (const f of fs) {
+          const [x, y] = own(first, f),
+            along = (x * net[0] + y * net[1]) / travel;
+          farthest = Math.max(farthest, along);
+          back = Math.max(back, farthest - along);
+        }
+        if (back > 2) problems.push(`camera: went back ${Math.round(back)} px on its way to the player`);
+      }
+      if (end.picked) problems.push('camera: a walk left a tile picked');
+    } else if (asked) {
       if (travel >= 2) camera += ' (the player moved it)';
     } else if (travel >= 2 && step !== 'load') {
       // Where the player's and the picked tile would be had the camera stayed: in the map and uncovered, it need not have moved.
+      // A map panned off the player keeps only the picked tile in view.
       const map = end.boxes.map,
         back = (t) => t && [t[0] - net[0], t[1] - net[1], t[2], t[2]];
-      const clear = [end.player, end.picked]
+      const clear = [end.panned ? null : end.player, end.picked]
         .filter(Boolean)
         .map(back)
         .every((t) => map && inside(t, map) && !end.covers.some((c) => overlaps(t, c)));
+      const kept = end.panned ? 'the picked tile' : end.picked ? 'the player and the picked tile' : 'the player';
       if (clear)
         problems.push(
-          `camera: moved ${Math.round(travel)} px though the player${end.picked ? ' and the picked tile' : ''} stayed in view without it`,
+          end.panned && !end.picked
+            ? `camera: moved ${Math.round(travel)} px on a panned map with nothing picked to keep in view`
+            : `camera: moved ${Math.round(travel)} px though ${kept} stayed in view without it`,
         );
-      else camera += ' (to keep the player in view)';
+      else camera += ` (to keep ${end.panned ? 'the picked tile' : 'the player'} in view)`;
     }
     return { step, counted, exempt, shifts: mine, boxes, camera, problems };
   });

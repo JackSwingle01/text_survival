@@ -41,7 +41,7 @@ public static class LiveView
         PlaceMarkDto At(TileId t) => marks.TryGetValue(t, out var p) ? p : new PlaceMarkDto(t.X, t.Y, w.Minute, null, null, null, false, false, false, false);
         foreach (var (_, f) in w.Fires)
             if (f.CarriedBy == null) // a torch goes with its carrier
-                marks[f.Tile] = At(f.Tile) with { Fire = Names.Title(Fire.Phase(f)), FireHoursLeft = Fire.IsActive(f) ? Math.Round(Fire.HoursItWillBurn(f), 1) : null };
+                marks[f.Tile] = At(f.Tile) with { Fire = Names.Title(Fire.Phase(f)), FireBurns = Fire.Burns(Fire.Phase(f)), FireHoursLeft = Fire.IsActive(f) ? Math.Round(Fire.HoursItWillBurn(w, f), 1) : null };
         foreach (var t in w.Stations.Keys.Select(id => w.Fires[id].Tile).Concat(w.Racks.Values.Select(r => r.Tile)).Distinct())
             if (Stations.MarkAt(w, t) is { } mark) marks[t] = At(t) with { Station = Words.Code(mark.Stage), StationWhat = Names.Title(mark.What), StationIcon = Words.ResourceIcon(mark.What) };
         foreach (var (t, s) in w.Shelters) marks[t] = At(t) with { Shelter = s.Name };
@@ -74,7 +74,7 @@ public static class LiveView
             if (h.LastFedMinute > Mind.Never) lines.Add($"Last fed: {Ago(w.Minute - h.LastFedMinute)} ago");
             if (h.Camp is { } den) lines.Add($"Den: {den.X},{den.Y}");
             // A roam: a food plan walking to a tile that pays nothing there (Needs.Roam).
-            if (h.Plan is { Goal: Goal.Food } && h.Steps is [{ Verb: StepVerb.Go, At: var f }, ..]) lines.Add($"Ranging to {f.X},{f.Y}");
+            if (h.Plan is { Goal.Kind: GoalKind.Food } && h.Steps is [{ Verb: StepVerb.Go, At: var f }, ..]) lines.Add($"Ranging to {f.X},{f.Y}");
             return lines;
         }
         var b = a.Body;
@@ -86,7 +86,7 @@ public static class LiveView
         lines.Add($"Water: {PriorityOf(w, a, Stat.Water)}");
         lines.Add($"Hydration: {Names.Pct(b.HydrationPct)}");
         lines.Add($"Rest: {PriorityOf(w, a, Stat.Rest)}");
-        lines.Add($"Rested: {Names.Pct(ViewBuilder.Rested(b))}");
+        lines.Add($"Rested: {Names.Pct(ViewBuilder.RestedPct(b))}");
         foreach (var (kind, severity) in Deprivations.Of(b).Where(d => d.Severity > 0.01)) lines.Add($"{Names.Title(kind)} {Names.Pct(severity)}");
         foreach (var e in b.Effects.Where(e => e.Severity > 0.01)) lines.Add($"{Names.Title(e.Kind)} {Names.Pct(e.Severity)}");
         if (Bleeding.Level(b) is var bleeding and > 0.01) lines.Add($"Bleeding {Names.Pct(bleeding)}");

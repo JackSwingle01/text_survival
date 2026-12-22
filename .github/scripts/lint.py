@@ -22,7 +22,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 SCRIPTS = ".github/scripts"
-ALLOWED = ".github/parentheticals-allowed.txt"
+# Ratchet lists a fix step may lower: the hook stages them with the files it formatted.
+ALLOWED = (".github/parentheticals-allowed.txt", ".github/comment-share-allowed.txt")
 IN_CI = os.environ.get("CI") == "true"
 
 
@@ -147,6 +148,13 @@ STEPS = [
         check=lambda files: ["python3", f"{SCRIPTS}/parentheticals.py", "check", *(files or [])],
         fix=lambda files: ["python3", f"{SCRIPTS}/parentheticals.py", "lower", *(files or [])],
     ),
+    Step(
+        "Sim comments",
+        "python3",
+        lambda p: p.startswith("rebuild/Sim/") and p.endswith(".cs"),
+        check=lambda files: ["python3", f"{SCRIPTS}/comment_hygiene.py", "check", *(files or [])],
+        fix=lambda files: ["python3", f"{SCRIPTS}/comment_hygiene.py", "lower", *(files or [])],
+    ),
 ]
 SINCE = "HEAD"
 
@@ -176,8 +184,7 @@ def main(args):
         files = [p for p in git("diff", "--cached", "--name-only", "--diff-filter=ACMR") if (ROOT / p).is_file()]
         partly = set(git("diff", "--name-only"))
         whole = [p for p in files if p not in partly]
-        if ALLOWED not in partly and git("ls-files", ALLOWED):
-            whole.append(ALLOWED)
+        whole += [a for a in ALLOWED if a not in partly and git("ls-files", a)]
 
     failed = []
     for step in STEPS:

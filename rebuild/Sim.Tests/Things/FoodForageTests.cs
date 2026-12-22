@@ -16,7 +16,7 @@ public class FoodForageTests
     };
 
     static IEnumerable<(string Ground, IReadOnlyList<ForageItem> Items)> Grounds() =>
-        Content.Tables.Forage.Select(t => ($"forage.json {t.Key}", t.Value))
+        Content.Tables.Forage.Select(t => ($"forage.json {t.Key}", t.Value.Items))
             .Concat(Content.Tables.Locations.SelectMany(l => l.All.OfType<SiteForage>().Select(f => ($"locations.json {l.Id}", f.Items))));
 
     static bool IsFood(ForageItem i) => Items.Resources[i.Resource].Category == ResourceCategory.Food;

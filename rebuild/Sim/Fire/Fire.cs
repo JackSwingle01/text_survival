@@ -12,7 +12,7 @@ public sealed record FuelProps(double PeakTempF, double BurnRateKgPerHour, doubl
 /// Pit null: none yet, and NewPit is the type it would have.
 /// Reckoned: a person's judgement, not a timing: the fire's start is stepped until what will catch has, the rest reckoned.
 public sealed record FireAsk(FireState? Pit, PitType NewPit, Inventory Fuel, ToolType? Starter, double HoursWanted, int FirecraftLevel = 0, double DexterityPct = 1.0,
-    bool Reckoned = false);
+    bool Reckoned = false, double WindLevel = 0);
 
 /// Bridge: fuel on offer never gets hot enough to catch. Hours: everything catches, and it is not enough.
 public enum FireNeedKind { Starter, Tinder, Bridge, Hours }
@@ -63,11 +63,11 @@ public sealed class FireState
 }
 
 /// Fire.MinutesItWillBurn's last answer, never saved: true while the fuel stands as recorded, since Fire.Tick carries it down.
-readonly record struct BurnForecast(int Minutes, double UnburnedKg, double BurningKg, double BurnedSinceLitKg, double WetLevels, PitType Pit)
+readonly record struct BurnForecast(int Minutes, double UnburnedKg, double BurningKg, double BurnedSinceLitKg, double WetLevels, PitType Pit, double WindLevel)
 {
-    public static BurnForecast Of(FireState f, int minutes) =>
-        new(minutes, Fire.UnburnedKg(f), Fire.BurningKg(f), f.BurnedSinceLitKg, f.WetLevel?.Values.Sum() ?? 0, f.Pit);
-    public bool Holds(FireState f) => this == Of(f, Minutes);
+    public static BurnForecast Of(FireState f, int minutes, double windLevel) =>
+        new(minutes, Fire.UnburnedKg(f), Fire.BurningKg(f), f.BurnedSinceLitKg, f.WetLevel?.Values.Sum() ?? 0, f.Pit, windLevel);
+    public bool Holds(FireState f, double windLevel) => this == Of(f, Minutes, windLevel);
 }
 
 public static class Fire
@@ -97,6 +97,13 @@ public static class Fire
     public static int Room(PitType pit) => Pits[pit].Room;
     public static double MaxFuelKg(PitType pit) => Pits[pit].MaxFuelKg;
     public static double WindProtectionLevel(PitType pit) => Pits[pit].WindProtectionLevel;
+    /// Starting value.
+    const double GaleFanDelta = 0.65;
+    static double FanFactor(double windLevel) => 1 + windLevel * GaleFanDelta;
+
+    public static double WindLevelAt(World world, TileId tile, PitType pit) =>
+        Exposure.PitWindLevel(world, tile, WindProtectionLevel(pit));
+
     static double FuelEfficiencyFactor(PitType pit) => Pits[pit].FuelEfficiencyFactor;
 
     public static double UnburnedKg(FireState f) => f.UnburnedKg.Values.Sum();
@@ -182,6 +189,8 @@ public static class Fire
 
     // Reckoned as a woodpile is judged: ignores a stone pit's efficiency and a small fire's slower burn; both under 15%.
     public static double FuelHours(Resource fuel, double kg) => TableHours(fuel, kg) / ReckonedBurnSizeFactor;
+
+    public static double KgFor(Resource fuel, double hours) => hours * ReckonedBurnSizeFactor * Props[fuel].BurnRateKgPerHour;
 
     /// Hours kg of fuel lasts at its table rate, before the fire's size and pit: what a report compares fuel by.
     public static double TableHours(Resource fuel, double kg) => kg / Props[fuel].BurnRateKgPerHour;
@@ -382,7 +391,7 @@ public static class Fire
             }
             else if (IsActive(f) || f.HasEmbers)
             {
-                Tick(f, id, world.Minute, events);
+                Tick(f, id, world.Minute, events, WindLevelAt(world, f.Tile, f.Pit));
                 if (!IsActive(f) && !f.HasEmbers) wentOut.Add(id);
             }
         }
@@ -397,7 +406,7 @@ public static class Fire
                 world.Fires.Remove(id);
     }
 
-    public static void Tick(FireState f, FireId id, long minute, List<WorldEvent> events)
+    public static void Tick(FireState f, FireId id, long minute, List<WorldEvent> events, double windLevel = 0)
     {
         if (f.CarriedBy != null)
         {
@@ -407,9 +416,9 @@ public static class Fire
         }
         if (BurningKg(f) > 0)
         {
-            int? foreseen = f.KnownBurn is { } known && known.Holds(f) ? known.Minutes : null;
-            BurningMinute(f);
-            f.KnownBurn = foreseen is int m ? BurnForecast.Of(f, m - 1) : null;
+            int? foreseen = f.KnownBurn is { } known && known.Holds(f, windLevel) ? known.Minutes : null;
+            BurningMinute(f, windLevel);
+            f.KnownBurn = foreseen is int m ? BurnForecast.Of(f, m - 1, windLevel) : null;
             if (BurningKg(f) <= 0) ToEmbers(f, id, minute, events);
         }
         else if (f.HasEmbers)
@@ -431,12 +440,12 @@ public static class Fire
     }
 
     /// The fire's minute and every forecast's. True when stopOnceCaught holds between catching and burning, which it skips.
-    static bool BurningMinute(FireState f, Func<FireState, bool>? stopOnceCaught = null)
+    static bool BurningMinute(FireState f, double windLevel, Func<FireState, bool>? stopOnceCaught = null)
     {
         Dry(f);
         Catch(f);
         if (stopOnceCaught?.Invoke(f) == true) return true;
-        Consume(f);
+        Consume(f, windLevel);
         return false;
     }
 
@@ -457,11 +466,11 @@ public static class Fire
     }
 
     /// Shared by table rate times mass, so a fast fuel goes first and tinder does not drag an oak log down with it.
-    static void Consume(FireState f)
+    static void Consume(FireState f, double windLevel)
     {
         double burning = BurningKg(f);
         f.LastBurningTempF = ActiveTemperatureF(f); // before consumption: the embers start from it
-        double consumed = MinuteBurnKg(burning, Weighted(f, fuel => Props[fuel].BurnRateKgPerHour, fallback: 1.0), FuelEfficiencyFactor(f.Pit));
+        double consumed = MinuteBurnKg(burning, Weighted(f, fuel => Props[fuel].BurnRateKgPerHour, fallback: 1.0) * FanFactor(windLevel), FuelEfficiencyFactor(f.Pit));
         double weight = f.BurningKg.Sum(x => Props[x.Key].BurnRateKgPerHour * x.Value);
         var shares = f.BurningKg.ToDictionary(x => x.Key, x => consumed * (Props[x.Key].BurnRateKgPerHour * x.Value / weight));
         foreach (var (fuel, share) in shares)
@@ -560,9 +569,11 @@ public static class Fire
                 if (Items.Have(pack, a.Tinder) < a.TinderKg - 1e-9)
                     return new($"not enough {Names.Of(a.Tinder)}", new MissingResource(a.Tinder, a.TinderKg - Items.Have(pack, a.Tinder)));
                 if (NotHeld(pack, a.Tinder, a.Pieces) is { } tinderGone) return tinderGone;
-                double tinderWet = Wetness.Of(pack, a.Tinder, a.Pieces);
-                if (Wetness.TooWetToLight(tinderWet))
-                    return new($"the {Names.Of(a.Tinder)} is too wet to take a spark: let it dry", new MissingState(Lack.DryMaterial, Wetness.Def.TinderLightsBelowLevel, tinderWet));
+                var tinderWater = Wetness.WaterOf(pack, a.Tinder, a.Pieces);
+                if (tinderWater.Stiff)
+                    return new($"the {Names.Of(a.Tinder)} is frozen: thaw it or dry it", new MissingState(Lack.DryMaterial, ItemEffects.Freezing.StiffFromLevel, tinderWater.FrozenLevel));
+                if (Wetness.TooWetToLight(tinderWater.WetLevel))
+                    return new($"the {Names.Of(a.Tinder)} is too wet to take a spark: let it dry", new MissingState(Lack.DryMaterial, Wetness.Def.TinderLightsBelowLevel, tinderWater.WetLevel));
                 if (Items.Have(pack, Resource.Stick) < a.KindlingKg - 1e-9)
                     return new("not enough sticks", new MissingResource(Resource.Stick, a.KindlingKg - Items.Have(pack, Resource.Stick)));
                 return null;
@@ -726,12 +737,12 @@ public static class Fire
             var goingOn = new Inventory();
             double moved = Items.Move(pack, goingOn, fuel, kg, RoomKg(f), chosen: chosen);
             if (moved <= 0) return 0;
-            double inPit = AddFuel(f, fuel, moved, Wetness.Of(goingOn, fuel));
+            double inPit = AddFuel(f, fuel, moved, Wetness.FuelLevel(Wetness.WaterOf(goingOn, fuel)));
             f.UnburnedKg[fuel] = f.UnburnedKg.GetValueOrDefault(fuel) + moved - inPit; // rounding at the brim
             return moved;
         }
         double offered = Math.Min(kg, Items.Have(pack, fuel));
-        double added = offered > 0 ? AddFuel(f, fuel, offered, Wetness.Of(pack, fuel)) : 0;
+        double added = offered > 0 ? AddFuel(f, fuel, offered, Wetness.FuelLevel(Wetness.WaterOf(pack, fuel))) : 0;
         if (added <= 0) return 0;
         double taken = Items.Take(pack, fuel, added);
         if (taken > added) f.UnburnedKg[fuel] = f.UnburnedKg.GetValueOrDefault(fuel) + taken - added;
@@ -741,49 +752,48 @@ public static class Fire
     /// Decided at the action that makes the fire sure to take a log, never by the minute that sees the log take.
     static void PayLighter(World world, FireState f, List<WorldEvent> events)
     {
-        if (f.LitBy is not AgentId lighter || !SureToTakeFuelNeedingHeat(f)) return;
+        if (f.LitBy is not AgentId lighter || !SureToTakeFuelNeedingHeat(f, WindLevelAt(world, f.Tile, f.Pit))) return;
         f.LitBy = null;
         if (world.Agents.TryGetValue(lighter, out var who))
             Skills.Award(world, who, Skill.Firecraft, Skills.FireSuccessXp - Skills.FireFailureXp, events);
     }
 
-    /// Burns a copy forward: the burn has no weather or dice and later fuel only helps, so the answer at the action holds.
-    static bool SureToTakeFuelNeedingHeat(FireState f)
+    static bool SureToTakeFuelNeedingHeat(FireState f, double windLevel)
     {
         static bool LogBurning(FireState x) => x.BurningKg.Keys.Any(NeedsAFireGoing);
         if (LogBurning(f)) return true;
         if (!f.UnburnedKg.Keys.Any(NeedsAFireGoing)) return false;
         var copy = BurnCopy(f);
         while (BurningKg(copy) > 0)
-            if (BurningMinute(copy, LogBurning)) return true;
+            if (BurningMinute(copy, windLevel, LogBurning)) return true;
         return false;
     }
 
     /// Counts the pit's fuel efficiency, and logs on a fire too cool to take them count for nothing.
-    public static double HoursItWillBurn(FireState f) => MinutesItWillBurn(f) / 60.0;
+    public static double HoursItWillBurn(World world, FireState f) => MinutesItWillBurn(f, WindLevelAt(world, f.Tile, f.Pit)) / 60.0;
 
-    public static int MinutesItWillBurn(FireState f)
+    public static int MinutesItWillBurn(FireState f, double windLevel = 0)
     {
-        if (f.KnownBurn is { } known && known.Holds(f)) return known.Minutes;
+        if (f.KnownBurn is { } known && known.Holds(f, windLevel)) return known.Minutes;
         var copy = BurnCopy(f);
         int minutes = 0;
         while (BurningKg(copy) > 0)
         {
-            BurningMinute(copy);
+            BurningMinute(copy, windLevel);
             minutes++;
         }
-        f.KnownBurn = BurnForecast.Of(f, minutes);
+        f.KnownBurn = BurnForecast.Of(f, minutes, windLevel);
         return minutes;
     }
 
     /// A forecast of its burn untended: one copy, yielded after each minute's tick until cold; read it before the next.
-    public static IEnumerable<FireState> Ahead(FireState f)
+    public static IEnumerable<FireState> Ahead(FireState f, double windLevel = 0)
     {
         if (f.CarriedBy != null) throw new ArgumentException("A carried torch has no burn to forecast here", nameof(f));
         var copy = BurnCopy(f);
         while (IsActive(copy) || copy.HasEmbers)
         {
-            Tick(copy, default, 0, []);
+            Tick(copy, default, 0, [], windLevel);
             yield return copy;
         }
     }
@@ -796,7 +806,7 @@ public static class Fire
         foreach (var f in world.Fires.Values)
         {
             if (f.CarriedBy != who && (f.CarriedBy != null || f.Tile != tile)) continue;
-            if (IsActive(f)) minutes = Math.Max(minutes, f.CarriedBy != null ? (int)Math.Ceiling(f.TorchMinutesLeft) : MinutesItWillBurn(f));
+            if (IsActive(f)) minutes = Math.Max(minutes, f.CarriedBy != null ? (int)Math.Ceiling(f.TorchMinutesLeft) : MinutesItWillBurn(f, WindLevelAt(world, f.Tile, f.Pit)));
         }
         return minutes;
     }
@@ -831,7 +841,7 @@ public static class Fire
     /// The surest catch the pack holds enough of, dry enough to light; plain tinder, the one a person plans to find, if none.
     public static Resource TinderToStrike(Inventory pack, double kg) => Tinders.FirstOrDefault(r => Items.Have(pack, r) >= kg && Lights(pack, r), Resource.Tinder);
 
-    static bool Lights(Inventory fuel, Resource tinder) => !Wetness.TooWetToLight(Wetness.Of(fuel, tinder));
+    static bool Lights(Inventory fuel, Resource tinder) => Wetness.TakesASpark(Wetness.WaterOf(fuel, tinder));
 
     /// The one fire forecast: what fire can be had, if whoever asks strikes a cold pit and then puts on NextFuel each
     /// minute. Needs no body and no mind: a strike's odds are read from the level and dexterity given.
@@ -843,7 +853,7 @@ public static class Fire
         double roomKg = ask.Pit != null ? RoomKg(ask.Pit) : MaxFuelKg(ask.NewPit);
         var struck = burns ? null : StrikeFrom(ask.Fuel, roomKg);
         var strike = struck;
-        var burned = burns || strike != null ? Burn(ask.Pit, ask.NewPit, ask.Fuel, strike, reckoned: ask.Reckoned) : Burned.None;
+        var burned = burns || strike != null ? Burn(ask.Pit, ask.NewPit, ask.WindLevel, ask.Fuel, strike, reckoned: ask.Reckoned) : Burned.None;
         double strikePct = burns ? 1 : strike != null ? StartOdds(ask.Starter!.Value, strike.Tinder, ask.FirecraftLevel, ask.DexterityPct).TotalPct : 0;
         var missing = new List<FireNeed>();
         if (burned.Hours < ask.HoursWanted - HoursSlack)
@@ -856,7 +866,7 @@ public static class Fire
                 Items.AddKg(offer, Tinders[0], Verbs.TinderKg);
                 missing.Add(new FireNeed(FireNeedKind.Tinder, Tinders, Verbs.TinderKg));
                 strike = StrikeFrom(offer, roomKg);
-                toSearch = Burn(ask.Pit, ask.NewPit, offer, strike, reckoned: ask.Reckoned);
+                toSearch = Burn(ask.Pit, ask.NewPit, ask.WindLevel, offer, strike, reckoned: ask.Reckoned);
             }
             if (toSearch.Hours < ask.HoursWanted - HoursSlack && FuelNeed(ask, offer, strike, toSearch) is { } need) missing.Add(need);
         }
@@ -898,7 +908,7 @@ public static class Fire
             {
                 var more = Items.CopyResources(offer);
                 double added = Items.AddKg(more, fuel, kg);
-                var tried = Burn(ask.Pit, ask.NewPit, more, strike, ask.HoursWanted, mustTake, ask.Reckoned);
+                var tried = Burn(ask.Pit, ask.NewPit, ask.WindLevel, more, strike, ask.HoursWanted, mustTake, ask.Reckoned);
                 if (tried.Hours >= ask.HoursWanted - HoursSlack && (mustTake is not Resource m || !tried.Stranded.Contains(m)))
                     return new FireNeed(kind, [fuel, .. candidates.Where(c => c != fuel)], added);
             }
@@ -914,7 +924,7 @@ public static class Fire
 
     /// Reckoned: stepped until every fuel left has caught or the flame has held to it for HoldMinutes, or neither the flame
     /// nor the burning mass under it has grown for SettleMinutes; then ReckonedCatch burns on, and the rest is stranded.
-    static Burned Burn(FireState? pit, PitType newPit, Inventory fuel, FireStrike? strike, double stopAtHours = double.PositiveInfinity, Resource? mustTake = null,
+    static Burned Burn(FireState? pit, PitType newPit, double windLevel, Inventory fuel, FireStrike? strike, double stopAtHours = double.PositiveInfinity, Resource? mustTake = null,
         bool reckoned = false)
     {
         var offer = Items.CopyResources(fuel);
@@ -931,13 +941,13 @@ public static class Fire
             if (reckoned && (minutes - risenAt >= SettleMinutes || minutes - heldSince >= HoldMinutes)) break;
             minutes++;
             least = Math.Min(least, HeatOutputF(f, ambientF: 0));
-            Tick(f, default, 0, []);
+            Tick(f, default, 0, [], windLevel);
             if (CatchTemperatureF(f) > reached) (reached, risenAt) = (CatchTemperatureF(f), minutes);
             if (BurningKg(f) > mostBurningKg + SettleGrowthKg) (mostBurningKg, risenAt) = (BurningKg(f), minutes);
             Tend(f, offer);
         }
         var caught = reckoned && IsActive(f) ? ReckonedCatch(f, offer) : null;
-        double reckonedHours = caught != null ? ReckonedHours(f.Pit, caught) : 0;
+        double reckonedHours = caught != null ? ReckonedHours(f.Pit, caught) / FanFactor(windLevel) : 0;
         var stranded = Items.Totals(offer).Where(x => IsFuel(x.Resource) && x.Kg > DustKg).Select(x => x.Resource)
             .Concat(f.UnburnedKg.Where(x => x.Value > DustKg).Select(x => x.Key))
             .Where(r => caught == null || Props[r].MinFireTempF > 0 && !caught.ContainsKey(r)).ToHashSet();

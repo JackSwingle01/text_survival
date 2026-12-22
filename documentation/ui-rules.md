@@ -1,4 +1,4 @@
-Last modified: 2026-12-13
+Last modified: 2026-12-22
 
 # UI Rules
 
@@ -62,7 +62,11 @@ the floor, not the rule above.
 **A lazy camera (a dead zone).** The camera moves only when the player's own tile, or the tile they
 picked, would otherwise be covered or leave the screen, and then only as far as it must. It never
 re-centres for its own sake, and it never jumps: every move eases. A walk is the one exception: the
-camera follows the walker, gliding with it a frame at a time.
+camera follows the walker, gliding with it a frame at a time. A walk puts the picked tile away, so nothing
+draws the camera back once it lands. Once the player pans the map off
+themselves, by dragging it or holding an arrow key, it is theirs: the camera lets the player go and keeps only the
+picked tile clear, until they move. A pan stops at the map's edge and where the picked tile would leave the view. The
+next walk brings the camera back to the player in one motion.
 
 **One action, one motion (the controls and the camera).** Movement draws the eye before the player chooses to
 look, so every motion of the page the player did not ask for spends their attention. An action may start one
@@ -96,7 +100,9 @@ falling is the one that shows.
 
 **A panel holds the page (modality).** A menu, a sheet, an activity under way or a dialog, once open, is the only thing on the
 page that takes input: everything else dims, and a press anywhere outside the panel puts it away and does nothing else,
-unless the panel is waiting on the player, as an activity under way or the end of a game is. A dialog sits above any panel it
+unless the panel is waiting on the player, as an activity under way or the end of a game is. The arrow keys keep
+their use inside an open panel and pan nothing behind it. The panel of an activity under way is the one exception: it has
+no use for them, so they pan the map until the activity ends. A dialog sits above any panel it
 was asked from. This works the same on every screen, whatever its size or zoom; the room only decides where a panel
 sits. It sits along an edge of the map, never over its middle, so the tile it describes can stay in view beside it.
 
@@ -107,13 +113,16 @@ press never undoes the first, nor presses what the first brought up. The harder 
 back, the longer its control waits before it accepts input. Starting a new game over a run in progress
 is the hardest to take back, so its confirm button waits the longest. A second press within 400 ms and 24 px of the
 last (or the same key again) is that press doubled: one gate ahead of every handler drops it (`pressGate`, util.js),
-so no handler guards itself.
+so no handler guards itself. The walk keys, W, A, S and D, are the exception: each tap of one is a step, so two quick taps walk
+two, and one pressed while a step plays is kept, the last one only, to walk when that step lands. Any other key
+or press drops it. The arrow keys pass the gate too, as they pan only while held. What is typed in a field is the
+field's: no key of it is dropped, or does anything else. A key held since before a dialog came up does not answer it.
 
 `rebuild/Web/tools/shots.mjs --steady` checks these rules on every screen it knows: the desktop, the desktop at
 double zoom, a tablet and two phones, each upright and on its side, at every step
 of a scripted run through the game's actions by real input. Each step fails if the main boxes change,
-if the page's layout shift goes over the web's standard, if the camera moves while the player was in
-view without it, or if the control it presses is covered where it would be pressed. With `--twice`,
+if the page's layout shift goes over the web's standard, if the camera moves while the player, or on a panned map the picked tile, was in
+view without it, if a walk leaves a tile picked or the camera turns back once it lands or on its way to the player, or if the control it presses is covered where it would be pressed. With `--twice`,
 each step is played again with every press doubled, and fails if that leaves the page differently
 from a single press. The run also fails on any action the page offered that no step pressed, so a new
 verb or drawer needs a step in `SCENES`. `--report <dir>` writes each step's screenshot and verdicts

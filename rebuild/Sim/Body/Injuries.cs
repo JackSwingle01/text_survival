@@ -27,7 +27,7 @@ public static partial class Body
             DamageType.Burn => InjuryKind.Burn,
             DamageType.Blunt => InjuryKind.Bruise,
             DamageType.Internal => InjuryKind.Internal,
-            _ => throw new ArgumentOutOfRangeException(nameof(type), type, "leaves no injury on a region"),
+            DamageType.Poison or DamageType.Bleed => throw new ArgumentOutOfRangeException(nameof(type), type, "leaves no injury on a region"),
         };
         if (kind == InjuryKind.Internal)
         {
@@ -69,7 +69,7 @@ public static partial class Body
         {
             TissueKind.Organ => InjuryKind.Internal,
             TissueKind.Bone => InjuryKind.Fracture,
-            _ => InjuryKind.Bruise,
+            TissueKind.Skin or TissueKind.Muscle => InjuryKind.Bruise,
         };
         region.Record(new Injury { Kind = kind, Site = kind == InjuryKind.Internal ? null : InjurySite.Whole }, tissue, 1 - Math.Max(0, condition));
         NameDeathIfDead(body, UnnamedInjuries);

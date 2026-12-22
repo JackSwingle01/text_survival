@@ -16,9 +16,12 @@ import {
 } from '../App/wwwroot/body-fx.js';
 import { createListener, breathKind } from '../App/wwwroot/body-sound.js';
 
-const view = ({ core = 98.6, blood = 1, effects = [], fireF = 0 } = {}) => ({
+const view = ({ core = 98.6, blood = 1, effects = [], fireF = 0, withoutFireF = 30 } = {}) => ({
   body: { coreTempF: core, bloodPct: blood, effects: effects.map(([name, severity]) => ({ name, severity })) },
-  feels: { terms: [{ name: 'Air', deltaF: 10 }, ...(fireF ? [{ name: 'Fire', deltaF: fireF }] : [])] },
+  feels: {
+    totalF: withoutFireF + fireF,
+    terms: [{ name: 'Air', deltaF: 10 }, ...(fireF ? [{ name: 'Fire', deltaF: fireF }] : [])],
+  },
 });
 const FEELINGS = [
   'frost',
@@ -73,6 +76,13 @@ test('a fire warming the body shows as warmth, and holds back the frost', () => 
   assert.ok(byFire.frost < cold.frost * 0.5);
 });
 
+test('a fire on a mild day gives no glow, and none while sweating or overheated', () => {
+  assert.ok(feelOf(view({ fireF: 20, withoutFireF: 60 })).warm < 0.01);
+  assert.equal(feelOf(view({ core: 94, fireF: 20, withoutFireF: 30 })).warm, 1);
+  assert.equal(feelOf(view({ fireF: 20, effects: [['Sweating', 0.3]] })).warm, 0);
+  assert.equal(feelOf(view({ fireF: 20, effects: [['Overheated', 0.3]] })).warm, 0);
+});
+
 test('blood lost shows from 2% and is full at half; it quickens the heart', () => {
   assert.equal(feelOf(view({ blood: 0.99 })).bleed, 0);
   assert.equal(feelOf(view({ blood: 0.5 })).bleed, 1);
@@ -121,10 +131,29 @@ const canvas = () => {
 };
 
 test('every layer has a name and paints nothing for a body that feels nothing', () => {
-  assert.ok(LAYERS.length >= 7);
+  assert.ok(LAYERS.length > 0);
   for (const l of LAYERS) assert.equal(typeof l.name, 'string');
   const c = canvas();
   drawBody(c, 800, 600, NOTHING, 0);
+  assert.equal(c.painted, 0);
+});
+
+test('hunger and thirst at their worst leave the map in full colour: no layer paints for them', () => {
+  const c = canvas();
+  drawBody(
+    c,
+    800,
+    600,
+    feelOf(
+      view({
+        effects: [
+          ['Hungry', 1],
+          ['Thirsty', 1],
+        ],
+      }),
+    ),
+    0,
+  );
   assert.equal(c.painted, 0);
 });
 

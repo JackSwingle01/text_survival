@@ -6,8 +6,7 @@ namespace Survival;
 /// liquid; ice is the frozen fraction of whatever holds the water.
 public enum SurfaceMaterial { Ground, Snow, Water }
 
-/// One layer of a tile's ground, stored bottom-to-top. Saturation counts liquid and
-/// frozen pore water together, so freezing cannot conjure free space a thaw would un-conjure.
+/// One layer of a tile's ground, stored bottom-to-top. Saturation counts liquid and frozen pore water together, so freezing cannot conjure free space a thaw would un-conjure.
 public sealed class SurfaceLayer
 {
     public SurfaceMaterial Material { get; set; }
@@ -17,7 +16,7 @@ public sealed class SurfaceLayer
     public double FrozenFractionPct { get; set; }
 }
 
-/// A ground class's snow, water and ice (Ground.At), never saved. Depths are metres of a one-square-metre
+/// A ground class's snow, water and ice, never saved. Depths are metres of a one-square-metre
 /// column. Water is conserved: WaterAddedM = held + drained + evaporated + overflowed, always.
 public sealed class GroundState
 {
@@ -28,18 +27,22 @@ public sealed class GroundState
     public double WaterOverflowedM { get; set; }
     /// Fresh snow fallen since the history start, as deep as it landed. Only rises.
     public double SnowFallenM { get; set; }
+    /// The top layer, outside the ledger above: evaporation leaves for it and dew comes back. Null before the first step.
+    public double? AirWaterM { get; set; }
+    /// How wet the wood lying loose on it is.
+    public LitterWet Litter { get; set; }
     /// Always a multiple of Ground.StepMinutes.
     public long LastUpdatedMinute { get; set; }
 }
 
-/// Snow melted from one tile, as water spread over the whole tile (metres, Ground.TakeSnow), as of the class's
+/// Snow melted from one tile, as metres of water spread over the whole tile, as of the class's
 /// SnowFallenM then: snow that falls after fills the hollow.
 public sealed record SnowTaken(double WaterM, double SnowFallenM);
 
 /// Everything besides the sky that a tile's ground history depends on: tiles sharing these share ground.
 internal readonly record struct GroundClass(SubstrateProfile Substrate, double CoverLevel, double TemperatureDeltaF, double WindFactor);
 
-/// The ground under a tile before anything falls on it (Content/terrain.json substrates). Derived from terrain, never saved.
+/// The ground under a tile before anything falls on it. Derived from terrain, never saved.
 public sealed record SubstrateProfile(
     double ThicknessM,
     double PoreCapacityPct,
@@ -52,6 +55,8 @@ public sealed record SubstrateProfile(
     bool HoldsStandingWater)
 {
     public double PoreVolumeM => ThicknessM * PoreCapacityPct;
+
+    public override int GetHashCode() => HashCode.Combine(ThicknessM, PoreCapacityPct); // two fields tell them apart, and every read of the ground hashes one
 
     public static SubstrateProfile Rock => Named("rock");
     public static SubstrateProfile Shore => Named("loam");
@@ -81,7 +86,7 @@ public static class Ground
     const double PhaseChangeMPerFPerMinute = 1.16e-6;
     const double SunMeltMPerMinute = 3.3e-5;
     const double WindPhaseChangeFactor = 0.8;
-    const double BaseEvaporationMPerMinute = 1.0e-7;
+    const double BaseEvaporationMPerMinute = 3.5e-7;
     const double SnowInsulationPerMetre = 12;
     /// Deepest liquid water modelled; the excess leaves through the overflow sink.
     public const double MaxStandingWaterDepthM = 0.3048;
@@ -104,11 +109,11 @@ public static class Ground
         return state;
     }
 
-    /// A copy the caller may change without changing the world. Nothing per tile is stored: trodden and melted snow are read over it (Within).
+    /// A copy the caller may change without changing the world. Nothing per tile is stored: trodden and melted snow are read over it.
     public static GroundState At(World world, TileId tile) =>
         OfClass(world, tile, Substrate(Map.Of(world), tile), world.Minute / StepMinutes * StepMinutes);
 
-    /// Test seam, unsaved and never called in play: puts the tile's ground class (every tile sharing it) in this state from its LastUpdatedMinute on.
+    /// Test seam, unsaved and never called in play: puts the tile's ground class in this state from its LastUpdatedMinute on.
     internal static void SetClassState(World world, TileId tile, GroundState state)
     {
         var m = Map.Of(world);
@@ -116,13 +121,18 @@ public static class Ground
         world.SurfaceCache = null;
     }
 
+    /// The minute a step reads its sky at: fronts hold for longer, and the middle is the moving sun's average to first order.
+    internal static long MidStepMinute(long start) => start + StepMinutes / 2 + 1;
+
     static void StepTo(World world, TileId tile, GroundState state, SubstrateProfile sub, long target)
     {
         var column = new Column(state, sub);
         for (long start = state.LastUpdatedMinute; start < target; start += StepMinutes)
-            // Midpoint sample: weather holds for whole front states (two hours or more); only
-            // sunlight moves within a sub-step, and the midpoint is its average to first order.
-            column.Step(StepMinutes, Exposure.Surface(world, tile, start + StepMinutes / 2 + 1));
+        {
+            long middle = MidStepMinute(start);
+            column.Step(StepMinutes, Exposure.Surface(world, tile, middle));
+            state.Litter = state.Litter.Next(column.Surface, Exposure.OpenAir(world, tile, middle, state.AirWaterM), StepMinutes);
+        }
         state.LastUpdatedMinute = Math.Max(state.LastUpdatedMinute, target);
     }
 
@@ -145,6 +155,11 @@ public static class Ground
         return state;
     }
 
+    /// The water in a thing found lying loose here: as if it had lain here through all the weather this ground has had.
+    public static ItemWater FoundWater(World world, TileId tile, Resource r, double kg) =>
+        Items.Resources[r].Freezes ? new(0, At(world, tile).Litter.FoodFrozenLevel)
+        : !Items.Resources[r].GetsWet ? default : At(world, tile).Litter.Found(Wetness.PaceFactor(r, kg), Ashore(world, tile));
+
     static GroundClass ClassOf(GeneratedMap m, TileId tile, SubstrateProfile sub) =>
         new(sub, Map.OverheadCover(m, tile), Map.TemperatureDeltaF(m, tile), Map.WindFactor(m, tile));
 
@@ -160,6 +175,8 @@ public static class Ground
         WaterEvaporatedM = s.WaterEvaporatedM,
         WaterOverflowedM = s.WaterOverflowedM,
         SnowFallenM = s.SnowFallenM,
+        AirWaterM = s.AirWaterM,
+        Litter = s.Litter,
         LastUpdatedMinute = s.LastUpdatedMinute,
     };
 
@@ -249,10 +266,10 @@ public static class Ground
     static double HollowWaterM(World world, TileId tile) => world.Tiles.GetValueOrDefault(tile)?.SnowTaken is { } taken
         ? Math.Max(0, taken.WaterM - (SnowFallenM(world, tile) - taken.SnowFallenM) * LooseSnowIceFraction / IceExpansion) : 0;
 
-    /// How deep snow at this packing (Surface.SnowPackingLevel) lies that holds this much water.
+    /// How deep snow at this packing lies that holds this much water.
     public static double SnowDepthOfWaterM(double waterEquivalentM, double packingLevel) => waterEquivalentM * IceExpansion / SnowIceFraction(packingLevel);
 
-    /// Melting kilos of the tile's snow (Stations): they come off the whole tile, so the tile's depth falls by microns a litre.
+    /// Melting kilos of the tile's snow: they come off the whole tile, so the tile's depth falls by microns a litre.
     public static void TakeSnow(World world, TileId tile, double waterKg)
     {
         const double WaterKgPerM3 = 1000;
@@ -265,7 +282,7 @@ public static class Ground
     /// The depth snow of this water equivalent lies when it has just fallen.
     public static double FreshSnowDepthM(double waterEquivalentM) => waterEquivalentM * IceExpansion / LooseSnowIceFraction;
 
-    /// The snow over what stands on the tile's ground (a hidden stock, a found shelter): the class's, or, where it was
+    /// The snow over what stands on the tile's ground: the class's, or, where it was
     /// dug off, no more than what has fallen since. Melting lowers it with the class's; new snow fills the hole as it lands.
     public static double SnowOverPlacementsM(World world, TileId tile)
     {
@@ -279,8 +296,6 @@ public static class Ground
         if (!world.Tiles.TryGetValue(tile, out var state)) world.Tiles[tile] = state = new TileState();
         state.SnowFallenWhenDugM = SnowFallenM(world, tile);
     }
-
-    // Not built: a per-placement elevation, footprint and hole depth, and route packing (Column.Compact).
 
     public static void Advance(GroundState s, SubstrateProfile sub, int minutes, SurfaceWeather weather)
     {
@@ -321,7 +336,7 @@ public static class Ground
     static double IceThicknessM(SurfaceLayer pond) => pond.ThicknessM * pond.FrozenFractionPct * IceExpansion;
 
     /// Callers pass at most the layer's pore volume, and a layer with no room holds nothing: the few
-    /// that can pass more (snow being packed or shrunk) take back the difference themselves.
+    /// that can pass more take back the difference themselves.
     static void SetStoredWaterM(SurfaceLayer l, SubstrateProfile sub, double waterM, double frozenM)
     {
         double capacity = PoreVolumeM(l, sub);
@@ -396,7 +411,7 @@ public static class Ground
 
         public Surface Surface => new(SnowDepthM, TopSnowCompaction, TopSnowLiquidFraction, TopSnowFrozenLiquid, MudLevel,
             GroundLayer.WaterSaturationPct * (1 - GroundLayer.FrozenFractionPct), StandingLiquidDepthM, Pond is { } p ? IceThicknessM(p) : 0,
-            Pond is { } q && q.FrozenFractionPct > 0.5, SurfaceHeightM, GroundFrozenLevel: GroundLayer.FrozenFractionPct);
+            Pond is { } q && q.FrozenFractionPct > 0.5, SurfaceHeightM, GroundFrozenLevel: GroundLayer.FrozenFractionPct, AirWaterM: state.AirWaterM);
 
         public void AddSnow(double waterEquivalentM)
         {
@@ -437,7 +452,7 @@ public static class Ground
             Infiltrate(minutes);
             Drain(minutes);
             RunOff(minutes);
-            Evaporate(minutes, weather);
+            StirAir(minutes, weather);
             CapPonding();
             Consolidate();
         }
@@ -599,9 +614,31 @@ public static class Ground
             state.WaterOverflowedM += lost;
         }
 
-        void Evaporate(int minutes, SurfaceWeather weather)
+        void StirAir(int minutes, SurfaceWeather weather)
         {
-            double rate = BaseEvaporationMPerMinute * (1 + weather.WindLevel * 2) * (1 + weather.SunlightLevel * 3) * minutes;
+            double airF = weather.AirTemperatureF, capacityM = GroundAir.CapacityM(airF);
+            double widerM = weather.WiderAirWaterM;
+            double airWaterM = state.AirWaterM ?? widerM;
+            double evaporated = state.WaterEvaporatedM;
+            Evaporate(minutes, weather, GroundAir.EvaporationFactor(airWaterM, airF), Math.Max(0, capacityM - airWaterM));
+            airWaterM = GroundAir.Mixed(airWaterM + state.WaterEvaporatedM - evaporated, widerM, weather.WindLevel, minutes);
+            state.AirWaterM = Math.Min(airWaterM, capacityM);
+            AddDew(airWaterM - capacityM);
+        }
+
+        void AddDew(double dewM)
+        {
+            if (dewM <= NegligibleM) return;
+            state.WaterAddedM += dewM;
+            var g = GroundLayer;
+            double soaked = _layers.Count > 1 ? 0 : Math.Min(dewM, Math.Max(0, PoreVolumeM(g, sub) - StoredLayerWaterM(g, sub)));
+            if (soaked > 0) SetStoredWaterM(g, sub, StoredLayerWaterM(g, sub) + soaked, FrozenWaterM(g, sub));
+            if (dewM > soaked) Percolate(dewM - soaked, MaxStepMinutes);
+        }
+
+        void Evaporate(int minutes, SurfaceWeather weather, double airFactor, double roomM)
+        {
+            double rate = Math.Min(roomM, BaseEvaporationMPerMinute * (1 + weather.WindLevel * 2) * (1 + weather.SunlightLevel * 3) * airFactor * minutes);
             if (rate <= NegligibleM) return;
 
             var top = _layers[^1];
@@ -655,7 +692,7 @@ public static class Ground
             double skeletonM = skeletonWe * IceExpansion;
             double target = Math.Clamp(compaction, layer.CompactionPct, 1);
             // Frozen pore water is a solid: stop compacting where the ice fraction reaches
-            // skeleton / (skeleton + frozen), or the skeleton grows out of nothing and breaks the water ledger.
+            // the skeleton's share of skeleton and frozen together, or the skeleton grows out of nothing and breaks the water ledger.
             if (frozen > NegligibleM && skeletonM > NegligibleM)
             {
                 double maxCompaction = (skeletonM / (skeletonM + frozen) - LooseSnowIceFraction) / (DenseSnowIceFraction - LooseSnowIceFraction);
@@ -732,7 +769,7 @@ public static class Ground
                 closest = gap;
                 best = i;
             }
-            // Snow layers can be split by nothing (a pond sits only at index 1), so a pair always exists.
+            // Snow layers lie in one unbroken run above the ground and any pond, so a pair always exists.
             if (best < 0) throw new InvalidOperationException("More than three snow layers but no adjacent pair to merge");
             MergeSnow(best, best + 1);
         }

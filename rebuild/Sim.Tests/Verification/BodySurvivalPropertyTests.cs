@@ -312,6 +312,8 @@ public class BodySurvivalPropertyTests
         ("AirTempF", (c, u) => c with { AirTempF = -50 + 145 * u }),
         ("WindLevel", (c, u) => c with { WindLevel = u }),
         ("FireDryingWindLevel", (c, u) => c with { FireDryingWindLevel = u }),
+        ("AirDryingFactor", (c, u) => c with { AirDryingFactor = 2 * u }),
+        ("FireAirHeatF", (c, u) => c with { FireAirHeatF = 30 * u }),
         ("FireBonusF", (c, u) => c with { FireBonusF = 100 * u }),
         ("TorchHeatF", (c, u) => c with { TorchHeatF = 15 * u }),
         ("ClothingClo", (c, u) => c with { ClothingClo = 4 * u }),

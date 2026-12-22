@@ -1,7 +1,7 @@
 // The band prototype, a Band in GLOSSARY terms: the leader sets each person a job at dawn, watches the day play out on the
 // valley's map, and reads the dusk report. It talks to the game only through client.js's band calls, which BandHost answers;
 // every word but "Free for the day" and the controls is the host's. The map is Observer mode's.
-import { bandJob, dealtJob, jobMenu, jobOf } from './band-jobs.js';
+import { amountOf, bandJob, dealtJob, heldChoice, jobMenu, jobOf } from './band-jobs.js';
 import { createClient } from './client.js';
 import { clock, esc, img } from './util.js';
 import { clothingBar, drawScrolled, followBar, pickOf, tileMenuBody, tileMenuChips } from './tile-menu.js';
@@ -55,16 +55,20 @@ function options(list, selected) {
 
 function person(p, i) {
   if (!p.alive) return `<div class="band-person dead"><b>${esc(p.name)}</b><div class="muted">Dead</div></div>`;
-  const c = chosen.get(p.id) ?? { kind: dealtJob(view.jobs, i) };
-  const list = jobOf(view.jobs, c.kind)?.choices ?? [];
+  const c = chosen.get(p.id) ?? heldChoice(view.jobs, p.job) ?? { kind: dealtJob(view.jobs, i) };
+  const job = jobOf(view.jobs, c.kind);
+  const list = job?.choices ?? [];
   const target = list.some((t) => t.id === c.target) ? c.target : list[i % Math.max(1, list.length)]?.id;
-  chosen.set(p.id, { kind: c.kind, target });
+  const amount = amountOf(job, c.amount);
+  chosen.set(p.id, { kind: c.kind, target, amount });
   return `<div class="band-person">
     <b>${esc(p.name)}</b>
     ${clothingBar(p.clothing)}
     ${p.wants.length ? p.wants.map((w) => `<div class="${w.startsWith('needs') ? 'band-need' : 'band-want'}">${esc(w)}</div>`).join('') : '<div class="muted">Well</div>'}
     <select data-who="${p.id}" data-part="kind">${options(jobMenu(view.jobs), c.kind)}</select>
     ${list.length ? `<select data-who="${p.id}" data-part="target">${options(list, target)}</select>` : ''}
+    ${amount !== undefined ? `<label class="band-amount"><input type="number" min="1" step="any" data-who="${p.id}" data-part="amount" value="${amount}"> ${esc(job.unit)}</label>` : ''}
+    ${p.progress ? `<div class="muted">${esc(p.progress)}</div>` : ''}
   </div>`;
 }
 
@@ -79,9 +83,13 @@ function reportLine(line, i) {
   return `<div class="band-told"><b>${esc(m[1])}</b><div>${esc(job)}</div>${facts.map((f) => `<div class="muted">${esc(f)}</div>`).join('')}</div>`;
 }
 
+function showPile(pile) {
+  $('pile').textContent = `Camp pile: ${pile.foodKcal} kcal food, ${pile.fuelKg} kg fuel, ${pile.waterL} L water`;
+}
+
 function render() {
   $('when').textContent = view.when;
-  $('pile').textContent = `Camp pile: ${view.foodKcal} kcal food, ${view.fuelKg} kg fuel, ${view.waterL} L water`;
+  showPile(view.live.pile);
   $('people').innerHTML = view.people.map(person).join('');
   $('dawn').hidden = watching;
   $('day').hidden = !watching;
@@ -251,6 +259,7 @@ function centreOn(x, y, who = null, name = '') {
 
 function showLive(live) {
   S.view = live;
+  showPile(live.pile);
   const c = live.clock;
   $('clock').textContent = `${clock(c.minuteOfDay)}, ${c.sky}, ${Math.round(c.airF)}°F`;
   const people = live.actors.filter((a) => a.kind === 'npc');
@@ -340,7 +349,10 @@ function setPlaying(on) {
 $('people').addEventListener('change', (e) => {
   const who = Number(e.target.dataset.who);
   const c = chosen.get(who);
-  if (e.target.dataset.part === 'kind') chosen.set(who, { kind: e.target.value });
+  const part = e.target.dataset.part;
+  if (part === 'kind') chosen.set(who, { kind: e.target.value });
+  else if (part === 'amount')
+    chosen.set(who, { ...c, amount: Number(e.target.value) > 0 ? Number(e.target.value) : undefined });
   else chosen.set(who, { ...c, target: e.target.value });
   render();
 });
@@ -350,7 +362,7 @@ function jobs() {
     .filter((p) => p.alive)
     .flatMap((p) => {
       const c = chosen.get(p.id);
-      const d = bandJob(p.id, jobOf(view.jobs, c.kind), c.target);
+      const d = bandJob(p.id, jobOf(view.jobs, c.kind), c.target, c.amount);
       return d ? [d] : [];
     });
 }

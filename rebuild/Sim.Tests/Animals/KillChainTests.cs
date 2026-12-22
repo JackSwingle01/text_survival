@@ -3,14 +3,14 @@ using Xunit;
 using Xunit.Abstractions;
 using Survival.Tests;
 
-/// Emergent-world build step 3, part A (the kill chain): stable ids, who killed what, the body and
+/// The kill chain: stable ids, who killed what, the body and
 /// carcass pipeline, ravens and foxes, the herds' access gate, and the caches that make whole-map
 /// passes cheap without changing a result. Herd renewal is RenewalTests.
 public class KillChainTests
 {
     static readonly AgentId P = AgentId.Player;
 
-    /// Seed 17 with nothing else alive in it but the player, in a fixed sky (41 °F: rot at its base rate).
+    /// Seed 17 with nothing else alive in it but the player, in a fixed sky where rot runs at its base rate.
     internal static World Bare(double tempC = 5, int seed = 17)
     {
         var w = TestWorlds.Bare(seed);
@@ -61,7 +61,7 @@ public class KillChainTests
 
     // ---- who killed what ----
 
-    /// Strikes until a blow lands (each seed a fresh world), then hands the fight back.
+    /// Strikes in a fresh world per seed until a blow lands, then hands the fight back.
     static (World W, Encounter Enc, AgentId Prey) Struck(Func<World, TileId, (Encounter Enc, AgentId Prey, CombatUnit Striker, CombatAction Act)> setup)
     {
         for (int seed = 1; seed < 200; seed++)
@@ -117,7 +117,7 @@ public class KillChainTests
         Assert.Equal(Names.Person(w, c.Cause!.Value.Who!.Value), c.Cause!.Value.What);
     }
 
-    /// Found remains show their wounds by maker (#605): a wolf's bite is a wolf's, a spear's is a spear's, never who held it.
+    /// Found remains show their wounds by maker: a wolf's bite is a wolf's, a spear's is a spear's, never who held it.
     [Fact]
     public void A_WolfKill_CarriesAWolfsWounds()
     {
@@ -154,7 +154,7 @@ public class KillChainTests
         Assert.Equal([new WoundMaker(Species.Human, ToolType.Spear)], w.Tiles[enc.Tile].Carcasses!.Single().Wounds!);
     }
 
-    /// An animal starved to death outside a fight is found starved, with no wounds (#605).
+    /// An animal starved to death outside a fight is found starved, with no wounds.
     [Fact]
     public void A_StarvedAnimal_IsFoundStarved_WithNoWounds()
     {
@@ -228,8 +228,8 @@ public class KillChainTests
     }
 
     /// Review: seed 99's NPC froze carrying six kilograms of fat at a core of 92.5 °F and was said to
-    /// have starved, because its day's calories were gone. The cause is the damage that crossed the line
-    /// (body review B5): exhaustion is not one, since effects never kill.
+    /// have starved, because its day's calories were gone. The cause is the damage that crossed the line:
+    /// exhaustion is not one, since effects never kill.
     [Fact]
     public void A_Death_IsNamedForWhatKilled_NotForAnEmptyStomach()
     {
@@ -452,6 +452,7 @@ public class KillChainTests
         var c = Caribou(w, tile);
         double meat = Carcasses.MeatKg(c);
         var start = new TileId(tile.X, tile.Y + 6);
+        (w.PoolCache ??= [])[start] = []; // no berries to snack on, so hunger, not a snack, decides
         var ravens = Animals.Spawn(w, Species.Raven, start, 5);
         Assert.Null(Fauna.RavensAt(w, tile));
         for (int i = 0; i < 6 * 60 && w.Agent(ravens).Tile != tile; i++) Sim.Advance(w, 1);
@@ -463,8 +464,8 @@ public class KillChainTests
         Assert.True(Carcasses.MeatKg(c) < meat, "the ravens ate nothing");
     }
 
-    /// Flying there, a raven touches no ground: no prints on the way and no trail (spec "Species", amended 2026-11-23).
-    /// Where it lands and feeds it leaves Bird prints (TroddenTilesTests).
+    /// Flying there, a raven touches no ground: no prints on the way and no trail.
+    /// Where it lands and feeds it leaves Bird prints.
     [Fact]
     public void A_Raven_LeavesNoPrints_Flying()
     {
@@ -509,7 +510,7 @@ public class KillChainTests
         TestKit.SetHunger(w.Agent(fox), 1);
         Sim.Advance(w, 60);
         Assert.True(Carcasses.MeatKg(c) < meat, "the fox ate nothing");
-        Assert.Equal([Species.Fox], c.EatenBy!); // its marks, on a carcass it did not kill (#605)
+        Assert.Equal([Species.Fox], c.EatenBy!); // its marks, on a carcass it did not kill
     }
 
     /// While a pack holds its kill the ravens wait over it and take nothing.
@@ -554,7 +555,7 @@ public class KillChainTests
         }
     }
 
-    /// A starving fox on a kill a pack holds, beside a pile of meat: the pack occupies both (#468), so it eats neither.
+    /// A starving fox on a kill a pack holds, beside a pile of meat: the pack occupies both, so it eats neither.
     [Fact]
     public void A_StarvingFox_OnAHeldKill_EatsNeitherTheCarcassNorThePileBesideIt()
     {
@@ -585,6 +586,7 @@ public class KillChainTests
         var tile = Map.Step(Map.Step(camp, Direction.East), Direction.East);
         var wolves = Animals.Spawn(w, Species.Wolf, tile, 3);
         var start = new TileId(tile.X - 5, tile.Y);
+        (w.PoolCache ??= [])[start] = []; // no berries to snack on, so hunger, not a snack, decides
         var ravens = Animals.Spawn(w, Species.Raven, start, 4);
         for (int i = 0; i < 6 * 60 && w.Agent(ravens).Tile != w.Agent(wolves).Tile; i++) Sim.Advance(w, 1);
         Assert.Equal(w.Agent(wolves).Tile, w.Agent(ravens).Tile);
@@ -634,7 +636,7 @@ public class KillChainTests
         var tile = Map.Step(Map.Step(Map.Of(w).Camp, Direction.East), Direction.East);
         var c = Caribou(w, tile);
         double meat = Carcasses.MeatKg(c);
-        // Downwind of the carcass (Bare's wind is from the north), so they smell it from where they start.
+        // Downwind of the carcass, so they smell it from where they start.
         var hyenas = Animals.Spawn(w, Species.Hyena, new TileId(tile.X, tile.Y + 6), 3);
         for (int i = 0; i < 3 * 60 && Carcasses.MeatKg(c) >= meat; i++)
         {
@@ -766,9 +768,9 @@ public class KillChainTests
         Assert.Equal(Json(Ground.At(fresh, plain[1])), Json(Ground.At(w, plain[1])));
     }
 
-    /// The ground cache shares one state among every tile of a class (Ground.At): read
+    /// The ground cache shares one state among every tile of a class: read
     /// warm, tile after tile, a sample from across the map is the ground each tile gives on its own
-    /// with the cache thrown away. A per-tile input the class leaves out (a tile's own weather) would
+    /// with the cache thrown away. A per-tile input the class leaves out would
     /// hand a tile another's ground here, and this fails.
     [Fact]
     public void Ground_FromTheCache_IsEachTilesOwn_AcrossTheMap()
@@ -793,7 +795,7 @@ public class KillChainTests
         }
     }
 
-    /// A bench's NPC has the same id whatever generation populated (NpcBench), and the herds born
+    /// A bench's NPC has the same id whatever generation populated, and the herds born
     /// after it come after it.
     [Fact]
     public void A_BenchNpc_KeepsItsId_WhateverTheValleyHolds()

@@ -28,6 +28,10 @@ public sealed class NativeMemory : IMemory
 
     public bool KnowsGround(TileId tile) => true;
 
+    [JsonIgnore] public bool KnowsAllGround => true;
+
+    public int GroundSeenCount => 0; // it knows all the land: none is ever new
+
     /// The slow parts as they are, where it stood, and a pile it knows of as it is.
     public TileMemory? Place(World world, TileId tile)
     {

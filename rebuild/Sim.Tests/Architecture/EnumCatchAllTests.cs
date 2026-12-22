@@ -4,32 +4,20 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace Survival.Tests;
 
-/// Sim.csproj makes a switch expression that misses a case an error (CS8509), so a new enum value fails
+/// Sim.csproj and Host.csproj make a switch expression that misses a case an error (CS8509), so a new enum value fails
 /// to build everywhere it is not handled. A catch-all arm (one every value matches, with no `when`) on an
 /// enum switch hides that: the new value takes the catch-all's result, or its throw at run time. Only the
-/// compiler's semantic model knows a switch's governing type, so this reads the Sim through Roslyn.
+/// compiler's semantic model knows a switch's governing type, so this reads both through Roslyn.
 public class EnumCatchAllTests
 {
     /// Enum switch expressions with a catch-all arm, by file and member: how many the member has, and the
     /// enums they switch on.
     static readonly Dictionary<string, (int Count, string Why)> EnumCatchAll = new()
     {
-        ["Injuries.cs:InjuryFor"] = (1, "DamageType"),
-        ["Injuries.cs:SetCondition"] = (1, "TissueKind"),
-        ["Map.cs:Blocked"] = (1, "EdgeType"),
-        ["Map.cs:Describe"] = (1, "Cave"),
-        ["Map.cs:LandformOf"] = (2, "Cave, Terrain"),
-        ["Map.cs:Step"] = (1, "Direction"),
-        ["Names.cs:Wound"] = (1, "InjuryKind"),
-        ["Narration.cs:Change"] = (1, "ChangeKind"),
-        ["Narration.cs:EncounterResult"] = (1, "CombatResult"),
-        ["Narration.cs:Of"] = (1, "WashedIn"),
         ["Narration.cs:Reading"] = (1, "TrafficPattern"),
         ["Gathering.cs:HoldFor"] = (1, "Via"),
-        ["Steps.cs:InHand"] = (1, "Goal"),
         ["Deciding.cs:Of"] = (1, "ResourceCategory"),
         ["Gathering.cs:OfferFor"] = (1, "Via"),
-        ["Steps.cs:PlanFor"] = (1, "Goal"),
         ["Pools.cs:PlacementHeightM"] = (1, "StockKind"),
         ["Population.cs:RenewalOf"] = (1, "Species"),
         ["Scent.cs:Offset"] = (1, "WindDirection"),
@@ -42,13 +30,11 @@ public class EnumCatchAllTests
         ["Weather.cs:PhaseOf"] = (1, "WeatherCondition"),
         ["Weather.cs:Precipitation"] = (1, "WeatherCondition"),
         ["Weather.cs:SeasonalRanges"] = (1, "Season"),
-        ["Weather.cs:SunriseHour"] = (1, "Season"),
-        ["Weather.cs:SunsetHour"] = (1, "Season"),
         ["Wetness.cs:FallingPerMinute"] = (1, "Precipitation"),
         ["Work.cs:FocusCategory"] = (1, "ForageFocus"),
     };
 
-    /// Sim.csproj's ImplicitUsings, which the SDK writes into obj/ at build time.
+    /// The projects' ImplicitUsings, which the SDK writes into obj/ at build time.
     static readonly string ImplicitUsings = string.Concat(
         new[] { "System", "System.Collections.Generic", "System.IO", "System.Linq", "System.Net.Http", "System.Threading", "System.Threading.Tasks" }
             .Select(n => $"global using global::{n};\n"));
@@ -57,7 +43,7 @@ public class EnumCatchAllTests
     public void EnumSwitches_HaveNoCatchAllArm()
     {
         var parse = new CSharpParseOptions(LanguageVersion.Latest);
-        var trees = ArchitectureTests.SimFiles().AsParallel().AsOrdered()
+        var trees = ArchitectureTests.SimFiles().Concat(ArchitectureTests.HostFiles()).AsParallel().AsOrdered()
             .Select(f => CSharpSyntaxTree.ParseText(File.ReadAllText(f), parse, path: f))
             .Append(CSharpSyntaxTree.ParseText(ImplicitUsings, parse))
             .ToList();
@@ -83,7 +69,7 @@ public class EnumCatchAllTests
 
         var unbound = found.Where(f => f.Type is null or { TypeKind: TypeKind.Error })
             .Select(f => $"{f.File}:{f.Line}: the switch's governing type did not resolve ({f.Governing})").ToList();
-        Assert.True(unbound.Count == 0, "The check's compilation of the Sim is missing something (a reference or a using):\n" + string.Join("\n", unbound));
+        Assert.True(unbound.Count == 0, "The check's compilation of the Sim and the host is missing something (a reference or a using):\n" + string.Join("\n", unbound));
 
         var hits = found.Where(f => f.Type!.TypeKind == TypeKind.Enum)
             .OrderBy(f => f.File, StringComparer.Ordinal).ThenBy(f => f.Line)

@@ -74,14 +74,14 @@ internal sealed partial class Deciding
         var here = FromHere();
         var back = ToSite(site);
         if (!back.Reaches(Here)) return null;
-        double legHome = back.Minutes[Here], best = double.PositiveInfinity;
+        double legHome = back.MinutesTo(Here), best = double.PositiveInfinity;
         var offers = new List<(Leaf Leaf, double Travel, double PerUnit)>();
-        foreach (var (t, outMinutes) in here.Minutes.OrderBy(x => x.Value).ThenBy(x => x.Key))
+        foreach (var (t, outMinutes) in here.NearestFirst())
         {
             if ((outMinutes - legHome) / want >= best) break;
             if (View.RefusesSource(t, Here)) continue;
             double travel = t == site || plan.Leaves.Any(l => l.Tile == t) ? 0 : outMinutes + back.MinutesTo(t, outMinutes) - legHome;
-            foreach (var leaf in Offers(t, req, want, (int)outMinutes, site))
+            foreach (var leaf in Offers(t, req, want, outMinutes, site))
             {
                 if (!Fits(leaf, roomKg))
                 {
@@ -133,7 +133,7 @@ internal sealed partial class Deciding
         var seen = memory.Place(world, t);
         double unsure = t == Here ? 0 : Memories.PilePrecisionKg / 2;
         var pile = t == Here ? (PileHere is { } p1 ? Items.KgByResource(p1) : null) : seen?.Pile;
-        bool Soaked(Resource r) => req.Dry && Wetness.TooWetToLight(t == Here ? Wetness.Of(PileHere!, r) : seen?.PileWet?.GetValueOrDefault(r) ?? 0);
+        bool Soaked(Resource r) => req.Dry && !Wetness.TakesASpark(t == Here ? Wetness.WaterOf(PileHere!, r) : new(seen?.PileWet?.GetValueOrDefault(r) ?? 0));
         if (t != site && pile != null && !(LocationFeatures.PileAt(world, t) is { } heap && Barred(heap)))
             foreach (var r in req.AnyOf.Where(r => pile.GetValueOrDefault(r) - unsure > DustKg && !Soaked(r) && !Failed(Via.PickUp, t, (int)r)))
             {
@@ -158,7 +158,7 @@ internal sealed partial class Deciding
                 StockPool s when (t != Here || Pools.HasStock(world, id, pack)) && s.Items.Any(x => req.AnyOf.Contains(x.Resource) && Pools.CanWork(x, pack)) => MaxStintMinutes,
                 _ => 0,
             };
-            if (minutes <= 0) continue;
+            if (minutes <= 0 || !Pools.MayGive(pools[i], req.AnyOf)) continue;
             var kg = Expected(id, req.Focus, minutes, startIn, seen);
             double units = req.AnyOf.Sum(r => kg.GetValueOrDefault(r) * req.PerKg(r)), wantedKg = req.AnyOf.Sum(r => kg.GetValueOrDefault(r));
             if (units <= 1e-6) continue;
@@ -324,29 +324,4 @@ internal sealed partial class Deciding
         Via.Hunt => Offer<HuntSmallGame>(),
         _ => throw new ArgumentOutOfRangeException(nameof(leaf), leaf.Via, "A pick-up is taken off the pile (Take)"),
     };
-
-    /// Hunger above which a mouth eats what lies on its tile with nothing due.
-    const double SatedHunger = 0.1;
-
-    /// What it does when nothing is wanted: a mouth eats what lies here while it has room; hands keep the camp going through
-    /// the night, washing before they sleep; else it idles.
-    Next NothingWanted() => EatenHere() ?? (Hands ? KeepCampGoing() : null) ?? LieUpOrWait();
-
-    Next? KeepCampGoing()
-    {
-        if (!AtFireSite) return (AtCamp ? null : TopUp()) ?? Home() ?? WashBeforeIdling();
-        if (AtCamp && StopMelting() is { } stop) return stop;
-        if (AtCamp && (Unload(WaterStock) ?? Unload(FoodStock)) is { } unload) return unload;
-        if (Weather.IsDarkOut(world, world.Minute))
-        {
-            if (LightOrTend(HoursToDaylight()) is { } fire) return fire;
-            if (WashBeforeIdling() is { } nightWash) return nightWash;
-            if (SleepHere() is { } sleep) return sleep;
-        }
-        return WashBeforeIdling();
-    }
-
-    /// Up in its hours; out of them asleep where it is warm enough, else lying up (Fauna.ActiveNow). A body that cannot move
-    /// (knocked out, its legs gone) lies still.
-    Next LieUpOrWait() => !CanMove ? RestHere() : Fauna.ActiveNow(world, agent.Species) ? new(WaitHere, StintMinutes, StintMinutes) : SleepHere() ?? RestHere();
 }

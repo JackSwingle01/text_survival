@@ -14,7 +14,8 @@ public readonly record struct Surface(
     bool Iced,
     double CoverHeightM,
     double TroddenLevel = 0,
-    double GroundFrozenLevel = 0)
+    double GroundFrozenLevel = 0,
+    double? AirWaterM = null)
 {
     /// Snow deeper than this is what a foot stands on, hiding the footing of whatever is under it.
     const double SnowFootingDepthM = 0.05;

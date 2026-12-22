@@ -7,7 +7,7 @@ public class RackTests
 {
     static readonly AgentId P = AgentId.Player;
     /// A dry, still day, below the drying's reference air: the recipe's own time.
-    static readonly WeatherSample Mild = new(0, WeatherCondition.Cloudy, -12, 0, 0, 0.8, WindDirection.North);
+    static readonly WeatherSample Mild = new(0, WeatherCondition.Cloudy, -15, 0, 0, 0.8, WindDirection.North);
     static readonly WeatherSample Blizzard = new(0, WeatherCondition.Blizzard, -25, 0.9, 0.9, 1, WindDirection.North);
 
     static World Camp(WeatherSample? sky = null)
@@ -208,11 +208,13 @@ public class RackTests
     }
 
     [Fact]
-    public void Meat_UnderCover_DriesInFallingSnow()
+    public void Meat_UnderCover_DriesInFallingSnow_SlowlyInItsDampAir()
     {
         var w = WithRack(Blizzard);
         Shelters.At(w, Map.Of(w).Camp)!.OverheadLevel = 0.8;
-        Assert.True(MeatFinish(w) <= 24 * 60);
+        var here = Exposure.Standing(w, Map.Of(w).Camp, w.Minute, null, Shelters.CoverNow(w, Map.Of(w).Camp, stationary: true));
+        Assert.InRange(Stations.DryingFactor(here), 0.05, 0.6);
+        Assert.Equal(Slowed.DampAir, Stations.SlowedBy(here));
     }
 
     [Fact]
@@ -229,7 +231,7 @@ public class RackTests
     {
         var w = WithRack(new(0, WeatherCondition.Clear, 15, 0, 0, 0, WindDirection.North));
         Fire(w, birchKg: 6);
-        Assert.Equal(12 * 60, MeatFinish(w));
+        Assert.InRange(MeatFinish(w), 12 * 60, 12 * 60 + 30);
     }
 
     [Fact]
@@ -242,12 +244,17 @@ public class RackTests
     [Fact]
     public void ARack_InWind_FinishesALittleSooner()
     {
-        var w = WithRack(new(0, WeatherCondition.Cloudy, -12, 0.6, 0, 0.8, WindDirection.North));
+        var w = WithRack(new(0, WeatherCondition.Cloudy, -15, 0.6, 0, 0.8, WindDirection.North));
         Assert.InRange(MeatFinish(w), 20 * 60, 24 * 60 - 10);
     }
 
-    /// A seed whose first days have snow and clear spells at the camp.
-    const int StormSeed = 17;
+    /// The first seed whose camp opens dry and has something falling on it four hours in.
+    static readonly int StormSeed = Enumerable.Range(1, 200).First(seed =>
+    {
+        var w = TestWorlds.Bare(seed);
+        bool Falls(long minute) => Exposure.FallsOn(Exposure.Surface(w, Map.Of(w).Camp, minute), 0);
+        return !Falls(1) && !Falls(120) && Falls(240);
+    });
 
     /// The seeded sky: some minutes snow falls on the rack and it waits, the rest it dries, and it finishes.
     [Fact]

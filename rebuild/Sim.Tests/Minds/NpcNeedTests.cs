@@ -51,18 +51,18 @@ public class NpcNeedTests(ITestOutputHelper output)
         return at;
     }
 
-    /// Lives the NPC on, minute by minute: what happened, and each decision it made.
-    static (List<WorldEvent> Log, List<Decision> Decisions) Live(World w, Agent npc, int minutes)
+    /// Lives the NPC on, minute by minute: what happened, and each decision it made with what it passed over.
+    static (List<WorldEvent> Log, List<(Decision Made, List<PassedOver> Over)> Decisions) Live(World w, Agent npc, int minutes)
     {
         var log = new List<WorldEvent>();
-        var decisions = new List<Decision>();
+        var decisions = new List<(Decision Made, List<PassedOver> Over)>();
         long until = w.Minute + minutes;
         while (w.Minute < until && Sim.IsAlive(npc))
         {
             log.AddRange(Sim.Advance(w, 1));
-            if (MindOf(npc).LastDecision is { } d && (decisions.Count == 0 || !ReferenceEquals(decisions[^1], d)))
+            if (MindOf(npc).LastDecision is { } d && (decisions.Count == 0 || !ReferenceEquals(decisions[^1].Made, d)))
             {
-                decisions.Add(d);
+                decisions.Add((d, MindOf(npc).PassedOver ?? []));
                 if (Tracing) Trace.Add($"{d.Minute} at {npc.Tile} serves {d.Serves} [{string.Join(",", d.Ranked)}] plan {MindOf(npc).Plan} doing {Sim.ActivityOf(npc)}");
             }
         }
@@ -120,7 +120,7 @@ public class NpcNeedTests(ITestOutputHelper output)
     [Fact]
     public void SettingOutAwayFromWater_ItTakesWaterFromCamp()
     {
-        var (w, npc) = Scene(Goal.Food, Where.TwoTiles);
+        var (w, npc) = Scene(Stat.Food, Where.TwoTiles);
         var camp = MindOf(npc).Camp!.Value;
         var pack = MindOf(npc).Pack;
         TestKit.Remove(pack, Resource.Water);
@@ -135,7 +135,7 @@ public class NpcNeedTests(ITestOutputHelper output)
     [Fact]
     public void SettingOutWithNoWaterAtCamp_ItGoesWithout()
     {
-        var (w, npc) = Scene(Goal.Food, Where.TwoTiles);
+        var (w, npc) = Scene(Stat.Food, Where.TwoTiles);
         var camp = MindOf(npc).Camp!.Value;
         TestKit.Remove(MindOf(npc).Pack, Resource.Water);
         long start = w.Minute;
@@ -216,9 +216,9 @@ public class NpcNeedTests(ITestOutputHelper output)
             Assert.True(stuck.Count == 0, $"{s}: stuck {string.Join("; ", stuck)}");
             var dropped = log.OfType<NeedDropped>().Where(e => e.Who == npc.Id).ToList();
             Assert.All(dropped, d => Assert.False(string.IsNullOrWhiteSpace(d.Reason), $"{s}: {d} has no reason"));
-            foreach (var d in decisions)
+            foreach (var (d, over) in decisions)
                 foreach (var (stat, priority) in d.Ranked.TakeWhile(x => x.Goal != d.Serves).Where(x => x.Priority >= Priority.Need))
-                    Assert.True(d.Dropped.TryGetValue(stat, out var why) && dropped.Any(x => x.Minute <= d.Minute && x.Goal == stat && x.Priority == why.Priority && x.Reason == why.Reason),
+                    Assert.True(over.Exists(o => o.Goal == stat && dropped.Any(x => x.Minute <= d.Minute && new PassedOver(x.Goal, x.Priority, x.Reason) == o)),
                         $"{s}: at minute {d.Minute} it served {d.Serves?.ToString() ?? "nothing"} over {stat} at {priority} with no NeedDropped");
         }, iter: 60);
     }
@@ -247,10 +247,10 @@ public class NpcNeedTests(ITestOutputHelper output)
         throw new InvalidOperationException("no open water with dry ground east of it near camp");
     }
 
-    static (World, Agent) Scene(Goal stat, Where where)
+    static (World, Agent) Scene(Stat stat, Where where)
     {
         int tiles = where == Where.OneTile ? 1 : 2;
-        if (stat == Goal.Water && where != Where.Nowhere)
+        if (stat == Stat.Water && where != Where.Nowhere)
         {
             var probe = ConservationWorlds.Bare(-5);
             var water = WaterEdge(probe, tiles);
@@ -266,23 +266,23 @@ public class NpcNeedTests(ITestOutputHelper output)
         var home = MindOf(npc).Camp!.Value;
         var pack = MindOf(npc).Pack;
         TestKit.Give(pack, Resource.Tinder, 0.3);
-        if (stat != Goal.Water) TestKit.Give(pack, Resource.Water, 2);
-        if (stat != Goal.Food) TestKit.Give(pack, Resource.Berries, 1);
+        if (stat != Stat.Water) TestKit.Give(pack, Resource.Water, 2);
+        if (stat != Stat.Food) TestKit.Give(pack, Resource.Berries, 1);
         NoForage(w, home);
         switch (stat)
         {
-            case Goal.Warmth:
+            case Stat.Warmth:
                 npc.Body.CoreTempF = 97.0;
                 if (where != Where.Nowhere) RememberedPile(w, npc, home, tiles, Resource.Stick, 20);
                 break;
-            case Goal.Water:
+            case Stat.Water:
                 npc.Body.HydrationMl = 0.4 * Body.MaxHydrationMl;
                 break;
-            case Goal.Food:
+            case Stat.Food:
                 npc.Body.CaloriesKcal = 0;
                 if (where != Where.Nowhere) RememberedPile(w, npc, home, tiles, Resource.Berries, 3);
                 break;
-            case Goal.Rest:
+            case Stat.Rest:
                 // Its bed is camp, where it stands away from; nowhere it remembers: no ground seen between.
                 npc.Body.SleepDebtMinutes = 20 * 60;
                 npc.Tile = new TileId(home.X + tiles, home.Y);
@@ -292,10 +292,10 @@ public class NpcNeedTests(ITestOutputHelper output)
         return (w, npc);
     }
 
-    public static TheoryData<Goal, Where> Scenes()
+    public static TheoryData<Stat, Where> Scenes()
     {
-        var data = new TheoryData<Goal, Where>();
-        foreach (var stat in new[] { Goal.Warmth, Goal.Water, Goal.Food, Goal.Rest })
+        var data = new TheoryData<Stat, Where>();
+        foreach (var stat in new[] { Stat.Warmth, Stat.Water, Stat.Food, Stat.Rest })
             foreach (var where in Enum.GetValues<Where>())
                 data.Add(stat, where);
         return data;
@@ -305,7 +305,7 @@ public class NpcNeedTests(ITestOutputHelper output)
     [Theory]
     [Trait("Category", TestCategories.LongRun)]
     [MemberData(nameof(Scenes))]
-    public void AtNeed_ItDoesNotPace(Goal stat, Where where)
+    public void AtNeed_ItDoesNotPace(Stat stat, Where where)
     {
         var (w, npc) = Scene(stat, where);
         AssertNoPacing(w, npc);

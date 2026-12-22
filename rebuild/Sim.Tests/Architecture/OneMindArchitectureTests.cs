@@ -8,7 +8,7 @@ namespace Survival.Tests;
 /// Each test names its rule; a person and an animal are driven through the same situations where the rule is behaviour.
 public class OneMindArchitectureTests
 {
-    static string Code(string file) => CommentHygieneTests.CodeOnly(File.ReadAllText(file));
+    static string Code(string file) => CSharpSource.CodeOnly(File.ReadAllText(file));
 
     static string Name(string file) => Path.GetFileName(file);
 
@@ -71,7 +71,7 @@ public class OneMindArchitectureTests
 
     /// Where a choice is handed to input or to the Sim: the minute loop, the one decide, a bystander's mind choosing
     /// whether to help, a proposal's answer, and where the mind is made.
-    static readonly HashSet<string> InputReaders = ["Sim.cs", "Minds.cs", "Combat.cs", "Proposals.cs", "Mind.cs", "World.cs", "Agent.cs"];
+    static readonly HashSet<string> InputReaders = ["Sim.cs", "Scheduler.cs", "Minds.cs", "Combat.cs", "Proposals.cs", "Mind.cs", "World.cs", "Agent.cs"];
 
     /// The rule above can see a kind check: a cast and a pattern of the shapes it forbids are found.
     [Fact]

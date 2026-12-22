@@ -10,15 +10,15 @@ namespace Survival.Tests.Verification;
 /// chosen from what is on the tile, in the pack and in the fire at that moment.
 public enum Act { Wait, Rest, Sleep, Travel, Gather, StartFire, AddFuel, LightTorch, Eat, UseRemedy, Drink, Wash, PutDown, PickUp, Bury, RepairCache, DigOut, BreakFree, Butcher, Build, Improve, Fight, Make, Abandon, WalkAbout, PutOn, TakeFinished, TakeBack, StopWork, GatherCharcoal, Hunt, HuntSmallGame, SetSnare, CheckSnare, TakeUpSnare, PutDownGear, PickUpGear, PackTent, TakeOff, Wear, Give, AskFor, ComeWithMe, GoYourOwnWay, Talk, WouldYou, BuryBody, SearchBody, RaidDen, PourOut }
 
-/// One scripted activity. Pick chooses among the valid options (a pool, a direction, a fuel); it is
+/// One scripted activity. Pick chooses among the valid options; it is
 /// a plain int so that shrinking it walks toward the first option.
 public sealed record Intent(Act Act, int Pick, int Minutes)
 {
     public override string ToString() => $"new({nameof(Act)}.{Act}, {Pick}, {Minutes})";
 }
 
-/// The world a script starts in, built the same way for every run of it. Kit is a full pack (fire
-/// gear, knife, axe, bag, food, water, hide, dressings); Npc puts a bench NPC at camp; Carcass a caribou at camp;
+/// The world a script starts in, built the same way for every run of it. Kit is a full pack;
+/// Npc puts a bench NPC at camp; Carcass a caribou at camp;
 /// Fight starts the player in a fight with a lone wolf at camp; Caribou puts a live caribou at camp, to hunt;
 /// Tent pitches a hide tent at camp in place of its own shelter, to pack.
 public sealed record Setup(int Seed, bool Kit, bool Npc, bool Carcass, bool Fight, bool Mild, bool Caribou = false, bool Tent = false)
@@ -27,8 +27,8 @@ public sealed record Setup(int Seed, bool Kit, bool Npc, bool Carcass, bool Figh
     static string B(bool b) => b ? "true" : "false";
 }
 
-/// A script and the two ways of cutting it: Chunks (cycled) splits each splittable activity's
-/// minutes; Saves are the step indexes after which run (c) saves and loads.
+/// A script and the two ways of cutting it: Chunks is a cycle of sizes that splits each splittable
+/// activity's minutes; Saves are the step indexes after which a Saved run saves and loads.
 public sealed record Script(Setup Setup, Intent[] Intents, int[] Chunks, int[] Saves)
 {
     public override string ToString() =>
@@ -38,7 +38,7 @@ public sealed record Script(Setup Setup, Intent[] Intents, int[] Chunks, int[] S
 /// One way of running a script: its final save, its events, and what each step did.
 public sealed record Outcome(string Save, List<string> Events, List<string> Trace, List<Activity> Resolved);
 
-/// Generators and runners for the random-action-sequence determinism law (ActionSequenceTests).
+/// Generators and runners for the random-action-sequence determinism law.
 static class ActionGen
 {
     static readonly AgentId P = AgentId.Player;
@@ -52,7 +52,7 @@ static class ActionGen
     public static Gen<Setup> SetupGen => Gen.Select(Gen.Int[0, Seeds.Length - 1].Select(k => Seeds[k]), Gen.Bool, Gen.Bool, Gen.Bool, Gen.Frequency((4, Gen.Const(false)), (1, Gen.Const(true))), Gen.Bool, Gen.Bool, Gen.Frequency((3, Gen.Const(false)), (1, Gen.Const(true))),
         (seed, kit, npc, carcass, fight, mild, caribou, tent) => new Setup(seed, kit, npc, carcass, fight, mild, caribou, tent));
 
-    /// Minutes by kind of activity, scaled by maxScale (1 for the fast suite's short scripts).
+    /// Minutes by kind of activity, scaled.
     static Gen<int> MinutesFor(Act act, double scale) => act switch
     {
         Act.Wait or Act.Rest => Gen.Int[1, Math.Max(1, (int)(180 * scale))],
@@ -280,10 +280,13 @@ static class ActionGen
             case Act.ComeWithMe: return new ComeWithMe(P, PersonHere(w, pick));
             case Act.GoYourOwnWay: return new GoYourOwnWay(P, PersonHere(w, pick));
             case Act.Talk: return new Talk(P, PersonHere(w, pick));
-            case Act.WouldYou: return new WouldYou(P, PersonHere(w, pick), new Job(new[] { JobKind.Forage, JobKind.Hunt, JobKind.Trap, JobKind.Water, JobKind.Process, JobKind.Explore }[pick % 6], null, ForageFocus.Fuel));
+            case Act.WouldYou: return new WouldYou(P, PersonHere(w, pick), Asked(w, AskableJobs.All.Where(j => !j.Recipe).ToList()[pick % AskableJobs.All.Count(j => !j.Recipe)]));
             default: throw new NotSupportedException(i.Act.ToString());
         }
     }
+
+    /// A job the registry offers, at its default amount, for wherever the player stands.
+    static Goal Asked(World w, AskableJob job) => AskableJobs.GoalOf(w, job, w.Agent(P).Tile);
 
     /// No one here: an id no agent holds, so the proposal is refused.
     static AgentId PersonHere(World w, int pick) =>
@@ -309,7 +312,7 @@ static class ActionGen
     // ---- running ----
 
     /// Activities whose minutes may be split across steps: repeating them carries on where the last
-    /// step left off. The others act once when they start (light, eat, put down, a round), so two steps
+    /// step left off. The others act once when they start, so two steps
     /// of them are two acts, not one act cut in half; they always run as one step.
     /// A fight is splittable too: every minute of a Fight step is one round of the same action.
     public static bool Splittable(Activity a) => a is Wait or Rest or Sleep or Travel or Gather or WalkAbout or Butcher or ImproveShelter or Fight or Make or HuntSmallGame;
@@ -317,8 +320,9 @@ static class ActionGen
     /// An intent turned into a round keeps its minutes, up to a few rounds.
     static int MinutesOf(Activity a, Intent i) => a is Fight ? Math.Min(i.Minutes, 5) : i.Minutes;
 
-    /// Straight is (a), Chunked (b), Saved (c). ChunkedSaved is (b) with a save and load after the
-    /// chunk steps Saves names, counting chunks across the script: a save mid-activity, as a player
+    /// Straight runs each step whole; Chunked splits the splittable ones by Chunks; Saved saves and loads
+    /// after the steps Saves names. ChunkedSaved does both, and also saves and loads after the chunk
+    /// steps Saves names, counting chunks across the script: a save mid-activity, as a player
     /// quitting part-way through a walk or a day's work makes one.
     public enum Mode { Straight, Chunked, Saved, ChunkedSaved }
 
@@ -379,19 +383,19 @@ static class ActionGen
     static string Json(WorldEvent e) => JsonSerializer.Serialize(e, EventJson);
 
     /// Step tallies: what one step of work brought in. They depend on how the work was cut into steps
-    /// by design (Journal.Files leaves them out of the journals for the same reason).
+    /// by design.
     public static bool IsTally(string eventJson) =>
         eventJson.StartsWith("{\"kind\":\"gathered\"") || eventJson.StartsWith("{\"kind\":\"dropped\"") || eventJson.StartsWith("{\"kind\":\"butchered\"");
 
     // ---- validity ----
 
-    /// The world between steps: every agent is one body, every animal alive (the dead leave as they
-    /// fall), and no body holds a NaN or an infinity.
+    /// The world between steps: every agent is one body, no dead animal is left in the world, and no
+    /// body holds a NaN or an infinity.
     static void Valid(World w, int step)
     {
         foreach (var (id, a) in w.Agents)
         {
-            // Every agent is one body (decision record "Animals are individuals"), and a dead animal leaves the world.
+            // Every agent is one body, and a dead animal leaves the world.
             if (a.Members.Count != 1) throw new InvalidOperationException($"after step {step}: {id} has {a.Members.Count} bodies");
             if (TestKit.IsAnimal(a) && !Body.IsAlive(a.Body)) throw new InvalidOperationException($"after step {step}: animal {id} is dead and still here");
             foreach (var b in a.Members) Finite(b, $"after step {step}: {id}");

@@ -6,7 +6,8 @@ namespace Survival;
 /// been drawn from is a delta, in TileState.Pools.
 public abstract record PoolDef(string Name);
 
-public sealed record ForagePool(string Name, double Density, IReadOnlyList<ForageItem> Items) : PoolDef(Name);
+public sealed record ForagePool(string Name, double Density, IReadOnlyList<ForageItem> Items, PastureShares Pasture = default) : PoolDef(Name);
+public sealed record ForageTable(PastureShares Pasture, IReadOnlyList<ForageItem> Items);
 public sealed record ForageItem(Resource Resource, double Abundance, double MinKg, double MaxKg);
 
 public sealed record TreePool(string Name, Resource? Wood, double MinutesToFell, int? Trees = null, double RespawnHoursPerTree = 168) : PoolDef(Name);
@@ -102,8 +103,8 @@ public sealed class ForageState : PoolState
 {
     public double HoursForaged { get; set; }
     public long LastForagedMinute { get; set; }
-    /// Grazing per resource: level 0-1 as of Minute, regrowing linearly after. Sorted, as DropRegrown drops records.
-    public SortedList<Resource, Grazing> Grazed { get; init; } = [];
+    /// Grazing per item or pasture field: level 0-1 as of Minute, regrowing linearly after. Sorted, as DropRegrown drops records.
+    public SortedList<Fodder, Grazing> Grazed { get; init; } = [];
 }
 public readonly record struct Grazing(double Level, long Minute);
 
@@ -200,13 +201,13 @@ public static class Pools
 
         if (tile == m.Camp)
         {
-            pools.Add(new ForagePool("forage", 0.38, MixedForest));
+            pools.Add(Pool(0.38, MixedForestTable));
             return (pools, rng);
         }
         // Open-land sites also keep the terrain's hidden finds, and cave sites the passage's, skipping what the site has.
         if (m.SiteAt(tile) is LocationDef site)
         {
-            pools.AddRange(SitePools(Map.SiteFeatures(seed, m, tile), rng));
+            pools.AddRange(SitePools(Map.SiteFeatures(seed, m, tile), GroundOf(m, tile).Pasture, rng));
             if (site.Placement == Placement.Named) pools.AddRange(Discoveries(terrain, rng, SmallGameAnimals));
             else if (site.Placement == Placement.Cave)
                 pools.AddRange(CaveDiscoveries(rng).Where(d => pools.All(p => p.Name != d.Name) && site.All.OfType<SiteShelter>().All(s => s.Name != d.Name)));
@@ -217,7 +218,7 @@ public static class Pools
         if (m.CaveAt(tile) != Cave.None)
         {
             var forage = m.CaveAt(tile).Row().Forage;
-            pools.Add(new ForagePool("forage", forage.Density, ForageTables[forage.Table]));
+            pools.Add(Pool(forage.Density, ForageTables[forage.Table]));
             pools.AddRange(CaveDiscoveries(rng));
             return (pools, rng);
         }
@@ -240,18 +241,23 @@ public static class Pools
     static ForagePool TerrainForage(Terrain terrain, Rng rng)
     {
         var forage = terrain.Row().Forage ?? throw new InvalidOperationException($"{terrain} has no forage");
-        return new ForagePool("forage", Math.Clamp(Normal(rng, forage.Density, 0.32), 0.1, 2.0), ForageTables[forage.Table]);
+        return Pool(Math.Clamp(Normal(rng, forage.Density, 0.32), 0.1, 2.0), ForageTables[forage.Table]);
     }
+
+    internal static ForagePool Pool(double density, ForageTable table) => new("forage", density, table.Items, table.Pasture);
+
+    static ForageTable GroundOf(GeneratedMap m, TileId tile) =>
+        ForageTables[(m.CaveAt(tile) is var c and not Cave.None ? c.Row().Forage : m.TerrainAt(tile).Row().Forage!).Table];
 
     /// A named site's features as pools, in order. Frozen water is a travel hazard, and a feature with no case below
     /// lays no pool.
-    static IEnumerable<PoolDef> SitePools(IReadOnlyList<SiteFeature> features, Rng rng)
+    static IEnumerable<PoolDef> SitePools(IReadOnlyList<SiteFeature> features, PastureShares pasture, Rng rng)
     {
         foreach (var f in features)
         {
             switch (f)
             {
-                case SiteForage fo: yield return new ForagePool("forage", fo.Density, fo.Items); break;
+                case SiteForage fo: yield return new ForagePool("forage", fo.Density, fo.Items, pasture); break;
                 case SiteTrees t: yield return new TreePool(t.Name, t.Wood, t.MinutesToFell, t.Trees, t.RespawnHoursPerTree); break;
                 case SiteStock { Work: StockKind.Salvage } s:
                     var (items, gear) = RollLoot(Content.Loot[s.Loot!], rng);
@@ -315,8 +321,9 @@ public static class Pools
         return mean + sd * Math.Sqrt(-2.0 * Math.Log(u1)) * Math.Sin(2.0 * Math.PI * u2);
     }
 
-    static readonly IReadOnlyDictionary<string, IReadOnlyList<ForageItem>> ForageTables = Content.Tables.Forage;
-    internal static readonly IReadOnlyList<ForageItem> MixedForest = ForageTables["MixedForest"];
+    static readonly IReadOnlyDictionary<string, ForageTable> ForageTables = Content.Tables.Forage;
+    static readonly ForageTable MixedForestTable = ForageTables["MixedForest"];
+    internal static readonly IReadOnlyList<ForageItem> MixedForest = MixedForestTable.Items;
 
     /// Exponential around the expected hours, so finds vary, capped at MaxRevealFactor times.
     static double RevealAt(Rng rng, double expectedHours)
@@ -518,12 +525,15 @@ public static class Pools
         return Math.Min(def.Density, depleted + hoursSince / ForageRespawnHours * (def.Density - depleted));
     }
 
-    public static double GrazedLevel(World world, PoolId id, Resource r) =>
-        StateOf(world, id) is ForageState s && s.Grazed.TryGetValue(r, out var g)
-            ? Math.Max(0, g.Level - (world.Minute - g.Minute) / 60.0 / ForageRespawnHours) : 0;
+    public static double GrazedLevel(World world, PoolId id, Fodder f) =>
+        GrazedLevel(StateOf(world, id) as ForageState, f, world.Minute);
 
-    public static void SetGrazed(World world, PoolId id, Resource r, double level) =>
-        StateFor(world, id, () => new ForageState()).Grazed[r] = new Grazing(Math.Clamp(level, 0, 1), world.Minute);
+    /// The same of a pool's state already in hand, null where nothing has been taken.
+    internal static double GrazedLevel(ForageState? worked, Fodder f, long minute) =>
+        worked != null && worked.Grazed.TryGetValue(f, out var g) ? Math.Max(0, g.Level - (minute - g.Minute) / 60.0 / ForageRespawnHours) : 0;
+
+    public static void SetGrazed(World world, PoolId id, Fodder f, double level) =>
+        StateFor(world, id, () => new ForageState()).Grazed[f] = new Grazing(Math.Clamp(level, 0, 1), world.Minute);
 
     /// Drops grazing regrown to zero, then a forage state with nothing searched or grazed, then the tile's empty
     /// pools: each reads the same gone as kept, so the save holds only what differs.
@@ -628,6 +638,21 @@ public static class Pools
         return draws.Select(d => d.ExpectedHours).Concat((DealtFinds(world.Seed, m).GetValueOrDefault(tile) ?? []).Select(d => d.ExpectedHours)).DefaultIfEmpty(1).Max();
     }
 
+    /// Whether working it could bring any of these: what a plan asks before it forecasts how much.
+    public static bool MayGive(PoolDef def, IReadOnlyList<Resource> anyOf)
+    {
+        switch (def)
+        {
+            case ForagePool forage:
+                for (int i = 0; i < forage.Items.Count; i++) if (anyOf.Contains(forage.Items[i].Resource)) return true;
+                return false;
+            case TreePool:
+                for (int i = 0; i < anyOf.Count; i++) if (Felled.Gives(anyOf[i])) return true;
+                return false;
+            default: return true;
+        }
+    }
+
     /// A forecast of the kg each resource searching here is expected to find, before the searcher's eyes and
     /// tools, each minute worth effectivePct of one. rememberedDensity: the ground as a
     /// person remembers it, for a place out of sight, read with no grazing they could not see.
@@ -637,10 +662,17 @@ public static class Pools
         var def = (ForagePool)Def(world, id);
         double density = rememberedDensity ?? ForageDensity(world, id);
         if (minutes <= 0 || density <= 0) return new SortedDictionary<Resource, double>();
-        var ungrazed = def.Items.Select(i => rememberedDensity == null ? 1 - GrazedLevel(world, id, i.Resource) : 1).ToArray();
-        var kg = ExpectedKgByMinute(def, density, ungrazed, effectivePct, focus).Skip(minutes - 1).First();
-        var resources = ForagedResources(def);
-        return new SortedDictionary<Resource, double>(Enumerable.Range(0, resources.Length).ToDictionary(r => resources[r], r => kg[r]));
+        double[]? ungrazed = null;
+        if (rememberedDensity == null)
+        {
+            ungrazed = new double[def.Items.Count];
+            for (int i = 0; i < ungrazed.Length; i++) ungrazed[i] = 1 - GrazedLevel(world, id, def.Items[i].Resource);
+        }
+        var forecast = new ForageForecast(def, density, ungrazed, effectivePct, focus);
+        for (int minute = 0; minute < minutes; minute++) forecast.Step();
+        var kg = new SortedDictionary<Resource, double>();
+        forecast.CopyTo(kg);
+        return kg;
     }
 
     /// ExpectedForage after each minute, on ground of the density given, none grazed where ungrazed is null. One
@@ -649,36 +681,54 @@ public static class Pools
         ForageFocus focus = ForageFocus.General)
     {
         var kg = new SortedDictionary<Resource, double>();
-        var resources = ForagedResources(def);
-        foreach (var slotKg in ExpectedKgByMinute(def, density, ungrazed, effectivePct, focus))
+        var forecast = new ForageForecast(def, density, ungrazed, effectivePct, focus);
+        while (true)
         {
-            for (int r = 0; r < resources.Length; r++) kg[resources[r]] = slotKg[r];
+            forecast.Step();
+            forecast.CopyTo(kg);
             yield return kg;
         }
     }
 
-    static Resource[] ForagedResources(ForagePool def) => [.. def.Items.Select(i => i.Resource).Distinct()];
-
-    /// The kg of each of ForagedResources after each minute: one array, updated in place and never ending.
-    static IEnumerable<double[]> ExpectedKgByMinute(ForagePool def, double density, double[]? ungrazed, double effectivePct, ForageFocus focus)
+    /// The kg each item is expected to have given, a minute at a time: the ground thins as it gives. Plans ask it of every
+    /// tile in reach, so what a minute reads of an item is worked out once.
+    sealed class ForageForecast
     {
-        var resources = ForagedResources(def);
-        var slotOf = def.Items.Select(i => Array.IndexOf(resources, i.Resource)).ToArray();
-        var focusFactors = def.Items.Select(i => Work.FocusAbundanceFactor(i.Resource, focus)).ToArray();
-        var kg = new double[resources.Length];
-        double hours = HoursBehind(def, density), stepHours = effectivePct / 60;
-        while (true)
+        readonly double baseDensity, stepHours;
+        readonly (Resource Resource, double Abundance, double FocusFactor, double Ungrazed, double MinPlusMaxKg)[] items;
+        readonly double[] kg;
+        double hours;
+
+        public ForageForecast(ForagePool def, double density, double[]? ungrazed, double effectivePct, ForageFocus focus)
         {
-            double d = def.Density / (1 + 2 * hours), nonePct = 1;
-            for (int i = 0; i < def.Items.Count; i++)
+            (baseDensity, stepHours, hours) = (def.Density, effectivePct / 60, HoursBehind(def, density));
+            items = new (Resource, double, double, double, double)[def.Items.Count];
+            kg = new double[items.Length];
+            for (int i = 0; i < items.Length; i++)
             {
                 var item = def.Items[i];
-                double chance = d * item.Abundance * focusFactors[i] * (ungrazed?[i] ?? 1) * FindChanceFactor * stepHours;
-                kg[slotOf[i]] += chance * (item.MinKg + item.MaxKg) / 2;
+                items[i] = (item.Resource, item.Abundance, Work.FocusAbundanceFactor(item.Resource, focus), ungrazed?[i] ?? 1, item.MinKg + item.MaxKg);
+            }
+        }
+
+        public void Step()
+        {
+            double density = baseDensity / (1 + 2 * hours), nonePct = 1;
+            for (int i = 0; i < items.Length; i++)
+            {
+                ref readonly var item = ref items[i];
+                double chance = density * item.Abundance * item.FocusFactor * item.Ungrazed * FindChanceFactor * stepHours;
+                kg[i] += chance * item.MinPlusMaxKg / 2;
                 nonePct *= chance >= 1 ? 0 : 1 - chance;
             }
             hours += stepHours * (1 - nonePct);
-            yield return kg;
+        }
+
+        /// One entry a resource, however many items give it.
+        public void CopyTo(SortedDictionary<Resource, double> into)
+        {
+            into.Clear();
+            for (int i = 0; i < items.Length; i++) into[items[i].Resource] = into.GetValueOrDefault(items[i].Resource) + kg[i];
         }
     }
 
@@ -704,8 +754,7 @@ public static class Pools
         IReadOnlyList<(Resource Wood, double Share)> woods = def.Wood is Resource w ? [(w, 1.0)] : f.MixedWood;
         foreach (var (wood, share) in woods)
             if (cutPieces > 0) kg[wood] = cutPieces * share * f.FirewoodKg[wood];
-        kg[Resource.Stick] = f.Sticks.MiddleCount() * f.Sticks.MiddleKg();
-        kg[Resource.Tinder] = f.Tinder.MiddleCount() * f.Tinder.MiddleKg();
+        foreach (var (resource, small) in f.SmallYields) kg[resource] = small.MiddleCount() * small.MiddleKg();
         return kg;
     }
 
@@ -827,7 +876,7 @@ public static class Pools
         int count = Between(rng, f.Firewood.Count[0], f.Firewood.Count[1] + 1);
         var trunk = new List<double>(count);
         for (int i = 0; i < count; i++) trunk.Add(pieceKg * ((1 - spread) + rng.NextDouble() * (2 * spread)));
-        foreach (var (resource, pieces) in new[] { (Resource.Stick, f.Sticks), (Resource.Tinder, f.Tinder) })
+        foreach (var (resource, pieces) in f.SmallYields)
         {
             int n = Between(rng, pieces.Count[0], pieces.Count[1] + 1);
             for (int i = 0; i < n; i++)

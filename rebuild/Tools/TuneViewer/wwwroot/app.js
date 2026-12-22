@@ -103,7 +103,7 @@ const side = (n, species, pack) => (n === 1 ? one(species) : many(n, PLURAL[spec
 function sidesOf(name) {
   const info = state.header.scenarios[name];
   if (info.sides) return info.sides; // a display name per side, when the spec gives one
-  const s = info.setup;
+  const s = info.matchup;
   let m = s.match(/^hunt_([a-z]+)_/);
   if (m) return { a: you(info.weapon), b: one(m[1]), hunt: true };
   if (/^wolf1_/.test(s)) return { a: you(info.weapon), b: one('wolf') };
@@ -157,12 +157,12 @@ function metricLabel(metric, sides) {
   const { a, b } = sides;
   return (
     {
-      aDies: `${a.the} died`,
-      bKilled: `${b.the} killed`,
-      aFled: `${a.the} fled`,
-      bFled: `${b.the} fled`,
-      aWinsOrDrivesOff: `${a.the} won or drove ${b.obj} off`,
-      bLeaves: `${b.the} left`,
+      fighterDies: `${a.the} died`,
+      foeKilled: `${b.the} killed`,
+      fighterFled: `${a.the} fled`,
+      foeFled: `${b.the} fled`,
+      fighterWinsOrDrivesOff: `${a.the} won or drove ${b.obj} off`,
+      foeLeaves: `${b.the} left`,
       rounds: 'rounds',
     }[metric] ?? metric
   );
@@ -372,12 +372,12 @@ function selectScenario(name) {
   const info = state.header.scenarios[name],
     sides = sidesOf(name);
   $('dock-h').textContent = versus(sides);
-  $('dock-setup').textContent = `${name}: ${setupWords(info)}`;
+  $('dock-matchup').textContent = `${name}: ${matchupWords(info)}`;
   if (state.gens.length) renderStrip();
 }
 
-function setupWords(info) {
-  return [info.setup.replace(/_/g, ' '), POLICY[info.policy] ?? info.policy, COND[info.cond] ?? info.cond].join(', ');
+function matchupWords(info) {
+  return [info.matchup.replace(/_/g, ' '), POLICY[info.policy] ?? info.policy, COND[info.cond] ?? info.cond].join(', ');
 }
 
 function setGen(g) {
@@ -566,7 +566,7 @@ function renderScenarios() {
     const head = `<div class="title"><h3 title="${esc(versus(sides))}">${esc(versus(sides))}</h3>`;
     if (!sc) {
       el.className = `scen${sel}`;
-      el.innerHTML = `${head}</div><p class="setup">${esc(name)}: not fought this generation</p>`;
+      el.innerHTML = `${head}</div><p class="matchup">${esc(name)}: not fought this generation</p>`;
       continue;
     }
     const scored = info.bands.filter((b) => b.scored);
@@ -604,7 +604,7 @@ function renderScenarios() {
       head +
       tally +
       '</div>' +
-      `<p class="setup" title="${esc(name)}">${esc(name)}: ${esc(setupWords(info))}, ${sc.metrics.rounds.toFixed(1)} rounds on average</p>` +
+      `<p class="matchup" title="${esc(name)}">${esc(name)}: ${esc(matchupWords(info))}, ${sc.metrics.rounds.toFixed(1)} rounds on average</p>` +
       endingsArea(name) +
       `<div class="bar" role="img" aria-label="${esc(parts)}">${bar}</div><p class="bars-note" title="${esc(parts)}">${esc(parts)}</p>` +
       `<div class="bands">${bands || '<p class="no-bands">No bands on this scenario: watched, not scored.</p>'}</div>`;

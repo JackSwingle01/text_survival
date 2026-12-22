@@ -13,10 +13,6 @@ public class OneTypePerFileTests
     /// Files that hold more than one counted type, by path from `rebuild/`: how many types over one, and which.
     static readonly Dictionary<string, (int Count, string Why)> MultiTypeFiles = new()
     {
-        ["Sim/Core/Nearby.cs"] = (1, "Nearby"),
-        ["Sim/Core/Odds.cs"] = (1, "Odds"),
-        ["Sim/Core/Sim.cs"] = (2, "Sim, Scheduler"),
-        ["Sim/Core/Verbs.cs"] = (6, "MissingResource, MissingGear, Verb, LocationFeatureVerbs, Here, Verbs"),
         ["Sim/Fire/Fire.cs"] = (2, "BurnForecast, Fire"),
         ["Sim/Fire/Stations.cs"] = (4, "Ongoing, StationState, RackState, Stations"),
         ["Sim/Land/Caches.cs"] = (1, "Caches"),

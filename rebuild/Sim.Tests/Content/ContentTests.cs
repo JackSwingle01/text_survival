@@ -39,8 +39,11 @@ public class ContentTests
         Assert.Empty(t.Diets[Diet.Herbivore]);
         Assert.All(new[] { Species.Fox, Species.Raven, Species.Bear, Species.CaveBear }, s => Assert.Equal(Diet.Omnivore, t.Species[s].Diet));
         Assert.All(new[] { Species.Caribou, Species.Megaloceros, Species.Mammoth, Species.Bison, Species.Hare }, s => Assert.Equal(Diet.Herbivore, t.Species[s].Diet));
-        Assert.All(new[] { Species.Caribou, Species.Megaloceros, Species.Mammoth }, s => Assert.Equal([Resource.Usnea, Resource.Stick, Resource.BirchPolypore], t.Species[s].Grazes));
-        Assert.Equal([Resource.Tinder], t.Species[Species.Bison].Grazes);
+        // Herbivores graze the hidden pasture fields, never an item a person forages.
+        Assert.Equal([Pasture.Grass, Pasture.Shrub], t.Species[Species.Caribou].Grazes);
+        Assert.All(new[] { Species.Mammoth, Species.Bison, Species.GroundSquirrel }, s => Assert.Equal([Pasture.Grass], t.Species[s].Grazes));
+        Assert.All(new[] { Species.Megaloceros, Species.Hare, Species.Ptarmigan }, s => Assert.Equal([Pasture.Shrub], t.Species[s].Grazes));
+        Assert.All(t.Species.Values.Where(r => r.Diet == Diet.Herbivore), r => Assert.All(r.Grazes, f => Assert.Null(f.Item)));
         Assert.All(Enum.GetValues<ShelterKind>(), k => Assert.True(t.ShelterKinds.ContainsKey(k), $"{k} has no shelter kind row"));
         // Every shelter and bedding the old Build path made has a camp recipe placing it.
         var camp = t.MakeRecipes.Where(r => r.Result.Placed).ToList();
@@ -295,7 +298,7 @@ public class ContentTests
     [InlineData("shelters.json", "\"name\": \"Sleeping area\",", "\"name\": \"Sleeping area\", \"soft\": true,", "soft")]
     [InlineData("butchering.json", "\"timeFactor\": 0.5,", "\"timeFactor\": 0.5, \"mess\": 1,", "mess")]
     [InlineData("terrain.json", "\"traversalMinutes\": 4, \"blocking\": false }", "\"traversalMinutes\": 4, \"blocking\": false, \"fish\": 1 }", "fish")]
-    [InlineData("forage.json", "\"resource\": \"WillowBark\", \"abundance\": 1.25,", "\"resource\": \"WillowBark\", \"abundance\": 1.25, \"colour\": 1,", "colour")]
+    [InlineData("forage.json", "\"resource\": \"WillowBark\", \"abundance\": 0.7,", "\"resource\": \"WillowBark\", \"abundance\": 0.7, \"colour\": 1,", "colour")]
     [InlineData("discoveries.json", "\"name\": \"Wild Berry Bush\",", "\"name\": \"Wild Berry Bush\", \"thorns\": true,", "thorns")]
     [InlineData("accidents.json", "\"effect\": \"Dazed\", \"severity\": 0.2", "\"effect\": \"Dazed\", \"severity\": 0.2, \"ouch\": 1", "ouch")]
     [InlineData("weather.json", "\"Blizzard\": { \"footingDelta\": 0.25", "\"Blizzard\": { \"footingDelta\": 0.25, \"howl\": 1", "howl")]
@@ -307,6 +310,7 @@ public class ContentTests
     [InlineData("items.json", "\"Tinder\": { \"category\": \"Fuel\", \"getsWet\": true, \"form\": \"Continuous\" },", "\"tinder\": { \"category\": \"Fuel\", \"getsWet\": true, \"form\": \"Continuous\" },", "no Resource 'tinder'")]
     [InlineData("species.json", "\"Fox\": {", "\"Fox, Wolf\": {", "no Species 'Fox, Wolf'")]
     [InlineData("effects.json", "\"Wet\":", "\"Soggy\":", "no EffectKind 'Soggy'")]
+    [InlineData("weather.json", "\"humidityLevel\": 1 }", "\"humidityLevel\": 9 }", "humidityLevel 9 is outside 0-1")]
     [InlineData("weather.json", "\"Stormy\":", "\"Stormy, Blizzard\":", "no WeatherCondition 'Stormy, Blizzard'")]
     // A kind the code has with no row.
     [InlineData("fire.json", "  \"Mound\": { \"room\": 3, \"maxFuelKg\": 15, \"windProtectionLevel\": 0.4, \"fuelEfficiencyFactor\": 1.0 },\n", "", "fire.json pits: no row for Mound")]
@@ -324,7 +328,7 @@ public class ContentTests
     [InlineData("shelters.json", "\"mammoth_hide_tent\": { \"name\"", "\"no_tent\": { \"name\"", "no tent gear kind 'no_tent'")]
     [InlineData("terrain.json", "\"substrate\": \"peat\"", "\"substrate\": \"bog\"", "no substrate 'bog'")]
     [InlineData("terrain.json", "\"table\": \"Wetland\"", "\"table\": \"Swamp\"", "no forage table 'Swamp'")]
-    [InlineData("forage.json", "\"MixedForest\": [", "\"MixedWoods\": [", "no table 'MixedForest', which the code names")]
+    [InlineData("forage.json", "\"MixedForest\": {", "\"MixedWoods\": {", "no table 'MixedForest', which the code names")]
     [InlineData("discoveries.json", "{ \"find\": \"IceSource\"", "{ \"find\": \"IceSauce\"", "no find 'IceSauce'")]
     [InlineData("discoveries.json", "\"gear\": \"wooden_spear\"", "\"gear\": \"iron_spear\"", "no gear kind 'iron_spear'")]
     [InlineData("discoveries.json", "\"Rock\": [ \"stone_pile\", \"stone_pile\"", "\"Rock\": [ \"stone_pile\", \"gold_nugget\"", "no detail 'gold_nugget'")]
@@ -332,13 +336,13 @@ public class ContentTests
     [InlineData("weather.json", "\"footingDelta\": 0.15", "\"footingDelta\": -0.15", "weather.json conditions LightSnow: footingDelta -0.15 is below 0")]
     [InlineData("weather.json", "\"visibilityFactor\": 0.5", "\"visibilityFactor\": 1.5", "weather.json conditions Misty: visibilityFactor 1.5 is outside 0-1")]
     [InlineData("weather.json", "\"unsettledCloudPct\": [0, 0.3]", "\"unsettledCloudPct\": [0.3, 0]", "weather.json conditions Clear: unsettledCloudPct is not [min, max] within 0-1")]
-    [InlineData("weather.json", "\"Whiteout\": { \"visibilityFactor\": 0.1, \"unsettledPrecipPct\": [0, 0.2], \"unsettledCloudPct\": [0.5, 0.9] }", "\"Whiteout\": { \"visibilityFactor\": 0.1 }",
+    [InlineData("weather.json", "\"Whiteout\": { \"visibilityFactor\": 0.1, \"unsettledPrecipPct\": [0, 0.2], \"unsettledCloudPct\": [0.5, 0.9], \"humidityLevel\": 0.85 }", "\"Whiteout\": { \"visibilityFactor\": 0.1 }",
         "weather.json conditions Whiteout: no unsettledPrecipPct or unsettledCloudPct, which the unsettled period draws")]
     public void Loader_RefusesADanglingReference_InEveryFile(string file, string from, string to, string named) =>
         Assert.Contains(named, BrokenIn(file, from, to));
 
     [Theory]
-    [InlineData("forage.json", "\"Rocky\": [", "\"Rocky\": [ null,", "forage.json.Rocky[0] is null")]
+    [InlineData("forage.json", "\"Rocky\": {\n  \"pasture\": { \"grass\": 0.8, \"shrub\": 0.2 },\n  \"items\": [", "\"Rocky\": {\n  \"pasture\": { \"grass\": 0.8, \"shrub\": 0.2 },\n  \"items\": [ null,", "forage.json.Rocky.items[0] is null")]
     [InlineData("items.json", "\"startingClothes\": [", "\"startingClothes\": [ null,", "items.json.startingClothes[0] is null")]
     [InlineData("discoveries.json", "\"Water\": [ \"puddle\"", "\"Water\": [ null, \"puddle\"", "discoveries.json.detailDraws.Water[0] is null")]
     [InlineData("effects.json", "\"Sweating\": { \"severityPerHour\": -2, \"treatmentAboveSeverity\": null, \"holders\": [\"Body\"] }", "\"Sweating\": null", "effects.json.Sweating is null")]

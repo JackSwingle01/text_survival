@@ -9,7 +9,7 @@ internal sealed partial class Deciding
     /// A food trip at Need keeps the raw food it carries for the fire: ForFood counted it towards the meal when it planned the trip.
     Next? PackKit(IReadOnlyList<Leaf> trip)
     {
-        var keep = mind.Plan is { Goal: Goal.Food, Priority: >= Priority.Need } ? ForTheFire().ToHashSet() : [];
+        var keep = mind.Plan is { Goal.Kind: GoalKind.Food, Priority: >= Priority.Need } ? ForTheFire().ToHashSet() : [];
         if (PutDownSpare(keep) is { } spare) return spare;
         var kit = KitGear(trip);
         bool InKit(Gear g) => kit.Any(k => ReferenceEquals(k, g));
@@ -23,7 +23,7 @@ internal sealed partial class Deciding
     static bool Carries(Gear g) => Items.Def(g).CapacityBonusKg > 0 || Items.Def(g).Capabilities.Contains(Capability.WaterContainer);
 
     /// The best weapon, the surest starter, the tools the trip's leaves need and one cutting tool: each from the pack,
-    /// or, at camp with none in the pack, off the camp pile.
+    /// or, at camp with none in the pack, off the camp pile. A trapper keeps the snares it carries.
     List<Gear> KitGear(IReadOnlyList<Leaf> trip)
     {
         var piled = AtCamp ? PileHere?.Gear ?? [] : [];
@@ -36,6 +36,7 @@ internal sealed partial class Deciding
         Fill(gear => Fire.BestStarter(world, agent, pack, gear));
         foreach (var tool in ToolsFor(trip))
             Fill(gear => gear.Where(g => Items.Def(g).Tool == tool && Items.Works(g)).OrderByDescending(Items.ChopFactor).FirstOrDefault());
+        if (mind.Plan?.Goal.How == How.Snares) kit.AddRange(pack.Gear.Where(IsSnare));
         if (!kit.Any(Cuts)) Fill(gear => gear.Where(Cuts).OrderBy(Items.WeightKg).FirstOrDefault());
         return kit;
     }
@@ -97,10 +98,10 @@ internal sealed partial class Deciding
 
     /// A Want, never more, and first in the ladder: seen to before every Want and after every Need. A blade at or below
     /// SharpenAtPct, or a sharpen begun whose project holds the blade.
-    bool KitWanted() => (pack.Projects ?? []).Any(p => p.Recipe == Sharpening.Id) || DullBlades().Any();
+    bool UpkeepWanted() => (pack.Projects ?? []).Any(p => p.Recipe == Sharpening.Id) || DullBlades().Any();
 
-    /// The Kit goal: a sharpen begun goes on, else the dullest blade is sharpened.
-    Pursuit ForKit() => GoOnSharpening() ?? BladeToSharpen();
+    /// The Upkeep goal: a sharpen begun goes on, else the dullest blade is sharpened.
+    Pursuit ForUpkeep() => GoOnSharpening() ?? BladeToSharpen();
 
     IEnumerable<string> DullBlades()
     {

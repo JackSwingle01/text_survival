@@ -1,6 +1,7 @@
 namespace Survival;
 
-/// Effects disable (consciousness can fall to nothing) but never kill: life is tissue and blood alone.
+/// Effects disable (consciousness can fall to nothing) but never kill: life is tissue and blood, as thirst thins it.
+/// Thirst's read never reaches nothing, so it lowers vitality and cannot end it.
 internal static class Alive
 {
     internal static bool Is(BodyState body) => Vitality(body) > 0;
@@ -12,7 +13,7 @@ internal static class Alive
     {
         Span<double> c = stackalloc double[TissueReads.FunctionCount];
         TissueReads.Fill(body, TissueReads.NoEffects, c);
-        var feed = BloodAndBreath.Of(body, c, thirstBloodReadPct: 1);
+        var feed = BloodAndBreath.Of(body, c, Deprivations.BloodReadPct(body));
         (BodyFunction Function, double Pct) low = (BodyFunction.Breath, feed.Breath);
         if (feed.Blood < low.Pct) low = (BodyFunction.Blood, feed.Blood);
         double conscious = feed.Conscious(c[(int)BodyFunction.Consciousness]);

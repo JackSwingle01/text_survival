@@ -532,7 +532,7 @@ input[type="number"] {
   color: var(--ink-soft);
   font-weight: 400;
 }
-.scen .setup {
+.scen .matchup {
   color: var(--ink-soft);
   font-size: 12px;
   white-space: nowrap;

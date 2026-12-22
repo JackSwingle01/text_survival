@@ -34,6 +34,7 @@ public sealed record ViewDto(
     IReadOnlyList<AlertDto> Alerts,
     PlaceDto Place,
     FireDto? Fire,
+    bool HoldsLitTorch,
     IReadOnlyList<LocationFeatureDto> LocationFeatures,
     IReadOnlyList<VerbDto> Walk,
     IReadOnlyList<VerbDto> Tile,
@@ -99,8 +100,9 @@ public sealed record FireDto(string Phase, bool Burning, double FuelHours, doubl
 public sealed record FireFuelDto(string Name, double Kg, bool Burning, double Hours);
 
 /// One thing on the tile: its conditions, the action shown for it or Interact, and its menu.
+/// Icon: a person's or animal's own picture, the one the tile menu shows them by; null for the rest, which the page shows by Kind.
 public sealed record LocationFeatureDto(string Kind, string Name, IReadOnlyList<ConditionDto> Conditions, string? Action, bool Interact,
-    IReadOnlyList<VerbDto> Menu);
+    IReadOnlyList<VerbDto> Menu, string? Icon);
 public sealed record ConditionDto(string Name, bool Blocking);
 
 /// One verb. Id is what the client posts back. Kind is the activity's family, for icons and keys only.
@@ -220,7 +222,7 @@ public sealed record SurfaceDto(int I,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] double FelledLevel = 0,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] double PickedLevel = 0);
 
-/// A remembered tile with something on it. Fire: the phase as last seen. FireHoursLeft: the fuel
+/// A remembered tile with something on it. Fire: the phase as last seen; FireBurns: that phase has flame, which gives light. FireHoursLeft: the fuel
 /// reckoned when last beside it, aged to now; null when not known to be burning. SeenMinute: when.
 /// Station: "working" or "ready", as last seen beside it; null with nothing at its fire or racks. StationWhat and StationIcon:
 /// the resource Stations.Mark names, and its icon.
@@ -229,9 +231,11 @@ public sealed record SurfaceDto(int I,
 public sealed record PlaceMarkDto(int X, int Y, long SeenMinute, string? Fire, double? FireHoursLeft, string? Shelter, bool Carcass,
     bool Pile, bool Den, bool Hurt, string? Station = null, string? Forage = null, bool Bones = false, bool Body = false, bool Rack = false,
     bool Cache = false, bool Discovery = false, string? Bedding = null, bool Snare = false, string? SmallGame = null, long? SmallGameMinute = null,
-    string? StationWhat = null, string? StationIcon = null, bool Grave = false);
+    string? StationWhat = null, string? StationIcon = null, bool Grave = false, bool FireBurns = false);
 /// Name: a person's, where it is one. Activity: what a herd or a person was doing when seen, and which way a walk headed, with its icon.
-public sealed record SightingDto(int X, int Y, string Species, int Count, long Minute, string? Name = null, string? Activity = null, string? ActivityIcon = null);
+/// HoldsLitTorch: a person in sight now with a torch alight; false once only remembered.
+public sealed record SightingDto(int X, int Y, string Species, int Count, long Minute, string? Name = null, string? Activity = null, string? ActivityIcon = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool HoldsLitTorch = false);
 /// Prints on a tile in sight near the player. Maker: the species' name; Print: how they are
 /// drawn, Words.PrintOf's word. Traffic: how many passed, as the
 /// prints read. Heading: the way the net traffic went; Pattern: heading for one way,
@@ -284,9 +288,12 @@ public sealed record SpawnableDto(string Id, string Label);
 /// stale once Minute passes the minute it was fetched at. Places: every unattended fire, shelter, carcass
 /// and pile, as they are now, since the truth map carries none.
 /// A band's view only: Visible, the tiles in its sight now as MapDto.Visible gives them, so the fog follows it without the map;
-/// Explored, the tiles its members have each seen, summed: when it grows the map has ground it lacks.
+/// Explored, the tiles its members have each seen, summed: when it grows the map has ground it lacks;
+/// Pile, the camp's stores as they are now.
 public sealed record ObserverViewDto(long Minute, ClockDto Clock, IReadOnlyList<ActorDto> Actors, IReadOnlyList<PlaceMarkDto> Places,
-    IReadOnlyList<ObserverLogDto> Log, IReadOnlyList<int>? Visible = null, int? Explored = null);
+    IReadOnlyList<ObserverLogDto> Log, IReadOnlyList<int>? Visible = null, int? Explored = null, PileDto? Pile = null);
+/// What the band's camp pile holds, rounded as the page shows it.
+public sealed record PileDto(double FoodKcal, double FuelKg, double WaterL);
 /// An NPC or a herd. Kind: npc or herd. Doing: its activity in words, or "deciding".
 /// State: an animal's last choice, by its activity's name. Predator: Fauna.IsPredator. ToX/ToY/CrossingPct: a crossing under way, for the page to draw it moving.
 public sealed record ActorDto(int Id, string Kind, string Icon, string Name, int X, int Y, int Count, string Doing, string? State, bool Predator,
@@ -304,18 +311,19 @@ public sealed record ActorDetailDto(int Id, string Name, string Doing, IReadOnly
 
 /// The band's view: its day, its people, the camp pile, where they can be sent, the jobs AskableJobs lets them be set, the
 /// last dusk report, and the valley live.
-public sealed record BandViewDto(string When, IReadOnlyList<MemberDto> People, double FoodKcal, double FuelKg, double WaterL, IReadOnlyList<GroundDto> Grounds,
+public sealed record BandViewDto(string When, IReadOnlyList<MemberDto> People, IReadOnlyList<GroundDto> Grounds,
     IReadOnlyList<AskableJobDto> Jobs, IReadOnlyList<string> Report, bool Over, ObserverViewDto Live);
-/// A job as the leader picks it: Kind and Focus as a BandJobDto sends them back; Choices, what a build makes, sent back as its Recipe.
-public sealed record AskableJobDto(string Label, string Kind, string? Focus, IReadOnlyList<BandChoiceDto> Choices);
+/// A job as the leader picks it: Id as a BandJobDto sends it back; Choices, what a build makes, sent back as its Recipe; Amount, the
+/// default asked in Unit, none for a job with no amount.
+public sealed record AskableJobDto(string Id, string Label, string? Unit, double? Amount, IReadOnlyList<BandChoiceDto> Choices);
 /// Id: what a job names; Name: what the leader reads.
 public sealed record BandChoiceDto(string Id, string Name);
 /// Wants: each stat at Want or above, in words, the most pressing first. X, Y: where they are. Clothing: their
-/// clothing's heat store and insulation, as the body view carries the player's.
+/// clothing's heat store and insulation, as the body view carries the player's. Job: the job they hold, as a BandJobDto would ask
+/// it again, and Progress, how far it has come in words; none, free.
 public sealed record MemberDto(int Id, string Name, bool Alive, IReadOnlyList<string> Wants, int X, int Y,
-    ClothingDto Clothing);
+    ClothingDto Clothing, BandJobDto? Job = null, string? Progress = null);
 public sealed record GroundDto(int X, int Y, string Terrain);
-/// The jobs a leader sets at dawn: Kind a JobKind's name; X and Y where it is done, the camp without them.
 /// A watched day's moment: the valley live, whether it has reached the dusk report and whether the night after it has reached first
 /// light; the band's view then holds the report.
 public sealed record BandWatchDto(ObserverViewDto Live, bool Dusk, bool FirstLight);
@@ -331,8 +339,10 @@ public sealed record TileMenuDto(int X, int Y, string Place, string? Terrain, Ti
 public sealed record TileActorDto(int Id, string Icon, string Name, string Doing, string? Group, PersonPanelDto Panel, OpinionDto? Opinion = null);
 /// Someone followed by id: the menu of the tile they are on now, or, as Lost, why in words they can be followed no longer.
 public sealed record FollowDto(int Id, TileMenuDto? Menu, string? Lost);
+/// The leader's asks at dawn; anyone not named is let go free.
 public sealed record DayDto(IReadOnlyList<BandJobDto> Jobs);
-public sealed record BandJobDto(int Who, string Kind, int? X = null, int? Y = null, string? Focus = null, string? Recipe = null);
+/// Job: an AskableJobDto's Id. Recipe: a build's choice. Amount: how much, in the job's Unit; none, its default.
+public sealed record BandJobDto(int Who, string Job, string? Recipe = null, double? Amount = null);
 
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase,
     DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull)]

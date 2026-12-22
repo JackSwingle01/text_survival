@@ -24,7 +24,7 @@ public class RenewalTests
 
     static long Days(double d) => (long)(d * 1440);
 
-    /// Day-of-year to world minute, at the hour the clock starts (09:00).
+    /// Day-of-year to world minute, at the hour the clock starts.
     static long MinuteOfDayOfYear(int dayOfYear) => Weather.MinuteOn(dayOfYear);
 
     /// Where seed 17 put a herd of the species: open land it lives on.
@@ -58,7 +58,7 @@ public class RenewalTests
         Assert.Equal(0, CalvesOver(off, 40));
     }
 
-    /// Caribou born over these days: those new at a midnight on a tile where one already stood (its mother's), not an arrival's.
+    /// Caribou born over these days: a calf comes in on its mother's tile, so one new at a midnight on a tile where a caribou already stood counts as born.
     static int CalvesOver(World w, int days)
     {
         int calves = 0;
@@ -97,7 +97,7 @@ public class RenewalTests
         Assert.Contains(w.Agents.Values, a => TestKit.IsAnimal(a) && a.Species != Species.Caribou);
     }
 
-    /// Hunger kills from the body, one animal at a time, the leanest first (spec "Bodies"): no renewal roll starves a
+    /// Hunger kills from the body, one animal at a time, the leanest first: no renewal roll starves a
     /// pack for days unfed.
     [Trait("Category", TestCategories.Slow)]
     [Fact]
@@ -159,11 +159,8 @@ public class RenewalTests
 
     /// Arrivals come where the valley is empty, never megafauna, outside camp's safe zone and out of
     /// everyone's sight, no bigger than the valley has room for, and no pack by another's den.
-    /// Review: an arrival was sized from its row alone (caribou twelve strong on land carrying four, a
-    /// wolf pack of ten on land carrying two), and a pack could come in on top of another's land.
-    /// #96: the lone player on open land was killed by a pack that came for them, so the days watched
-    /// were however long they lived (95 on seed 123, and the check was cut to 80); a fire kept burning
-    /// on their tile now holds packs off, and they watch all 200 days. Each seed its own class.
+    /// A fire kept burning on the player's tile holds packs off, so they live to watch the days. Each
+    /// seed its own class.
     internal static void ArrivalsRun(int seed, ITestOutputHelper output)
     {
         var w = Open(seed: seed);
@@ -177,7 +174,7 @@ public class RenewalTests
         var seen = new HashSet<AgentId>(w.Agents.Keys);
         int arrivals = 0;
         var arrived = new HashSet<Species>();
-        // Each day's look is the minute after midnight, when the day's arrivals came in (Population.Renew).
+        // Each day's look is the minute after midnight, when the day's arrivals came in.
         Sim.Advance(w, 1440 - Weather.MinuteOfDay(w.Minute));
         int day = 0;
         for (; day < 200 && Body.IsAlive(w.Agent(P).Body); day++)
@@ -213,20 +210,20 @@ public class RenewalTests
         Assert.True(day >= 100, $"seed {seed}: the player was there to be seen by for only {day} days"); // enough days of arrivals to judge
         Assert.True(arrivals > 0, $"seed {seed}: nothing came into an empty valley in two hundred days");
         // Caribou are among what comes, whoever is left at the end: on seed 17 the packs that arrive after
-        // them have eaten the last by day 155, and bison hold the grazing from then on (#177).
+        // them have eaten the last by day 155, and bison hold the grazing from then on.
         Assert.Contains(Species.Caribou, arrived);
         // Capacity is derived, never saved: a loaded world reads the same capacities off the same valley.
         var loaded = TestWorlds.Load(Save.ToJson(w));
         foreach (var s in Enum.GetValues<Species>()) Assert.Equal(Population.Capacity(w, s), Population.Capacity(loaded, s));
     }
 
-    /// Megaloceros come in one to three strong (#292): midnight after midnight into a valley with none, each group
+    /// Megaloceros come in one to three strong: midnight after midnight into a valley with none, each group
     /// that came taken away again so the next comes into the same empty valley.
     [Fact]
     public void Megaloceros_ArriveOneToThreeStrong()
     {
         var w = Open();
-        w.Minute += 1440 - Weather.MinuteOfDay(w.Minute); // midnight, when arrivals come (Population.Renew)
+        w.Minute += 1440 - Weather.MinuteOfDay(w.Minute); // midnight, when arrivals come
         Assert.True(Population.ValleyCapacity(w, Species.Megaloceros) >= 3 && Population.Capacity(w, Species.Megaloceros) >= 3);
         var sizes = new HashSet<int>();
         for (int night = 0; night < 2000; night++)
@@ -252,7 +249,7 @@ public class RenewalTests
         Assert.Equal([P], w.Agents.Keys);
     }
 
-    /// Every herd of a kind shares what the valley carries of it (spec "What animals know"): two caribou herds
+    /// Every herd of a kind shares what the valley carries of it: two caribou herds
     /// far apart, a valley's worth between them, have no young, not one each.
     [Fact]
     [Trait("Category", TestCategories.LongRun)]
@@ -270,14 +267,12 @@ public class RenewalTests
         Assert.True(CaribouIn(w) <= full, $"{CaribouIn(w)} caribou in a valley carrying {full}");
     }
 
-    /// Review: hyenas and the carrion flock (now ravens) never died but in a fight, and a pack only after fourteen
-    /// days unfed, so they followed nothing down. What lives on kills thins toward what its land
+    /// What lives on kills thins toward what its land
     /// carries: a fed pack and hyenas in a valley with no prey, and more ravens than it carries, all lose
     /// members, and the herd that is left is no bigger than before.
-    /// One seed is enough (#96): the world is hand-built, with nothing else alive, and every loss is an
-    /// animal's own daily roll (Fauna.Thin, 0.02 a day for a wolf on land carrying none, 0.015 for a
-    /// hyena), so another seed is another draw at the same odds, not another valley. No loss in 60 days:
-    /// the pack of eight about e^-9.6, the six hyenas about e^-5.4.
+    /// One seed is enough: the world is hand-built, with nothing else alive, and every loss is an
+    /// animal's own daily roll in Population.Thin, so another seed is another draw at the same odds,
+    /// not another valley.
     [Trait("Category", TestCategories.Slow)]
     [Fact]
     public void What_LivesOnKills_ThinsWhenTheLandCannotFeedIt()
@@ -336,19 +331,20 @@ public class RenewalTests
         Assert.False(w.Fires.ContainsKey(second));
     }
 
-    /// A tile's forage scores for a species by its own grazing list, in kg an hour: lichen for caribou and hare, grass
-    /// for bison, berries for a bear, nothing for a wolf (#122, #1078).
+    /// A tile's forage scores for a species by its own grazing list: a herbivore by its density times the pasture of its
+    /// fields, grass and shrub for caribou, shrub for a hare, grass for bison; an omnivore in kg an hour of its
+    /// items, berries for a bear; nothing for a wolf.
     [Theory]
-    [InlineData(Species.Caribou, 0.15)]
-    [InlineData(Species.Hare, 0.15)]
-    [InlineData(Species.Bison, 0.3)]
+    [InlineData(Species.Caribou, 1.0)]
+    [InlineData(Species.Hare, 0.6)]
+    [InlineData(Species.Bison, 0.4)]
     [InlineData(Species.Bear, 0.45)]
     [InlineData(Species.Wolf, 0)]
     public void ATilesForage_ScoresForASpecies_ByItsGrazingList(Species species, double score)
     {
         var w = PlannerTests.Strip();
         var tile = new TileId(20, 1);
-        w.PoolCache![tile] = [new ForagePool("pasture", 1.0, [new(Resource.Usnea, 1, 0.1, 0.2), new(Resource.Tinder, 2, 0.1, 0.2), new(Resource.Berries, 3, 0.1, 0.2)])];
+        w.PoolCache![tile] = [new ForagePool("pasture", 1.0, [new(Resource.Usnea, 1, 0.1, 0.2), new(Resource.Tinder, 2, 0.1, 0.2), new(Resource.Berries, 3, 0.1, 0.2)], new PastureShares(0.4, 0.6))];
         Assert.Equal(score, Population.ForageScore(w, tile, species), 9);
     }
 }

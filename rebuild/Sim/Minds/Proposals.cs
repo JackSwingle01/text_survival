@@ -31,7 +31,7 @@ public static class Proposals
         Proposed<GoYourOwnWay>("goyourownway", "part"),
         Proposed<WouldYou>("wouldyou", "work", (world, _, w, v) => v with
         {
-            Variants = Verbs.Ways(world, AskableJobs.Ways().Select(j => (j.Label, (Activity)(w with { Job = j.Job }))), v.Minutes),
+            Variants = Verbs.Ways(world, AskableJobs.Ways(world, DropOff(world.Agent(w.Who))).Select(j => (j.Label, (Activity)(w with { Goal = j.Goal }))), v.Minutes),
         }),
     ];
 
@@ -64,7 +64,7 @@ public static class Proposals
             .. Asking(who, person),
             .. SetBy(world.Agent(person), who)
                 ? [("Go your own way", (Activity)new GoYourOwnWay(who, person), 1)]
-                : new[] { ("Come with me", (Activity)new ComeWithMe(who, person), 1), ("Would you...?", new WouldYou(who, person, AskableJobs.Ways().First().Job), 1) },
+                : new[] { ("Come with me", (Activity)new ComeWithMe(who, person), 1), ("Would you...?", new WouldYou(who, person, AskableJobs.Ways(world, DropOff(world.Agent(who))).First().Goal), 1) },
         ];
     }
 
@@ -123,9 +123,7 @@ public static class Proposals
             case ComeWithMe:
                 return Travelling.With(me, other) ? new($"{name} is already travelling with you") : null;
             case WouldYou w:
-                if (w.Job.Kind == JobKind.ComeAlong) throw new ArgumentOutOfRangeException(nameof(activity), w.Job.Kind, "Coming along is asked by ComeWithMe");
-                if (w.Job.Kind == JobKind.Build && w.Job.Recipe == null)
-                    throw new ArgumentException($"A {w.Job.Kind} job names what it is for", nameof(activity));
+                if (AskableJobs.Of(w.Goal) == null) throw new ArgumentOutOfRangeException(nameof(activity), w.Goal, "Only an askable job is asked by Would you; coming along by ComeWithMe");
                 return SetBy(other, me.Id) ? new($"{name} is already doing something you asked") : null;
             default:
                 throw new NotSupportedException($"{activity.GetType().Name} is not a proposal");
@@ -153,14 +151,13 @@ public static class Proposals
                 events.Add(answer);
                 break;
             case WouldYou w:
-                var job = w.Job with { AskedBy = me.Id, Closed = null };
-                var answered = AnswerToJob(world, me, other, Proposal.WouldYou, job);
-                if (answered.Answer == Answer.Agreed) Take(other, job with { DropOff = me.Mind.Camp ?? me.Tile });
+                var goal = w.Goal with { Asked = true, By = me.Id };
+                var answered = AnswerToJob(world, me, other, Proposal.WouldYou, goal);
+                if (answered.Answer == Answer.Agreed) AskedGoals.Ask(world, other, goal, DropOff(me));
                 events.Add(answered);
                 break;
             case GoYourOwnWay:
-                if (other.Mind.Job is { } released && released.Closed == null) events.Add(new JobClosed(world.Minute, other.Id, other.Tile, released.Kind, "released"));
-                other.Mind.Job = null;
+                AskedGoals.Release(other);
                 events.Add(new Answered(world.Minute, other.Id, me.Id, me.Tile, Proposal.GoYourOwnWay, Answer.Agreed));
                 break;
         }
@@ -177,7 +174,7 @@ public static class Proposals
     };
 
     /// A job asked, Come along or another: thought too little of, or its own Critical first; else agreed.
-    static Answered AnswerToJob(World world, Agent asker, Agent person, Proposal proposal, Job? job)
+    static Answered AnswerToJob(World world, Agent asker, Agent person, Proposal proposal, Goal? job)
     {
         Answered Say(Answer answer, double? opinion = null, Stat? need = null) =>
             new(world.Minute, person.Id, asker.Id, asker.Tile, proposal, answer, job, opinion, need);
@@ -191,14 +188,9 @@ public static class Proposals
     static Stat? Critical(StatPriorities priorities) => Enum.GetValues<Stat>().Where(s => priorities[s] == Priority.Critical)
         .OrderBy(s => Array.IndexOf(Priorities.Ladder, Goals.Of(s))).Cast<Stat?>().FirstOrDefault();
 
-    /// Set to a job asked of it, its takings for the job's drop-off: the person keeps its own camp.
-    static void Take(Agent person, Job job)
-    {
-        person.Mind.Job = job;
-        person.Mind.OnTheJob = true;
-    }
+    static TileId DropOff(Agent asker) => asker.Mind.Camp ?? asker.Tile;
 
-    static bool SetBy(Agent person, AgentId asker) => person.Mind.Job is { Closed: null } job && job.AskedBy == asker;
+    static bool SetBy(Agent person, AgentId asker) => person.Mind.AskedGoal?.By == asker;
 
     /// Its refusal, or null when it handed something over.
     static Answered? AnswerToAsking(World world, Agent asker, Agent person, AskFor a, List<WorldEvent> events)

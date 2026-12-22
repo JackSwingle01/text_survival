@@ -76,8 +76,8 @@ internal sealed partial class Deciding
         ? new(make, Verbs.UntilDoneMinutes, Recipes.MakeCamp.Minutes) : null;
 
     /// Tonight's warmth plan makes camp here first with no camp, or its camp out of reach before a cold night: no way home by day,
-    /// or the walk home ends after dark with its core at or below ColdLineF. Not with a kept camp, a march or a job.
-    bool NoCampTonight => Hands && march == null && mind.Job == null && (mind.Camp == null || CampOutOfReachTonight());
+    /// or the walk home ends after dark with its core at or below ColdLineF. Not with a kept camp, a march or an asked goal.
+    bool NoCampTonight => Hands && march == null && mind.AskedGoal == null && (mind.Camp == null || CampOutOfReachTonight());
 
     bool CampOutOfReachTonight()
     {
@@ -125,7 +125,7 @@ internal sealed partial class Deciding
 
     double RememberedLitHours(TileId site) => memory.Place(world, site)?.LitHoursLeftAt(world.Minute) ?? 0;
 
-    bool OutlastsTheWalk(TileId site) => RememberedLitHours(site) * 60 > ToSite(site).MinutesTo(Here, double.PositiveInfinity);
+    bool OutlastsTheWalk(TileId site) => RememberedLitHours(site) is > 0 and var hours && hours * 60 > ToSite(site).MinutesTo(Here, double.PositiveInfinity);
 
     double RememberedLeftAt(TileId site) => site != Here && OutlastsTheWalk(site) ? RememberedLitHours(site) : 0;
 

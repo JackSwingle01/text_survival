@@ -7,6 +7,8 @@ internal sealed partial class Deciding
     /// Hunger at which a grazer starts grazing with nothing due, and down to which it goes on once begun.
     const double StartsEatingHunger = 0.5, StopsEatingHunger = 0.2;
 
+    const double SatedHunger = 0.1;
+
     /// A hungry pack's food is people first, then what lies here and carrion. At Want, hands eat a meal at camp when the body has room for
     /// one, else stock the camp: food gathered away is brought home; a grazer grazes above its hunger line. At Need, food to hand, else where
     /// it lies, a trip for what its raw food falls short of a meal, or that raw food taken to a fire; a mouth that finds none waits on, living on its state.
@@ -146,7 +148,7 @@ internal sealed partial class Deciding
     const int WaitStepMinutes = 45;
 
     /// Nothing to eat nor roam to: a wait in force for a while, so it is not weighed again each minute.
-    Next WaitOn() => LieUpOrWait() with { ForecastMinutes = WaitStepMinutes, Steps = [new PlanStep(StepVerb.Wait, Here, WorkMinutes: WaitStepMinutes)] };
+    Next WaitOn() => Waiting() with { ForecastMinutes = WaitStepMinutes, Steps = [new PlanStep(StepVerb.Wait, Here, WorkMinutes: WaitStepMinutes)] };
 
     /// Its kin's food trip beside it joined; a herd's follower eats here or leaves the weighing to its lead; else the
     /// planner's choice of where food lies, or a roam for a meat-eater nothing it senses keeps.
@@ -161,7 +163,8 @@ internal sealed partial class Deciding
         double best = Math.Max(Math.Max(Stats.GrazeKcalPerMinute, Fauna.IsPrey(agent.Species) ? 0 : Fauna.FeedKcalPerMinute), Fauna.RichestBiteKcal(agent.Species));
         var ask = Ask(Goal.Food, priority, Fauna.RoomKcal(agent)) with { BestPerMinute = best };
         bool routeAway = CanMove && (Stats.GrazeKcalPerMinute > 0 || Fauna.FoodKnown(memory).Any());
-        var pick = Planner.Choose(world, Id, View, ask, t => FoodAt(t), routeAway, lead);
+        var pick = Planner.Choose(world, Id, View, ask, t => FoodAt(t), routeAway, lead,
+            payingTiles: Stats.GrazeKcalPerMinute > 0 ? null : Fauna.FoodKnown(memory));
         if ((pick.At == null || pick.PerMinute < Fauna.BurnKcalPerMinute(Body)) && CanMove && Roams && hunting.Together)
             pick = Roam(priority) ?? pick;
         return EatStep(pick, hunting);
@@ -249,7 +252,7 @@ internal sealed partial class Deciding
     {
         if (priority == Priority.Critical || !Fauna.ShunsStrangers(agent.Species)) return true;
         foreach (var k in KinBeside())
-            if (!Fauna.FoodDue(k) || k.Mind.Plan is { Goal: not Goal.Food }) return false;
+            if (!Fauna.FoodDue(k) || k.Mind.Plan is { Goal.Kind: not GoalKind.Food }) return false;
         return !KinComing();
     }
 
@@ -273,7 +276,7 @@ internal sealed partial class Deciding
     TileId? PackmatesTrip()
     {
         foreach (var k in KinBeside())
-            if (k.Mind.Plan is { Goal: Goal.Food } && Company.Destination(k) is TileId at && at != Here) return at;
+            if (k.Mind.Plan is { Goal.Kind: GoalKind.Food } && Company.Destination(k) is TileId at && at != Here) return at;
         return null;
     }
 
@@ -307,7 +310,7 @@ internal sealed partial class Deciding
     bool Led()
     {
         foreach (var k in Nearby.At(world, Here))
-            if (k.Id.CompareTo(Id) < 0 && k.Mind.Plan is { Goal: Goal.Food } && Company.IsKin(agent, k)) return true;
+            if (k.Id.CompareTo(Id) < 0 && k.Mind.Plan is { Goal.Kind: GoalKind.Food } && Company.IsKin(agent, k)) return true;
         return false;
     }
 

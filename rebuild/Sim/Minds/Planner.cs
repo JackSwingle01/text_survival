@@ -72,7 +72,7 @@ public sealed record Asking(Goal Goal, Priority Priority, double Amount, double 
 
 /// The planner's answer: the source's tile, the tiles walked onto to it (none: here), the minutes walking there and what it pays; none: nothing pays.
 public sealed record Pick(
-    [property: JsonConverter(typeof(JsonStringEnumConverter<Goal>))] Goal Goal,
+    Goal Goal,
     [property: JsonConverter(typeof(JsonStringEnumConverter<Priority>))] Priority Priority,
     TileId? At, List<TileId> Route, double PerMinute = 0, double Minutes = 0);
 
@@ -89,7 +89,7 @@ public static class Planner
     /// travel + amount ÷ rate + kcal ÷ the earning rate, x ask's noise, x (1 + cohesion) with no kin there; a source in a threat's reach
     /// refused but here, as leaving is the flee's; only there, if given; accept (an NPC's warmth filter) passes the source taken, staying too.
     public static Pick Choose(World world, AgentId who, WorldView view, Asking ask, Func<TileId, Source?> sourceAt, bool routeAway = true,
-        TileId? only = null, Func<TileId, bool>? accept = null)
+        TileId? only = null, Func<TileId, bool>? accept = null, IEnumerable<TileId>? payingTiles = null)
     {
         var agent = world.Agent(who);
         var here = agent.Tile;
@@ -107,15 +107,17 @@ public static class Planner
         if (accept != null && !double.IsInfinity(stay) && !accept(here)) stay = double.PositiveInfinity;
         Pick Stay() => double.IsInfinity(stay) ? new Pick(ask.Goal, ask.Priority, null, []) : new Pick(ask.Goal, ask.Priority, here, [], sourceAt(here)!.Value.PerMinute);
         if (!routeAway) return Stay();
+        var left = (only is TileId one ? [one] : payingTiles)?.Where(t => t != here && Trip.MayReach(world, agent, t, view.Avoiding(here))).ToHashSet();
+        if (left is { Count: 0 }) return Stay();
         double best = double.PositiveInfinity, bestMinutes = 0;
         TileId? bestTile = null;
         var routes = Trip.Routes(world, who, MaxRouteMinutes, refused: view.Avoiding(here), until: (t, minutes) =>
         {
             if ((minutes + ask.Amount / ask.BestPerMinute) * (1 - ask.Noise) >= Math.Min(best, stay / StayFactor)) return true;
-            if (t == here || only is TileId o && t != o) return false;
+            if (t == here || left?.Remove(t) == false) return false;
             double total = Total(t, minutes);
             if ((total < best || total == best && bestTile is { } b && t.CompareTo(b) < 0) && accept?.Invoke(t) != false) (best, bestTile, bestMinutes) = (total, t, minutes);
-            return only != null;
+            return left is { Count: 0 };
         });
         if (bestTile is TileId source && best * StayFactor < stay)
             return new Pick(ask.Goal, ask.Priority, source, [.. routes.RouteTo(source)], sourceAt(source)!.Value.PerMinute, bestMinutes);
@@ -125,7 +127,7 @@ public static class Planner
     public static Pick? Toward(World world, AgentId who, WorldView view, Goal goal, Priority priority, TileId to)
     {
         var here = world.Agent(who).Tile;
-        if (here == to) return null;
+        if (here == to || !Trip.MayReach(world, world.Agent(who), to, view.Avoiding(here))) return null;
         bool reached = false;
         int walk = 0;
         var routes = Trip.Routes(world, who, MaxRouteMinutes, refused: view.Avoiding(here),

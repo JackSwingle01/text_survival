@@ -392,8 +392,9 @@ public static class Making
     {
         if (!r.Requires.Contains(Requirement.DryMaterials)) return null;
         var wet = Draws(from, r, prefer)
-            .SelectMany(d => d.Pieces?.Select(p => p.Severity(EffectKind.Wet)) ?? [Wetness.Of(d.Store, d.Resource)], (d, wetness) => (d.Resource, Wet: wetness))
-            .FirstOrDefault(x => Wetness.TooWetToWork(x.Wet));
+            .SelectMany(d => d.Pieces?.Select(p => new ItemWater(p.Severity(EffectKind.Wet), p.Severity(EffectKind.Frozen))) ?? [Wetness.WaterOf(d.Store, d.Resource)], (d, water) => (d.Resource, Wet: water.WetLevel, water.Stiff, water.FrozenLevel))
+            .FirstOrDefault(x => x.Stiff || Wetness.TooWetToWork(x.Wet));
+        if (wet.Stiff) return new($"the {Names.Of(wet.Resource)} is frozen stiff: thaw it", new MissingState(Lack.DryMaterial, ItemEffects.Freezing.StiffFromLevel, wet.FrozenLevel));
         return wet.Wet > 0
             ? new($"the {Names.Of(wet.Resource)} is too wet to work: let it dry", new MissingState(Lack.DryMaterial, Wetness.Def.WorkedBelowLevel, wet.Wet))
             : null;

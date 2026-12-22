@@ -75,7 +75,7 @@ public class HaulReportTests
     {
         static IEnumerable<(string Where, IReadOnlyList<ForageItem> Items)> Rows(ContentTables t) =>
         [
-            .. t.Forage.Select(f => (f.Key, f.Value)),
+            .. t.Forage.Select(f => (f.Key, f.Value.Items)),
             .. t.Locations.SelectMany(l => l.All.OfType<SiteForage>().Select((s, i) => ($"{l.Id} {i}", s.Items))),
         ];
         var before = Rows(BeforeTables.Tables).ToDictionary(r => r.Where, r => r.Items);
@@ -99,7 +99,7 @@ public class HaulReportTests
         BeforeTables.Lay(w);
         var camp = Map.Of(w).Camp;
         var forage = (ForagePool)Pools.At(w, camp)[0];
-        Assert.Same(BeforeTables.Tables.Forage["MixedForest"], forage.Items);
+        Assert.Same(BeforeTables.Tables.Forage[Map.Of(w).TerrainAt(camp).Row().Forage!.Table].Items, forage.Items);
     }
 }
 
@@ -128,7 +128,7 @@ static class BeforeTables
     {
         var m = Map.Of(w);
         var byTable = new Dictionary<object, IReadOnlyList<ForageItem>>(ReferenceEqualityComparer.Instance);
-        foreach (var (name, items) in Content.Tables.Forage) byTable[items] = Tables.Forage[name];
+        foreach (var (name, table) in Content.Tables.Forage) byTable[table.Items] = Tables.Forage[name].Items;
         for (int x = 0; x < m.Width; x++)
             for (int y = 0; y < m.Height; y++)
             {

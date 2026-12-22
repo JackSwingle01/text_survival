@@ -49,19 +49,23 @@ static class MapView
             bool notable = fire != null || station != null || mem.Shelter != null || bedding != null || mem.Carcasses is { Count: > 0 } || mem.Pile is { Count: > 0 } || mem.Danger != Danger.None
                 || mem.Foraged || mem.SmallGame != null || mem.Bodies != null || mem.Rack || mem.Cache || mem.Snare != null || discovery || grave;
             if (!notable) continue;
-            double? hoursLeft = underfoot ? (pitHere != null && Fire.IsActive(pitHere) ? Math.Round(Fire.HoursItWillBurn(pitHere), 1) : null)
+            double? hoursLeft = underfoot ? (pitHere != null && Fire.IsActive(pitHere) ? Math.Round(Fire.HoursItWillBurn(world, pitHere), 1) : null)
                 : mem.LitHoursLeftAt(world.Minute) is double h ? Math.Max(0, Math.Round(h, 1)) : null;
             places.Add(new PlaceMarkDto(t.X, t.Y, underfoot ? world.Minute : mem.SeenMinute, fire is { } f ? Names.Title(f) : null, hoursLeft, mem.Shelter,
                 mem.Carcasses?.Any(c => !c.Bones) == true, mem.Pile is { Count: > 0 }, mem.Danger.HasFlag(Danger.Den), mem.Danger.HasFlag(Danger.Hurt), station is { } sm ? Words.Code(sm.Stage) : null,
                 mem.Foraged && mem.ForageDensity is double density ? Pools.QualityWord(density) : null,
                 Bones: mem.Carcasses?.Any(c => c.Bones) == true, Body: mem.Bodies != null, Rack: mem.Rack, Cache: mem.Cache, Discovery: discovery, Bedding: bedding,
                 SmallGame: mem.SmallGame is { } game ? Pools.QualityWord(game.Density) : null, SmallGameMinute: mem.SmallGame?.Minute, Snare: mem.Snare != null,
-                StationWhat: station is { } sw ? Names.Title(sw.What) : null, StationIcon: station is { } si ? Words.ResourceIcon(si.What) : null, Grave: grave));
+                StationWhat: station is { } sw ? Names.Title(sw.What) : null, StationIcon: station is { } si ? Words.ResourceIcon(si.What) : null, Grave: grave,
+                FireBurns: Fire.Burns(fire)));
         }
         var camp = Memories.CampOf(world, person);
+        // Only of someone in sight now: a sighting out of sight says where they were, and never what they hold since.
+        bool TorchSeen(AgentId id, Sighting s) => s.Minute == world.Minute && inSight.Contains(s.Tile)
+            && world.Agents.TryGetValue(id, out var a) && a.Tile == s.Tile && Fire.HoldsLitTorch(world, id);
         var sightings = Memories.Seen(world, person)
             .Select(s => new SightingDto(s.Value.Tile.X, s.Value.Tile.Y, Words.SpeciesIcon(s.Value.Species), s.Value.Count, s.Value.Minute,
-                PersonSeen(world, s.Key, s.Value), Names.Doing(s.Value), Words.ActivityIcon(s.Value))).ToList();
+                PersonSeen(world, s.Key, s.Value), Names.Doing(s.Value), Words.ActivityIcon(s.Value), TorchSeen(s.Key, s.Value))).ToList();
 
         // The prints on tiles in sight, as last noticed there.
         var tracks = new List<TrackDto>();
@@ -177,7 +181,8 @@ static class MapView
                 SignKind.Grazed => u with { Grazed = Math.Max(u.Grazed, l) },
                 SignKind.Felled => u with { Felled = Math.Max(u.Felled, l) },
                 SignKind.Picked => u with { Picked = Math.Max(u.Picked, l) },
-                _ => u,
+                SignKind.Body or SignKind.Carcass or SignKind.Pile or SignKind.FirePit or SignKind.Shelter or SignKind.Prints or SignKind.Trail
+                    or SignKind.Bones or SignKind.Trodden or SignKind.Bedding or SignKind.Grave => u,
             };
         }
         return u;

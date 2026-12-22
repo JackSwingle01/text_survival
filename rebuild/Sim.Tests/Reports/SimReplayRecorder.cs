@@ -60,7 +60,8 @@ public class SimReplayRecorder
                 {
                     var t = new TileId(x, y);
                     if (Pools.At(w, t) is not [ForagePool pool, ..] || pool.Items.Count == 0) continue;
-                    double l = pool.Items.Average(i => 1 - Pools.GrazedLevel(w, new PoolId(t, 0), i.Resource));
+                    var fodder = pool.Items.Select(i => (Fodder)i.Resource).Concat(Enum.GetValues<Pasture>().Where(f => pool.Pasture[f] > 0).Select(f => (Fodder)f));
+                    double l = fodder.Average(f => 1 - Pools.GrazedLevel(w, new PoolId(t, 0), f));
                     left[y * width + x] = (byte)Math.Clamp(1 + Math.Round(l * 254), 1, 255);
                 }
             forage.Add(Convert.ToBase64String(left));
@@ -114,8 +115,8 @@ public class SimReplayRecorder
             Eat { From.Kind: LocationFeatureKind.Pool } => 0,
             Eat => 8,
             Drink => 3,
-            Travel when m.Plan is { Goal: Goal.Food, Priority: Priority.Want } => 1,
-            Travel when m.Plan is { } p => p.Goal switch { Goal.Food => 2, Goal.Water => 3, Goal.Rest => 5, _ => 9 },
+            Travel when m.Plan is { Goal.Kind: GoalKind.Food, Priority: Priority.Want } => 1,
+            Travel when m.Plan is { } p => p.Goal.Kind switch { GoalKind.Food => 2, GoalKind.Water => 3, GoalKind.Rest => 5, _ => 9 },
             Travel => 9,
             Rest or Sleep or Wait => 4,
             _ => 10,

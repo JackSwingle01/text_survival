@@ -167,7 +167,7 @@ public class BladeWearTests
         var (w, npc, knife) = WithNpc(15, stone: true);
         var a = Decides(w, npc);
         Assert.True(Sharpens(a), $"chose {a}");
-        Assert.Equal((Goal.Kit, Priority.Want), (npc.Mind.Plan?.Goal, npc.Mind.Plan?.Priority));
+        Assert.Equal((Goal.Upkeep, Priority.Want), (npc.Mind.Plan?.Goal, npc.Mind.Plan?.Priority));
         Assert.NotEqual(StepOutcome.Refused, Sim.Step(w, a, Verbs.UntilDoneMinutes).Outcome);
         Assert.Equal(23, knife.Durability);
     }
@@ -203,7 +203,7 @@ public class BladeWearTests
         npc.Body.BloodPct = 0.7;
         var a = Decides(w, npc);
         Assert.True(Sharpens(a), $"chose {a}");
-        Assert.Equal(Priority.Need, npc.Mind.LastDecision!.Dropped[Goal.Health].Priority);
+        Assert.Equal(Priority.Need, npc.Mind.PassedOver!.Single(d => d.Goal == Goal.Health).Priority);
     }
 
     /// Cut short, the sharpen holds the knife in its project: a Need comes first, and then its Kit Want goes on with it.

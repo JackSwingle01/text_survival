@@ -192,7 +192,7 @@ The view carries the ground of every known tile, live in sight and as last seen 
 page keeps no ground of its own and a save loads with its snow. Every layer and palette is painted, as `PAINTED` in `terrain-core.js` lists, and asking for art that is not throws.
 
 ```bash
-node --test tools/page.test.mjs                                                  # the page's key rules
+node --test tools/keys.test.mjs tools/page.test.mjs                               # the page's key rules
 node --test tools/terrain.test.mjs                                               # ground follows the Sim, art matches PAINTED
 node tools/terrain-preview.mjs tools/fixtures/seed17.json /tmp/ground.png      # winter
 node tools/terrain-preview.mjs tools/fixtures/seed17.json /tmp/thaw.png --state '{"dust":0,"patches":1,"snow":0.5,"laden":false,"mud":0,"water":0.4,"ice":"thin"}'

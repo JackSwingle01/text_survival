@@ -1,9 +1,9 @@
-// The map: drawn from what the player knows (view.map), never from the world. Explored ground in
+// The map: drawn from what the player knows, never from the world. Explored ground in
 // colour where it is in sight now, desaturated where it is only remembered, dark where it was never
 // seen. Fires, shelters and animals are drawn as last seen, with their age when out of sight.
-// The ground itself is terrain.js: one art pixel per CSS pixel, so cells are CELL (48) wide on every
+// The ground itself is terrain.js: one art pixel per CSS pixel, so cells are CELL wide on every
 // screen and stay crisp at a device pixel ratio of 1 or 2.
-import { icon, ago, cameraTarget, lazyCamera, placeIcons } from './util.js';
+import { icon, ago, cameraTarget, pannedCamera, panStep, placeIcons, walkerAt } from './util.js';
 import { createTerrain, TERRAIN } from './terrain.js';
 import { CELL } from './terrain-core.js';
 import { createGround, worldState } from './ground-state.js';
@@ -20,10 +20,14 @@ import {
   packFill,
 } from './body-fx.js';
 import { createSky } from './sky.js';
+import { createDarkness, flamesSeen, POOL_RADIUS_TILES } from './darkness.js';
 import { deathAt, beatsIn, washOf } from './death.js';
+/** How fast a held arrow pans, in CSS px a second whatever the zoom, as a drag's px are. */
+const PAN_PX_S = 600;
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /** state(): { view, displayMinute, drawPos: {x,y}, walking, coverPx: {top,right,bottom,left,rects}, selected: {x,y}|null,
+ *  panDir: {x,y}|null, the unit vector held arrows pan the map along,
  *  dying: {from}|null }, from being the performance.now() of the death.
  * onBody({ feel, dtS, beat, beatGain, dying }): each frame, how the body feels and whether its heart beat, which the
  * body's sound hears and the map's red pulses with; while dying, the beat is one of death.js's last beats, at beatGain, and
@@ -33,7 +37,7 @@ export function createMap(canvas, state, { onHover, onClick, onBody = () => {} }
   const TS = CELL,
     terrain = createTerrain(),
     ground = createGround((code) => TERRAIN[code]);
-  // `rest` is where the camera means to look (cells), `cam` where it looks this frame, easing toward it.
+  // `rest` is where in cells the camera means to look, `cam` where it looks this frame, easing toward it.
   let dpr = 1,
     cam = null,
     rest = null,
@@ -42,9 +46,14 @@ export function createMap(canvas, state, { onHover, onClick, onBody = () => {} }
     last = performance.now();
   let visible = new Set(),
     visibleFor = null;
-  // A drag pans the view off the player by `pan` cells; it snaps back when the player moves.
+  // A drag or a held arrow pans the view off the player by `pan` cells, `framed` being what the last frame showed; it
+  // goes back when the player moves. `returning` is a walk begun while it was panned.
   let pan = { x: 0, y: 0 },
     panFor = null,
+    framed = null,
+    panning = false,
+    wasWalking = false,
+    returning = false,
     drag = null,
     dragged = false;
   // The wheel or a pinch steps the zoom; the world is drawn at CELL and scaled, so the art keeps its pixels.
@@ -52,7 +61,7 @@ export function createMap(canvas, state, { onHover, onClick, onBody = () => {} }
   let zoomIndex = ZOOMS.indexOf(1),
     pinch = null;
   const touches = new Map();
-  // How the body feels, read once a view (body-feel.js), and the movements it puts into the map (body-fx.js).
+  // How the body feels, read once a view, and the movements it puts into the map.
   let feel = null,
     feelFor = null,
     feelWalking = null;
@@ -62,7 +71,8 @@ export function createMap(canvas, state, { onHover, onClick, onBody = () => {} }
     blink = createBlink(),
     sleep = createSleep(),
     bob = createBob();
-  const sky = createSky();
+  const sky = createSky(),
+    darkness = createDarkness();
   // A death: where the walker stood when it came, and how many ms into it the last frame was.
   let heldAt = null,
     dyingBeforeMs = 0;
@@ -88,12 +98,15 @@ export function createMap(canvas, state, { onHover, onClick, onBody = () => {} }
     ctx.imageSmoothingEnabled = false;
     ctx.drawImage(im, px, py, size, size);
     ctx.globalAlpha = 1;
+    darkness.icon(im, px, py, size);
   };
   function label(text, px, py, color = '#eadfc8') {
     ctx.font = '600 15px "Barlow Semi Condensed", "Arial Narrow", sans-serif';
-    const w = ctx.measureText(text).width + 10;
+    const w = ctx.measureText(text).width + 10,
+      plate = [Math.round(px - w / 2), Math.round(py - 10), Math.round(w), 20];
     ctx.fillStyle = 'rgba(22,17,13,.88)';
-    ctx.fillRect(Math.round(px - w / 2), Math.round(py - 10), Math.round(w), 20);
+    ctx.fillRect(...plate);
+    darkness.box(...plate);
     ctx.fillStyle = color;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
@@ -115,8 +128,13 @@ export function createMap(canvas, state, { onHover, onClick, onBody = () => {} }
       [px, py + TS, 1, -1],
       [px + TS, py + TS, -1, -1],
     ]) {
-      ctx.fillRect(sx > 0 ? a : a - L, sy > 0 ? b : b - k, L, k);
-      ctx.fillRect(sx > 0 ? a : a - k, sy > 0 ? b : b - L, k, L);
+      for (const bar of [
+        [sx > 0 ? a : a - L, sy > 0 ? b : b - k, L, k],
+        [sx > 0 ? a : a - k, sy > 0 ? b : b - L, k, L],
+      ]) {
+        ctx.fillRect(...bar);
+        darkness.box(...bar);
+      }
     }
   }
 
@@ -130,7 +148,7 @@ export function createMap(canvas, state, { onHover, onClick, onBody = () => {} }
     const r = canvas.getBoundingClientRect(),
       w = r.width,
       h = r.height;
-    if (!v || canvas.hidden || w === 0) return;
+    if (!v || canvas.hidden || w === 0 || h === 0) return;
     const m = v.map,
       W = m.width,
       H = m.height;
@@ -174,18 +192,29 @@ export function createMap(canvas, state, { onHover, onClick, onBody = () => {} }
     };
     const standing = `${pos.x},${pos.y}`;
     const moved = panFor !== standing;
-    if (moved) {
+    if (walking !== wasWalking) returning = walking && !!(pan.x || pan.y);
+    wasWalking = walking;
+    if (moved || walking) {
       pan = { x: 0, y: 0 };
       panFor = standing;
     }
-    // A lazy camera (ui-rules.md): it moves only to keep the player and the picked tile clear of what covers the map.
-    // A walk is the exception, which it follows, and so is the player put somewhere new (a game loaded), which it centres.
+    // ui-rules.md asks for a lazy camera: it moves only to keep the player and the picked tile clear of what covers the map;
+    // pannedCamera says how a pan changes that.
+    // A walk is the exception, which it follows, and so is the player put somewhere new, which it centres. A walk begun on
+    // a panned map is seen from the tile it goes to: following the walker, the camera would come back and then turn round.
     const view = { w: vw, h: vh };
+    framed = { cover, view, land: { w: W, h: H } };
+    panning = !!S.panDir && !walking && !dead;
+    if (panning) {
+      const cells = (PAN_PX_S * dt) / (TS * z);
+      panBy(S.panDir.x * cells, S.panDir.y * cells);
+    }
+    const goal = (returning && walkerAt({ ...v.underway, doneMinutes: v.underway.totalMinutes }, 1, 0, v.place)) || pos;
     if (!rest || !holding)
       rest =
         !rest || moved || walking
-          ? cameraTarget(pos, cover, TS, view)
-          : lazyCamera(rest, [S.selected, pos].filter(Boolean), cover, TS, view);
+          ? cameraTarget(goal, cover, TS, view)
+          : pannedCamera(rest, pan, S.selected, pos, cover, TS, view);
     const tx = rest.x + pan.x,
       ty = rest.y + pan.y;
     if (!cam) cam = { x: tx, y: ty };
@@ -204,13 +233,19 @@ export function createMap(canvas, state, { onHover, onClick, onBody = () => {} }
     // A blow shakes the world's drawing only: the camera, and what a tap picks, stay where they are.
     const jolt = shake.at(now, reduce);
     ctx.translate(jolt.x / z, jolt.y / z);
+    // the light, eased across the minutes a verb plays
+    const light = sky.at(v.clock, v.minute, S.displayMinute);
+    darkness.begin(ctx, light.night);
+    for (const { x, y } of flamesSeen(v, pos, inSight))
+      darkness.pool(ox + (x + 0.5) * TS, oy + (y + 0.5) * TS, POOL_RADIUS_TILES * TS);
 
     // ground: only what is known is drawn at all
     ground.see(m);
-    terrain.draw(ctx, { m, ox, oy, x0, y0, x1, y1, camera: cam, ground, world: worldState(v.clock) });
+    terrain.draw(ctx, { m, ox, oy, x0, y0, x1, y1, camera: cam, groundStates: ground, look: worldState(v.clock) });
     for (let y = y0; y <= y1; y++)
       for (let x = x0; x <= x1; x++) {
         const [px, py] = at(x, y);
+        if (!inSight(x, y)) darkness.outOfSight(px, py, TS);
         if (!known(x, y)) {
           ctx.fillStyle = 'rgba(13,18,22,.96)';
           ctx.fillRect(px, py, TS, TS);
@@ -249,7 +284,7 @@ export function createMap(canvas, state, { onHover, onClick, onBody = () => {} }
     const sp = 32; // 16 px art at an exact 2x on 48 px cells
     const onScreen = (x, y) => x >= x0 - 1 && x <= x1 + 1 && y >= y0 - 1 && y <= y1 + 1;
     // prints, pressed into the ground they lie on
-    terrain.drawPrints(ctx, { m, ox, oy, x0: x0 - 1, y0: y0 - 1, x1: x1 + 1, y1: y1 + 1, ground });
+    terrain.drawPrints(ctx, { m, ox, oy, x0: x0 - 1, y0: y0 - 1, x1: x1 + 1, y1: y1 + 1 });
     // the camp: always known
     if (m.campX != null && onScreen(m.campX, m.campY)) {
       const [px, py] = at(m.campX, m.campY);
@@ -300,7 +335,7 @@ export function createMap(canvas, state, { onHover, onClick, onBody = () => {} }
         label(n.name, px + TS / 2, py + TS + 8);
       }
 
-    // the player, walking (bobbing under the pack's load) or standing
+    // the player, standing or bobbing under the pack's load as it walks
     {
       const px = ox + pos.x * TS + twitch.at(feel, now, reduce || dead),
         py = oy + pos.y * TS;
@@ -319,13 +354,8 @@ export function createMap(canvas, state, { onHover, onClick, onBody = () => {} }
       brackets(px, py, '#eadfc8');
     }
 
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); // the light, the snow and the vignette cover the canvas, not the world
-    // the light, eased across the minutes a verb plays
-    const light = sky.at(v.clock, v.minute, S.displayMinute);
-    if (light.night > 0) {
-      ctx.fillStyle = `rgba(14,22,40,${light.night})`;
-      ctx.fillRect(0, 0, w, h);
-    }
+    darkness.lay(ctx);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); // the tints, the snow and the vignette cover the canvas, not the world
     if (light.dusk > 0) {
       ctx.fillStyle = `rgba(140,80,50,${light.dusk})`;
       ctx.fillRect(0, 0, w, h);
@@ -370,7 +400,7 @@ export function createMap(canvas, state, { onHover, onClick, onBody = () => {} }
         ctx.fillRect(Math.round(f.x), Math.round(f.y), f.s, f.s);
       }
     }
-    // the body, felt at the edges of the picture (body-fx.js)
+    // the body, felt at the edges of the picture
     drawBody(ctx, w, h, feel, now, { pulse: beat.pulse, reduce });
     // eyes shut by a blink or by sleep, drawn over the body, so waking shows the body as it is
     const shut = Math.max(blink.at(feel, now, reduce || dead), 0.85 * sleepDark);
@@ -394,6 +424,17 @@ export function createMap(canvas, state, { onHover, onClick, onBody = () => {} }
   }
   requestAnimationFrame(frame);
 
+  /** Moves the ground by so many cells at once, with no easing, as far as panStep lets it, and says how far that was. */
+  function panBy(x, y) {
+    if (!rest) return { x: 0, y: 0 };
+    const { cover, view, land } = framed,
+      step = panStep({ x: rest.x + pan.x, y: rest.y + pan.y }, { x, y }, state().selected, cover, TS, view, land);
+    pan = { x: pan.x + step.x, y: pan.y + step.y };
+    cam = { x: cam.x + step.x, y: cam.y + step.y };
+    hover = null; // the tile under a still pointer is another now
+    onHover(null);
+    return step;
+  }
   const tileAt = (e) => {
     const r = canvas.getBoundingClientRect();
     if (frame.TS == null) return null;
@@ -402,7 +443,7 @@ export function createMap(canvas, state, { onHover, onClick, onBody = () => {} }
     const m = state().view?.map;
     return m && x >= 0 && y >= 0 && x < m.width && y < m.height ? { x, y } : null;
   };
-  // Dragging pans (by finger or mouse); a press that moves under 6 px is a tap, and picks the tile.
+  // Dragging a finger or the mouse pans; a press that moves under 6 px is a tap, and picks the tile.
   const spread = () => {
     const [a, b] = [...touches.values()];
     return Math.hypot(a.x - b.x, a.y - b.y);
@@ -449,18 +490,12 @@ export function createMap(canvas, state, { onHover, onClick, onBody = () => {} }
       if (!drag.moved) {
         drag.moved = true;
         canvas.setPointerCapture(e.pointerId);
-        hover = null;
-        onHover(null);
       }
-      const cell = TS * ZOOMS[zoomIndex];
-      pan.x -= dx / cell;
-      pan.y -= dy / cell;
-      if (cam) {
-        cam.x -= dx / cell;
-        cam.y -= dy / cell;
-      } // the ground follows the finger, no easing
-      drag.x = e.clientX;
-      drag.y = e.clientY;
+      // From where the ground last was under the finger, so past a limit it waits for the finger to come back.
+      const cell = TS * ZOOMS[zoomIndex],
+        step = panBy(-dx / cell, -dy / cell);
+      drag.x -= step.x * cell;
+      drag.y -= step.y * cell;
       return;
     }
     if (e.pointerType !== 'mouse') return;
@@ -491,9 +526,13 @@ export function createMap(canvas, state, { onHover, onClick, onBody = () => {} }
   });
 
   return {
-    /** A tile's top-left on the canvas in CSS px, and a cell's size, as last drawn; null before the first frame. */
-    /** A blow, severity 0 (a graze) to 1 (nearly dying): the map shakes for a moment (reduced motion: it doesn't). */
+    /** Whether a drag or an arrow has moved the view off the player since the player last moved. */
+    panned: () => !!(pan.x || pan.y),
+    /** Whether a held arrow panned the map in the last frame. */
+    panning: () => panning,
+    /** A blow, from a graze at severity 0 to nearly dying at 1, shakes the map for a moment unless motion is reduced. */
     shake: (severity) => shake.start(performance.now(), severity),
+    /** A tile's top-left on the canvas in CSS px, and a cell's size, as last drawn; null before the first frame. */
     screenOf: (x, y) =>
       frame.TS == null ? null : { x: frame.ox + x * frame.TS, y: frame.oy + y * frame.TS, size: frame.TS },
     known: (x, y) => {

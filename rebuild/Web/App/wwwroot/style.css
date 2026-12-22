@@ -2600,9 +2600,6 @@ button {
 .panels .survival-stat[data-stat="temp"] .stat-icon {
   color: var(--vital-red);
 }
-.panels .survival-stat[data-stat="company"] .stat-icon {
-  color: var(--company-violet);
-}
 .panels .survival-stat[data-stat="carry"] .stat-icon {
   color: var(--text-dim);
 }
@@ -2613,11 +2610,6 @@ button {
 }
 .panels .injury-bar-container {
   flex: 0 0 60px;
-}
-/* The fire's time left trails its phase, dimmer. */
-.panels .fire-status .fire-left {
-  color: var(--bone-3);
-  font-weight: 400;
 }
 /* The trend arrow's slot stays when the arrow goes, so the bar keeps its length. */
 .panels .survival-stat .trend-slot {
@@ -2638,20 +2630,6 @@ button {
 .tile-detail .survival-stat .bar__fill.danger {
   background: var(--vital-red);
   animation: pulse 1s steps(2) infinite;
-}
-.panels .fire-status {
-  width: 100%;
-  margin-top: 0;
-  font: inherit;
-  color: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-.panels .fire-status:disabled {
-  cursor: default;
-}
-.panels .fire-status:not(:disabled):hover {
-  filter: brightness(1.25);
 }
 .panels .effect-item,
 .panels .injury-item {

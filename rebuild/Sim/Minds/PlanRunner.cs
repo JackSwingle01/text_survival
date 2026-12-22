@@ -97,15 +97,16 @@ public sealed class PlanRunner(World world, Agent agent, WorldView view, ISteppe
         if (Mind.Plan is { } plan && now[plan.Goal] != plan.Priority && now[plan.Goal] >= Priority.Need) Mind.Plan = plan with { Priority = now[plan.Goal] };
     }
 
-    public static readonly Interruption WorsePriority = new("a worse priority"), PastTimeLimit = new("the time limit"), Done = new("done"),
+    public static readonly Interruption WorsePriority = new("a worse priority"), JobFirst = new("a job before its own Want"), PastTimeLimit = new("the time limit"), Done = new("done"),
         StepsDone = new("its steps are done"), StepFailed = new("a step failed");
 
-    /// Why the plan ends here, off the way: a priority that displaces it with a step for it (hasAStepFor), its time limit, its goal
+    /// Why the plan ends here, off the way: a goal that displaces it and is worth dropping it for (dropsItFor), its time limit, its goal
     /// met, or the mind's own news.
-    public Interruption? Interrupt(GoalPriorities now, Func<Goal, bool> hasAStepFor)
+    public Interruption? Interrupt(GoalPriorities now, Func<Goal, bool> dropsItFor)
     {
         if (Mind.Plan is not { } plan) return null;
-        if (Priorities.Ladder.Any(s => Priorities.Displaces(s, now[s], plan) && hasAStepFor(s))) return WorsePriority;
+        foreach (var goal in now.Goals)
+            if (Priorities.Displaces(goal, now[goal], plan) && dropsItFor(goal)) return now[goal] > plan.Priority ? WorsePriority : JobFirst;
         if (world.Minute - plan.StartedMinute > plan.TimeLimitMinutes) return PastTimeLimit;
         if (now[plan.Goal] < plan.Priority) return Done;
         return Own(onTheWay: false);
@@ -131,7 +132,7 @@ public sealed class PlanRunner(World world, Agent agent, WorldView view, ISteppe
         {
             var s = steps[i];
             double walk = s.At == from ? 0 : i == 0 && route is [.., var end] && end == s.At ? routeMinutes
-                : ToSite(s.At).MinutesTo(from, MapGen.Manhattan(s.At, from) * GuessTileMinutes);
+                : WalkMinutes(from, s.At, MapGen.Manhattan(s.At, from) * GuessTileMinutes);
             minutes += walk + s.WorkMinutes;
             steps[i] = s with { DueMinute = world.Minute + (long)(TimeLimitFactor * minutes) + MinStepMinutes };
             from = s.At;
@@ -141,7 +142,7 @@ public sealed class PlanRunner(World world, Agent agent, WorldView view, ISteppe
         return WorkSteps();
     }
 
-    /// Walking is not deciding: only a threat here, the time limits, a Critical over a lower plan or any own Need over the job
+    /// Walking is not deciding: only a threat here, the time limits, a Critical over a lower plan or a new job over an own Want
     /// (outranked) and the mind's news read on the way stop it. The detours were read first.
     public Move? GoOn(bool outranked)
     {
@@ -223,6 +224,16 @@ public sealed class PlanRunner(World world, Agent agent, WorldView view, ISteppe
         return routes;
     }
 
+    /// ToSite's minutes from one tile alone, searched no farther than it.
+    double WalkMinutes(TileId from, TileId site, double otherwise)
+    {
+        if ((site == Here ? fromHere : toSite?.GetValueOrDefault(site)) is { } known) return known.MinutesTo(from, otherwise);
+        if (!MayReach(from)) return otherwise;
+        return Routes(into: site == Here ? null : site, until: (t, _) => t == from).MinutesTo(from, otherwise);
+    }
+
+    bool MayReach(TileId tile) => Trip.MayReach(world, agent, tile, view.Avoiding(Here));
+
     /// Into a threatened site, no way at all.
     RouteMap Routes(TileId? into, Func<TileId, int, bool>? until = null)
     {
@@ -232,8 +243,9 @@ public sealed class PlanRunner(World world, Agent agent, WorldView view, ISteppe
 
     public Move? WalkTo(TileId target)
     {
+        if (target == Here || !MayReach(target)) return null;
         var routes = fromHere ?? Routes(into: null, until: (t, _) => t == target);
-        if (target == Here || !routes.Reaches(target)) return null;
+        if (!routes.Reaches(target)) return null;
         Mind.Route = [.. routes.RouteTo(target)];
         return stepper.Cross(routes.FirstStep(target)!.Value);
     }

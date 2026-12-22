@@ -207,7 +207,6 @@ public class SaveFixtureTests
         mind.FailedSources.Add(new FailedSource(StepVerb.Gather, east, 0, w.Minute));
         mind.Memory.LookedFrom = camp;
         mind.Asked = new() { [P] = new Ask(Stat.Water, w.Minute) }; // and asked the player for water
-        mind.Job = new Job(JobKind.Forage, east, ForageFocus.Fuel, Closed: "picked over"); // a job, done for the day
         Agents.SpawnGroup(w, Species.Wolf, new TileId(camp.X + 12, camp.Y), 2); // a pack: two wolves that know each other
         Sim.Step(w, new Wait(P), 5);
         for (int i = 0; i < 10 && !(Fire.PitAt(w, camp) is FireId f && Fire.IsActive(w.Fires[f])); i++)
@@ -215,7 +214,7 @@ public class SaveFixtureTests
         Sim.Step(w, new AddFuel(P, Resource.BirchBranch, 2), 1);
         Sim.Step(w, new PutDown(P, Resource.PineBranch, 2), 1);
         Assert.Single(Sim.Step(w, new Give(P, npc, Resource.PineBranch, 1), 1).Events.OfType<Gave>()); // a gift and an answer in the journal
-        Assert.Single(Sim.Step(w, new WouldYou(P, npc, new Job(JobKind.Water, null)), 1).Events.OfType<Answered>()); // a job asked, agreed
+        Assert.Single(Sim.Step(w, new WouldYou(P, npc, AskableJobs.GoalOf(w, AskableJobs.ById("water"), camp)), 1).Events.OfType<Answered>()); // a job asked, agreed
         Assert.Single(Sim.Step(w, new GoYourOwnWay(P, npc), 1).Events.OfType<Answered>()); // and released
         Assert.Single(Sim.Step(w, new ComeWithMe(P, npc), 1).Events.OfType<Answered>()); // then a Come along job, held in the save
         Sim.Step(w, new Travel(P, Direction.East), 60);
@@ -291,9 +290,10 @@ public class SaveFixtureTests
         (w.Agent(npc).Mind).Plan = new Plan(Goal.Warmth, Priority.Need, w.Minute, 90); // a committed plan, saved by name
         // A path trodden beside camp, and seen: a route in memory.
         w.Trails[new EdgeId(camp, new TileId(camp.X, camp.Y + 1))] = new EdgeTrodden(Tracks.PathAt + 0.05, w.Minute);
-        // Camp's ground grazed, noticed underfoot: a held sign with how much of the ground is used.
+        // Camp's ground grazed, an item by a bear and the grass by a herd, noticed underfoot: a held sign with how much of the ground is used.
         var forage = Pools.At(w, camp).Select((def, i) => (def, i)).First(x => x.def is ForagePool);
         Pools.SetGrazed(w, new PoolId(camp, forage.i), ((ForagePool)forage.def).Items[0].Resource, 0.5);
+        Pools.SetGrazed(w, new PoolId(camp, forage.i), Pasture.Grass, 0.3);
         Memories.Glance(w, w.Agent(P));
         Sim.Step(w, new Wait(P), 2);
         // A caribou on its way to water, the wolf it sensed kept in mind: a stored plan and a sighting.
@@ -305,6 +305,8 @@ public class SaveFixtureTests
         caribou.Plan = new Plan(Goal.Water, Priority.Need, w.Minute, 120);
         // When it chose, and how its stats stood then: a stat worse since stops what it chose.
         (caribou.DecidedMinute, caribou.DecidedPriorities) = (w.Minute, new GoalPriorities(new StatPriorities(Priority.None, Priority.Need, Priority.Want, Priority.None)));
+        // What it passed over then, and why, so that it is not told again.
+        caribou.PassedOver = [new PassedOver(Goal.Company, Priority.Need, "skips: knows none of its kind")];
         caribou.Steps.Add(new PlanStep(StepVerb.Drink, new TileId(camp.X + 17, camp.Y), w.Minute + 90, WorkMinutes: 20, PerMinute: 40));
         caribou.Route = [new TileId(camp.X + 16, camp.Y), new TileId(camp.X + 17, camp.Y)];
         var wolf = Fauna.AnimalsAt(w, den).First();
@@ -370,7 +372,7 @@ public class SaveFixtureTests
         };
         // The pack remembered as last seen waiting on its food: its plan's stat and step.
         var pack = Fauna.AnimalsAt(w, den).Select(a => a.Id).ToList();
-        Memory.Of(w.Agent(P)).Sightings[pack[0]] = new Sighting(den, Species.Wolf, pack.Count, w.Minute - 40) { Threat = true, Goal = Goal.Food, Step = StepVerb.Wait, Others = [.. pack.Skip(1)] };
+        Memory.Of(w.Agent(P)).Sightings[pack[0]] = new Sighting(den, Species.Wolf, pack.Count, w.Minute - 40) { Threat = true, Goal = GoalKind.Food, Step = StepVerb.Wait, Others = [.. pack.Skip(1)] };
         // The companion remembered walking home with fuel before it slept, by her activity's own name, and which way.
         Memory.Of(w.Agent(P)).Sightings[npc] = new Sighting(new TileId(camp.X + 3, camp.Y), Species.Human, 1, w.Minute - 25) { Activity = Activities.Save<Travel>(), Toward = camp };
         return w;

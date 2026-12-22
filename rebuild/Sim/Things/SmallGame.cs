@@ -45,7 +45,8 @@ public static class SmallGame
     /// The tile's small game: the ground's (BaseAt), richer by each small-game hotspot hidden there, found or not.
     public static SmallGameMix? GroundAt(World world, TileId tile)
     {
-        if (BaseAt(world.Seed, Map.Of(world), tile) is not { } ground) return null;
+        if (!world.SmallGameCache.TryGetValue(tile, out var known)) world.SmallGameCache[tile] = known = BaseAt(world.Seed, Map.Of(world), tile);
+        if (known is not { } ground) return null;
         double factor = Pools.At(world, tile).OfType<SmallGameFind>().Aggregate(1.0, (f, find) => f * find.DensityFactor);
         return factor == 1 ? ground : ground with { Density = ground.Density * factor };
     }
@@ -118,9 +119,15 @@ public static class SmallGame
     /// Each kind's hazard a minute of being taken: encounters with it, times the taker's chance at it (a hunter's hit, a snare's take).
     internal static (Species Species, double PerMinute)[] Rates(World world, SmallGameMix ground, double stockPct, long minute, Func<Species, double> takePct)
     {
-        double weights = ground.Animals.Sum(a => a.Weight);
-        return [.. ground.Animals.Select(a => (a.Animal, EncountersPerMinute * ground.Density * stockPct * a.Weight / weights
-            * Fauna.ActivityPct(world, a.Animal, minute) * takePct(a.Animal)))];
+        double weights = 0;
+        for (int i = 0; i < ground.Animals.Count; i++) weights += ground.Animals[i].Weight;
+        var rates = new (Species, double)[ground.Animals.Count];
+        for (int i = 0; i < rates.Length; i++)
+        {
+            var a = ground.Animals[i];
+            rates[i] = (a.Animal, EncountersPerMinute * ground.Density * stockPct * a.Weight / weights * Fauna.ActivityPct(world, a.Animal, minute) * takePct(a.Animal));
+        }
+        return rates;
     }
 
     /// A minute's roll: a kind drawn by its rate (never one at 0) is taken, its whole carcass left and the stock lowered.
@@ -206,7 +213,8 @@ public static class SmallGame
         for (int i = 0; i < minutes; i++)
         {
             var rates = Rates(world, ground, stockPct, start + i, s => hit[s]);
-            double sum = rates.Sum(r => r.PerMinute);
+            double sum = 0;
+            foreach (var (_, perMinute) in rates) sum += perMinute;
             if (sum <= 0) continue;
             double caught = going * (1 - Math.Exp(-sum));
             for (int k = 0; k < rates.Length; k++)

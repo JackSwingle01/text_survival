@@ -15,7 +15,7 @@ if another one could be added by editing a content file alone, it is a member.
 One of the things a body must keep up or answer, in code `Stat`. Five are kept up: warmth, water, food, rest and
 company; every person has all five, an animal water, food, rest and company. Two are answered, not kept up: Health,
 ranked by `Priorities.HealthPriority`, and Dirty, last and never above Want. Each stat's priority is a goal on the
-ladder; the job and the kit are goals too, but no stat.
+ladder; a store, upkeep, the march and a **job** are goals too, but no stat.
 
 **Company**:
 The stat for being with one's own kind. It drains apart from them, faster the higher the species'
@@ -32,26 +32,37 @@ _Avoid_: loneliness, morale, social need
 **Food**:
 The stat for what the body has eaten: its stomach and its fat, read against the fat it is used to, `Mind.FatUsedToKg`.
 Critical when starving, a Need when hungry or short of its fat, a Want until sated, and None once sated: the fat at its
-target, the stomach fed and, for hands by day, the camp's pile over its lower line, as water is None once it lasts the
-day and the camp's water is over its own. A camp's store has two lines, as a Need has: it is wanted once below the lower,
-`Priorities.StockWantedPct` of its stock, and a plan seeing to it holds the Want until the store is full. Food carried
-is not yet stocked, so a stocking trip's Want lasts until the haul is home.
+target and the stomach fed. What the camp keeps for later is the food **store**'s, a goal of its own.
+
+**Store**:
+What a camp keeps on its pile for later, a goal that is no stat: water, food and fuel, kept by its people unasked, and
+materials, kept only when asked. Each has two lines, as a Need has: it is wanted once below the lower,
+`Priorities.StockWantedPct` of its top-up line, and a plan seeing to it holds the Want until the store is at the
+top-up line. It counts only what is on the camp's pile, so a stocking trip's Want lasts until the haul is home. The fuel
+store is the fire beyond tonight, of the fuel on the pile: warmth wants only tonight's fuel, and counts the pack's too.
+Wanted only by day, with a camp to bring the haul home to tonight, and never above Want.
 _Avoid_: hunger, calories, nutrition
 
+**Upkeep**:
+The goal of keeping one's tools fit: a blade dull past `Deciding.SharpenAtPct` is sharpened. A goal that is no stat:
+it is of the tools, not the body. Never above Want: it weighs half in the **Want pick**. In code `GoalKind.Upkeep`.
+_Avoid_: maintenance, kit
+
 **Kit**:
-The goal of keeping one's tools fit: a blade dull past `Deciding.SharpenAtPct` is sharpened. A goal that is no stat,
-like the job: it is of the tools, not the body. Never above Want, and first in the ladder, so it is seen to before
-every other Want and after every Need.
-_Avoid_: maintenance, upkeep
+The carried load: what `Deciding.PackKit` packs for a trip. Fixing the kit, with no trip, is an item of the **idle
+tier**: at camp, putting down what is not in the kit and taking up what is.
+_Avoid_: gear, loadout
 
 **Priority**:
-How urgent a goal is right now: Critical, Need or Want. Priority decides first; within Critical and Need, goals
+How urgent a goal is right now: Critical, Need or Want, or none. Priority decides first; within Critical and Need, goals
 rank in the ladder's order, `Priorities.Ladder`, and an agent acts on its top-ranked goal with a step; among Wants,
-the **Want pick** chooses.
-_Avoid_: tier, level, urgency score
+the **Want pick** chooses. A plan of the **idle tier** has no priority, `Priority.None`, so any goal at a priority
+displaces it.
+_Avoid_: level, urgency score
 
 **Ladder**:
-The order the mind's goals rank in within Critical and Need, `Priorities.Ladder`; Wants go to the **Want pick**.
+The order the mind's goals rank in within Critical and Need, by their kinds, `Priorities.Ladder`; Wants go to the
+**Want pick**, and below Want is the **idle tier**. It is the only chooser of goals: a detour is the only break-in that keeps the plan, and an interrupt ends it.
 _Avoid_: hierarchy
 
 **Critical**:
@@ -63,17 +74,28 @@ The priority for what it takes to survive the day, or to bring a stat back up to
 _Avoid_: wanted, required
 
 **Want**:
-The priority for anything beyond the day's survival: stockpiling, a surplus, comfort. A stat with nothing to top up,
-its body sated and its camp's store over its lower line, is at no priority at all, so the other Wants get their turn.
+The priority for anything beyond the day's survival: a camp's stores, comfort, upkeep and every **job** asked. A stat
+with nothing to top up, its body sated, is at no priority at all, so the other Wants get their turn; with no Want that
+has a step, the **idle tier** chooses.
 _Avoid_: optional, luxury
 
 **Want pick**:
-How a mind with nothing at Need or worse chooses among its Wants: one is drawn at random, as likely as its goal's fixed
+How a mind with nothing at Need or worse chooses among its Wants. A **job** with a step comes first. With none, one of
+its own is drawn at random, as likely as its goal's fixed
 weight is of theirs together, and planned; a Want its planner has no step for drops out and the draw is made again
-from the rest, so each planner runs at most once. Provisioning weighs more than long work, so it comes oftener. The draw is
-on the agent's own stream, so a run replays; a plan drawn holds until it ends, as every plan does. In code
+from the rest, so each planner runs at most once. Water and food, and the camp's water, food and fuel stores, weigh 2, upkeep 0.5, and every other
+goal 1. The draw is
+on the agent's own stream, so a run replays; a plan drawn holds until it ends, and no other Want of its own ends it, only
+something worse or a job. In code
 `Deciding.WantPick` and `Priorities.WantWeight`.
 _Avoid_: roulette, random Want
+
+**Idle tier**:
+What a mind does with no Want that has a step, `Deciding.Idle`. Out of its active hours it sleeps. In them it draws,
+unweighted, among the items past their lines: wash, fix the **kit**, nap, talk, take finished things off the fire,
+explore a leg, a snack of one meal from what lies here at any hunger; an item with no step drops out and the draw is
+made again. Each is a one-step plan at no priority, done once. With none applying, it waits on no plan.
+_Avoid_: idling, chores, fallback
 
 **Source**:
 A place where a stat can be met right now, with what it offers there: grazing, open water, snow, a
@@ -92,9 +114,11 @@ The way an agent will walk to a source: the tiles in order, with the minutes and
 _Avoid_: path, trip
 
 **Goal**:
-What the ladder ranks and a plan is for: a stat at a priority, or the job, or the kit. In code `Goal`; a stat's
-goal has the stat's number. A plan's goal is the top-ranked one with a step, or at Want the one the Want pick drew,
-met when it falls below that priority, which is the plan's done test.
+What the ladder ranks and a plan is for: a small record of what it is for, whose camp gets its takings, how much
+satisfies it and, optionally, how. Its what is a stat, a **store**, a recipe, new ground, a person, upkeep, the kit or the march;
+its how is said only of hunting. A stat's goal is its what alone. In code `Goal`, its what a `GoalKind`. A plan's goal is the
+top-ranked one with a step, at Want the one the Want pick drew, or the idle tier's pick at no priority; met when it falls
+below that priority, which is the plan's done test.
 _Avoid_: aim, purpose, need
 
 **Plan**:
@@ -107,21 +131,25 @@ its detours and interrupts at a step. The plan in force is the one not yet ended
 _Avoid_: goal, errand, task
 
 **Job**:
-The work another sets a person: a band's leader for the day, or one who asked "would you...?" or "come with
-me": forage, trap, hunt, build, process or fetch water at a tile, **explore**, or **come along**. It is a goal
-on the ladder fixed at Need and last at every tie, so any Need of the person's own outranks it and every Want
-yields to it: a person on the job turns aside to drink or warm up and comes back to it. A job set by another
-works from the setter's camp and brings its takings there; the person's own camp stays where it was. Its steps are
-planned once and walked as one plan. At dusk, when it is done, when it cannot be done or when the one who
-set it releases it, it closes with a reason. The march of the settling pass is one, Critical while kin are
-ahead. In code, `Job`.
+A **goal** another asked of a person: a band's leader at dawn, or one who asked "would you...?" or "come with me":
+a store of water, food, fuel or materials stocked at the asker's camp, food by hunting or snares only, a recipe made, the
+racks fed, **explore**, or **come along**. The asker chooses how much: litres, kcal, kilograms, kills or new tiles,
+the default a store full for the camp's people, fuel for three nights, one kill or thirty tiles, listed in
+`AskableJobs`. It sits on the ladder at Want, comes before the person's own Wants in the **Want pick**, ends a plan for one
+of them, and is met at its amount, when it is let go. A job
+already held whose next step is only the walk back to its camp ends none, as it may only wait there. Any
+Need of the person's own outranks it. Nothing ends it at dusk: unmet, it carries on the
+next day, and the dusk report says how far it has come. A person holds one at a time; asking another replaces it,
+asking the same again carries it on. Its takings go to the asker's camp; the person's own camp stays where it was. In
+code, `Mind.AskedGoal`.
 _Avoid_: duty, order, assignment
 
 **Explore**:
 A job with no destination: the explorer goes for ground it has never seen, one leg at a time. Each leg is a walk to
-the nearest **frontier** tile from which it can still walk back to camp before dusk, and from which it would find its
-way home; on arrival it picks the next. When no frontier tile leaves that time, the leg is home, and the job closes at
-camp at dusk as every day job does. The dusk report says what each member found on ground new to them: kinds of
+the nearest **frontier** tile from which it can still walk back to camp before dusk, and before its stomach, its water and
+what it carries of each run down to hunger or thirst, and from which it would find its
+way home; on arrival it picks the next. When no frontier tile leaves that time, the leg is home. It is met once it has
+seen the new tiles asked, or at camp with no frontier within a day's walk, or within what a full stomach and a packed kit last. The dusk report says what each member found on ground new to them: kinds of
 ground new to the band's list, water, herds, and the sign of what hunts. In band play a leader sets it at dawn; in the
 game a person is asked it through "would you...?".
 _Avoid_: scout, survey, wander
@@ -193,7 +221,7 @@ _Avoid_: status, debuff
 **Wet**:
 The effect of water on a body or on a wettable thing, read as "x%
 wet". At 0 it is dry and at 100 it is soaked; a body's wet cools it, and a thing's wet lights worse, burns
-cooler and wears out faster.
+cooler and wears out faster. What is foraged comes up as wet as the ground's weather has left it.
 _Avoid_: damp, moisture
 
 **Desperation**:
@@ -234,6 +262,17 @@ The blocking condition of a location feature predators are attending right now: 
 carcass, a bear in a den. It holds off people and animals that are no predators, never over what you made; another predator
 meets the occupants in a fight. It clears when the occupants leave, take fright, or are met in an encounter.
 _Avoid_: guarded, claimed, owned
+
+**Ground air**:
+The air standing over a place, the top layer of its ground. It takes up what the ground gives off, wind clears it toward
+the wider air, and what cooling air cannot hold settles as dew. Everything dries into it, the ground included, and the
+fuller it is the slower they dry; a fire makes its own room. Worked out with the ground, never saved.
+_Avoid_: humidity stat, air dampness
+
+**Sun**:
+How high the sun stands, by the day of the year and the hour: the one source of day and night. Light, the sun's
+warmth on bodies and things, the air's swing from afternoon to dawn and the hours animals keep are all read from it.
+_Avoid_: daytime, and a season's sunrise or sunset hour kept anywhere else
 
 **Light**:
 How much there is to see and work by at a place, from full dark to full day. It follows the sun's height
@@ -310,9 +349,16 @@ _Avoid_: smell radius, signal
 
 **Diet**:
 Which foods an animal eats from piles, caches and carcasses: carnivore, omnivore or herbivore. What an
-animal grazes from the ground is its species' own grazing list: every herbivore has one, and so do the
-omnivores that forage.
+animal grazes from the ground is its species' own grazing list: every herbivore has one, naming pasture
+fields, and so do the omnivores that forage, naming the forage table's foods.
 _Avoid_: browser and grazer as diets
+
+**Pasture**:
+A herbivore's food on a forage pool that no person sees or forages, in two fields: grass, the ground's
+growth, and shrub, twigs, buds and leaves. Each forage table says how much of each a tile of it holds; a tile's
+grazing capacity for a herbivore is that, times the tile's density, times what is left of each field it
+eats after grazing. Grazing a field never thins a person's finds.
+_Avoid_: browse and grass as items; fodder, which in code is anything grazed, a field or an item
 
 ## Items
 
@@ -354,11 +400,14 @@ Read as "50% stagnant".
 _Avoid_: dirty water, foul, contaminated
 
 **Frozen**:
-The effect meat, fish and carcasses hold as they freeze, 0 thawed to 1 frozen through, on each piece and
-carcass. It rises every minute in air below 32 °F and falls above it, faster the further the air is from
-freezing, slower the heavier the thing and the better insulated its place. Spoiling stands still by it.
-Frozen meat is slower to eat, butcher and cook, never refused for being frozen; a carcass lying still on the ground can
-be frozen in. Read as "60% frozen".
+The effect anything holding water takes in the cold, 0 thawed to 1 frozen through, on each piece and carcass: food
+always, wood, tinder and hides once damp enough. It rises every minute in air below 32 °F and falls above it, faster the
+further the air is from freezing, slower the heavier the thing, the more water it holds and the better insulated its
+place; a fire's own heat thaws wood, tinder and hides beside it. Not the same as wet: wet is how much water a thing holds,
+frozen how much of that is ice. Spoiling stands still by it, and a frozen thing barely dries. Frozen food is slower to eat
+and cook and a carcass to butcher, never refused; frozen tinder takes no spark, a frozen hide is stiff and is not worked,
+and frozen wood goes on a fire as slightly wetter wood. What is foraged comes up as frozen as its ground has left it; a
+carcass lying still on the ground can be frozen in. Read as "60% frozen".
 
 **Stick**:
 A small piece of dead wood, about a hand's span to an arm's length: kindling, and the handle of a small
@@ -549,8 +598,10 @@ _Avoid_: herding instinct, sociality
 
 **Come along**:
 The job of travelling together, held by one person: asked "come with me" and agreed, it follows the one who asked
-until released. The job is at Need once the one it follows is on the move away from it, which interrupts
-it, asleep or not, and holds until it is beside them again; one standing still pulls it from nothing. Its
+until released. It is company with the one who asked, a Want as every job is, from when the one it follows
+moves away from it until it is beside them
+again; one standing still pulls it from nothing. Their setting out stops what it is doing, asleep or not, and it then
+drops any Want of its own to follow. It is never met: only a release ends it. Its
 company is the plain stat. Any Need of its own is seen to first. It ends when either thinks less than
 nothing of the other, when one dies or leaves the world, or when either ends it. Sharing a camp
 is not travelling together.
@@ -562,8 +613,8 @@ would you...?, go your own way. A person at Need for water or food asks too, bef
 is offered a give for ten minutes, and letting it lapse is the refusal. The other decides from its own needs and its opinion of the one proposing, at once, and
 its answer is a line in the log; when it says no, the line says why. A gift moves its opinion of the giver;
 asked, it hands over only what it holds beyond its camp's stock; it comes along, or takes on
-a job, only thinking well enough of the one asking, with nothing at Critical and knowing how; a job's takings
-go to the asker's camp. Going its own way releases any job, and needs no consent.
+a **job**, at the amount asked, only thinking well enough of the one asking, with nothing at Critical and knowing how;
+a job's takings go to the asker's camp. Going its own way releases any job, and needs no consent.
 _Avoid_: command, order, request, invite
 
 **Camp**:
@@ -622,8 +673,8 @@ _Avoid_: debug mode, god mode, spectator, fog-of-war off
 
 **Band**:
 The people who start out together at the camp. In the settling pass they are the marchers; in band
-play they are the people the player leads from outside, setting each a job at dawn and
-reading the dusk report. The player is no agent in a band's world.
+play they are the people the player leads from outside, asking each a **job** at dawn, which they hold until it is
+met, and reading the dusk report of how far each has come. The player is no agent in a band's world.
 _Avoid_: colony, clan
 
 **Playtest log**:
@@ -691,8 +742,8 @@ body sees, from its eyes and its consciousness; no verb needs it, and fitness le
 _Avoid_: ability, stat, attribute, skill
 
 **Vitality**:
-How near death a body is: the lowest of its breath, its blood and its consciousness, read from tissue and blood
-alone, since effects disable but never kill. At zero the body is dead: its death is named that moment, for people and
+How near death a body is: the lowest of its breath, its blood and its consciousness, read from tissue and blood,
+which thirst thins, since effects disable but never kill. Thirst lowers it and never ends it. At zero the body is dead: its death is named that moment, for people and
 animals alike, and dead is read from that name, never worked out again. It is the player's health bar.
 _Avoid_: hit points, condition, and health anywhere but the bar's label
 

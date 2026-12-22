@@ -6,7 +6,8 @@ using static TestKit;
 /// The trip kit (#719): setting out from camp, an NPC carries the kit and leaves the rest on the camp pile.
 public class NpcKitTests(ITestOutputHelper output)
 {
-    /// A bare world with only the NPC, at camp by day, its pack emptied, and one place it knows of to fetch from.
+    /// A bare world with only the NPC, at camp by day, its pack emptied, the camp's water and food stores full, and one place it
+    /// knows of to fetch from.
     static (World World, Agent Npc, TileId Camp) Alone(PoolDef source)
     {
         var w = ConservationWorlds.Bare(0);
@@ -23,6 +24,8 @@ public class NpcKitTests(ITestOutputHelper output)
         var at = new TileId(camp.X - 3, camp.Y);
         Assert.True(Map.Of(w).TerrainAt(at).IsPassable());
         w.PoolCache[at] = [source];
+        NpcStockTests.Stocked(w, camp);
+        TestKit.Observe(w, npc);
         return (w, npc, camp);
     }
 
@@ -54,6 +57,7 @@ public class NpcKitTests(ITestOutputHelper output)
         TestKit.Give(pack, Resource.Berries, 3);
         Give(npc, "staff", "flint_tipped_spear", "flint_knife", "hand_drill", "fire_striker");
         Assert.Equal(3000, Kcal(pack), 1);
+        double pileWater = Items.Have(Items.PileAt(w, camp), Resource.Water);
         SetOut(w, npc, camp);
         var pile = w.Tiles[camp].Pile!;
         Assert.Equal(["fire_striker", "flint_knife", "flint_tipped_spear"], pack.Gear.Select(g => g.Kind).Order());
@@ -64,7 +68,7 @@ public class NpcKitTests(ITestOutputHelper output)
         Assert.Equal(5 * Verbs.TinderKg, Items.Have(pack, Resource.Tinder), 6);
         Assert.Equal(0, Items.Have(pack, Resource.Stick));
         Assert.Equal(5, Items.Have(pile, Resource.Stick), 6);
-        Assert.Equal(3 - Items.Have(pack, Resource.Water), Items.Have(pile, Resource.Water), 6);
+        Assert.Equal(3 - Items.Have(pack, Resource.Water), Items.Have(pile, Resource.Water) - pileWater, 6);
     }
 
     /// The same trip for logs off a stand of trees keeps an axe that a trip for sticks leaves on the pile.
@@ -182,13 +186,15 @@ public class NpcKitTests(ITestOutputHelper output)
         TestKit.Give(pack, Resource.Tinder, 0.25);
         Items.Add(pack, Resource.Water, stagnantL, [new HeldEffect(EffectKind.Stagnant, 1, false)]);
         var pile = Items.PileAt(w, camp);
+        TestKit.Remove(pile, Resource.Water);
         TestKit.Give(pile, Resource.Water, 3);
+        double pileWater = Items.Have(pile, Resource.Water);
         SetOut(w, npc, camp);
         double carried = Items.Have(pack, Resource.Water);
         Assert.True(carried > 0.1, $"it left with {carried} L");
         Assert.Equal(0, Effects.Severity(Items.AmountEffectsOf(pack, Resource.Water), EffectKind.Stagnant));
         Assert.Equal(0, Effects.Severity(Items.AmountEffectsOf(pile, Resource.Water), EffectKind.Stagnant));
-        Assert.Equal(3 - carried, Items.Have(pile, Resource.Water), 6);
+        Assert.Equal(pileWater - carried, Items.Have(pile, Resource.Water), 6);
     }
 
     /// Less fresh water on the pile than the Stagnant water carried: it keeps its reserve and leaves the pile's water alone.
@@ -201,10 +207,12 @@ public class NpcKitTests(ITestOutputHelper output)
         TestKit.Give(pack, Resource.Tinder, 0.25);
         Items.Add(pack, Resource.Water, 1, [new HeldEffect(EffectKind.Stagnant, 1, false)]);
         var pile = Items.PileAt(w, camp);
+        TestKit.Remove(pile, Resource.Water);
         TestKit.Give(pile, Resource.Water, 0.3);
+        double pileWater = Items.Have(pile, Resource.Water);
         SetOut(w, npc, camp);
         Assert.Equal(1, Items.Have(pack, Resource.Water), 6);
-        Assert.Equal(0.3, Items.Have(pile, Resource.Water), 6);
+        Assert.Equal(pileWater, Items.Have(pile, Resource.Water), 6);
         Assert.Equal(0, Effects.Severity(Items.AmountEffectsOf(pile, Resource.Water), EffectKind.Stagnant));
     }
 }

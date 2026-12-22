@@ -72,7 +72,7 @@ public class StationFeedingTests
         PlayerAt(w, tile);
         w.Agent(P).Body.SleepDebtMinutes = 0.7 * 16 * 60;
         var rack = Rack(w, tile, Meat, Meat, Meat);
-        if (fire) w.Fires[new FireId(w.NextFireId++)] = FireDeterrenceTests.Pit(tile, w.Minute, pineKg: 5);
+        if (fire) w.Fires[new FireId(w.NextFireId++)] = FireDeterrenceTests.Pit(tile, w.Minute, pineKg: 8);
         var wolf = Hungry(w, Species.Wolf, T(35), hunger: 0.85);
         Sim.Step(w, new Sleep(P), 240);
         Assert.Equal(!fire, wolf.Tile == tile);

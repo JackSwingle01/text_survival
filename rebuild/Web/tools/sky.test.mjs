@@ -33,7 +33,7 @@ const biggestStep = (a, b) => Math.max(...KEYS.map((k) => Math.abs(a[k] - b[k]))
 
 test("the light is the clock's: night with the dim, warm at dusk and at dawn, warmest between day and dark", () => {
   assert.deepEqual(lightOf({ dimLevel: 0, light: 'day' }), { night: 0, dusk: 0, dawn: 0 });
-  assert.deepEqual(lightOf({ dimLevel: 1, light: 'night' }), { night: 0.6, dusk: 0, dawn: 0 });
+  assert.deepEqual(lightOf({ dimLevel: 1, light: 'night' }), { night: 1, dusk: 0, dawn: 0 });
   assert.ok(lightOf({ dimLevel: 0.3, light: 'dusk' }).dusk > 0);
   assert.ok(lightOf({ dimLevel: 0.7, light: 'lastlight' }).dusk > 0);
   assert.equal(lightOf({ dimLevel: 0.5, light: 'dusk' }).dawn, 0);
@@ -77,11 +77,11 @@ test("across a night's chunks the light eases, with no jump where one chunk meet
     for (let i = 2; i < drawn.length; i++) {
       const step = biggestStep(drawn[i - 1].light, drawn[i].light);
       // a frame moves the light no more than a minute of the clock does: the ramps here are 120 minutes long
-      assert.ok(step <= 0.006, `chunk ${chunk}, frame ${i} at minute ${drawn[i].at}: ${step.toFixed(4)}`);
+      assert.ok(step <= 0.009, `chunk ${chunk}, frame ${i} at minute ${drawn[i].at}: ${step.toFixed(4)}`);
     }
     // and it gets there: dark at midnight, and day again after dawn
     assert.ok(
-      drawn.some((d) => d.light.night === 0.6),
+      drawn.some((d) => d.light.night === 1),
       `chunk ${chunk} reaches the dark`,
     );
     assert.deepEqual(drawn.at(-1).light, { night: 0, dusk: 0, dawn: 0 });

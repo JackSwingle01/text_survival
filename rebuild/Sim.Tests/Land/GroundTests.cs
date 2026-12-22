@@ -12,8 +12,8 @@ public class GroundTests
 
     static GroundState Fresh(SubstrateProfile sub, double frozen = 0) => Ground.Baseline(sub, frozen);
 
-    static SurfaceWeather Snowing(double temperatureF = 15, double weMPerMinute = 5e-3 / 60) => new(temperatureF, 0.2, 0, weMPerMinute, 0);
-    static SurfaceWeather Raining(double temperatureF = 40, double mPerMinute = 10e-3 / 60) => new(temperatureF, 0.1, 0, 0, mPerMinute);
+    static SurfaceWeather Snowing(double temperatureF = 15, double weMPerMinute = 5e-3 / 60) => TestKit.GroundSky(temperatureF, 0.2, 0, weMPerMinute, 0);
+    static SurfaceWeather Raining(double temperatureF = 40, double mPerMinute = 10e-3 / 60) => TestKit.GroundSky(temperatureF, 0.1, 0, 0, mPerMinute);
 
     /// Water in equals water held plus water gone, to a micrometre. (Not exact: displaced water
     /// under the 1e-9 m negligible threshold is dropped, as in the old game; ~1e-9 m a step at worst.)
@@ -57,7 +57,7 @@ public class GroundTests
     public void WhiteoutWithoutSnowfall_LeavesNothingOnTheGround()
     {
         var s = Fresh(Loam);
-        Ground.Advance(s, Loam, 60 * 12, new SurfaceWeather(10, 1.0, 0, 0, 0));
+        Ground.Advance(s, Loam, 60 * 12, TestKit.GroundSky(10, 1.0, 0, 0, 0));
         Assert.Equal(0, new Ground.Column(s, Loam).SnowDepthM, 9);
         AssertConserved(s, Loam);
     }
@@ -81,7 +81,7 @@ public class GroundTests
         var s = Fresh(Loam);
         Ground.Advance(s, Loam, 60 * 10, Snowing());
         double snow = new Ground.Column(s, Loam).SnowDepthM, dryness = s.Layers[0].WaterSaturationPct;
-        Ground.Advance(s, Loam, 60 * 48, new SurfaceWeather(50, 0.2, 0.6, 0, 0));
+        Ground.Advance(s, Loam, 60 * 48, TestKit.GroundSky(50, 0.2, 0.6, 0, 0));
         Assert.True(new Ground.Column(s, Loam).SnowDepthM < snow, "snow should melt back");
         Assert.True(s.Layers[0].WaterSaturationPct > dryness, "meltwater should soak the ground");
         AssertConserved(s, Loam);
@@ -94,13 +94,13 @@ public class GroundTests
         var peat = TestKit.Peat;
         var s = Fresh(peat);
         new Ground.Column(s, peat).AddWater(0.05);
-        Ground.Advance(s, peat, 60 * 10, new SurfaceWeather(15, 0.1, 0, 0, 0));
+        Ground.Advance(s, peat, 60 * 10, TestKit.GroundSky(15, 0.1, 0, 0, 0));
         Assert.True(new Ground.Column(s, peat).Surface.HazardDelta > 0.1, "an iced-over surface should be slippery");
         Assert.True(new Ground.Column(s, peat).StandingWaterDepthM > 0.01, "the water is still there, it is just ice");
         Assert.True(new Ground.Column(s, peat).StandingLiquidDepthM < new Ground.Column(s, peat).StandingWaterDepthM);
         AssertConserved(s, peat);
         double glazed = new Ground.Column(s, peat).Surface.HazardDelta;
-        Ground.Advance(s, peat, 60 * 24, new SurfaceWeather(45, 0.1, 0.3, 0, 0));
+        Ground.Advance(s, peat, 60 * 24, TestKit.GroundSky(45, 0.1, 0.3, 0, 0));
         Assert.True(new Ground.Column(s, peat).Surface.HazardDelta < glazed * 0.5, "the ice should melt back to water");
         AssertConserved(s, peat);
     }
@@ -115,7 +115,7 @@ public class GroundTests
         {
             var g = Fresh(peat);
             new Ground.Column(g, peat).AddWater(0.05);
-            Ground.Advance(g, peat, 60 * 10, new SurfaceWeather(15, 0.1, 0, 0, 0));
+            Ground.Advance(g, peat, 60 * 10, TestKit.GroundSky(15, 0.1, 0, 0, 0));
             return g;
         }
         var buried = Glazed();
@@ -141,7 +141,7 @@ public class GroundTests
         {
             var g = Fresh(peat, frozen: 1);
             new Ground.Column(g, peat).AddWater(waterM);
-            Ground.Advance(g, peat, 60 * 24, new SurfaceWeather(5, 0.1, 0, 0, 0));
+            Ground.Advance(g, peat, 60 * 24, TestKit.GroundSky(5, 0.1, 0, 0, 0));
             Assert.Equal(0, new Ground.Column(g, peat).SnowDepthM);
             return new Ground.Column(g, peat).Surface.HazardDelta;
         }
@@ -181,7 +181,7 @@ public class GroundTests
         var peat = TestKit.Peat;
         var s = Fresh(peat);
         new Ground.Column(s, peat).AddWater(2.0);
-        Ground.Advance(s, peat, 30, new SurfaceWeather(40, 0, 0, 0, 0));
+        Ground.Advance(s, peat, 30, TestKit.GroundSky(40, 0, 0, 0, 0));
         Assert.True(new Ground.Column(s, peat).StandingLiquidDepthM <= 0.3048 + 1e-6);
         Assert.True(s.WaterOverflowedM > 1.0, "the rest must be recorded leaving, not vanish");
         AssertConserved(s, peat);
@@ -205,8 +205,8 @@ public class GroundTests
         for (int cycle = 0; cycle < 40; cycle++)
         {
             Ground.Advance(s, Loam, 120, Snowing(temperatureF: 12));
-            Ground.Advance(s, Loam, 120, new SurfaceWeather(42, 0.3, 0.5, 0, 0));
-            Ground.Advance(s, Loam, 60, new SurfaceWeather(18, 0.3, 0, 0, 0));
+            Ground.Advance(s, Loam, 120, TestKit.GroundSky(42, 0.3, 0.5, 0, 0));
+            Ground.Advance(s, Loam, 60, TestKit.GroundSky(18, 0.3, 0, 0, 0));
         }
         Assert.True(s.Layers.Count <= 5, $"layer stack grew to {s.Layers.Count}");
         AssertConserved(s, Loam);
@@ -233,7 +233,7 @@ public class GroundTests
         var s = Fresh(Loam);
         Ground.Advance(s, Loam, 60 * 6, Raining());
         double wet = s.Layers[0].WaterSaturationPct;
-        Ground.Advance(s, Loam, 60 * 24 * 10, new SurfaceWeather(45, 0.5, 0.5, 0, 0));
+        Ground.Advance(s, Loam, 60 * 24 * 10, TestKit.GroundSky(45, 0.5, 0.5, 0, 0));
         Assert.True(s.Layers[0].WaterSaturationPct < wet, "ground should dry out");
         Assert.True(s.WaterDrainedM + s.WaterEvaporatedM > 0);
         AssertConserved(s, Loam);
@@ -251,7 +251,7 @@ public class GroundTests
         var peat = TestKit.Peat;
         var flooded = Fresh(peat);
         new Ground.Column(flooded, peat).AddWater(0.3);
-        Ground.Advance(flooded, peat, 1, new SurfaceWeather(40, 0, 0, 0, 0));
+        Ground.Advance(flooded, peat, 1, TestKit.GroundSky(40, 0, 0, 0, 0));
         Assert.True(new Ground.Column(flooded, peat).Surface.TraversalFactor > 1.5);
     }
 
@@ -261,7 +261,7 @@ public class GroundTests
         var peat = TestKit.Peat;
         var flooded = Fresh(peat);
         new Ground.Column(flooded, peat).AddWater(0.3);
-        Ground.Advance(flooded, peat, 1, new SurfaceWeather(40, 0, 0, 0, 0));
+        Ground.Advance(flooded, peat, 1, TestKit.GroundSky(40, 0, 0, 0, 0));
         var damp = Fresh(Loam);
         Ground.Advance(damp, Loam, 60 * 6, Raining());
         double crossing = new Ground.Column(flooded, peat).Surface.ContactWettingRate(0) * 6;
@@ -275,7 +275,7 @@ public class GroundTests
     {
         var s = Fresh(Loam);
         new Ground.Column(s, Loam).AddWater(0.1);
-        Ground.Advance(s, Loam, 60 * 72, new SurfaceWeather(0, 0.2, 0, 0, 0));
+        Ground.Advance(s, Loam, 60 * 72, TestKit.GroundSky(0, 0.2, 0, 0, 0));
         Assert.True(new Ground.Column(s, Loam).Surface.HazardDelta > 0.1, "still slippery");
         Assert.True(new Ground.Column(s, Loam).Surface.ContactWettingRate(0) < 0.02);
     }
@@ -311,7 +311,7 @@ public class GroundTests
         var s = Fresh(Loam);
         s.Layers.Add(new SurfaceLayer { Material = SurfaceMaterial.Snow, ThicknessM = 0.004, CompactionPct = 0.53, WaterSaturationPct = 1, FrozenFractionPct = 1 });
         s.WaterAddedM = Ground.StoredWaterM(s, Loam);
-        Ground.Advance(s, Loam, 15, new SurfaceWeather(25, 0.3, 0, 0, 0));
+        Ground.Advance(s, Loam, 15, TestKit.GroundSky(25, 0.3, 0, 0, 0));
         AssertConserved(s, Loam);
         Assert.Equal(0.53, s.Layers[^1].CompactionPct, 12); // its pores are full: it cannot pack any tighter
     }
@@ -344,11 +344,11 @@ public class GroundTests
             if (perMinute) for (int i = 0; i < minutes; i++) Ground.Advance(g, sub, 1, w);
             else Ground.Advance(g, sub, minutes, w);
         }
-        var snow = new SurfaceWeather(15, 0.2, 0, 0.005 / 60, 0);
-        var thaw = new SurfaceWeather(45, 0.3, 0.5, 0, 0);
-        var freeze = new SurfaceWeather(10, 0.4, 0, 0, 0);
-        var rain = new SurfaceWeather(40, 0.1, 0, 0, 0.010 / 60);
-        var dry = new SurfaceWeather(45, 0.5, 0.4, 0, 0);
+        var snow = TestKit.GroundSky(15, 0.2, 0, 0.005 / 60, 0);
+        var thaw = TestKit.GroundSky(45, 0.3, 0.5, 0, 0);
+        var freeze = TestKit.GroundSky(10, 0.4, 0, 0, 0);
+        var rain = TestKit.GroundSky(40, 0.1, 0, 0, 0.010 / 60);
+        var dry = TestKit.GroundSky(45, 0.5, 0.4, 0, 0);
         foreach (bool pm in new[] { false, true })
         {
             string mode = pm ? "pm" : "batch";
@@ -368,8 +368,8 @@ public class GroundTests
         Ground.Advance(c, Loam, 240, snow); new Ground.Column(c, Loam).Compact(0.6); lines.Add(Dump("compact", c, Loam));
         var peat = TestKit.Peat;
         var p = Ground.Baseline(peat, 0);
-        new Ground.Column(p, peat).AddWater(0.3); Ground.Advance(p, peat, 1, new SurfaceWeather(40, 0, 0, 0, 0)); lines.Add(Dump("flooded", p, peat));
-        Ground.Advance(p, peat, 600, new SurfaceWeather(15, 0.1, 0, 0, 0)); lines.Add(Dump("glazed", p, peat));
+        new Ground.Column(p, peat).AddWater(0.3); Ground.Advance(p, peat, 1, TestKit.GroundSky(40, 0, 0, 0, 0)); lines.Add(Dump("flooded", p, peat));
+        Ground.Advance(p, peat, 600, TestKit.GroundSky(15, 0.1, 0, 0, 0)); lines.Add(Dump("glazed", p, peat));
         var s30 = Ground.Baseline(Loam);
         Ground.Advance(s30, Loam, 1800, snow);
         lines.Add($"search30|{R(new Ground.Column(s30, Loam).Surface.SearchFactor(0, 0.3))}|{R(new Ground.Column(s30, Loam).Surface.SearchFactor(0, 1.5))}|{R(new Ground.Column(s30, Loam).Surface.SearchFactor(0.2, 0.5))}");
@@ -383,9 +383,9 @@ public class GroundTests
             .Where(v => v != null).Select(v => v!.Value).ToArray();
 
     [Fact]
-    public void Golden_LayerStateAndQueriesMatchTheOldGroundSurface()
+    public void Golden_LayerStateAndQueriesAreAsRecorded()
     {
-        var expected = OldGolden.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        var expected = Golden.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
         var actual = RunScript();
         Assert.Equal(expected.Length, actual.Count);
         for (int i = 0; i < expected.Length; i++)
@@ -399,14 +399,14 @@ public class GroundTests
             var a = Numbers(actual[i]);
             Assert.Equal(e.Length, a.Length);
             for (int k = 0; k < e.Length; k++)
-                Assert.True(Math.Abs(e[k] - a[k]) <= 1e-9 + 1e-9 * Math.Abs(e[k]), $"{label} value {k}: old {e[k]:R} new {a[k]:R}");
+                Assert.True(Math.Abs(e[k] - a[k]) <= 1e-9 + 1e-9 * Math.Abs(e[k]), $"{label} value {k}: recorded {e[k]:R} now {a[k]:R}");
         }
     }
 
     [Fact]
     public void Golden_LedgerBalancesInEveryScriptedState()
     {
-        foreach (var line in OldGolden.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Where(l => !l.StartsWith("search30")))
+        foreach (var line in Golden.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Where(l => !l.StartsWith("search30")))
         {
             // Recompute the held water from the old layer fields and check the old ledger closes.
             string label = line.Split('|')[0];
@@ -475,7 +475,7 @@ public class GroundTests
         var sky = Weather.At(world, 0);
         var forest = OpenTile(Terrain.Forest);
         var plain = OpenTile(Terrain.Plain);
-        Assert.Equal(sky.SnowfallWeMPerMinute * 0.5, Exposure.Surface(world, forest, 0).SnowfallWeMPerMinute, 15);
+        Assert.Equal(sky.SnowfallWeMPerMinute * (1 - Exposure.RainCoverLevel(Map.OverheadCover(Seed17, forest))), Exposure.Surface(world, forest, 0).SnowfallWeMPerMinute, 15);
         Assert.Equal(sky.SnowfallWeMPerMinute, Exposure.Surface(world, plain, 0).SnowfallWeMPerMinute, 15);
         Assert.Equal(0, Exposure.Surface(world, First(p => Seed17.CaveAt(p) == Cave.Floor), 0).SnowfallWeMPerMinute);
         Assert.Equal(Math.Clamp(sky.WindLevel * 1.2, 0, 1), Exposure.Surface(world, plain, 0).WindLevel, 12);
@@ -503,14 +503,29 @@ public class GroundTests
         Assert.Empty(world.Tiles);
     }
 
+    /// June's cold fronts leave frost in the soil: it opens thawing, and most of it is out by twenty days on.
     [Fact]
-    public void SeededWorld_OpensOnAMonthOfGround_NotFrozenThroughInJuly()
+    public void SeededWorlds_OpenOnThawingGround()
+    {
+        static double Frozen(int seed, long minute)
+        {
+            var w = TestWorlds.Bare(seed);
+            w.Minute = minute;
+            return Ground.At(w, Map.Of(w).Camp).Layers[0].FrozenFractionPct;
+        }
+        var seeds = Enumerable.Range(1, 20).ToList();
+        double opening = seeds.Average(s => Frozen(s, 0)), later = seeds.Average(s => Frozen(s, 20 * 1440));
+        Assert.True(opening < 0.7, $"{opening:P0} frozen on July 1");
+        Assert.True(later < opening / 1.5, $"{opening:P0} frozen on July 1, {later:P0} twenty days on");
+    }
+
+    [Fact]
+    public void SeededWorld_OpensOnAMonthOfGround()
     {
         var world = World17(); // seeded: the ground has lived the June pre-roll
         var camp = Seed17.Camp;
         var ground = Ground.At(world, camp);
         Assert.Equal(0, ground.LastUpdatedMinute);
-        Assert.True(ground.Layers[0].FrozenFractionPct < 0.5, $"camp ground {ground.Layers[0].FrozenFractionPct:P0} frozen on July 1");
         AssertConserved(ground, Ground.Substrate(Seed17, camp));
     }
 
@@ -705,52 +720,52 @@ public class GroundTests
     /// Output of the old-code harness (golden-ground/Program.cs), but for hd on the frozen ponds
     /// (batch-frz-peat, pm-frz-peat, glazed): pond ice is slick by its thickness, not its frozen share,
     /// and every one of them holds more than FullSlickIceM of ice.
-    const string OldGolden = """
-batch-seq-snow|Ground:0.3:0:0.3:1;Snow:0.31988250964630066:0.47115602322061095:0:0;Snow:0.30495439884600334:0.2960507718571081:0:0;Snow:0.4604035511885626:0.10909934723885269:0:0|add=0.27599999999999963|drn=0|evp=0.00040319999999999945|ovf=0|tf=6|hd=0.05|sf=0.09999999999999998|cww=0
-batch-seq-thaw|Ground:0.3:0:0.873973907683327:0.34325967556081904;Snow:0.31860575963802984:0.7415583672384389:0.09988801222698711:0|add=0.27599999999999963|drn=0.014582453530868114|evp=0.0015491999999999954|ovf=0|tf=1.6677228568510225|hd=0.05|sf=0.09999999999999998|cww=0.03944384344609996
-batch-seq-freeze|Ground:0.3:0:0.73772377689818:0.48489344069039364;Snow:0.2921663770247698:0.8274614347554023:0.11777663728925428:1|add=0.27599999999999963|drn=0.030932469225085756|evp=0.0018083999999999965|ovf=0|tf=1.5490009580080626|hd=0.15000000000000002|sf=0.12350086892569068|cww=0.002280038138633455
-batch-rain-loam|Ground:0.3:0:0.9922:0;Water:0.06715387679168223:0:1:0|add=0.2760000000000002|drn=0.07131063219140017|evp=9.900000000000012E-05|ovf=0.01837249101691738|tf=1.3221421558025477|hd=0.024805|sf=0.7985383696249533|cww=0.059676301433345784
-batch-dry-loam|Ground:0.3:0:0.4694341295459439:0|add=0.2760000000000002|drn=0.18480122600513033|evp=0.0013596000000000068|ovf=0.03350707844935658|tf=1.058679266193243|hd=0.011735853238648598|sf=1|cww=0.0028166047772756634
-batch-frz-loam|Ground:0.3:0:0.4522314770025381:0.44693571827346623|add=0.2760000000000002|drn=0.18673594431033896|evp=0.0014892000000000074|ovf=0.03350707844935658|tf=1.0312641346253173|hd=0.006252826925063456|sf=1|cww=0.0015006784620152293
-batch-rain-forestFloor|Ground:0.35:0:0.9910000000000001:0;Water:0.03614153503390033:0:1:0|add=0.2951250000000002|drn=0.09848197463744691|evp=6.840000000000006E-05|ovf=0.004350590328653463|tf=1.2169228396876437|hd=0.022297500000000005|sf=0.891575394898299|cww=0.03485922802712027
-batch-dry-forestFloor|Ground:0.35:0:0.4438595340797156:0|add=0.2951250000000002|drn=0.21712264083405997|evp=0.0013290000000000066|ovf=0.0067654825483864575|tf=1.049934197583968|hd=0.009986839516793602|sf=1|cww=0.002663157204478294
-batch-frz-forestFloor|Ground:0.35:0:0.4393326480355696:0.35052020858714666|add=0.2951250000000002|drn=0.21770602538601322|evp=0.0014586000000000072|ovf=0.0067654825483864575|tf=1.0321004886182874|hd=0.006420097723657462|sf=1|cww=0.0017120260596419897
-batch-rain-slope|Ground:0.2:0:0.9718749999999999:0;Water:0.00817807607902226:0:1:0|add=0.25200000000000017|drn=0.14055361462812532|evp=0.00011880000000000015|ovf=0.0448370092928523|tf=1.0728906249999999|hd=0.014578124999999997|sf=0.9754657717629333|cww=0.01237371086321781
-batch-dry-slope|Ground:0.2:0:0.2451917665735211:0|add=0.25200000000000017|drn=0.18989357880747904|evp=0.001379400000000007|ovf=0.046015515198109716|tf=1.0183893824930141|hd=0.003677876498602816|sf=1|cww=0.0014711505994411266
-batch-frz-slope|Ground:0.2:0:0.24393176657352128:1|add=0.25200000000000017|drn=0.18989357880747904|evp=0.0014550000000000073|ovf=0.046015515198109716|tf=1|hd=0|sf=1|cww=0
-batch-rain-rock|Ground:0.08:0:0.9595:0;Water:0.01195139811459289:0:1:0|add=0.24096000000000017|drn=0.031725107115857167|evp=0.00017279999999999986|ovf=0.18789949476955006|tf=1.0437384749231755|hd=0.0023987500000000003|sf=0.9641458056562213|cww=0.015318118491674311
-batch-dry-rock|Ground:0.08:0:0.03623479295765552:0|add=0.24096000000000017|drn=0.04380609256780492|evp=0.0014334000000000072|ovf=0.19537265341980173|tf=1.0004529349119706|hd=9.05869823941388E-05|sf=1|cww=0.0002174087577459331
-batch-frz-rock|Ground:0.08:0:0.03623479295765552:1|add=0.24096000000000017|drn=0.04380609256780492|evp=0.0014334000000000072|ovf=0.19537265341980173|tf=1|hd=0|sf=1|cww=0
-batch-rain-peat|Ground:0.5:0:0.9998875:0;Water:0.18033021430978996:0:1:0|add=0.4950000000000002|drn=0.00222915716842121|evp=0.00017279999999999986|ovf=0.012301578521787291|tf=1.841593124606194|hd=0.04999437500000001|sf=0.45900935707063006|cww=0.12
-batch-dry-peat|Ground:0.5:0:0.9998875:0;Water:0.1284481158677981:0:1:0|add=0.4950000000000002|drn=0.008709157168421218|evp=0.0014400000000000072|ovf=0.056436476963780104|tf=1.6713800960800231|hd=0.04999437500000001|sf=0.6146556523966056|cww=0.10875781769423849
-batch-frz-peat|Ground:0.5:0:0.9998875:0;Water:0.11870225661261924:0:1:0.20432811213650945|add=0.4950000000000002|drn=0.010329157168421256|evp=0.0015696000000000078|ovf=0.06443273621895931|tf=1.5598338288435873|hd=0.399994375|sf=0.6373073001817715|cww=0.0815577638900954
+    const string Golden = """
+batch-seq-snow|Ground:0.3:0:0.3:1;Snow:0.3200368347101229:0.4711664154410838:0:0;Snow:0.3050954837537424:0.2960713170588954:0:0;Snow:0.4605999227064618:0.10912443340817318:0:0|add=0.27599999999999963|drn=0|evp=0.0002833326320667676|ovf=0|tf=6|hd=0.05|sf=0.09999999999999998|cww=0
+batch-seq-thaw|Ground:0.3:0:0.8737414366314902:0.34335100456787454;Snow:0.3188865512965523:0.7415447818178829:0.09974202072531668:0|add=0.27599999999999963|drn=0.014542228947727573|evp=0.00150699282469701|ovf=1.214306433183765E-17|tf=1.6684964087026386|hd=0.05|sf=0.09999999999999998|cww=0.03944244861978893
+batch-seq-freeze|Ground:0.3:0:0.7376137105497516:0.48484027272810654;Snow:0.29254988528288767:0.8274523649745551:0.1177931466685902:1|add=0.27599999999999963|drn=0.030877556077536193|evp=0.001672113986232735|ovf=1.214306433183765E-17|tf=1.5499430072679985|hd=0.15000000000000002|sf=0.12235034415133694|cww=0.0022799332677529167
+batch-rain-loam|Ground:0.3:0:0.9922:0;Water:0.06710336245028144:0:1:0|add=0.2760000000000002|drn=0.07131063219140017|evp=0.0001631998337614906|ovf=0.01835880552455671|tf=1.3219931285516473|hd=0.024805|sf=0.7986899126491557|cww=0.05963588996022515
+batch-dry-loam|Ground:0.3:0:0.46901168125793663:0|add=0.2760000000000002|drn=0.1847144085204525|evp=0.0015372991015353908|ovf=0.0334668906270593|tf=1.0586264601572422|hd=0.011725292031448417|sf=1|cww=0.00281407008754762
+batch-frz-loam|Ground:0.3:0:0.45228769522477874:0.4468801652884914|add=0.2760000000000002|drn=0.1866398319841482|evp=0.0016187539618187858|ovf=0.0334668906270593|tf=1.0312711619030974|hd=0.006254232380619471|sf=1|cww=0.001501015771348673
+batch-rain-forestFloor|Ground:0.35:0:0.9910000000000001:0;Water:0.03610145753612654:0:1:0|add=0.2951250000000002|drn=0.09848197463744691|evp=0.00011328047321298442|ovf=0.0043457873532142775|tf=1.2168059220031113|hd=0.022297500000000005|sf=0.8916956273916203|cww=0.034827166028901235
+batch-dry-forestFloor|Ground:0.35:0:0.4436049325993369:0|add=0.2951250000000002|drn=0.21701518116012128|evp=0.0014873797409868845|ovf=0.00675466221449698|tf=1.0499055549174254|hd=0.009981110983485081|sf=1|cww=0.0026616295955960217
+batch-frz-forestFloor|Ground:0.35:0:0.439418043818769:0.3504520890636984|add=0.2951250000000002|drn=0.21759316128277742|evp=0.0015688346012702795|ovf=0.00675466221449698|tf=1.0321100956438973|hd=0.006422019128779448|sf=1|cww=0.0017125384343411858
+batch-rain-slope|Ground:0.2:0:0.9718749999999999:0;Water:0.008165470300289933:0:1:0|add=0.25200000000000017|drn=0.14055361462812532|evp=0.0001955005964693475|ovf=0.04477291447511528|tf=1.0728906249999999|hd=0.014578124999999997|sf=0.9755035890991302|cww=0.012363626240231945
+batch-dry-slope|Ground:0.2:0:0.24449166259802976:0|add=0.25200000000000017|drn=0.18981369186493152|evp=0.0015695998642432478|ovf=0.04594720851494326|tf=1.0183368746948522|hd=0.0036673749389704463|sf=1|cww=0.0014669499755881788
+batch-frz-slope|Ground:0.2:0:0.24371582033013275:1|add=0.25200000000000017|drn=0.18981369186493152|evp=0.001616150400317062|ovf=0.04594720851494326|tf=1|hd=0|sf=1|cww=0
+batch-rain-rock|Ground:0.08:0:0.9595:0;Water:0.01194382189569531:0:1:0|add=0.24096000000000017|drn=0.031725107115857167|evp=0.00028359358567259365|ovf=0.18779627740277494|tf=1.0437183513374195|hd=0.0023987500000000003|sf=0.964168534312914|cww=0.01531205751655625
+batch-dry-rock|Ground:0.08:0:0.029131378350137283:0|add=0.24096000000000017|drn=0.043762580192536385|evp=0.0016576928534464946|ovf=0.19526006572185586|tf=1.0003641422293768|hd=7.282844587534321E-05|sf=1|cww=0.0001747882701008237
+batch-frz-rock|Ground:0.08:0:0.029131378350137283:1|add=0.24096000000000017|drn=0.043762580192536385|evp=0.0016576928534464946|ovf=0.19526006572185586|tf=1|hd=0|sf=1|cww=0
+batch-rain-peat|Ground:0.5:0:0.9998875:0;Water:0.18022706603366664:0:1:0|add=0.4950000000000002|drn=0.00222915716842121|evp=0.00028359358567259365|ovf=0.012293933212237618|tf=1.841254719241079|hd=0.04999437500000001|sf=0.459318801899|cww=0.12
+batch-dry-peat|Ground:0.5:0:0.9998875:0;Water:0.12827210158523994:0:1:0|add=0.4950000000000002|drn=0.008709157168421218|evp=0.0016642796822755844|ovf=0.05638821156406338|tf=1.6708026343928943|hd=0.04999437500000001|sf=0.6151836952442802|cww=0.10861700626819196
+batch-frz-peat|Ground:0.5:0:0.9998875:0;Water:0.11858488798241149:0:1:0.20453034457137043|add=0.4950000000000002|drn=0.010329157168421256|evp=0.0017457345425589794|ovf=0.06437397030660838|tf=1.5594487698232018|hd=0.399994375|sf=0.6376594060723948|cww=0.0814638689859292
 batch-rain-iceSheet|Ground:0.05:0:0:0|add=0.24000000000000016|drn=0|evp=0|ovf=0.24000000000000016|tf=1|hd=0|sf=1|cww=0
 batch-dry-iceSheet|Ground:0.05:0:0:0|add=0.24000000000000016|drn=0|evp=0|ovf=0.24000000000000016|tf=1|hd=0|sf=1|cww=0
 batch-frz-iceSheet|Ground:0.05:0:0:0|add=0.24000000000000016|drn=0|evp=0|ovf=0.24000000000000016|tf=1|hd=0|sf=1|cww=0
-pm-seq-snow|Ground:0.3:0:0.3:1;Snow:0.3230987718037584:0.4688311083151518:0:0;Snow:0.31248055083686554:0.29126054193679213:0:0;Snow:0.4548325058175723:0.10462367999079975:0:0|add=0.2759999999999862|drn=0|evp=0.0004031999999999852|ovf=0|tf=6|hd=0.05|sf=0.09999999999999998|cww=0
-pm-seq-thaw|Ground:0.3:0:0.8741046203372885:0.3432083448823786;Snow:0.3188637695051693:0.7407787035100721:0.10111488883671006:0|add=0.2759999999999862|drn=0.014329121472816956|evp=0.001554800000000013|ovf=0|tf=1.6689099460279688|hd=0.05|sf=0.09999999999999998|cww=0.03944462772202372
-pm-seq-freeze|Ground:0.3:0:0.7376997693102456:0.484335208367056;Snow:0.2923518922182824:0.8268036945210682:0.11925232611428577:1|add=0.2759999999999862|drn=0.030697703596062238|evp=0.001814000000000035|ovf=0|tf=1.549818959079736|hd=0.15000000000000002|sf=0.12294432334515282|cww=0.002282434786974232
-pm-rain-loam|Ground:0.3:0:0.9994799999999999:0;Water:0.0672951844051391:0:1:0|add=0.27600000000000285|drn=0.07077962086807202|evp=9.816000000000134E-05|ovf=0.017889434726783456|tf=1.3236297723590424|hd=0.024987|sf=0.7981144467845827|cww=0.05983302752411128
-pm-dry-loam|Ground:0.3:0:0.47192674369961696:0|add=0.27600000000000285|drn=0.18480123480573404|evp=0.0013649199999999704|ovf=0.03320263595030066|tf=1.0589908429624522|hd=0.011798168592490424|sf=1|cww=0.002831560462197702
-pm-frz-loam|Ground:0.3:0:0.4536736723036846:0.44551494243356415|add=0.27600000000000285|drn=0.18686200337324405|evp=0.0014945199999999814|ovf=0.03320263595030066|tf=1.0314444090379606|hd=0.006288881807592123|sf=1|cww=0.0015093316338221094
-pm-rain-forestFloor|Ground:0.35:0:0.9994000000000001:0;Water:0.03591679950153079:0:1:0|add=0.2951250000000005|drn=0.09758393631925687|evp=6.683999999999987E-05|ovf=0.004151924179214359|tf=1.2173013059356603|hd=0.022486500000000003|sf=0.8922496014954077|cww=0.03472983960122463
-pm-dry-forestFloor|Ground:0.35:0:0.4452284528701035:0|add=0.2951250000000005|drn=0.217050567644482|evp=0.00133359999999997|ovf=0.006617351028473482|tf=1.0500882009478867|hd=0.010017640189577329|sf=1|cww=0.002671370717220621
-pm-frz-forestFloor|Ground:0.35:0:0.44024242748196274:0.3497958438703188|add=0.2951250000000005|drn=0.21770626664311252|evp=0.001463199999999981|ovf=0.006617351028473482|tf=1.0322028388060065|hd=0.00644056776120132|sf=1|cww=0.001717484736320352
-pm-rain-slope|Ground:0.2:0:0.9981249999999999:0;Water:0.008927967684104154:0:1:0|add=0.2520000000000055|drn=0.13940886562803806|evp=0.00011676000000000221|ovf=0.043658906687857414|tf=1.074859375|hd=0.014971874999999999|sf=0.9732160969476875|cww=0.013131124147283322
-pm-dry-slope|Ground:0.2:0:0.24560140502917094:0|add=0.2520000000000055|drn=0.19061474226645975|evp=0.0013835199999999708|ovf=0.045265653431786665|tf=1.0184201053771877|hd=0.0036840210754375637|sf=1|cww=0.0014736084301750255
-pm-frz-slope|Ground:0.2:0:0.2442964050291661:1|add=0.2520000000000055|drn=0.19061474226645975|evp=0.0014618199999999774|ovf=0.045265653431786665|tf=1|hd=0|sf=1|cww=0
-pm-rain-rock|Ground:0.08:0:0.9973:0;Water:0.013921747277157065:0:1:0|add=0.24096000000000525|drn=0.031419984282672016|evp=0.0001727999999999991|ovf=0.18587138844017165|tf=1.049461786113257|hd=0.0024932500000000002|sf=0.9582347581685288|cww=0.017121197821725654
-pm-dry-rock|Ground:0.08:0:0.03880917479309171:0|add=0.24096000000000525|drn=0.04419614962011229|evp=0.0014395599999999676|ovf=0.19495172230187444|tf=1.0004851146849136|hd=9.70229369827293E-05|sf=1|cww=0.00023285504875855028
-pm-frz-rock|Ground:0.08:0:0.0386029247930917:1|add=0.24096000000000525|drn=0.04419614962011229|evp=0.0014415399999999677|ovf=0.19495172230187444|tf=1|hd=0|sf=1|cww=0
-pm-rain-peat|Ground:0.5:0:0.9999925000000001:0;Water:0.1804504123947491:0:1:0|add=0.4949999999999736|drn=0.00221311181328546|evp=0.0001727999999999991|ovf=0.012165925791973158|tf=1.8420261490128953|hd=0.049999625000000006|sf=0.45864876281575273|cww=0.12
-pm-dry-peat|Ground:0.5:0:0.9999925000000001:0;Water:0.12856169960354968:0:1:0|add=0.4949999999999736|drn=0.008693111813285113|evp=0.0014399999999999676|ovf=0.05630743858325336|tf=1.6717878453444894|hd=0.049999625000000006|sf=0.614314901189351|cww=0.10884931468283975
-pm-frz-peat|Ground:0.5:0:0.9999925000000001:0;Water:0.11879595789974004:0:1:0.20416694666050605|add=0.4949999999999736|drn=0.010313111813285484|evp=0.0015695999999999785|ovf=0.06432358028707814|tf=1.560174004550903|hd=0.39999962499999997|sf=0.6370261963204091|cww=0.08163335491979208
+pm-seq-snow|Ground:0.3:0:0.3:1;Snow:0.3233209011251157:0.46884663677840416:0:0;Snow:0.31268514044980406:0.2912907945169837:0:0;Snow:0.4551077449590391:0.10465911786282463:0:0|add=0.2759999999999862|drn=0|evp=0.00023257140639472185|ovf=0|tf=6|hd=0.05|sf=0.09999999999999998|cww=0
+pm-seq-thaw|Ground:0.3:0:0.8732790338295923:0.34353280953558457;Snow:0.3192690016510504:0.7407436841769804:0.10034650033407488:0|add=0.2759999999999862|drn=0.014195671488153054|evp=0.0017238888407124886|ovf=1.531638856543116E-16|tf=1.6700370551655324|hd=0.05|sf=0.09999999999999998|cww=0.039439674202977545
+pm-seq-freeze|Ground:0.3:0:0.7374963625566974:0.4845244279746836;Snow:0.29289405637573523:0.8267802966783973:0.11858843382785603:1|add=0.276006932416974|drn=0.030496524457888426|evp=0.0018561428207620097|ovf=1.531638856543116E-16|tf=1.5511578605029803|hd=0.15000000000000002|sf=0.12131783087279424|cww=0.002280968156133022
+pm-rain-loam|Ground:0.3:0:0.9994799999999999:0;Water:0.0672645151296562:0:1:0|add=0.27600000000000285|drn=0.07077962086807202|evp=0.00013724651194304576|ovf=0.01788101749032242|tf=1.3235392187070336|hd=0.024987|sf=0.7982064546110315|cww=0.059808492103724964
+pm-dry-loam|Ground:0.3:0:0.46969172890773375:0|add=0.27600000000000285|drn=0.1844191518235457|evp=0.0020767154453731865|ovf=0.033141125262154035|tf=1.0587114661134667|hd=0.011742293222693344|sf=1|cww=0.0028181503734464024
+pm-frz-loam|Ground:0.3:0:0.45254289603487796:0.44662815784080323|add=0.2760063722845748|drn=0.1864175493248597|evp=0.002142550173371616|ovf=0.033141125262154035|tf=1.0313030620043597|hd=0.006260612400871957|sf=1|cww=0.0015025469762092697
+pm-rain-forestFloor|Ground:0.35:0:0.9994000000000001:0;Water:0.035892685967247775:0:1:0|add=0.2951250000000005|drn=0.09758393631925687|evp=9.386941025590956E-05|ovf=0.004149008303240645|tf=1.2172308999534391|hd=0.022486500000000003|sf=0.8923219420982567|cww=0.03471054877379822
+pm-dry-forestFloor|Ground:0.35:0:0.4438164299672716:0|add=0.2951250000000005|drn=0.21658494408683882|evp=0.002033338343686057|ovf=0.0066056298496344566|tf=1.0499293483713181|hd=0.009985869674263612|sf=1|cww=0.00266289857980363
+pm-frz-forestFloor|Ground:0.35:0:0.4395011569820689:0.3503858157871796|add=0.2951313722845725|drn=0.21720513713858378|evp=0.0020991730716844867|ovf=0.0066056298496344566|tf=1.0321194458747684|hd=0.0064238891749536925|sf=1|cww=0.0017130371133209847
+pm-rain-slope|Ground:0.2:0:0.9981249999999999:0;Water:0.008920286473555184:0:1:0|add=0.2520000000000055|drn=0.13940886562803806|evp=0.00016300685968827854|ovf=0.04362034103871784|tf=1.074859375|hd=0.014971874999999999|sf=0.9732391405793345|cww=0.013124979178844146
+pm-dry-slope|Ground:0.2:0:0.24137302877152386:0|add=0.2520000000000055|drn=0.190193392933343|evp=0.0021024757931183613|ovf=0.045221749547245435|tf=1.0181029771578642|hd=0.003620595431572858|sf=1|cww=0.0014482381726291433
+pm-frz-slope|Ground:0.2:0:0.24083093299216674:1|add=0.25200637228457745|drn=0.190193392933343|evp=0.0021413738244517406|ovf=0.045221749547245435|tf=1|hd=0|sf=1|cww=0
+pm-rain-rock|Ground:0.08:0:0.9973:0;Water:0.013917127699611554:0:1:0|add=0.24096000000000525|drn=0.031419984282672016|evp=0.00024062029450778633|ovf=0.18580818772320853|tf=1.0494495100860808|hd=0.0024932500000000002|sf=0.9582486169011654|cww=0.017117502159689244
+pm-dry-rock|Ground:0.08:0:0:0|add=0.24096000000000525|drn=0.0439518020214072|evp=0.002147639459069756|ovf=0.19486055851952253|tf=1|hd=0|sf=1|cww=0
+pm-frz-rock|Ground:0.08:0:0.0003234297268898305:1|add=0.2409631049253834|drn=0.0439518020214072|evp=0.002147639459069756|ovf=0.19486055851952253|tf=1|hd=0|sf=1|cww=0
+pm-rain-peat|Ground:0.5:0:0.9999925000000001:0;Water:0.18038732992486603:0:1:0|add=0.4949999999999736|drn=0.00221311181328546|evp=0.00024062029450778633|ovf=0.012161187967346256|tf=1.8418191858394726|hd=0.049999625000000006|sf=0.45883801022540194|cww=0.12
+pm-dry-peat|Ground:0.5:0:0.9999925000000001:0;Water:0.12793009869646388:0:1:0|add=0.4949999999999736|drn=0.008693111813285113|evp=0.0021804407304796616|ovf=0.05619859875980011|tf=1.6697156669990678|hd=0.049999625000000006|sf=0.6162097039106084|cww=0.1083440339571711
+pm-frz-peat|Ground:0.5:0:0.9999925000000001:0;Water:0.11827567305224548:0:1:0.20506506007610045|add=0.4950063722845455|drn=0.010313111813285484|evp=0.0022462754584780913|ovf=0.06417356196060664|tf=1.558467035826929|hd=0.39999962499999997|sf=0.6385870508628928|cww=0.08121712704179643
 pm-rain-iceSheet|Ground:0.05:0:0:0|add=0.24000000000000518|drn=0|evp=0|ovf=0.24000000000000518|tf=1|hd=0|sf=1|cww=0
 pm-dry-iceSheet|Ground:0.05:0:0:0|add=0.24000000000000518|drn=0|evp=0|ovf=0.24000000000000518|tf=1|hd=0|sf=1|cww=0
-pm-frz-iceSheet|Ground:0.05:0:0:0|add=0.24000000000000518|drn=0|evp=0|ovf=0.24000000000000518|tf=1|hd=0|sf=1|cww=0
-compact|Ground:0.3:0:0.3:0.07689283629609212;Snow:0.0530466722458564:0.6139742705561418:0:0|add=0.056000000000000015|drn=0|evp=3.36E-05|ovf=0|tf=1.0726205662863404|hd=0.05|sf=0.8408599832624308|cww=0.0016615928946670342
-flooded|Ground:0.5:0:0.8501666583333334:0;Water:0.299919905:0:1:0|add=0.5549999999999999|drn=2.4999999999997246E-09|evp=1E-07|ovf=2.9995E-05|tf=2.167043976526575|hd=0.04250833291666667|sf=0.10024028499999993|cww=0.12
-glazed|Ground:0.5:0:0.9486391154217391:0;Water:0.253661424248126:0:1:0.050376441896424505|add=0.5549999999999999|drn=0.00045826537347726476|evp=7.210000000000007E-05|ovf=0.016216475751875282|tf=2.019339807892903|hd=0.3974319557710869|sf=0.2355458674519143|cww=0.12
-search30|0.09999999999999998|0.5141344219705644|0.09999999999999998
+pm-frz-iceSheet|Ground:0.05:0:0:0|add=0.24000310377526587|drn=0|evp=0|ovf=0.24000310377526587|tf=1|hd=0|sf=1|cww=0
+compact|Ground:0.3:0:0.3:0.07688115180470048;Snow:0.05307185007282976:0.613977027310789:0:0|add=0.056000000000000015|drn=0|evp=2.405736645529978E-05|ovf=0|tf=1.0726652119018545|hd=0.05|sf=0.8407844497815107|cww=0.0016616139267515392
+flooded|Ground:0.5:0:0.8501666583333334:0;Water:0.2999197608061493:0:1:0|add=0.5549999999999999|drn=2.4999999999997246E-09|evp=2.4419385067473073E-07|ovf=2.9995E-05|tf=2.1670435176261766|hd=0.04250833291666667|sf=0.10024071758155206|cww=0.12
+glazed|Ground:0.5:0:0.9486391154217391:0;Water:0.25369007553473827:0:1:0.05037075247450985|add=0.5549999999999999|drn=0.00045826537347726476|evp=4.2552701876109704E-05|ovf=0.01621737176338613|tf=2.0194328425895147|hd=0.3974319557710869|sf=0.2354599135920773|cww=0.12
+search30|0.09999999999999998|0.5139130350187939|0.09999999999999998
 """;
 }

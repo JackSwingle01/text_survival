@@ -6,6 +6,7 @@
 //     is scaled by 1 + footingDelta. A condition with none falls back to heavy precipitation's own delta there.
 //   visibilityFactor: 0-1, how far one sees against a clear sky (1 when left out).
 //   sunlightCutPct: 0-1, the share of the sun's warmth the condition takes off on open ground (0 when left out).
+//   humidityLevel: 0-1, the least the wider air is full of water in it; cloud can fill it further.
 //   snowfallWeMPerHour, rainfallMPerHour: what falls on open ground in an hour at full precipitation, snow in metres
 //     water-equivalent (0 when left out). A whiteout is snow already down, blown about.
 //   unsettledPrecipPct, unsettledCloudPct: [min, max] precipitation and cloud cover an unsettled period's state
@@ -14,14 +15,14 @@
  "conditions": {
   "Clear": { "unsettledPrecipPct": [0, 0.2], "unsettledCloudPct": [0, 0.3] },
   "Cloudy": { "unsettledPrecipPct": [0, 0.2], "unsettledCloudPct": [0.5, 0.9] },
-  "Misty": { "visibilityFactor": 0.5, "sunlightCutPct": 0.6, "unsettledPrecipPct": [0, 0.2], "unsettledCloudPct": [0.5, 0.9] },
+  "Misty": { "visibilityFactor": 0.5, "sunlightCutPct": 0.6, "unsettledPrecipPct": [0, 0.2], "unsettledCloudPct": [0.5, 0.9], "humidityLevel": 1 },
   "LightSnow": { "footingDelta": 0.15, "visibilityFactor": 0.8, "sunlightCutPct": 0.3, "snowfallWeMPerHour": 0.005,
-   "unsettledPrecipPct": [0.1, 0.4], "unsettledCloudPct": [0.5, 0.9] },
-  "HeavySnow": { "visibilityFactor": 0.6, "snowfallWeMPerHour": 0.005, "unsettledPrecipPct": [0, 0.2], "unsettledCloudPct": [0.5, 0.9] },
-  "Rainy": { "sunlightCutPct": 0.5, "rainfallMPerHour": 0.010 },
-  "FreezingRain": { "rainfallMPerHour": 0.010 },
-  "Blizzard": { "footingDelta": 0.25, "visibilityFactor": 0.3, "sunlightCutPct": 0.9, "snowfallWeMPerHour": 0.005 },
-  "Whiteout": { "visibilityFactor": 0.1, "unsettledPrecipPct": [0, 0.2], "unsettledCloudPct": [0.5, 0.9] },
-  "Stormy": { "footingDelta": 0.25, "sunlightCutPct": 0.8, "rainfallMPerHour": 0.010 }
+   "unsettledPrecipPct": [0.1, 0.4], "unsettledCloudPct": [0.5, 0.9], "humidityLevel": 0.85 },
+  "HeavySnow": { "visibilityFactor": 0.6, "snowfallWeMPerHour": 0.005, "unsettledPrecipPct": [0, 0.2], "unsettledCloudPct": [0.5, 0.9], "humidityLevel": 0.9 },
+  "Rainy": { "sunlightCutPct": 0.5, "rainfallMPerHour": 0.010, "humidityLevel": 0.9 },
+  "FreezingRain": { "rainfallMPerHour": 0.010, "humidityLevel": 0.95 },
+  "Blizzard": { "footingDelta": 0.25, "visibilityFactor": 0.3, "sunlightCutPct": 0.9, "snowfallWeMPerHour": 0.005, "humidityLevel": 0.9 },
+  "Whiteout": { "visibilityFactor": 0.1, "unsettledPrecipPct": [0, 0.2], "unsettledCloudPct": [0.5, 0.9], "humidityLevel": 0.85 },
+  "Stormy": { "footingDelta": 0.25, "sunlightCutPct": 0.8, "rainfallMPerHour": 0.010, "humidityLevel": 0.9 }
  }
 }

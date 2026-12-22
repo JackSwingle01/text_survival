@@ -16,6 +16,7 @@ import { createAmbience, ambienceOf } from './ambience.js';
 import { createBodySound, createListener, SILENCE } from './body-sound.js';
 import { deathAt, deathEndsMs } from './death.js';
 import { drawScrolled, pickOf, tileMenuBody, tileMenuChips } from './tile-menu.js';
+import { heldArrows, isArrow, isSaveKey, keepsKeys, walkDir } from './keys.js';
 import {
   walkerAt,
   walkedSoFar,
@@ -24,6 +25,8 @@ import {
   idleOn,
   IDLE_MS,
   sameVerb,
+  featureSlot,
+  dockOrder,
   WORLD_GEN_MAX,
   CAMP_MAX,
   SEASONS,
@@ -64,11 +67,11 @@ import {
   sleepForecast,
   KIND_ICON,
   pressGate,
+  WALK_SAVE_MS,
+  savesAtLanding,
+  chainsWalk,
   vitalLevel,
   vitalPctLine,
-  fireUrgency,
-  fireMinutes,
-  fireFuelText,
   injuryClass,
   effectTrend,
   trendValues,
@@ -132,6 +135,7 @@ const S = {
   loading: true, // a game is being started or loaded: the clock waits for it
   starting: false, // New game was pressed and its world is being made: another New game meanwhile is dropped
   savedMinute: null, // the minute of the last autosave: idling saves once an hour of game time, not each minute
+  nextWalk: null, // the direction of the walk key last pressed during a walk, which starts when the walk lands; any other action clears it
 };
 // Every layout behaves alike, as ui-rules.md's "A panel holds the page" says: a menu, sheet or what is under way is the drawer, which dims the
 // page and takes all input until it is put away; only where it sits depends on the room, in style.css.
@@ -149,7 +153,7 @@ const hear = () => {
   );
 };
 // A press that doubles the last goes no further, ahead of every other listener: a click's second half, a
-// tap's, a bounced key. A held key's repeats pass as they come.
+// tap's, a bounced key. A held key's repeats pass as they come, and so does what is typed in a field.
 const counts = pressGate();
 const drop = (e) => {
   e.stopImmediatePropagation();
@@ -165,11 +169,18 @@ window.addEventListener(
 window.addEventListener(
   'keydown',
   (e) => {
-    if (!e.repeat && !counts({ at: e.timeStamp, key: e.key })) drop(e);
+    if (!e.repeat && !keepsKeys(e.target, e.key) && !counts({ at: e.timeStamp, key: e.key })) drop(e);
   },
   { capture: true },
 );
 for (const type of ['pointerdown', 'keydown']) document.addEventListener(type, unlock, { capture: true });
+document.addEventListener(
+  'pointerdown',
+  () => {
+    S.nextWalk = null;
+  },
+  { capture: true },
+);
 document.addEventListener(
   'click',
   (e) => {
@@ -184,7 +195,7 @@ const allVerbs = (v) => [...v.locationFeatures.flatMap((t) => t.menu), ...v.walk
 const byId = (id) => allVerbs(S.view).find((x) => x.id === id) ?? S.view.combat?.actions.find((x) => x.id === id);
 const fireFeature = (v) => v.locationFeatures.find((t) => t.kind === 'fire');
 const CAMP_KINDS = new Set(['shelter', 'rack', 'cache']),
-  BODY_KINDS = new Set(['sleep', 'wash']);
+  BODY_KINDS = new Set(['wash']);
 /** The camp's location features beside the fire, each a section of the camp drawer. */
 /** A location feature as a menu drawer holds on to it: its place in the list shifts as things come and go. */
 const featureKey = (t) => `${t.kind}|${t.name}`;
@@ -215,6 +226,8 @@ const FEATURE_ICON = {
   bedding: 'bed',
   snare: 'ui/target',
 };
+/** A thing on the tile's own picture: a person's or animal's portrait where the host sends one, else its kind's. */
+const featureIcon = (t) => t.icon ?? FEATURE_ICON[t.kind] ?? 'ui/inspect';
 const verbIcon = (vb) => vb.icon ?? (vb.label.startsWith('Chop') ? 'forest' : (KIND_ICON[vb.kind] ?? 'ui/inspect'));
 /** What a verb costs in time, in words. */
 /** A verb's choice of lengths, shortest to longest, as briefly as a dock tile needs: "15m–1h", "1h–8h 30m". */
@@ -226,7 +239,21 @@ const verbTime = (vb) =>
 // ---------------------------------------------------------------- running a verb: paced chunks
 
 const logKey = (l) => `${l.minute}|${l.text}`;
-const frameP = () => new Promise((r) => requestAnimationFrame(r));
+const frameP = () =>
+  new Promise((r) => {
+    const done = () => {
+      cancelAnimationFrame(frame);
+      document.removeEventListener('visibilitychange', put);
+      r();
+    };
+    // A hidden tab draws no frames: a walk goes on by the clock, so that it lands and is saved. Anything else waits for the tab.
+    const put = () => {
+      if (document.hidden && S.walking) setTimeout(done);
+    };
+    const frame = requestAnimationFrame(done);
+    document.addEventListener('visibilitychange', put);
+    put();
+  });
 
 /** Plays the clock from one minute to another over ms, a frame at a time, and the map's light and the top strip follow it. */
 async function playClock(from, to, ms, underway, doneFrom) {
@@ -272,6 +299,7 @@ async function run(id, extra = {}, taken = null) {
     id = verb.id;
   }
   S.idleHeld = false; // the player has acted: the clock runs again once this ends
+  S.nextWalk = null; // this press is under way: a walk key pressed before it does not follow it
   // A take or put ticks at the press and thuds by its weight when it lands.
   const own = cueForVerb(verb, { firePopup: S.drawer?.kind === 'fire' }),
     packBefore = S.view.pack;
@@ -283,6 +311,12 @@ async function run(id, extra = {}, taken = null) {
     return;
   }
   S.trip = null;
+  if (verb.kind === 'walk') {
+    // a tile still picked would draw the camera back off the walker once the walk lands
+    S.selected = null;
+    if (S.drawer?.kind === 'place') S.drawer = null;
+    arrows.clear(); // the camera is the walker's now: one held on would pull it away between steps
+  }
   // A strike from the fire popup plays its bar from the click: the sim's minute answers at once, and the
   // bar runs on to where that answer lands it.
   const strikeShow = verb.kind === 'fire' && S.drawer?.kind === 'fire' && S.strikeMs > 0;
@@ -300,7 +334,8 @@ async function run(id, extra = {}, taken = null) {
     Object.assign(S.drawer, { done: null, startMinute: S.view.minute, logFrom: new Set(S.view.log.map(logKey)) });
   const logFrom = new Set(S.view.log.map(logKey)); // the lines already shown: the rest are this activity's
   const startMinute = S.view.minute;
-  let over = false; // the activity has ended and been shown: the page may already be running the next by the time this one's save is written
+  let over = false, // the activity has ended and been shown: the page may already be running the next by the time this one's save is written
+    next = null; // the walk that the key pressed during this one starts, once it has landed
   try {
     let v = taken ?? (await client.act({ verb: id, ...extra }));
     if (!taken) apply(v);
@@ -400,7 +435,15 @@ async function run(id, extra = {}, taken = null) {
       if (kg != null) play(own, kg);
     }
     finishUnderway(verb, v, startMinute, logFrom);
-    await autosave(v);
+    if (verb.kind === 'walk') {
+      // Steps in a row save once, when the player stands still: a save each step held up the next behind it in the worker.
+      const dir = S.nextWalk;
+      S.nextWalk = null;
+      next = dir && !document.hidden && chainsWalk(v) && $('veil').hidden ? walkVerb(v, dir) : null;
+      walkUnsavedAt ??= performance.now();
+      if (savesAtLanding(document.hidden, performance.now() - walkUnsavedAt)) autosave(v, true);
+      else saveWhenStill();
+    } else await autosave(v);
   } catch (e) {
     console.error(e);
     toast('ui/warning', String(e.message ?? e));
@@ -421,6 +464,7 @@ async function run(id, extra = {}, taken = null) {
       if (S.view) render();
     }
   }
+  if (next) run(next.id); // as if pressed now: a refused walk toasts its reason
 }
 
 // ---------------------------------------------------------------- the idle clock
@@ -673,10 +717,11 @@ function renderStatus() {
     food: 'var(--fire-orange)',
     water: 'var(--water-blue)',
     rest: 'var(--energy-yellow)',
-    company: 'var(--company-violet)',
     vitality: 'var(--health-green)',
   };
+  // Company hardly bears on survival: it is the Body drawer's, and the Lonely chip says when it costs.
   const bars = v.vitals
+    .filter((x) => x.stat !== 'company')
     .map(
       (x) => `<div class="vbar ${vitalLevel(x)} ${FINE(x.stat, x.pct)}" ${vitalTip(x)}>
       ${img(VITAL[x.stat][1])}<span class="vtrack" style="--c:${color[x.stat]}"><i style="width:${Math.round(x.pct * 100)}%"></i></span>${trendMark(x.stat)}</div>`,
@@ -707,7 +752,6 @@ const VITAL_BAR = {
   food: ['food', 'restaurant'],
   water: ['water', 'water_drop'],
   rest: ['energy', 'bolt'],
-  company: ['company', 'groups'],
 };
 const panel = (glyph, title, body, cls = '') =>
   `<div class="panel ${cls}"><div class="panel__header">${sym(glyph)}${esc(title)}</div>${body}</div>`;
@@ -742,38 +786,30 @@ const injuryRow = (i) =>
 
 function renderPanels() {
   const v = S.view,
-    f = v.fire,
     b = v.body,
     p = v.pack,
     c = v.clock;
   const vit = Object.fromEntries(v.vitals.map((x) => [x.stat, x]));
   const heat = v.feels.terms.find((t) => t.name === 'Fire');
-  const fireOpen = fireFeature(v) || lightVerb(v);
-  const fire = f
-    ? `<button class="fire-status ${fireUrgency(f)}" ${fireOpen ? 'data-open="fire"' : 'disabled'} ${tip(f.phase, [f.burning ? `${dur(f.fuelHours * 60)} of fuel` : 'Not burning', 'm:Press F'])}>
-      ${sym(f.burning ? 'local_fire_department' : 'fireplace')}<span class="fire-phase-text">${esc(f.phase)}</span>${f.phase === 'Cold' ? '' : `<span class="num fire-left">${dur(fireMinutes(f))}</span>`}</button>
-      ${statRow('layers', 'Fuel', fireFuelText(f))}
-      ${statRow('heat', 'Heat', heat ? signed(Math.round(heat.deltaF), '°F') : '–', heat ? 'stat-row__value--good' : '')}`
-    : `<button class="fire-status cold" ${fireOpen ? 'data-open="fire"' : 'disabled'} ${fireOpen ? tip('Start a fire', ['m:Press F']) : ''}>${sym('local_fire_department')}<span class="fire-phase-text">No fire</span></button>`;
   const warm = vit.warmth;
   const fuelKg = p.stacks.filter((s) => s.kind === 'fuel' || s.kind === 'tinder').reduce((a, s) => a + s.kg, 0);
   const list = (items, none, cls) => (items.length ? items.join('') : `<div class="${cls}">${none}</div>`);
   setHtml(
     $('panels'),
     `
-    ${panel('local_fire_department', 'Fire', fire)}
     ${panel(
       'thermostat',
       'Temperature',
       `${statBar('temp', 'thermostat', warm.pct, vitalTip(warm), LOW(warm.pct), FINE('warmth', warm.pct), trendMark('warmth'))}
       ${statBar('warmth', 'apparel', b.clothing.pct, tip(...clothingTip(b.clothing)), '')}
       ${statRow('air', 'Air', deg(c.airF))}
+      ${statRow('heat', 'Heat', heat ? signed(Math.round(heat.deltaF), '°F') : '–', heat ? 'stat-row__value--good' : '')}
       ${statRow('device_thermostat', 'Feels like', `<button class="link" data-open="feels">${deg(v.feels.totalF)}</button>`, v.feels.totalF < 20 ? 'stat-row__value--cold' : '')}`,
     )}
     ${panel(
       'favorite',
       'Survival',
-      `${['vitality', 'food', 'water', 'rest', 'company'].map((k) => statBar(VITAL_BAR[k][0], VITAL_BAR[k][1], vit[k].pct, vitalTip(vit[k]), vitalLevel(vit[k]), FINE(k, vit[k].pct), trendMark(k))).join('')}
+      `${['vitality', 'food', 'water', 'rest'].map((k) => statBar(VITAL_BAR[k][0], VITAL_BAR[k][1], vit[k].pct, vitalTip(vit[k]), vitalLevel(vit[k]), FINE(k, vit[k].pct), trendMark(k))).join('')}
       ${v.alerts.map((a) => `<button class="effect-item alert-line ${a.kind === 'danger' ? 'danger' : 'warning'}" data-open="body" ${tip(a.text, a.lines)}>${img(a.icon)}<span>${esc(a.text)}</span></button>`).join('')}`,
       'survival-section',
     )}
@@ -796,7 +832,7 @@ function renderPanels() {
         <button class="btn btn--sm" data-open="make" aria-pressed="${S.drawer?.kind === 'make'}" ${tip('Craft', ['m:Press M'])}>${sym('construction', '')}Craft</button></div>
       <div class="quick-actions"><button class="btn btn--sm${bodyFresh()}" data-open="body" aria-pressed="${S.drawer?.kind === 'body'}" ${tip('Body', ['m:Press B'])}>${sym('person', '')}Body</button>
         <button class="btn btn--sm" data-open="log" aria-pressed="${S.drawer?.kind === 'log'}" ${tip('Journal', ['m:Press J'])}>${sym('menu_book', '')}Log</button>
-        <button class="btn btn--sm" data-open="save" aria-pressed="${S.drawer?.kind === 'save'}" ${tip('Save', ['m:Press S'])}>${sym('save', '')}Save</button></div>`,
+        <button class="btn btn--sm" data-open="save" aria-pressed="${S.drawer?.kind === 'save'}" ${tip('Save', [`m:Press ${SAVE_KEY}`])}>${sym('save', '')}Save</button></div>`,
     )}
     ${panel(
       'accessibility_new',
@@ -845,11 +881,12 @@ $('status').addEventListener('click', (e) => {
 
 // ---------------------------------------------------------------- the dock
 
+const SAVE_KEY = /Mac/.test(navigator.platform) ? 'Cmd+S' : 'Ctrl+S';
 const SHEETS = [
   ['body', 'ui/person', 'B', 'Body'],
   ['pack', 'ui/backpack', 'I', 'Pack'],
   ['log', 'ui/journal', 'J', 'Journal'],
-  ['save', 'ui/storage', 'S', 'Save'],
+  ['save', 'ui/storage', SAVE_KEY, 'Save'],
 ];
 
 function verbButton(vb, { name = vb.label, sub = verbTime(vb), key = '', open = null, small = false } = {}) {
@@ -860,13 +897,19 @@ function verbButton(vb, { name = vb.label, sub = verbTime(vb), key = '', open = 
     <span class="vt ${refused ? 'no' : ''}">${esc(refused ? cap(refused) : sub)}</span></button>`;
 }
 
+/** The recipe that makes a camp: off camp it is the one make a player looks for first, so the dock holds it. */
+const MAKE_CAMP = 'make_camp';
+
 function dockVerbs(v) {
   const out = [];
+  const put = (slot, button) => out.push({ slot, html: button });
   const fire = fireFeature(v),
     light = lightVerb(v),
-    camp = campFeatures(v);
+    camp = campFeatures(v),
+    makeCamp = v.make.find((x) => x.make?.recipe === MAKE_CAMP);
   if (fire || light)
-    out.push(
+    put(
+      'fire',
       verbButton(
         { id: 'fire', kind: 'fire', label: 'Fire' },
         {
@@ -886,7 +929,8 @@ function dockVerbs(v) {
       ),
     );
   if (camp.length)
-    out.push(
+    put(
+      'camp',
       verbButton(
         { id: 'camp', kind: 'improve', label: 'Camp' },
         {
@@ -896,10 +940,13 @@ function dockVerbs(v) {
         },
       ),
     );
+  else if (makeCamp && !v.place.camp) put('camp', verbButton(makeCamp, { sub: dur(makeCamp.make.workMinutes) }));
   for (const t of v.locationFeatures) {
     if (t.kind === 'fire' || CAMP_KINDS.has(t.kind) || t.menu.length === 0) continue;
+    const slot = featureSlot(t);
     if (isForage(v, t)) {
-      out.push(
+      put(
+        slot,
         verbButton(t.menu[0], {
           name: 'Forage',
           sub: v.forage.quality ? `${v.forage.quality} ground` : 'unsearched',
@@ -911,20 +958,28 @@ function dockVerbs(v) {
     }
     if (t.action) {
       const a = t.menu.find((x) => x.id === t.action);
-      out.push(
+      put(
+        slot,
         verbButton(a, {
           sub: a.refused ? '' : verbTime(a),
           key: a.kind === 'gather' && a.label === 'Forage' ? 'G' : '',
         }),
       );
     } else if (t.interact) {
-      // A feature with a menu opens a drawer of its own; the pile's is its Items.
+      // A feature with a menu opens a drawer of its own; the pile's is its Items. A person shows as themself, not as the first thing to do with them.
       const can = t.menu.filter((x) => !x.refused).length,
         pile = t.kind === 'pile',
         name = pile ? 'Items' : cap(t.name);
-      out.push(
+      put(
+        slot,
         verbButton(
-          { ...t.menu[0], kind: pile ? 'take' : t.menu[0].kind, label: name, refused: can ? null : t.menu[0].refused },
+          {
+            ...t.menu[0],
+            kind: pile ? 'take' : t.menu[0].kind,
+            label: name,
+            refused: can ? null : t.menu[0].refused,
+            ...(t.kind === 'agent' && { icon: featureIcon(t) }),
+          },
           {
             name,
             sub: pile ? `${can} to take` : `${can} things to do`,
@@ -935,10 +990,11 @@ function dockVerbs(v) {
     }
   }
   for (const vb of v.tile) {
-    if (vb.kind === 'fire' || BODY_KINDS.has(vb.kind)) continue; // sleep and wash are the Body drawer's
-    out.push(
+    if (vb.kind === 'fire' || BODY_KINDS.has(vb.kind)) continue; // the Body drawer's
+    put(
+      vb.kind,
       verbButton(vb, {
-        key: vb.kind === 'sleep' ? 'Z' : vb.kind === 'wait' ? 'W' : '',
+        key: vb.kind === 'sleep' ? 'Z' : vb.kind === 'wait' ? 'Space' : '',
         small: vb.kind === 'wait' || vb.kind === 'rest',
         open: vb.durations && !vb.refused ? `time:${vb.kind}` : null,
         sub: vb.durations ? durRange(vb.durations) : verbTime(vb),
@@ -946,13 +1002,16 @@ function dockVerbs(v) {
     );
   }
   const makeable = v.make.filter((x) => x.kind === 'make' && !x.refused).length;
-  out.push(
+  put(
+    'make',
     verbButton(
       { id: 'make', kind: 'make', label: 'Make' },
       { name: 'Make', sub: makeable ? `${makeable} ready` : 'nothing yet', key: 'M', open: 'make' },
     ),
   );
-  return out.join('');
+  return dockOrder(out)
+    .map((e) => e.html)
+    .join('');
 }
 
 /** Where the phone's verb grid is scrolled to: a dot for each place it stops, the current one lit. Off a phone they are hidden. */
@@ -1129,8 +1188,10 @@ function openDrawer(d) {
   log?.ui({ drawer: d.kind });
   render();
 }
+/** Whether the drawer open is one that shows the activity under way, with its Stop. */
+const showsWork = () => S.drawer?.kind === 'underway' || S.drawer?.kind === 'forage';
 function closeDrawer() {
-  if ((S.drawer?.kind === 'underway' || S.drawer?.kind === 'forage') && S.busy) return;
+  if (S.busy && showsWork()) return;
   cue(drawerCue(S.drawer, null));
   if (S.drawer) log?.ui({ drawer: null });
   S.drawer = null;
@@ -1272,7 +1333,7 @@ function hereFeature(v, t) {
       ? [`${cap(v.forage.quality)} ground`]
       : [];
   const name = pile ? 'Items' : forage ? 'Forage' : cap(t.name);
-  return `<div class="here-row"><div class="feature-h">${img(forage ? 'ui/foraging' : (FEATURE_ICON[t.kind] ?? 'ui/inspect'))}<b>${px(name)}</b>${condChips(t)}</div>${smalls(lines)}</div>`;
+  return `<div class="here-row"><div class="feature-h">${img(forage ? 'ui/foraging' : featureIcon(t))}<b>${px(name)}</b>${condChips(t)}</div>${smalls(lines)}</div>`;
 }
 
 /** What is here, as information only: no button acts in it, by ui-rules.md's "Here is for looking". Each thing's actions are
@@ -1310,7 +1371,7 @@ function renderFeature(d, v) {
     S.drawer = null;
     return renderDrawer();
   } // gone, or nothing left to do with it
-  head(FEATURE_ICON[t.kind] ?? 'ui/inspect', t.kind === 'pile' ? 'Items' : cap(t.name), condChips(t));
+  head(featureIcon(t), t.kind === 'pile' ? 'Items' : cap(t.name), condChips(t));
   setHtml(
     $('sideBody'),
     `<div class="menu">${t.menu
@@ -1438,7 +1499,7 @@ function renderFirePop(d, v) {
 
 // ---------------------------------------------------------------- the trip card
 // A neighbouring tile's trip is a card on the map by that tile, not a sheet: where it goes, how
-// long and why in one bar, a segment a part, the fall risk, and Go and what you know of the tile. Arrow keys walk without it.
+// long and why in one bar, a segment a part, the fall risk, and Go and what you know of the tile. The walk keys walk without it.
 
 function openTrip(dir) {
   const v = S.view,
@@ -1638,10 +1699,10 @@ function renderMake(_d, v) {
   setHtml(
     $('sideBody'),
     `${action}${detail}
+    ${builds.length ? section('Build here', `<div class="menu">${builds.map((x) => menuItem(x)).join('')}</div>`) : ''}
     ${abandons.length ? section('Unfinished', `<div class="menu">${abandons.map((x) => menuItem(x)).join('')}</div>`) : ''}
     ${can.length ? section('You can make', `<div class="menu">${can.map(row).join('')}</div>`) : ''}
-    ${list ? section(can.length ? 'Other recipes' : 'Recipes', `<div class="menu">${list}</div>`) : ''}
-    ${builds.length ? section('Build here', `<div class="menu">${builds.map((x) => menuItem(x)).join('')}</div>`) : ''}`,
+    ${list ? section(can.length ? 'Other recipes' : 'Recipes', `<div class="menu">${list}</div>`) : ''}`,
   );
 }
 
@@ -1666,7 +1727,7 @@ function renderBody(d, v) {
   setHtml(
     $('sideBody'),
     `
-    ${acts.length ? `<div class="menu">${acts.map((x) => (x.durations && !x.refused ? menuItem(x, { sub: 'choose how long', open: `time:${x.kind}` }) : menuItem(x))).join('')}</div>` : ''}
+    ${acts.length ? `<div class="menu">${acts.map((x) => menuItem(x)).join('')}</div>` : ''}
     <div class="sec">
       ${g('Vitality', 'ui/vitality', vit.vitality.pct, '#d97a6a', pct(vit.vitality.pct))}
       ${vit.vitality.details.map((d) => `<p class="note">${esc(d)}</p>`).join('')}
@@ -2296,7 +2357,11 @@ const hearBody = ({ feel, dtS, beat, beatGain, dyingMs }) => {
   bodySound.update(bodyHeard);
   if (beat) bodySound.beat();
 };
-const map = createMap($('world'), () => ({ ...S, coverPx: mapCoverPx() }), {
+/** The arrows down now, which pan the map. */
+const arrows = heldArrows();
+/** Whether an open panel keeps the arrows for itself, as ui-rules.md's "A panel holds the page" says. */
+const panelHolds = () => !$('veil').hidden || (S.drawer && !(S.busy && showsWork()));
+const map = createMap($('world'), () => ({ ...S, coverPx: mapCoverPx(), panDir: panelHolds() ? null : arrows.dir() }), {
   onHover: hoverTile,
   onClick: clickTile,
   onBody: hearBody,
@@ -2311,39 +2376,65 @@ createGrid($('grid'), () => S, {
 
 // ---------------------------------------------------------------- keys
 
+const MODIFIERS = new Set(['Shift', 'Control', 'Alt', 'Meta', 'CapsLock']);
+
+// Let go of what the page can't see released: a key let go in another window, and on a Mac one let go under Cmd.
+window.addEventListener('blur', () => arrows.clear());
+document.addEventListener('keyup', (e) => (e.key === 'Meta' ? arrows.clear() : arrows.release(e.key)));
+
 document.addEventListener('keydown', (e) => {
-  if (!S.view || S.loading || e.metaKey || e.ctrlKey || e.altKey) return;
+  const saveChord = isSaveKey(e);
+  if (saveChord) e.preventDefault(); // never the browser's own save dialog, whatever the page is doing
+  if (!S.view || S.loading || (!saveChord && (e.metaKey || e.ctrlKey || e.altKey))) return;
   const v = S.view,
     k = e.key;
   if (!$('veil').hidden) {
     const does = veilKey($('veil').dataset.kind, k);
-    if (does === 'keep') return;
+    // a key held since before the dialog came up is no answer to it
+    if (does === 'keep' || e.repeat) return;
     closeVeil();
     if (does === 'close') {
       e.preventDefault();
       return;
     }
   }
+  if (!saveChord && keepsKeys(e.target, k)) return;
   if (playtest && k.toLowerCase() === 'n' && !e.repeat) {
     markLog();
     return;
   }
+  const walk = saveChord ? undefined : walkDir(k);
+  if (!walk && !MODIFIERS.has(k)) S.nextWalk = null;
   if (k === 'Escape' && S.drawer?.striking) {
     fireFx().skip();
     return;
   }
   if (k === 'Escape') {
-    if (S.busy && (S.drawer?.kind === 'underway' || S.drawer?.kind === 'forage' || S.run)) S.stop = true;
+    if (S.busy && (showsWork() || S.run)) S.stop = true;
     else if (S.trip) closeTrip();
     else if (S.drawer?.kind === 'forage' && S.drawer.done) forageDone();
     else closeDrawer();
     return;
   }
-  if (S.busy || v.combat) return;
-  const arrows = { ArrowUp: 'north', ArrowRight: 'east', ArrowDown: 'south', ArrowLeft: 'west' };
-  if (arrows[k]) {
+  if (isArrow(k)) {
+    if (panelHolds() || v.combat) return;
     e.preventDefault();
-    const w = walkVerb(v, arrows[k]);
+    if (!e.repeat) arrows.press(k);
+    return;
+  }
+  // A walk key pressed during a walk is kept, the last one only, for when the walk lands. A held key's repeats are
+  // not: they walk on as they come once nothing is under way, and stop with the key.
+  if (walk && S.busy && S.pressed?.kind === 'walk' && !v.combat) {
+    if (!e.repeat) S.nextWalk = walk;
+    return;
+  }
+  if (S.busy || v.combat) return;
+  if (saveChord) {
+    if (S.drawer?.kind !== 'save') openDrawer({ kind: 'save' });
+    return;
+  }
+  if (walk) {
+    const w = walkVerb(v, walk);
     if (w) run(w.id); // a refused walk toasts its reason
     return;
   }
@@ -2373,8 +2464,8 @@ document.addEventListener('keydown', (e) => {
       if (S.drawer?.kind === 'time' && S.drawer.verbKind === 'sleep') run(s.id, { minutes: timeMins(s) });
       else openDrawer({ kind: 'time', verbKind: 'sleep' });
     } else if (s) run(s.id);
-  } else if (key === 'w' || key === ' ') {
-    if (key === ' ') e.preventDefault(); // not a press of the focused button, nor a scroll
+  } else if (key === ' ') {
+    e.preventDefault(); // not a press of the focused button, nor a scroll
     const s = v.tile.find((x) => x.kind === 'wait');
     if (s) run(s.id);
   } else if (key === 'm') S.drawer?.kind === 'make' ? closeDrawer() : openDrawer({ kind: 'make' });
@@ -2382,7 +2473,6 @@ document.addEventListener('keydown', (e) => {
   else if (key === 'b') S.drawer?.kind === 'body' ? closeDrawer() : openDrawer({ kind: 'body' });
   else if (key === 'i') S.drawer?.kind === 'pack' ? closeDrawer() : openDrawer({ kind: 'pack' });
   else if (key === 'j') S.drawer?.kind === 'log' ? closeDrawer() : openDrawer({ kind: 'log' });
-  else if (key === 's') S.drawer?.kind === 'save' ? closeDrawer() : openDrawer({ kind: 'save' });
 });
 
 // ---------------------------------------------------------------- saving
@@ -2414,6 +2504,8 @@ async function doUpload() {
 /** Holds the idle clock while a game is started or loaded, its minute in flight answered first. */
 async function loading(work) {
   S.loading = true;
+  clearTimeout(walkSaveTimer); // the walk it waited on was the last game's
+  walkUnsavedAt = null;
   try {
     await S.idle;
     return await work();
@@ -2605,9 +2697,30 @@ const aGame = new Promise((r) => {
 }); // window.ui.ready: settles once there is a game to look at
 let buildId = 'unknown';
 
-/** After a verb, when nothing is under way and the run goes on: the autosave slot. A failure says nothing over the verb's result. */
-async function autosave(v) {
-  if (!v.underway?.finished || v.underway.outcome === 'refused' || v.combat || v.outcome !== 'surviving') return;
+let walkSaveTimer = 0,
+  walkUnsavedAt = null; // when the first walk since the last save landed
+/** Autosaves once the player has stood still WALK_SAVE_MS since the last walk landed, or waits as long again while
+ *  anything is under way. A tab put away saves at once, or once the walk under way lands: the page may not come back. */
+function saveWhenStill() {
+  clearTimeout(walkSaveTimer);
+  walkSaveTimer = setTimeout(() => {
+    walkSaveTimer = 0;
+    if (S.busy || S.pressing || S.idle || S.loading) saveWhenStill();
+    else autosave(S.view, true);
+  }, WALK_SAVE_MS);
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && walkSaveTimer && !S.busy && !S.pressing && !S.idle && !S.loading) autosave(S.view, true);
+});
+
+/** After a verb, when nothing is under way and the run goes on: the autosave slot. A failure says nothing over the verb's result.
+ *  A refused verb changed nothing and saves nothing, unless `walked`: the walks before it are still to save. */
+async function autosave(v, walked = false) {
+  if (!v.underway?.finished || (v.underway.outcome === 'refused' && !walked) || v.combat || v.outcome !== 'surviving')
+    return;
+  clearTimeout(walkSaveTimer); // this save writes what a walk's pending one would
+  walkSaveTimer = 0;
+  walkUnsavedAt = null;
   const meta = saveMeta(); // read now: the page takes presses again while the save is written, and a press changes S.view
   S.savedMinute = v.minute;
   try {

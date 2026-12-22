@@ -1,6 +1,6 @@
 namespace Survival.Tests;
 
-/// Place memory, tile journals and receipts (short-loop plan, features 4 and 5): what a person
+/// Place memory, tile journals and receipts: what a person
 /// remembers of a tile, what happened there while they were away, and how coming back tells them.
 public class MemoryTests
 {
@@ -77,7 +77,7 @@ public class MemoryTests
         throw new InvalidOperationException($"Nowhere two tiles or more from {target} has it in view");
     }
 
-    /// One sight model: what a glance takes in is what the rays show (Sight.Visible), no more.
+    /// One sight model: what a glance takes in is what the rays show, no more.
     [Fact]
     public void AGlance_SeesWhatTheRaysShow()
     {
@@ -90,7 +90,7 @@ public class MemoryTests
         Assert.All(places.Keys, t => Assert.Contains(t, view));
     }
 
-    /// Only what was seen, and only tiles with something worth remembering (or stood on).
+    /// Only tiles seen, and of those only the one stood on and ones with something worth remembering.
     [Fact]
     public void Memory_HoldsOnlyTilesSeen_AndOnlyNotableOnes_AndSurvivesASave()
     {
@@ -106,14 +106,14 @@ public class MemoryTests
         Assert.Equal(json, Save.ToJson(TestWorlds.Load(json)));
     }
 
-    // ---- the ground explored (Memory.Explored) ----
+    // ---- the ground explored ----
 
     static GroundMemory Explored(World w, AgentId who) => Survival.Memory.Of(w.Agent(who)).Explored!;
 
     static double Eyes(World w, AgentId who) => Body.Vision(w.Agent(who).Body);
 
     /// A new world has already looked once: the player stands at camp and has taken in what is in
-    /// view, before any step (World.New). The same seed looks the same.
+    /// view, before any step. The same seed looks the same.
     [Fact]
     public void ANewWorld_HasLookedAroundOnce()
     {
@@ -196,7 +196,7 @@ public class MemoryTests
         Assert.Equal(json, Save.ToJson(loaded));
     }
 
-    // ---- the ground as last seen (Memory.Explored) ----
+    // ---- the ground as last seen ----
 
     static readonly WeatherSample Cold = new(0, WeatherCondition.Cloudy, -10, 0.1, 0, 0.8, WindDirection.North);
 
@@ -286,7 +286,7 @@ public class MemoryTests
         Assert.Throws<System.Text.Json.JsonException>(() => GroundMemory.Parse(one[..one.LastIndexOf(':')] + ":" + Convert.ToBase64String(moreIceThanWater)));
     }
 
-    // ---- routes as last seen (Memory.Explored trail tiers) ----
+    // ---- routes as last seen ----
 
     static void Tread(World w, TileId a, TileId b, double trodden) => w.Trails[new EdgeId(a, b)] = new EdgeTrodden(trodden, w.Minute);
 
@@ -367,7 +367,7 @@ public class MemoryTests
         Assert.Throws<ArgumentException>(() => g.RememberTrailTier(a, new TileId(3, 1), TrailTier.Path)); // not a neighbour
     }
 
-    // ---- the receipt done-when tests (feature 4) ----
+    // ---- receipts ----
 
     /// After 4 h away, the camp receipt lists an NPC's FuelAdded and the FireDied at the minutes
     /// they happened - however long you were away past that, and however the time was stepped.
@@ -496,8 +496,8 @@ public class MemoryTests
         Assert.Equal("eat", Survival.Memory.Of(loaded.Agent(P)).Sightings[lead].Activity);
     }
 
-    /// A field tile visited before and after a herd passed: its prints are noticed and held, and told by no line (decision
-    /// "The UI shows what a competent survivor would perceive"); after enough erosion nothing is held.
+    /// A field tile visited before and after a herd passed: its prints are noticed and held, and told by no line, because the
+    /// UI shows what a competent survivor would perceive; after enough erosion nothing is held.
     [Fact]
     public void AFieldTile_VisitedBeforeAndAfterAHerdPassed_HoldsItsSign_AndTellsNoLine()
     {
@@ -546,8 +546,7 @@ public class MemoryTests
         Assert.Equal(died, Assert.Single(w.Journal[camp].OfType<FireDied>()).Minute);
     }
 
-    /// A snow shelter that melts away with nobody near is reported at the hour it went (old game:
-    /// they never melted; the rebuild melted them without a word - bug, fixed).
+    /// A snow shelter that melts away with nobody near is reported at the hour it went.
     [Fact]
     public void ASnowShelterMeltingUnseen_IsReportedAtTheHourItWent()
     {
@@ -590,7 +589,7 @@ public class MemoryTests
         Assert.Equal(w.Minute, Memory(w, P, camp)!.SeenMinute);
     }
 
-    /// A fire remembered from beside it burns as the forecast says (#464): the pit's fuel efficiency counts, so the same
+    /// A fire remembered from beside it burns as the forecast says: the pit's fuel efficiency counts, so the same
     /// wood is remembered as more hours in a stone pit than in an open one.
     [Fact]
     public void ARememberedPitFire_CountsThePitsEfficiency()
@@ -602,14 +601,13 @@ public class MemoryTests
             var pit = PlacePit(w, camp, 5);
             w.Fires[pit].Pit = pitType;
             Sim.Step(w, new Wait(P), 1);
-            Assert.Equal(Math.Round(Fire.HoursItWillBurn(w.Fires[pit]), 1), Memory(w, P, camp)!.FireHours);
+            Assert.Equal(Math.Round(Fire.HoursItWillBurn(w, w.Fires[pit]), 1), Memory(w, P, camp)!.FireHours);
             return Memory(w, P, camp)!.FireHours!.Value;
         }
         Assert.True(Remembered(PitType.Stone) > Remembered(PitType.Open) * 1.05);
     }
 
-    /// From a distance you see whether a fire burns, not how much is on it (review: a glance updated the
-    /// phase to Embers and left "5.0 h left" beside it). Seen burning, the reckoning from beside it stands;
+    /// From a distance you see whether a fire burns, not how much is on it. Seen burning, the reckoning from beside it stands;
     /// seen out, there are no hours left.
     [Fact]
     public void AGlance_SeesTheFireOut_AndForgetsItsHours()
@@ -632,8 +630,8 @@ public class MemoryTests
         Assert.Null(Memory(w, P, camp)!.FireHours);
     }
 
-    /// Asleep where they lie, a person hears the fire die and is told it then: the morning receipt tells what
-    /// they did not hear (another's take from the pile), not the fire again.
+    /// Asleep where they lie, a person hears the fire die and is told it then: the morning receipt tells
+    /// another's take from the pile, which they did not hear, not the fire again.
     [Fact]
     public void Waking_TellsWhatWasNotHeard_NotTheFireHeardDying()
     {
@@ -822,7 +820,7 @@ public class MemoryTests
     }
 
     /// A full journal lets go of what happened longest ago, not what was filed first: catch-up files
-    /// the fire that died in the night after the morning's news (review). Among notable entries alike.
+    /// the fire that died in the night after the morning's news. Among notable entries alike.
     [Fact]
     public void AFullJournal_EvictsTheEarliestHappened_NotTheFirstFiled()
     {
@@ -878,7 +876,7 @@ public class MemoryTests
     }
 
     /// Chores make way first: a night of feeding the fire and fetching from the pile cannot push out
-    /// the fire going out (review: an overnight FireDied evicted by FuelAdded and PutOnPile).
+    /// the fire going out.
     [Fact]
     public void ABusyNight_KeepsTheFireDying_InTheJournal()
     {

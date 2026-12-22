@@ -309,7 +309,7 @@ public static class Tracks
         _ => TrailTier.None,
     };
 
-    public static TrailTier TierOf(World world, TileId a, TileId b) => TierFor(TroddenAt(world, a, b));
+    public static TrailTier TierOf(World world, TileId a, TileId b) => IsTrodden(world, a, b) ? TierFor(TroddenAt(world, a, b)) : TrailTier.None;
 
     /// In any season, beside the snow it packs: the share of terrain hazard, mud and water's slowdown an edge takes off a crossing.
     public static (double EaseLevel, int ShortestMinutes) Eases(TrailTier tier) => tier switch
@@ -363,33 +363,25 @@ public static class Tracks
     }
 }
 
-/// Prefix sums of a per-minute rate of the sky over the seed's front states. Derived; rebuilt after a load.
+/// Prefix sums of a per-minute rate of the sky.
 internal sealed class SkyTimeline(Func<WeatherSample, double> ratePerMinute)
 {
-    readonly List<long> starts = [];
-    // From the weather pre-roll start; only differences are read, so the origin cancels.
-    readonly List<double> before = [];
-    readonly List<double> rates = [];
-    long coveredThrough = -1;
+    const int KeptEveryMinutes = 60;
+    readonly List<double> before = [0];
 
     public double At(World world, long minute) => Before(world, minute + 1) - Before(world, 1);
 
-    double Before(World world, long n)
+    double Before(World world, long minute)
     {
-        long last = n - 1;
-        if (last > coveredThrough)
-        {
-            foreach (var s in Weather.SpellsUntil(world, last).Skip(starts.Count))
-            {
-                before.Add(starts.Count == 0 ? 0 : before[^1] + rates[^1] * (s.Start - starts[^1]));
-                starts.Add(s.Start);
-                rates.Add(ratePerMinute(new WeatherSample(s.Start, s.Condition, s.TemperatureC, s.WindLevel,
-                    s.PrecipitationPct, s.CloudCoverPct, s.Heading, s.Front)));
-            }
-            coveredThrough = last;
-        }
-        int i = starts.BinarySearch(last);
-        if (i < 0) i = ~i - 1;
-        return before[i] + rates[i] * (n - starts[i]);
+        int kept = (int)(minute / KeptEveryMinutes);
+        while (before.Count <= kept) before.Add(before[^1] + Sum(world, (before.Count - 1L) * KeptEveryMinutes, before.Count * (long)KeptEveryMinutes));
+        return before[kept] + Sum(world, kept * (long)KeptEveryMinutes, minute);
+    }
+
+    double Sum(World world, long from, long to)
+    {
+        double sum = 0;
+        for (long m = from; m < to; m++) sum += ratePerMinute(Weather.At(world, m));
+        return sum;
     }
 }

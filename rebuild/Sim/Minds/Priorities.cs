@@ -14,14 +14,14 @@ public static class Priorities
     public const double SpareFireHours = 12;
 
     /// The body first: fire the person can have (Fire.Forecast's hours, not raw wood) short of tonight is a Want until the light left is
-    /// no more than gathering the shortfall takes; then Need, held while a plan at Need sees to it (needHeld).
+    /// no more than gathering the shortfall takes; then Need, held while a plan at Need sees to it (needHeld). Beyond tonight: the fuel store.
     public static Priority WarmthPriority(double coreAtFireF, bool seeingTo, double usableFireHours, double tonightHours, double lightLeftMinutes, double gatheringMinutes,
         bool needHeld = false)
     {
         var core = CorePriority(coreAtFireF, seeingTo);
         if (core > Priority.None) return core;
         if (usableFireHours < tonightHours && (needHeld || lightLeftMinutes <= gatheringMinutes)) return Priority.Need;
-        return usableFireHours < tonightHours + SpareFireHours ? Priority.Want : Priority.None;
+        return usableFireHours < tonightHours ? Priority.Want : Priority.None;
     }
 
     public const double HealthCriticalBloodPct = 0.6, HealthNeedBloodPct = 0.8, HealthCriticalVitalityPct = 0.3, HealthNeedVitalityPct = 0.6;
@@ -98,21 +98,23 @@ public static class Priorities
 
     public static double FatFloorKg(BodyState body, Species species) => FatFloorPct / Body.BaselineFatPct * SpeciesTable.Of(species).FatPct * body.WeightKg;
 
-    public static readonly Goal[] Ladder = [Goal.Kit, Goal.Health, Goal.Warmth, Goal.Water, Goal.Rest, Goal.Food, Goal.Company, Goal.Dirty, Goal.Job];
+    /// GLOSSARY: Ladder.
+    public static readonly GoalKind[] Ladder = [GoalKind.Health, GoalKind.Warmth, GoalKind.Water, GoalKind.Rest, GoalKind.Food, GoalKind.Company,
+        GoalKind.Dirty, GoalKind.Store, GoalKind.Make, GoalKind.Explore, GoalKind.Upkeep, GoalKind.March];
 
-    /// The Want pick's odds for a goal against one of weight 1: provisioning comes oftener than long work.
-    public static double WantWeight(Goal goal) => goal switch
+    /// The Want pick's odds for an agent's own goal against one of weight 1: provisioning comes oftener than long work.
+    public static double WantWeight(Goal goal) => goal.Kind switch
     {
-        Goal.Water or Goal.Food => ProvisionWantWeight,
-        Goal.Kit => KitWantWeight,
-        Goal.Warmth or Goal.Rest or Goal.Dirty or Goal.Health or Goal.Company or Goal.Job => 1,
+        GoalKind.Water or GoalKind.Food => ProvisionWantWeight,
+        GoalKind.Store => goal.Store is StoreKind.Water or StoreKind.Food or StoreKind.Fuel ? ProvisionWantWeight : 1,
+        GoalKind.Upkeep => UpkeepWantWeight,
+        GoalKind.Warmth or GoalKind.Rest or GoalKind.Dirty or GoalKind.Health or GoalKind.Company or GoalKind.Make or GoalKind.Explore or GoalKind.March or GoalKind.Kit => 1,
     };
 
-    const double ProvisionWantWeight = 2, KitWantWeight = 0.5;
+    const double ProvisionWantWeight = 2, UpkeepWantWeight = 0.5;
 
-    /// A plan holds against a goal at its own priority, but the job holds against none: it is last at every tie.
-    public static bool Displaces(Goal goal, Priority priority, Plan plan) =>
-        goal != plan.Goal && (priority > plan.Priority || priority == plan.Priority && priority > Priority.None && plan.Goal == Goal.Job);
+    public static bool Displaces(Goal goal, Priority priority, Plan plan) => priority > plan.Priority && (goal != plan.Goal || plan.Priority == Priority.None)
+        || goal.Asked && !plan.Goal.Asked && priority == Priority.Want && plan.Priority == Priority.Want;
 
     /// The one ladder players and NPCs read, off the body alone (warmth by the core: the fire's fuel is the player's own alert).
     public static StatPriorities OfBody(BodyState body, Species kind, double targetFatKg, World world, Func<Stat, bool>? seeingTo = null)

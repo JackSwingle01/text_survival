@@ -31,12 +31,13 @@ internal sealed partial class Deciding(World world, Agent agent, List<WorldEvent
         IReadOnlyList<PlanStep>? Steps = null, IReadOnlyList<TileId>? Route = null, double RouteMinutes = 0);
 
     /// A step, or what it lacks with nowhere to look, why it is impossible, or why its planner skips it. None is a hole, a NeedStuck.
-    readonly record struct Pursuit(Next? Step, string? Lacks = null, string? Impossible = null, string? Skipped = null)
+    readonly record struct Pursuit(Next? Step, string? Lacks = null, string? Impossible = null, string? Skipped = null, bool JobOver = false)
     {
         public static implicit operator Pursuit(Next? step) => new(step);
         public static Pursuit Lacking(string what) => new(null, Lacks: what);
         public static Pursuit Cannot(string why) => new(null, Impossible: why);
         public static Pursuit Skip(string why) => new(null, Skipped: why);
+        public static Pursuit NoMore(string why) => new(null, Impossible: why, JobOver: true);
         public string? Reason => Lacks is { } l ? $"lacks {l}" : Impossible is { } i ? $"impossible: {i}" : Skipped is { } s ? $"skips: {s}" : null;
     }
 
@@ -65,11 +66,12 @@ internal sealed partial class Deciding(World world, Agent agent, List<WorldEvent
 
     static readonly Resource[] FoodResources = [.. Items.Resources.Where(x => x.Value.Category == ResourceCategory.Food).Select(x => x.Key).Order()];
 
-    static IEnumerable<Recipe> CookRecipes => Stations.FireRecipes.Where(r => !Stations.FromSnow(r) && Items.Resources[r.Result.Resource!.Value].Category == ResourceCategory.Food);
+    static readonly Recipe[] CookRecipes = [.. Stations.FireRecipes.Where(r => !Stations.FromSnow(r) && Items.Resources[r.Result.Resource!.Value].Category == ResourceCategory.Food)];
+    static readonly Dictionary<Resource, Recipe> QuickestCook = CookRecipes.GroupBy(r => Stations.InputOf(r)).ToDictionary(g => g.Key, g => g.MinBy(r => r.Minutes)!);
     static Recipe MeltRecipe => Stations.FireRecipes.Single(r => Stations.FromSnow(r) && r.Result.Resource == Resource.Water);
-    static bool Cookable(Resource r) => CookRecipes.Any(c => Stations.InputOf(c) == r);
+    static bool Cookable(Resource r) => QuickestCook.ContainsKey(r);
 
-    static Recipe? CookFor(Resource raw) => CookRecipes.Where(c => Stations.InputOf(c) == raw).MinBy(c => c.Minutes);
+    static Recipe? CookFor(Resource raw) => QuickestCook.GetValueOrDefault(raw);
 
     static Req NeedReq(FireNeed need, double kg, double usedPerHour) =>
         new(need.Kind.ToString().ToLowerInvariant(), need.AnyOf, _ => 1, kg, ForageFocus.Fuel, Counted: true, usedPerHour, Dry: need.Kind == FireNeedKind.Tinder);
@@ -102,7 +104,7 @@ internal sealed partial class Deciding(World world, Agent agent, List<WorldEvent
     bool BurningHere => PitHere is { } p && Fire.IsActive(p);
     bool LitHere => BurningHere || PitHere is { HasEmbers: true };
     double? fireHereHours;
-    double FireHereHours => fireHereHours ??= BurningHere ? Fire.HoursItWillBurn(PitHere!) : 0;
+    double FireHereHours => fireHereHours ??= BurningHere ? Fire.HoursItWillBurn(world, PitHere!) : 0;
     bool Cold => CorePriority(Body.CoreTempF, mind.Plan?.Goal == Goal.Warmth) >= Priority.Need;
 
     PlanRunner? runner;
@@ -118,13 +120,14 @@ internal sealed partial class Deciding(World world, Agent agent, List<WorldEvent
     bool WhereItLies => Feeding.WhereItLies(agent);
     bool CanMove => Survival.Body.Speed(Body) > 0;
 
-    /// Before anything else is weighed, its camp moves with the march, or to the leader's camp, never from a job's camp.
+    /// Before anything else is weighed: its camp moves with the march, or to the leader's camp, never while it works for another.
     void Settle()
     {
         if (settled) return;
         settled = true;
         if (march != null) mind.Camp = Here;
-        else if (mind.Job == null && LeadersCamp() is TileId leadersCamp) mind.Camp = leadersCamp;
+        else if (mind.AskedGoal == null && LeadersCamp() is TileId leadersCamp) mind.Camp = leadersCamp;
+        if (mind.AskedGoal is { Kind: not GoalKind.Company } asked && Hands && AskedMet(asked)) LetGo(asked);
     }
 
     bool settled;
@@ -140,8 +143,8 @@ internal sealed partial class Deciding(World world, Agent agent, List<WorldEvent
         return AsMove(by.Verb switch
         {
             StepVerb.Stanch => Chose(next, Goal.Health, by.Why),
-            StepVerb.InHand => Chose(next, (Goal)mind.Steps[0].Index, MetFirst[(Goal)mind.Steps[0].Index]),
-            StepVerb.MakeRoom when mind.Plan is { } plan => Chose(next, plan.Goal, HeldTo[plan.Goal]),
+            StepVerb.InHand => Chose(next, Goals.Of((Stat)mind.Steps[0].Index), MetFirst(Goals.Of((Stat)mind.Steps[0].Index))),
+            StepVerb.MakeRoom when mind.Plan is { } plan => Chose(next, plan.Goal, HeldTo(plan.Goal)),
             StepVerb.Flee or StepVerb.MakeRoom => Chose(next, null, by.Why),
             StepVerb.Go or StepVerb.Pack or StepVerb.TopUp or StepVerb.Gather or StepVerb.PickUp or StepVerb.Butcher or StepVerb.Hunt
                 or StepVerb.Fire or StepVerb.Explore or StepVerb.Eat or StepVerb.Drink or StepVerb.Rest or StepVerb.Wait or StepVerb.Follow or StepVerb.Work
@@ -157,7 +160,7 @@ internal sealed partial class Deciding(World world, Agent agent, List<WorldEvent
         Runner.Retier(PrioritiesNow);
         if (Runner.GoOn(Outranked(mind.Plan)) is { } walk) return walk;
         ranked = Ranking();
-        if (Runner.Interrupt(PrioritiesNow, HasAStepFor) is { } ends)
+        if (Runner.Interrupt(PrioritiesNow, DropsItsPlanFor) is { } ends)
         {
             if (ends.Fires != null && mind.Plan is { } ended) remake = (ended.Goal, ended.Priority);
             ClearPlan(ends);
@@ -167,30 +170,26 @@ internal sealed partial class Deciding(World world, Agent agent, List<WorldEvent
         heldAtItsStep = mind.Plan;
         var plan = heldAtItsStep!;
         var next = WorkSteps() is { } onward ? onward
-            : mind.Plan != null && mind.Steps is [{ Verb: StepVerb.Wait }, ..] ? NothingWanted()
-            : mind.Plan != null && Answer(plan).Step is { } step ? Commit(step)
+            : mind.Plan != null && mind.Steps is [{ Verb: StepVerb.Wait }, ..] ? EatenHere() ?? Waiting()
+            : mind.Plan != null && plan.Priority > Priority.None && Answer(plan).Step is { } step ? Commit(step)
             : (Next?)null;
         if (next is not { } move)
         {
             if (mind.Plan != null) ClearPlan(PlanRunner.StepsDone);
             return null;
         }
-        Chose(move, plan.Goal, HeldTo[plan.Goal]);
-        NoteTheJob();
+        Chose(move, plan.Goal, HeldTo(plan.Goal));
         return AsMove(move);
     }
 
     bool Outranked(Plan plan) => plan.Priority < Priority.Critical && PrioritiesNow.Worst == Priority.Critical
-        || plan.Goal == Goal.Job && Survival.Priorities.Ladder.Any(s => Displaces(s, PrioritiesNow[s], plan) && !Skips(s));
+        || JobIsNews && Displaces(PrioritiesNow.Asked!.Value, PrioritiesNow.AskedPriority, plan);
+
+    bool JobIsNews => PrioritiesNow.JobRisenSince(mind.DecidedPriorities);
 
     Plan? heldAtItsStep;
 
-    public Move Ladder()
-    {
-        var next = Choose();
-        NoteTheJob();
-        return AsMove(next);
-    }
+    public Move Ladder() => AsMove(Choose());
 
     /// With no plan in force: a goal at Need or worse passed over is a NeedDropped, one with no answer a NeedStuck, and it explores.
     /// Critical and Need go by the ladder; at the first Want, the Want pick chooses among every Want left.
@@ -214,21 +213,23 @@ internal sealed partial class Deciding(World world, Agent agent, List<WorldEvent
             if (Explore() is { } look) return Chose(SetOut(Adopt(new Plan(goal, priority, world.Minute, TimeLimit(look.ForecastMinutes)), look), goal, priority), goal, null);
             Drop(goal, priority, "stuck, with nowhere to explore");
         }
-        return Chose(NoPlan(), null, "nothing else to do");
+        return NoPlan();
     }
 
-    /// GLOSSARY: Want pick. One Want is drawn on the agent's own stream, as likely as its goal's weight, Priorities.WantWeight, is
-    /// of those left together, and planned; with no step it drops out and the draw is made again from the rest.
+    /// GLOSSARY: Want pick. The job asked comes first; else one Want is drawn on the agent's own stream, as likely as its goal's
+    /// weight, Priorities.WantWeight, is of those left together, and planned; with no step it drops out and the pick is made again.
     Next WantPick(IEnumerable<Goal> wants)
     {
         var left = wants.ToList();
         while (left.Count > 0)
         {
-            var goal = left.Count == 1 ? left[0] : Drawn(left);
-            if (PlanFor(goal, Priority.Want).Step is { } step) return Adopted(goal, Priority.Want, step);
+            var goal = left.Find(g => g.Asked) is { Asked: true } job ? job : left.Count == 1 ? left[0] : Drawn(left);
+            var pursuit = PlanFor(goal, Priority.Want);
+            if (pursuit.Step is { } step) return Adopted(goal, Priority.Want, step);
+            if (pursuit.JobOver) LetGo(goal);
             left.Remove(goal);
         }
-        return Chose(NoPlan(), null, "nothing else to do");
+        return NoPlan();
     }
 
     Goal Drawn(List<Goal> wants)
@@ -246,7 +247,7 @@ internal sealed partial class Deciding(World world, Agent agent, List<WorldEvent
         return Chose(first, goal, remake?.Goal == goal ? "its plan remade on news of its own" : null);
     }
 
-    Next NoPlan() => (mind.Plan == null ? WorkSteps() : null) ?? NothingWanted();
+    Next NoPlan() => (mind.Plan == null ? WorkSteps() : null) is { } onward ? Chose(onward, null, "nothing else to do") : Idle();
 
     (Goal Goal, Priority Priority)? remake;
 
