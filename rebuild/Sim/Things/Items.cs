@@ -408,8 +408,16 @@ public static class Items
         return taken;
     }
 
-    /// A weight of r as it would be fetched: a continuous amount, or the largest pieces r comes in, the last what is
-    /// left raised to the least piece. Returns the kilos added, which may exceed kg by less than a least piece.
+    /// A weight of a discrete r as the fewest even pieces it comes in, one of less than a least piece raised to it.
+    public static IReadOnlyList<double> Split(Resource r, double kg)
+    {
+        var def = Resources[r];
+        if (kg <= RangeSlackKg) return [];
+        int n = Math.Max(1, (int)Math.Ceiling(kg / def.MaxPieceKg - RangeSlackKg));
+        return [.. Enumerable.Repeat(Math.Max(def.MinPieceKg, kg / n), n)];
+    }
+
+    /// A weight of r in its own form. Returns the kilos added, which exceed kg only where Split raised a piece to the least.
     public static double AddKg(Inventory inv, Resource r, double kg, HeldEffect[]? effects = null)
     {
         if (!IsDiscrete(r))
@@ -417,15 +425,9 @@ public static class Items
             Add(inv, r, kg, effects);
             return kg;
         }
-        var def = Resources[r];
-        double added = 0;
-        while (kg - added > RangeSlackKg)
-        {
-            double piece = Math.Max(def.MinPieceKg, Math.Min(def.MaxPieceKg, kg - added));
-            AddPiece(inv, r, piece, effects);
-            added += piece;
-        }
-        return added;
+        var pieces = Split(r, kg);
+        foreach (double piece in pieces) AddPiece(inv, r, piece, effects);
+        return pieces.Sum();
     }
 
     public static void AddPieces(Inventory inv, Resource r, IEnumerable<double> pieces)

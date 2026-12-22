@@ -120,22 +120,24 @@ public class WorkTests
     [Fact]
     public void AnAxe_AddsTenPercentToForaging_EvenForAHealthyForager()
     {
-        var plain = WithPools(Forage);
-        var axed = WithPools(Forage);
-        Axe(axed);
-        // Less the starting tinder: an amount found is a tenth heavier; a piece found keeps its weight, and a tenth
-        // of the finds are two pieces instead of one (#142).
-        (double Kg, int Pieces) Got(World w)
+        // A piece found keeps its weight, and a tenth of them come as two instead of one (#142).
+        int Got(bool axe)
         {
-            Sim.Step(w, new Gather(P, 0), 60);
-            var pack = Items.Pack(w, P);
-            return (pack.Amounts.Values.Sum() - 0.18, pack.Pieces.Values.Sum(x => x.Count) - 3);
+            int found = 0;
+            for (int seed = 0; seed < 30; seed++)
+            {
+                var w = WithPools(Forage);
+                if (axe) Axe(w);
+                w.Rngs[StreamName.Of("work", P)] = Rng.ForSystem(seed, "work");
+                int had = Items.Pack(w, P).Pieces.Values.Sum(x => x.Count);
+                Sim.Step(w, new Gather(P, 0), 60);
+                found += Items.Pack(w, P).Pieces.Values.Sum(x => x.Count) - had;
+            }
+            return found;
         }
-        var (a, aPieces) = Got(axed);
-        var (p, pPieces) = Got(plain);
-        Assert.True(p > 0 && pPieces > 0);
-        Assert.Equal(p * 1.1, a, 6); // same draws
-        Assert.InRange(aPieces, pPieces, pPieces * 1.1 + 3);
+        int plain = Got(axe: false), axed = Got(axe: true);
+        Assert.True(plain > 200, $"{plain} pieces found");
+        Assert.InRange(axed / (double)plain, 1.06, 1.14);
     }
 
     [Fact]
@@ -400,13 +402,13 @@ public class WorkTests
     {
         var w = WithPools(Forage);
         var body = w.Agent(P).Body;
-        TestKit.Give(Items.Pack(w, P), Resource.Berries, 1.0);
+        Items.AddPieces(Items.Pack(w, P), Resource.Berries, Enumerable.Repeat(0.1, 10));
         body.CaloriesKcal = 500;
         body.HydrationMl = 1000;
         var r = Sim.Step(w, new Eat(P, Resource.Berries, 0.6), 60);
         Assert.Equal((Work.Ate, 10), (r.Stop, r.MinutesElapsed));
         var ate = Assert.Single(r.Events.OfType<Ate>());
-        Assert.Equal((0.6, 300.0), (ate.Kg, ate.Kcal));
+        Assert.Equal((0.6, 300.0), (Math.Round(ate.Kg, 9), Math.Round(ate.Kcal, 6)));
         Assert.Equal(0.4, Items.Have(Items.Pack(w, P), Resource.Berries), 9);
         Assert.True(body.HydrationMl > 1000 + 120 - 30, "berries carry water");
         Assert.Equal("Stone is not food", Sim.Step(w, new Eat(P, Resource.Stone, 1), 10).Reason);

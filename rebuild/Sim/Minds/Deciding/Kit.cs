@@ -75,12 +75,13 @@ internal sealed partial class Deciding
             kg[remedy] = Math.Min(have, units * unitKg);
             dressings -= units;
         }
-        double tinderKg = KitStrikes * Verbs.TinderKg;
+        int strikes = KitStrikes;
         foreach (var tinder in Items.KgByResource(pack).Keys.Where(Fire.IsTinder)
             .OrderByDescending(r => Starter is ToolType t ? Fire.StartOdds(world, agent, t, r).TotalPct : 0).ThenBy(r => r))
         {
-            kg[tinder] = Math.Min(Items.Have(pack, tinder), tinderKg);
-            tinderKg -= kg[tinder];
+            var kept = Wetness.DriestFirst(Items.PiecesOf(pack, tinder)).Take(strikes).ToList();
+            kg[tinder] = kept.Sum(p => p.Kg);
+            strikes -= kept.Count;
         }
         return kitKg = kg;
     }
@@ -91,7 +92,18 @@ internal sealed partial class Deciding
     {
         var (r, kg) = StockableKg().Keys.Where(r => !keep.Contains(r) && SpareKg(r) > DustKg)
             .Select(r => (r, Kg: Items.WouldMoveKg(pack, r, SpareKg(r)))).OrderByDescending(x => x.Kg).ThenBy(x => x.r).FirstOrDefault();
-        return kg > DustKg && Allowed<PutDown>(p => p.Resource == r && p.Into == null, p => p with { Kg = kg }) is { } put ? new(put, 1, 1) : null;
+        if (kg <= DustKg) return null;
+        var pieces = Fire.IsTinder(r) ? Wettest(r, kg) : null;
+        return Allowed<PutDown>(p => p.Resource == r && p.Into == null, p => p with { Kg = kg, Pieces = pieces }) is { } put ? new(put, 1, 1) : null;
+    }
+
+    /// Up to kg of tinder and at least a piece, the wettest first: what is kept is what lights.
+    ChosenPieces Wettest(Resource tinder, double kg)
+    {
+        var chosen = new List<Piece>();
+        foreach (var p in Wetness.DriestFirst(Items.PiecesOf(pack, tinder)).Reverse())
+            if (chosen.Count == 0 || chosen.Sum(c => c.Kg) + p.Kg <= kg + 1e-9) chosen.Add(p);
+        return new(chosen);
     }
 
     const double SharpenAtPct = 0.5;

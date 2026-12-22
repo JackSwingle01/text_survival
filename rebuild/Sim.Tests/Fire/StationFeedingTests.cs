@@ -29,7 +29,7 @@ public class StationFeedingTests
     {
         var id = Stations.Build(w, tile);
         foreach (var (recipe, input, kg) in on)
-            w.Racks[id].Work.Working.Add(new Transformation { Recipe = recipe, Input = input, InputKg = kg, SetBy = P });
+            w.Racks[id].Work.Working.Add(new Transformation { Recipe = recipe, Input = input, Put = TestKit.Of(input, kg), SetBy = P });
         return id;
     }
 
@@ -182,8 +182,7 @@ public class StationFeedingTests
         var w = Camp(out var camp);
         var rack = Rack(w, camp, ("dry_meat", Resource.RawMeat, 0.5), ("dry_meat", Resource.RawMeat, 0.5));
         var work = w.Racks[rack].Work;
-        Items.Add(work.Ready, Resource.DriedBerries, 0.3);
-        work.ReadyAmounts = 2;
+        Items.AddPieces(work.Ready, Resource.DriedBerries, Enumerable.Repeat(0.02, 14)); // seven handfuls to a place
         TestKit.GivePieces(Items.Pack(w, P), Resource.RawMeat, 4);
         Assert.NotNull(Stations.Refusal(w, new PutOn(P, "dry_meat", rack))); // full
         var bear = Hungry(w, Species.Bear, camp, hunger: 0.9).Id;

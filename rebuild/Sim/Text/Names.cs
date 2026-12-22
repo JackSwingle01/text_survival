@@ -147,9 +147,19 @@ public static class Names
     public static string Amount(Resource r, double kg, int pieces) =>
         Items.IsDiscrete(r) ? Pieces(r, pieces) : $"{Measure(r, kg)} {Of(r)}";
 
-    /// "3 cuts of raw meat, 5–60% spoiled": each item effect as a percent, or its pieces' range; nothing all at 0.
-    public static string Held(Inventory inv, Resource r) =>
-        Amount(r, Items.Have(inv, r), Items.Count(inv, r)) + EffectsWords(kind => Items.SeveritiesOf(inv, r, kind));
+    /// "3 cuts of raw meat, 5–60% spoiled": each item effect as a percent, or its pieces' range; nothing all at 0. Pieces in
+    /// different states are told apart: "10 handfuls of tinder: 4 dry; 6 at 40–60% wet".
+    public static string Held(Inventory inv, Resource r)
+    {
+        string amount = Amount(r, Items.Have(inv, r), Items.Count(inv, r));
+        var states = Items.PiecesOf(inv, r).GroupBy(p => string.Join(',', KindsOn(p))).OrderBy(g => KindsOn(g.First()).Count()).ThenBy(g => g.Key, StringComparer.Ordinal).ToList();
+        if (states.Count < 2) return amount + EffectsWords(kind => Items.SeveritiesOf(inv, r, kind));
+        var kinds = states.SelectMany(g => KindsOn(g.First())).ToHashSet();
+        string clean = kinds.Contains(EffectKind.Wet) ? "dry" : kinds.Contains(EffectKind.Frozen) ? "not frozen" : "fresh";
+        return $"{amount}: {string.Join("; ", states.Select(g => $"{g.Count()} {(g.Key == "" ? clean : "at " + EffectsWords(kind => g.Select(p => p.Severity(kind)))[2..])}"))}";
+    }
+
+    static IEnumerable<EffectKind> KindsOn(Piece p) => ItemEffectKinds.Where(kind => (int)Math.Round(p.Severity(kind) * 100) > 0);
 
     public static string OnePiece(Resource r, Piece p) => $"the {Kg(p.Kg)} {PieceWord(r)}" + EffectsWords(kind => [p.Severity(kind)]);
 

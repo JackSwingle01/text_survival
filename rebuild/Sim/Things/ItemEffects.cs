@@ -68,8 +68,7 @@ public static class ItemEffects
         StandingExposure? here = null;
         StandingExposure Here() => here ??= where();
         Step(s.Ready, Here);
-        foreach (var t in s.Working)
-            if (Next(t.Input, t.InputKg, t.InputEffects ?? [], Here) is { } next) t.InputEffects = next;
+        foreach (var t in s.Working) Step(t.Put, Here);
     }
 
     static HeldEffect[]? Next(Resource r, double kg, HeldEffect[] effects, Func<StandingExposure> where, bool packed = false)

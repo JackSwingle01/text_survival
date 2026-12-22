@@ -239,14 +239,14 @@ public class FireTests
         return world;
     }
 
-    /// A pit with little room left takes what it can hold; the rest stays in the pack, as AddFuel does.
+    /// A strike's tinder is a whole piece: a pit with no room for one is refused, and one with room for no more keeps the kindling in the pack.
     [Fact]
-    public void StartFire_KeepsWhatThePitHasNoRoomFor()
+    public void StartFire_KeepsTheKindlingAPitHasNoRoomFor_AndNeedsRoomForTheTinder()
     {
         var world = TestWorlds.Bare(1);
         TestKit.Supply(world);
         var pit = new FireState { Tile = Map.Of(world).Camp, Pit = PitType.Open };
-        Fire.AddFuel(pit, Resource.Stick, Fire.MaxFuelKg(PitType.Open) - 0.03); // cold, and nearly full
+        Fire.AddFuel(pit, Resource.Stick, Fire.MaxFuelKg(PitType.Open) - 0.06); // cold, and nearly full
         world.Fires[new FireId(world.NextFireId++)] = pit;
         var pack = Items.Pack(world, P);
         double kindling = Items.Have(pack, Resource.Stick), bark = 0;
@@ -256,8 +256,12 @@ public class FireTests
             Sim.Step(world, new StartFire(P, ToolType.FireStriker, Resource.BirchBark, 0.05, 1.0), 1);
         }
         Assert.True(Fire.IsActive(pit));
-        Assert.Equal(bark - 0.03, Items.Have(pack, Resource.BirchBark), 9); // 0.03 of the 0.05 fit
-        Assert.Equal(kindling, Items.Have(pack, Resource.Stick), 9);     // none of it did
+        Assert.Equal(bark - 0.05, Items.Have(pack, Resource.BirchBark), 9);
+        Assert.Equal(kindling, Items.Have(pack, Resource.Stick), 9);     // none of it fit
+        var brim = new FireState { Tile = pit.Tile, Pit = PitType.Open };
+        Fire.AddFuel(brim, Resource.Stick, Fire.MaxFuelKg(PitType.Open) - 0.03);
+        world.Fires[world.Fires.Single().Key] = brim;
+        Assert.Equal("the fire has no room for a whole curl of birch bark", Sim.Refusal(world, new StartFire(P, ToolType.FireStriker, Resource.BirchBark, 0.05, 0))?.Reason);
     }
 
     [Fact]

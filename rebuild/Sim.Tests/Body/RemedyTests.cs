@@ -106,11 +106,10 @@ public class RemedyTests
 
     /// A wound that has stopped bleeding still takes a dressing that stays on, to keep it clean (#348); not one that only stanches.
     [Fact]
-    public void AnOpenInjuryThatHasStoppedBleeding_IsOfferedOnlyADressingThatStaysOn_NorLessThanADose_NorOnceDressed()
+    public void AnOpenInjuryThatHasStoppedBleeding_IsOfferedOnlyADressingThatStaysOn_NorOnceDressed()
     {
         var w = Cut(out var pack, out var cut);
-        TestKit.Give(pack, Resource.SphagnumMoss, 0.03); // under one 50 g dose
-        TestKit.Give(pack, Resource.Amadou, 0.02);
+        TestKit.GivePieces(pack, Resource.Amadou, 1);
         TestKit.GivePieces(pack, Resource.MossBandage, 1);
         var region = TestKit.RegionOf(w.Agent(P).Body, "Left Arm");
         region.Dress(cut, 0, null);
@@ -405,10 +404,10 @@ public class RemedyTests
     [Theory]
     [InlineData("\"stanchLevel\": 0.6,", "\"stanchLevel\": 1.6,", "MossBandage dressing stanchLevel 1.6")]
     [InlineData("\"stanchLevel\": 0.6,", "\"stanchLevel\": 0.6, \"doseKg\": 0.1,", "MossBandage: a continuous dressing, and only one, states its doseKg")]
-    [InlineData("\"dressedHours\": 6, \"doseKg\": 0.05 }", "\"dressedHours\": 6 }", "SphagnumMoss: a continuous dressing, and only one, states its doseKg")]
-    [InlineData("\"PlantFiber\": { \"category\": \"Material\", \"form\": \"Continuous\" }",
-        "\"PlantFiber\": { \"category\": \"Material\", \"form\": \"Continuous\", \"dressing\": { \"stanchLevel\": 0.1, \"dressedHours\": 1, \"doseKg\": 0.05 } }",
-        "PlantFiber is not medicine and is a dressing")]
+    [InlineData("\"dressedHours\": 0, \"doseKg\": 0.02 }", "\"dressedHours\": 0 }", "PineResin: a continuous dressing, and only one, states its doseKg")]
+    [InlineData("\"Tallow\": { \"category\": \"Material\", \"form\": \"Continuous\" }",
+        "\"Tallow\": { \"category\": \"Material\", \"form\": \"Continuous\", \"dressing\": { \"stanchLevel\": 0.1, \"dressedHours\": 1, \"doseKg\": 0.05 } }",
+        "Tallow is not medicine and is a dressing")]
     public void ABrokenDressingRow_DoesNotLoad(string from, string to, string why)
     {
         var files = Content.EmbeddedFiles();

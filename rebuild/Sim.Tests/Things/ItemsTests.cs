@@ -260,7 +260,7 @@ public class ItemsTests
         var r = Sim.Step(w, new StartFire(P, ToolType.FireStriker, Resource.Tinder, 0.05, 0.3), 5);
         Assert.Equal(("no working fire striker", 0), (r.Reason, r.MinutesElapsed));
         r = Sim.Step(w, new StartFire(P, ToolType.HandDrill, Resource.BirchBark, 0.05, 0.3), 5);
-        Assert.Equal(("not enough birch bark", 0), (r.Reason, r.MinutesElapsed));
+        Assert.Equal(("no birch bark", 0), (r.Reason, r.MinutesElapsed));
         r = Sim.Step(w, new StartFire(P, ToolType.HandDrill, Resource.Tinder, 0.05, 5), 5);
         Assert.Equal(("not enough sticks", 0), (r.Reason, r.MinutesElapsed));
         Assert.Equal(before, Save.ToJson(w));
@@ -276,9 +276,10 @@ public class ItemsTests
         int fails = 0;
         for (int i = 0; i < 30 && Fire.PitAt(w, Map.Of(w).Camp) == null; i++)
         {
-            double tinder = Items.Have(pack, Resource.Tinder), kindling = Items.Have(pack, Resource.Stick), stick = Items.LightestKg(pack, Resource.Stick)!.Value;
+            int tinder = Items.Count(pack, Resource.Tinder);
+            double kindling = Items.Have(pack, Resource.Stick), stick = Items.LightestKg(pack, Resource.Stick)!.Value;
             var r = Sim.Step(w, new StartFire(P, ToolType.HandDrill, Resource.Tinder, 0.05, 0.3), 1);
-            Assert.Equal(tinder - 0.05, Items.Have(pack, Resource.Tinder), 9);
+            Assert.Equal(tinder - 1, Items.Count(pack, Resource.Tinder));
             if (r.Stop == Fire.DidNotCatch) { fails++; Assert.Equal(kindling, Items.Have(pack, Resource.Stick), 9); }
             else Assert.Equal(kindling - stick, Items.Have(pack, Resource.Stick), 9); // a whole stick, the lightest
         }

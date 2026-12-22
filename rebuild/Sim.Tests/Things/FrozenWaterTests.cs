@@ -54,7 +54,7 @@ public class FrozenWaterTests
     {
         var w = MakeTests.Noon(out var pack, -18);
         pack.Gear.Add(Items.Make("fire_striker"));
-        Items.Add(pack, Resource.Tinder, 0.2, Held(0.25, 0));
+        Items.AddKg(pack, Resource.Tinder, 0.2, Held(0.25, 0));
         var strike = new StartFire(P, ToolType.FireStriker, Resource.Tinder, Verbs.TinderKg, 0);
         Assert.Null(Sim.Refusal(w, strike));
         Sim.Advance(w, 60);
@@ -85,7 +85,7 @@ public class FrozenWaterTests
     public void Berries_Freeze_AndCostTheTimeAndHeatFrozenFoodDoes()
     {
         var w = MakeTests.Noon(out var pack, -18);
-        Items.Add(pack, Resource.Berries, 0.3);
+        TestKit.Give(pack, Resource.Berries, 0.3);
         Sim.Advance(w, 3 * 60);
         Assert.Equal(0.3, ItemEffects.FrozenKg(pack, Resource.Berries), 6);
     }

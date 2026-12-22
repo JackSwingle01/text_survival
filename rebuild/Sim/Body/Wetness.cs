@@ -74,6 +74,11 @@ public static class Wetness
         return new(Survival.Effects.Severity(effects, EffectKind.Wet), Survival.Effects.Severity(effects, EffectKind.Frozen));
     }
 
+    public static ItemWater WaterOf(Piece p) => new(p.Severity(EffectKind.Wet), p.Severity(EffectKind.Frozen));
+
+    public static IEnumerable<Piece> DriestFirst(IEnumerable<Piece> pieces) =>
+        pieces.OrderBy(p => WaterOf(p).Stiff).ThenBy(p => WaterOf(p).WetLevel).ThenBy(p => WaterOf(p).FrozenLevel).ThenBy(p => p.Kg);
+
     public static bool TooWetToLight(double wet) => wet >= Def.TinderLightsBelowLevel;
 
     public static bool TakesASpark(ItemWater water) => !water.Stiff && !TooWetToLight(water.WetLevel);

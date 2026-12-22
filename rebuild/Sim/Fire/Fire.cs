@@ -372,6 +372,8 @@ public static class Fire
         f.BurningKg[fuel] = f.BurningKg.GetValueOrDefault(fuel) + kg;
     }
 
+    public static bool HasCharcoal(FireState f) => f.CharcoalKg >= Items.Resources[Resource.Charcoal].MinPieceKg;
+
     public static double CollectCharcoal(FireState f)
     {
         double kg = f.CharcoalKg;
@@ -564,15 +566,14 @@ public static class Fire
                 {
                     if (Reach() is { } barred) return barred;
                     if (!CanAddFuel(pit, a.Tinder)) return Full(pit, a.TinderKg);
-                    if (Items.LightestKg(pack, a.Tinder, a.Pieces) is double tinderPieceKg && tinderPieceKg > RoomKg(pit) + 1e-9)
+                    if ((a.Pieces?.Pieces[0] ?? StrikePiece(pack, a.Tinder))?.Kg is double tinderPieceKg && tinderPieceKg > RoomKg(pit) + 1e-9)
                         return new($"the fire has no room for a whole {Names.PieceWord(a.Tinder)}", new MissingState(Lack.FireRoomKg, tinderPieceKg, RoomKg(pit)));
                     if (IsActive(pit)) return new("the fire is already burning");
                 }
                 if (Items.Tool(pack, a.Tool) == null) return new($"no working {Names.Of(a.Tool)}", new MissingTool(a.Tool));
-                if (Items.Have(pack, a.Tinder) < a.TinderKg - 1e-9)
-                    return new($"not enough {Names.Of(a.Tinder)}", new MissingResource(a.Tinder, a.TinderKg - Items.Have(pack, a.Tinder)));
+                if (StrikePiece(pack, a.Tinder) is not { } driest) return new($"no {Names.Of(a.Tinder)}", new MissingResource(a.Tinder, a.TinderKg));
                 if (NotHeld(pack, a.Tinder, a.Pieces) is { } tinderGone) return tinderGone;
-                var tinderWater = Wetness.WaterOf(pack, a.Tinder, a.Pieces);
+                var tinderWater = a.Pieces != null ? Wetness.WaterOf(pack, a.Tinder, a.Pieces) : Wetness.WaterOf(driest);
                 if (tinderWater.Stiff)
                     return new($"the {Names.Of(a.Tinder)} is frozen: thaw it or dry it", new MissingState(Lack.DryMaterial, ItemEffects.Freezing.StiffFromLevel, tinderWater.FrozenLevel));
                 if (Wetness.TooWetToLight(tinderWater.WetLevel))
@@ -591,8 +592,6 @@ public static class Fire
                 // A piece goes on whole or not at all: a nearly full fire refuses one that won't fit.
                 if (Items.LightestKg(pack, a.Fuel, a.Pieces) is double pieceKg && pieceKg > RoomKg(pit) + 1e-9)
                     return new($"the fire has no room for a whole {Names.PieceWord(a.Fuel)}", new MissingState(Lack.FireRoomKg, pieceKg, RoomKg(pit)));
-                double topUpKg = Math.Min(a.Kg, Items.Have(pack, a.Fuel));
-                if (!Items.IsDiscrete(a.Fuel) && IsSliver(pit, topUpKg)) return Full(pit, Math.Min(topUpKg, SliverKg));
                 if (CanAddFuel(pit, a.Fuel)) return null;
                 return new($"the fire is not hot enough for {Names.Of(a.Fuel)}",
                     new MissingState(Lack.FireHeatF, Props[a.Fuel].MinFireTempF, CatchTemperatureF(pit)));
@@ -601,7 +600,7 @@ public static class Fire
                 return Items.Tool(pack, ToolType.Torch) == null ? new("no torch to light", new MissingTool(ToolType.Torch)) : null;
             case GatherCharcoal:
                 if (pit == null) return new("no charcoal here");
-                return Reach() ?? (pit.CharcoalKg > 0 ? null : new("no charcoal here"));
+                return Reach() ?? (HasCharcoal(pit) ? null : new("no charcoal here"));
             default:
                 throw new NotSupportedException($"{activity.GetType().Name} is not a fire activity");
         }
@@ -610,11 +609,6 @@ public static class Fire
     /// A piece a person named that the pack no longer holds.
     static Refusal? NotHeld(Inventory pack, Resource r, ChosenPieces? chosen) =>
         Items.Holds(pack, r, chosen) ? null : new($"that {Names.PieceWord(r)} is no longer in your pack");
-
-    /// Less room than this, when the top-up offered is bigger, is a sliver: too little to matter, so the pit counts as full.
-    public const double SliverKg = 0.25;
-
-    static bool IsSliver(FireState pit, double offeredKg) => RoomKg(pit) < Math.Min(offeredKg, SliverKg);
 
     static double RoomKg(FireState f) => Math.Max(0, MaxFuelKg(f.Pit) - TotalKg(f));
 
@@ -669,7 +663,6 @@ public static class Fire
         var tile = agent.Tile;
         var pack = Items.Pack(world, a.Who);
         double chance = StartOdds(world, agent, a.Tool, a.Tinder).TotalPct;
-        // A discrete tinder is spent in whole pieces, no more than the pit has room for.
         double roomKg = PitAt(world, tile) is FireId there ? RoomKg(world.Fires[there]) : MaxFuelKg(a.Pit);
         var tinder = TakeTinder(pack, a.Tinder, a.TinderKg, roomKg, a.Pieces);
         var tool = Items.Tool(pack, a.Tool)!;
@@ -696,21 +689,20 @@ public static class Fire
         return null;
     }
 
-    /// The tinder is already out of the pack. What the pit has no room for stays in the pack, as Feed does.
+    /// The tinder is already out of the pack.
     static void Kindle(FireState f, Inventory pack, Resource tinder, TakenTinder taken, double kindlingKg)
     {
         double tinderIn = AddFuel(f, tinder, taken.Kg, taken.WetLevel);
-        if (Items.IsDiscrete(tinder)) f.UnburnedKg[tinder] = f.UnburnedKg.GetValueOrDefault(tinder) + taken.Kg - tinderIn;
-        else Items.Add(pack, tinder, taken.Kg - tinderIn, taken.WetLevel > 0 ? [new HeldEffect(EffectKind.Wet, taken.WetLevel, false)] : null);
+        f.UnburnedKg[tinder] = f.UnburnedKg.GetValueOrDefault(tinder) + taken.Kg - tinderIn; // rounding at the brim
         if (kindlingKg > 0) PutOn(f, pack, Resource.Stick, kindlingKg);
         IgniteAll(f);
     }
 
-    /// The tinder a strike spends, whether or not it catches: whole pieces of a discrete one, no more than the pit has room for.
+    /// The piece a strike spends, whether or not it catches: the driest unless named, if the pit has room for it.
     static TakenTinder TakeTinder(Inventory pack, Resource tinder, double kg, double roomKg, ChosenPieces? chosen = null)
     {
         var taken = new Inventory();
-        double moved = Items.Move(pack, taken, tinder, kg, Items.IsDiscrete(tinder) ? roomKg : double.PositiveInfinity, chosen: chosen);
+        double moved = Items.Move(pack, taken, tinder, kg, roomKg, order: Wetness.DriestFirst, chosen: chosen);
         return new(moved, Wetness.Of(taken, tinder));
     }
 
@@ -732,25 +724,16 @@ public static class Fire
         return null;
     }
 
-    /// Returns what left the pack; a sliver Items.Take takes with the rest goes on the fire, never nowhere.
+    /// Returns what left the pack: whole pieces, tinder the driest first.
     static double PutOn(FireState f, Inventory pack, Resource fuel, double kg, ChosenPieces? chosen = null)
     {
-        if (Items.IsDiscrete(fuel))
-        {
-            if (!CanAddFuel(f, fuel)) return 0;
-            var goingOn = new Inventory();
-            double moved = Items.Move(pack, goingOn, fuel, kg, RoomKg(f), chosen: chosen);
-            if (moved <= 0) return 0;
-            double inPit = AddFuel(f, fuel, moved, Wetness.FuelLevel(Wetness.WaterOf(goingOn, fuel)));
-            f.UnburnedKg[fuel] = f.UnburnedKg.GetValueOrDefault(fuel) + moved - inPit; // rounding at the brim
-            return moved;
-        }
-        double offered = Math.Min(kg, Items.Have(pack, fuel));
-        double added = offered > 0 ? AddFuel(f, fuel, offered, Wetness.FuelLevel(Wetness.WaterOf(pack, fuel))) : 0;
-        if (added <= 0) return 0;
-        double taken = Items.Take(pack, fuel, added);
-        if (taken > added) f.UnburnedKg[fuel] = f.UnburnedKg.GetValueOrDefault(fuel) + taken - added;
-        return taken;
+        if (!CanAddFuel(f, fuel)) return 0;
+        var goingOn = new Inventory();
+        double moved = Items.Move(pack, goingOn, fuel, kg, RoomKg(f), order: IsTinder(fuel) ? Wetness.DriestFirst : null, chosen: chosen);
+        if (moved <= 0) return 0;
+        double inPit = AddFuel(f, fuel, moved, Wetness.FuelLevel(Wetness.WaterOf(goingOn, fuel)));
+        f.UnburnedKg[fuel] = f.UnburnedKg.GetValueOrDefault(fuel) + moved - inPit; // rounding at the brim
+        return moved;
     }
 
     /// Decided at the action that makes the fire sure to take a log, never by the minute that sees the log take.
@@ -827,25 +810,31 @@ public static class Fire
     /// The working spark gear with the surest strike for this person with this pack's tinder; of equal odds, the first of Starters.
     public static Gear? BestStarter(World world, Agent agent, Inventory pack, IEnumerable<Gear> gear)
     {
-        var tinder = TinderToStrike(pack, Verbs.TinderKg);
+        var tinder = TinderToStrike(pack);
         return gear.Where(g => Items.Works(g) && Items.Def(g).Capabilities.Contains(Capability.Spark) && Items.Def(g).Tool is ToolType t && Starters.Contains(t))
             .OrderByDescending(g => StartOdds(world, agent, Items.Def(g).Tool!.Value, tinder).TotalPct)
             .ThenBy(g => Starters.TakeWhile(t => t != Items.Def(g).Tool).Count()).FirstOrDefault();
     }
 
-    /// An offered strike at a forecast's amounts, from the pack alone: its tinder if the pack holds enough, else the pack's surest, and whatever sticks it holds.
-    public static StartFire StrikeFromPack(StartFire offered, Inventory pack, FireStrike s) =>
-        offered with
+    /// An offered strike at a forecast's amounts, from the pack alone: its tinder if the pack's lights, else the pack's surest, and whatever sticks it holds.
+    public static StartFire StrikeFromPack(StartFire offered, Inventory pack, FireStrike s)
+    {
+        var tinder = Lights(pack, s.Tinder) ? s.Tinder : TinderToStrike(pack);
+        return offered with
         {
-            Tinder = Items.Have(pack, s.Tinder) >= s.TinderKg - 1e-9 ? s.Tinder : TinderToStrike(pack, s.TinderKg),
-            TinderKg = s.TinderKg,
+            Tinder = tinder,
+            TinderKg = StrikePiece(pack, tinder)?.Kg ?? s.TinderKg,
             KindlingKg = Items.WouldMoveKg(pack, Resource.Stick, s.KindlingKg)
         };
+    }
 
-    /// The surest catch the pack holds enough of, dry enough to light; plain tinder, the one a person plans to find, if none.
-    public static Resource TinderToStrike(Inventory pack, double kg) => Tinders.FirstOrDefault(r => Items.Have(pack, r) >= kg && Lights(pack, r), Resource.Tinder);
+    /// The surest catch the pack holds dry enough to light; plain tinder, the one a person plans to find, if none.
+    public static Resource TinderToStrike(Inventory pack) => Tinders.FirstOrDefault(r => Lights(pack, r), Resource.Tinder);
 
-    static bool Lights(Inventory fuel, Resource tinder) => Wetness.TakesASpark(Wetness.WaterOf(fuel, tinder));
+    /// What a strike takes unless told otherwise: one piece, the driest. Null with none held.
+    public static Piece? StrikePiece(Inventory held, Resource tinder) => Wetness.DriestFirst(Items.PiecesOf(held, tinder)).Cast<Piece?>().FirstOrDefault();
+
+    static bool Lights(Inventory held, Resource tinder) => StrikePiece(held, tinder) is { } p && Wetness.TakesASpark(Wetness.WaterOf(p));
 
     /// The one fire forecast: what fire can be had, if whoever asks strikes a cold pit and then puts on NextFuel each
     /// minute. Needs no body and no mind: a strike's odds are read from the level and dexterity given.
@@ -880,11 +869,14 @@ public static class Fire
     const double MostFuelSearchedKg = 200;
     const double HoursSlack = 1e-9;
 
-    /// The surest tinder on offer whose lightest piece fits the pit, and a strike's kindling. Null without one.
-    static FireStrike? StrikeFrom(Inventory fuel, double roomKg) =>
-        Tinders.Where(r => Items.Have(fuel, r) >= Verbs.TinderKg - 1e-9 && !(Items.LightestKg(fuel, r) > roomKg + 1e-9) && Lights(fuel, r)).Cast<Resource?>().FirstOrDefault() is Resource tinder
-            ? new FireStrike(tinder, Verbs.TinderKg, Items.WouldMoveKg(fuel, Resource.Stick, Verbs.KindlingKg))
-            : null;
+    /// The surest tinder on offer whose driest piece lights and fits the pit, and a strike's kindling. Null without one.
+    static FireStrike? StrikeFrom(Inventory fuel, double roomKg)
+    {
+        foreach (var tinder in Tinders)
+            if (Lights(fuel, tinder) && StrikePiece(fuel, tinder)!.Value.Kg is var kg && kg <= roomKg + 1e-9)
+                return new FireStrike(tinder, kg, Items.WouldMoveKg(fuel, Resource.Stick, Verbs.KindlingKg));
+        return null;
+    }
 
     /// One entry at most, weighed so that adding it alone reaches the hours wanted.
     static FireNeed? FuelNeed(FireAsk ask, Inventory offer, FireStrike? strike, Burned burned)
@@ -907,7 +899,7 @@ public static class Fire
         double shortHours = Math.Max(ask.HoursWanted - burned.Hours, 1.0 / 60);
         foreach (var fuel in candidates)
         {
-            double kg = Math.Max(Items.IsDiscrete(fuel) ? Items.Resources[fuel].MinPieceKg : 0.01, shortHours * Props[fuel].BurnRateKgPerHour * ReckonedBurnSizeFactor);
+            double kg = Math.Max(Items.Resources[fuel].MinPieceKg, shortHours * Props[fuel].BurnRateKgPerHour * ReckonedBurnSizeFactor);
             for (; kg <= MostFuelSearchedKg; kg *= 1.5)
             {
                 var more = Items.CopyResources(offer);
@@ -1028,8 +1020,8 @@ public static class Fire
             double kg = Items.Have(fuel, r);
             if (kg <= DustKg || !IsFuel(r) || !CanAddFuel(f, r)) continue;
             double room = RoomKg(f);
-            if (Items.IsDiscrete(r) ? Items.LightestKg(fuel, r) > room + 1e-9 : IsSliver(f, kg)) continue;
-            double put = Items.IsDiscrete(r) ? Items.WouldMoveKg(fuel, r, kg, room) : Math.Min(kg, room);
+            if (Items.LightestKg(fuel, r) > room + 1e-9) continue;
+            double put = Items.WouldMoveKg(fuel, r, kg, room);
             if (put > 0) return new FuelToAdd(r, put);
         }
         return null;
@@ -1081,7 +1073,7 @@ public static class Fire
     {
         var agent = world.Agent(a.Who);
         var gained = new Inventory();
-        Items.Add(gained, Resource.Charcoal, CollectCharcoal(world.Fires[PitAt(world, agent.Tile)!.Value]));
+        Items.AddKg(gained, Resource.Charcoal, CollectCharcoal(world.Fires[PitAt(world, agent.Tile)!.Value]));
         Items.ReceiveAndTell(world, agent, gained, events);
         return null;
     }

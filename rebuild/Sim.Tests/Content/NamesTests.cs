@@ -33,9 +33,9 @@ public class NamesTests
     [InlineData(Resource.Stone, 0.9, 3, "3 stones")]
     [InlineData(Resource.Stone, 0.3, 1, "1 stone")]
     [InlineData(Resource.PineBranch, 2.5, 1, "1 pine branch")]
-    [InlineData(Resource.PlantFiber, 0.12, 0, "120 g plant fibre")]
-    [InlineData(Resource.PlantFiber, 1.2, 0, "1.2 kg plant fibre")]
-    [InlineData(Resource.PlantFiber, 0.4996, 0, "0.5 kg plant fibre")]
+    [InlineData(Resource.Tallow, 0.12, 0, "120 g tallow")]
+    [InlineData(Resource.Tallow, 1.2, 0, "1.2 kg tallow")]
+    [InlineData(Resource.Tallow, 0.4996, 0, "0.5 kg tallow")]
     public void AnAmount_IsACountOrAWeight_ByTheResourcesForm(Resource r, double kg, int pieces, string words) =>
         Assert.Equal(words, Names.Amount(r, kg, pieces));
 
@@ -127,7 +127,7 @@ public class NamesTests
         var waste = Outcomes.Parse("fail:waste_material:Stone:1=.2").Single();
         Assert.Equal("Fails: one stone is wasted", waste.Words);
         Assert.Equal("Fails: 2 hide strips are wasted", Outcomes.Parse("fail:waste_material:HideStrip:2=.2").Single().Words);
-        Assert.Equal("Done, but 33% of the plant fibre is left over", Outcomes.Parse("succeed:save_material:PlantFiber:0.33=.1").Single().Words);
+        Assert.Equal("Done, but 33% of the pine resin is left over", Outcomes.Parse("succeed:save_material:PineResin:0.33=.1").Single().Words);
         var cut = Outcomes.Parse("succeed:injury:LeftArm|RightArm:0.03=.05");
         Assert.Equal(["Done, but you cut your left arm", "Done, but you cut your right arm"], cut.Select(o => o.Words));
         Assert.Equal("Fails: the striking tool loses 2 uses", Outcomes.Parse("fail:break_tool:Striking:2=.02").Single().Words);

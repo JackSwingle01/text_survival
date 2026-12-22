@@ -1020,12 +1020,15 @@ public static class Work
                                         s.Finds.Add(new Find(world.Minute, r, kg * yieldFactor));
                                         continue;
                                     }
-                                    int pieces = (int)Math.Floor(yieldFactor); // the factor counts pieces, never sizes them
-                                    if (pieceRng.NextDouble() < yieldFactor - pieces) pieces++;
-                                    for (int i = 0; i < pieces; i++)
+                                    foreach (double pieceKg in Items.Split(r, kg))
                                     {
-                                        Items.AddPiece(got, r, kg, Wetness.Effects(Ground.FoundWater(world, agent.Tile, r, kg)));
-                                        s.Finds.Add(new Find(world.Minute, r, kg));
+                                        int pieces = (int)Math.Floor(yieldFactor); // the factor counts pieces, never sizes them
+                                        if (pieceRng.NextDouble() < yieldFactor - pieces) pieces++;
+                                        for (int i = 0; i < pieces; i++)
+                                        {
+                                            Items.AddPiece(got, r, pieceKg, Wetness.Effects(Ground.FoundWater(world, agent.Tile, r, pieceKg)));
+                                            s.Finds.Add(new Find(world.Minute, r, pieceKg));
+                                        }
                                     }
                                 }
                                 Keep(world, agent, s, got, events);

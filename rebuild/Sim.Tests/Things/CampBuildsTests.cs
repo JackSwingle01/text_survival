@@ -85,9 +85,9 @@ public class CampBuildsTests
     {
         var w = Builder(out var tile, out var pack);
         Items.AddPiece(Items.PileAt(w, tile), Resource.Stone, 1.4);
-        Items.Add(pack, Resource.PlantFiber, Items.PackRoomKg(pack) - 1);
+        TestKit.Give(pack, Resource.PlantFiber, Items.PackRoomKg(pack) - 1);
         Assert.StartsWith("no room in your pack for the stone", Making.Refusal(w, new Make(P, "crude_edge"))!.Reason);
-        Items.Take(pack, Resource.PlantFiber, 1);
+        TestKit.Remove(pack, Resource.PlantFiber);
         Assert.Null(Making.Refusal(w, new Make(P, "crude_edge")));
         Sim.Step(w, new Make(P, "crude_edge"), 60);
         Assert.Null(w.Tiles.GetValueOrDefault(tile)?.Pile);
@@ -271,7 +271,7 @@ public class CampBuildsTests
         var w = Builder(out var tile, out var pack);
         w.Fires[new FireId(w.NextFireId++)] = new FireState { Tile = tile, Pit = PitType.Stone };
         pack.Gear.Add(Items.Make("fire_striker"));
-        Items.Add(pack, Resource.BirchBark, 1);
+        TestKit.Give(pack, Resource.BirchBark, 1);
         TestKit.Give(pack, Resource.Stick, 3);
         var strike = new StartFire(P, ToolType.FireStriker, Resource.BirchBark, 0.05, 0.3);
         Assert.Null(Sim.Refusal(w, strike));
@@ -355,9 +355,9 @@ public class CampBuildsTests
     public void Bedding_TakesACuredHide_NotARawOne(string recipe, string bed)
     {
         var w = Builder(out var tile, out var pack);
-        Items.Add(pack, Resource.PlantFiber, 1);
-        Items.Add(pack, Resource.SphagnumMoss, 1.2);
-        Items.Add(pack, Resource.PineNeedles, 0.24);
+        TestKit.GivePieces(pack, Resource.PlantFiber, 11);
+        TestKit.GivePieces(pack, Resource.SphagnumMoss, 8);
+        TestKit.GivePieces(pack, Resource.PineNeedles, 5);
         TestKit.GivePieces(pack, Resource.Hide, 1);
         Assert.StartsWith("you need 1 cured hide", Sim.Step(w, new Make(P, recipe), 60).Reason);
         TestKit.GivePieces(pack, Resource.CuredHide, 1);

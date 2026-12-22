@@ -107,11 +107,11 @@ public class NpcFireTests(ITestOutputHelper output)
         var camp = Map.Of(w).Camp;
         Pit(w, camp);
         var pack = MindOf(npc).Pack;
-        Items.Add(pack, Resource.Tinder, 0.06, [new HeldEffect(EffectKind.Wet, 0.5, false)]);
+        Items.AddKg(pack, Resource.Tinder, 0.06, [new HeldEffect(EffectKind.Wet, 0.5, false)]);
         TestKit.Give(pack, Resource.Stick, 4.7);
         TestKit.Give(pack, Resource.Water, 2);
         var pile = Items.PileAt(w, camp);
-        Items.Add(pile, Resource.Tinder, 0.1);
+        TestKit.Give(pile, Resource.Tinder, 0.1);
         TestKit.Give(pile, Resource.OakBranch, 16);
         npc.Body.CoreTempF = 96.0;
         Assert.Equal(Resource.Tinder, ForecastAtCamp(w, npc, 8).Strike?.Tinder);
@@ -318,7 +318,7 @@ public class NpcFireTests(ITestOutputHelper output)
         var camp = Map.Of(w).Camp;
         NoForageNear(w, camp);
         var pile = Items.PileAt(w, camp);
-        Items.Add(pile, Resource.Tinder, 2, [new HeldEffect(EffectKind.Wet, 1, false)]);
+        Items.AddKg(pile, Resource.Tinder, 2, [new HeldEffect(EffectKind.Wet, 1, false)]);
         TestKit.Give(pile, Resource.Stick, 5);
         Memories.Receipt(w, npc, camp);
         var atCamp = new List<WorldEvent>();

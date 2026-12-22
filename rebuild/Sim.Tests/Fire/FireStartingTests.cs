@@ -99,7 +99,7 @@ public class FireStartingTests
         var r = Recipes.Get("resin_tinder");
         Assert.Empty(r.Tools);
         Assert.Equal(5, r.Minutes);
-        Items.Add(pack, Resource.Tinder, 0.04);
+        TestKit.Give(pack, Resource.Tinder, 0.04);
         Items.Add(pack, Resource.PineResin, 0.01);
         Sim.Step(w, new Make(P, "resin_tinder"), Verbs.UntilDoneMinutes);
         Assert.Equal(0.05, Items.Have(pack, Resource.ResinTinder), 9);
@@ -112,7 +112,7 @@ public class FireStartingTests
         for (int tries = 0; !Sim.Step(w, strike, 1).Events.OfType<FireLit>().Any(); tries++)
         {
             Assert.True(tries < 4, "the striker kept failing");
-            Items.Add(pack, Resource.ResinTinder, Verbs.TinderKg);
+            TestKit.Give(pack, Resource.ResinTinder, Verbs.TinderKg);
         }
         Assert.NotNull(Fire.PitAt(w, w.Agent(P).Tile));
     }
