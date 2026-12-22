@@ -14,3 +14,5 @@ Revised (test `CarcassSpoilingTests.UnderSteadyAir_ACarcasssSpoilingAndHours_Are
 Revised (test three `NpcFireTests` on fetching tinder): a person with a blade and sticks went for tinder → the tests take its blade, as it now shaves some
 Follow-up: whether carried water freezes, and what that blocks: drinking, pouring, melting it back at a fire
 Follow-up: an NPC leaves its fire with no dry tinder in hand: of 12 lone winter ones, two froze carrying 17 wet handfuls they had not dried
+Revised (review): a dried product kept Frozen if it could ever hold water → only if it holds enough now
+Revised (review): an NPC shaved tinder only for warmth → wherever it lights a fire, and the plan counts the minutes

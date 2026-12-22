@@ -13,7 +13,7 @@
 //   again, berries and honey low, nuts and roots near nothing.
 //   spoilingRateFactor: how fast it spoils against raw meat's 1 (effects.json Spoiling), 0 if left out: raw meat, fish
 //   and fat 1, cooked meat and fish slower, berries slow, dried food, nuts, honey and roots never. Starting values.
-//   waterPct: the share of its weight that is water it can lose to ice, dry or not: food, a raw hide, a tea. soaksUpPct: the
+//   waterPct: the share of its weight that is water it can lose to ice, dry or not: food, a raw hide, a tea. soaksUpPerKg: the
 //   water it takes up soaked through, over its own weight: rain, wet snow and wet ground wet it, and it dries (effects.json
 //   Wet). Both 0 if left out: stone, bone, wax, honey. Whatever holds water freezes, slower the more it holds (effects.json
 //   Frozen), but carried water, which does not freeze yet. Starting values, after the measured ones: moss holds ten times its weight, birch bark sheds most of it.
@@ -39,17 +39,17 @@
 //   listed piece by piece: a discrete resource's pieces as listed, a continuous one's summed in order.
 {
  "resources": {
-  "Tinder": { "category": "Fuel", "soaksUpPct": 1, "form": "Discrete", "pieceKg": [0.04, 0.08] },
-  "BirchBark": { "category": "Fuel", "soaksUpPct": 0.35, "form": "Discrete", "pieceKg": [0.04, 0.08] },
-  "ResinTinder": { "category": "Fuel", "soaksUpPct": 0.5, "form": "Discrete", "pieceKg": [0.05, 0.1] },
-  "Stick": { "category": "Fuel", "wood": true, "soaksUpPct": 0.7, "form": "Discrete", "pieceKg": [0.1, 1] },
-  "PineBranch": { "category": "Fuel", "wood": true, "soaksUpPct": 0.7, "form": "Discrete", "pieceKg": [1, 4.4] },
-  "BirchBranch": { "category": "Fuel", "wood": true, "soaksUpPct": 0.7, "form": "Discrete", "pieceKg": [1, 4.4] },
-  "OakBranch": { "category": "Fuel", "wood": true, "soaksUpPct": 0.7, "form": "Discrete", "pieceKg": [1, 4.4] },
-  "PineFirewood": { "category": "Fuel", "wood": true, "soaksUpPct": 0.7, "form": "Discrete", "pieceKg": [1, 4.4] },
-  "BirchFirewood": { "category": "Fuel", "wood": true, "soaksUpPct": 0.7, "form": "Discrete", "pieceKg": [1, 4.4] },
-  "OakFirewood": { "category": "Fuel", "wood": true, "soaksUpPct": 0.7, "form": "Discrete", "pieceKg": [1, 4.4] },
-  "Peat": { "category": "Fuel", "soaksUpPct": 2, "form": "Discrete", "pieceKg": [1, 2] },
+  "Tinder": { "category": "Fuel", "soaksUpPerKg": 1, "form": "Discrete", "pieceKg": [0.04, 0.08] },
+  "BirchBark": { "category": "Fuel", "soaksUpPerKg": 0.35, "form": "Discrete", "pieceKg": [0.04, 0.08] },
+  "ResinTinder": { "category": "Fuel", "soaksUpPerKg": 0.5, "form": "Discrete", "pieceKg": [0.05, 0.1] },
+  "Stick": { "category": "Fuel", "wood": true, "soaksUpPerKg": 0.7, "form": "Discrete", "pieceKg": [0.1, 1] },
+  "PineBranch": { "category": "Fuel", "wood": true, "soaksUpPerKg": 0.7, "form": "Discrete", "pieceKg": [1, 4.4] },
+  "BirchBranch": { "category": "Fuel", "wood": true, "soaksUpPerKg": 0.7, "form": "Discrete", "pieceKg": [1, 4.4] },
+  "OakBranch": { "category": "Fuel", "wood": true, "soaksUpPerKg": 0.7, "form": "Discrete", "pieceKg": [1, 4.4] },
+  "PineFirewood": { "category": "Fuel", "wood": true, "soaksUpPerKg": 0.7, "form": "Discrete", "pieceKg": [1, 4.4] },
+  "BirchFirewood": { "category": "Fuel", "wood": true, "soaksUpPerKg": 0.7, "form": "Discrete", "pieceKg": [1, 4.4] },
+  "OakFirewood": { "category": "Fuel", "wood": true, "soaksUpPerKg": 0.7, "form": "Discrete", "pieceKg": [1, 4.4] },
+  "Peat": { "category": "Fuel", "soaksUpPerKg": 2, "form": "Discrete", "pieceKg": [1, 2] },
   "CookedMeat": { "category": "Food", "waterPct": 0.6, "kcalPerKg": 2500, "scentLevel": 0.5, "spoilingRateFactor": 0.5, "form": "Discrete", "pieceKg": [0.05, 1] },
   // nauseaChance: a meal of it brings nausea this often, fresh; cooking clears it, never its Spoiling's (effects.json Nauseous).
   "RawMeat": { "category": "Food", "waterPct": 0.7, "kcalPerKg": 1500, "scentLevel": 0.6, "spoilingRateFactor": 1, "form": "Discrete", "pieceKg": [0.05, 1], "nauseaChance": 0.03, "eatenRawFrom": "Critical" },
@@ -57,59 +57,59 @@
   "Honey": { "category": "Food", "kcalPerKg": 3000, "scentLevel": 0.1, "form": "Continuous" },
   "Nuts": { "category": "Food", "kcalPerKg": 6000, "scentLevel": 0.02, "form": "Discrete", "pieceKg": [0.015, 0.03] },
   "Roots": { "category": "Food", "waterPct": 0.75, "kcalPerKg": 400, "hydrationMlPerKg": 100, "scentLevel": 0.02, "form": "Discrete", "pieceKg": [0.04, 0.1] },
-  "DriedMeat": { "category": "Food", "soaksUpPct": 1, "kcalPerKg": 3000, "hydrationMlPerKg": -50, "scentLevel": 0.3, "form": "Discrete", "pieceKg": [0.02, 1.5] },
-  "DriedBerries": { "category": "Food", "soaksUpPct": 1, "kcalPerKg": 2500, "scentLevel": 0.05, "form": "Discrete", "pieceKg": [0.015, 0.03] },
+  "DriedMeat": { "category": "Food", "soaksUpPerKg": 1, "kcalPerKg": 3000, "hydrationMlPerKg": -50, "scentLevel": 0.3, "form": "Discrete", "pieceKg": [0.02, 1.5] },
+  "DriedBerries": { "category": "Food", "soaksUpPerKg": 1, "kcalPerKg": 2500, "scentLevel": 0.05, "form": "Discrete", "pieceKg": [0.015, 0.03] },
   "CookedFish": { "category": "Food", "waterPct": 0.65, "kcalPerKg": 1400, "scentLevel": 0.5, "spoilingRateFactor": 0.5, "form": "Discrete", "pieceKg": [0.05, 2] },
   "RawFish": { "category": "Food", "waterPct": 0.75, "kcalPerKg": 1200, "scentLevel": 0.6, "spoilingRateFactor": 1, "form": "Discrete", "pieceKg": [0.05, 2], "eatenRawFrom": "Critical" },
-  "DriedFish": { "category": "Food", "soaksUpPct": 1, "kcalPerKg": 2800, "hydrationMlPerKg": -30, "scentLevel": 0.3, "form": "Discrete", "pieceKg": [0.01, 2] },
+  "DriedFish": { "category": "Food", "soaksUpPerKg": 1, "kcalPerKg": 2800, "hydrationMlPerKg": -30, "scentLevel": 0.3, "form": "Discrete", "pieceKg": [0.01, 2] },
   "Water": { "category": "Water", "hydrationMlPerKg": 1000, "form": "Continuous" },
   "Stone": { "category": "Material", "form": "Discrete", "pieceKg": [0.08, 1.5] },
   "Bone": { "category": "Material", "form": "Discrete", "pieceKg": [0.05, 1.5] },
-  "Hide": { "category": "Material", "waterPct": 0.6, "soaksUpPct": 0.7, "form": "Discrete", "pieceKg": [0.1, 60] },
-  "PlantFiber": { "category": "Material", "soaksUpPct": 1.5, "form": "Discrete", "pieceKg": [0.05, 0.12] },
-  "Sinew": { "category": "Material", "soaksUpPct": 0.7, "form": "Discrete", "pieceKg": [0.05, 0.4] },
+  "Hide": { "category": "Material", "waterPct": 0.6, "soaksUpPerKg": 0.7, "form": "Discrete", "pieceKg": [0.1, 60] },
+  "PlantFiber": { "category": "Material", "soaksUpPerKg": 1.5, "form": "Discrete", "pieceKg": [0.05, 0.12] },
+  "Sinew": { "category": "Material", "soaksUpPerKg": 0.7, "form": "Discrete", "pieceKg": [0.05, 0.4] },
   "Obsidian": { "category": "Material", "form": "Discrete", "pieceKg": [0.05, 0.4] },
   "Flint": { "category": "Material", "form": "Discrete", "pieceKg": [0.05, 0.4] },
   "Pyrite": { "category": "Material", "form": "Discrete", "pieceKg": [0.02, 0.15] },
-  "ScrapedHide": { "category": "Material", "waterPct": 0.6, "soaksUpPct": 0.7, "form": "Discrete", "pieceKg": [0.08, 48] },
-  "CuredHide": { "category": "Material", "soaksUpPct": 0.7, "form": "Discrete", "pieceKg": [0.07, 43.2] },
+  "ScrapedHide": { "category": "Material", "waterPct": 0.6, "soaksUpPerKg": 0.7, "form": "Discrete", "pieceKg": [0.08, 48] },
+  "CuredHide": { "category": "Material", "soaksUpPerKg": 0.7, "form": "Discrete", "pieceKg": [0.07, 43.2] },
   // A cured hide cut in two or three: the lightest cut in three, the heaviest in two.
-  "HideStrip": { "category": "Material", "soaksUpPct": 0.7, "form": "Discrete", "pieceKg": [0.023, 21.6] },
+  "HideStrip": { "category": "Material", "soaksUpPerKg": 0.7, "form": "Discrete", "pieceKg": [0.023, 21.6] },
   "RawFat": { "category": "Material", "waterPct": 0.1, "spoilingRateFactor": 1, "form": "Discrete", "pieceKg": [0.1, 1] },
   "Tallow": { "category": "Material", "form": "Continuous" },
-  "Charcoal": { "category": "Material", "soaksUpPct": 0.5, "form": "Discrete", "pieceKg": [0.03, 0.08] },
-  "Rope": { "category": "Material", "soaksUpPct": 1, "form": "Discrete", "pieceKg": [0.1, 0.4] },
+  "Charcoal": { "category": "Material", "soaksUpPerKg": 0.5, "form": "Discrete", "pieceKg": [0.03, 0.08] },
+  "Rope": { "category": "Material", "soaksUpPerKg": 1, "form": "Discrete", "pieceKg": [0.1, 0.4] },
   "Ivory": { "category": "Material", "form": "Discrete", "pieceKg": [0.5, 2] },
-  "MammothHide": { "category": "Material", "waterPct": 0.6, "soaksUpPct": 0.7, "form": "Discrete", "pieceKg": [1.5, 3] },
-  "ScrapedMammothHide": { "category": "Material", "waterPct": 0.6, "soaksUpPct": 0.7, "form": "Discrete", "pieceKg": [1.2, 2.4] },
-  "CuredMammothHide": { "category": "Material", "soaksUpPct": 0.7, "form": "Discrete", "pieceKg": [1.08, 2.16] },
-  "Feather": { "category": "Material", "soaksUpPct": 0.5, "form": "Discrete", "pieceKg": [0.02, 0.05] },
+  "MammothHide": { "category": "Material", "waterPct": 0.6, "soaksUpPerKg": 0.7, "form": "Discrete", "pieceKg": [1.5, 3] },
+  "ScrapedMammothHide": { "category": "Material", "waterPct": 0.6, "soaksUpPerKg": 0.7, "form": "Discrete", "pieceKg": [1.2, 2.4] },
+  "CuredMammothHide": { "category": "Material", "soaksUpPerKg": 0.7, "form": "Discrete", "pieceKg": [1.08, 2.16] },
+  "Feather": { "category": "Material", "soaksUpPerKg": 0.5, "form": "Discrete", "pieceKg": [0.02, 0.05] },
   "Beeswax": { "category": "Material", "form": "Continuous" },
-  "BirchPolypore": { "category": "Medicine", "waterPct": 0.6, "soaksUpPct": 1, "form": "Discrete", "pieceKg": [0.02, 0.2] },
-  "Chaga": { "category": "Medicine", "soaksUpPct": 0.5, "form": "Discrete", "pieceKg": [0.02, 0.2] },
+  "BirchPolypore": { "category": "Medicine", "waterPct": 0.6, "soaksUpPerKg": 1, "form": "Discrete", "pieceKg": [0.02, 0.2] },
+  "Chaga": { "category": "Medicine", "soaksUpPerKg": 0.5, "form": "Discrete", "pieceKg": [0.02, 0.2] },
   // A dressing (Remedies): stanchLevel is the share of its injury's bleeding it stops at once; dressedHours how long
   // it stays on (wet, it wears twice as fast unless staysOnWhenWet); doseKg what one use takes of a continuous remedy.
   // A cleanser states cleanseLevel, the infection it takes off at once. While dressed, a wound's infection stops
   // building, or builds at infectionFactor of its undressed rate (the fibre wrap). Starting strengths, tuned later
   // (treatment spec, "Remedies").
-  "Amadou": { "category": "Medicine", "soaksUpPct": 3, "form": "Discrete", "pieceKg": [0.025, 0.05], "dressing": { "stanchLevel": 0.4, "dressedHours": 0 } },
+  "Amadou": { "category": "Medicine", "soaksUpPerKg": 3, "form": "Discrete", "pieceKg": [0.025, 0.05], "dressing": { "stanchLevel": 0.4, "dressedHours": 0 } },
   "RoseHip": { "category": "Medicine", "waterPct": 0.6, "form": "Discrete", "pieceKg": [0.02, 0.04] },
   // Draughts (Remedies), drunk or chewed in a minute, acting on the whole body: severityDeltas are added at once to
   // effects the body has; gives leaves each effect named at least at that severity for at least those hours;
   // drinkMl is the water it counts as. One dose is doseKg of a continuous one, or a piece. Starting values, tuned later.
   "JuniperBerry": { "category": "Medicine", "waterPct": 0.4, "form": "Discrete", "pieceKg": [0.02, 0.04], "draught": { "severityDeltas": { "Nauseous": -0.3 } } },
   // Chewed: half the tea's strength for half its hours.
-  "WillowBark": { "category": "Medicine", "waterPct": 0.5, "soaksUpPct": 0.7, "form": "Discrete", "pieceKg": [0.04, 0.08], "draught": { "gives": { "Eased": { "severity": 0.5, "hours": 3 } } } },
+  "WillowBark": { "category": "Medicine", "waterPct": 0.5, "soaksUpPerKg": 0.7, "form": "Discrete", "pieceKg": [0.04, 0.08], "draught": { "gives": { "Eased": { "severity": 0.5, "hours": 3 } } } },
   // Chewed: the tea's soothing for half its hours.
-  "PineNeedles": { "category": "Medicine", "waterPct": 0.5, "soaksUpPct": 0.5, "form": "Discrete", "pieceKg": [0.03, 0.06], "draught": { "gives": { "Soothed": { "severity": 1, "hours": 6 } } } },
+  "PineNeedles": { "category": "Medicine", "waterPct": 0.5, "soaksUpPerKg": 0.5, "form": "Discrete", "pieceKg": [0.03, 0.06], "draught": { "gives": { "Soothed": { "severity": 1, "hours": 6 } } } },
   "PineResin": { "category": "Medicine", "form": "Continuous", "dressing": { "stanchLevel": 0, "cleanseLevel": 0.1, "dressedHours": 0, "doseKg": 0.02 } },
-  "Usnea": { "category": "Medicine", "soaksUpPct": 2.5, "form": "Discrete", "pieceKg": [0.025, 0.05], "dressing": { "stanchLevel": 0, "cleanseLevel": 0.15, "dressedHours": 0 } },
-  "SphagnumMoss": { "category": "Medicine", "soaksUpPct": 10, "form": "Discrete", "pieceKg": [0.1, 0.2], "dressing": { "stanchLevel": 0.3, "dressedHours": 6 } },
+  "Usnea": { "category": "Medicine", "soaksUpPerKg": 2.5, "form": "Discrete", "pieceKg": [0.025, 0.05], "dressing": { "stanchLevel": 0, "cleanseLevel": 0.15, "dressedHours": 0 } },
+  "SphagnumMoss": { "category": "Medicine", "soaksUpPerKg": 10, "form": "Discrete", "pieceKg": [0.1, 0.2], "dressing": { "stanchLevel": 0.3, "dressedHours": 6 } },
   // Each made remedy is all its makings: a piece weighs what went in.
-  "FibreWrap": { "category": "Medicine", "soaksUpPct": 1.5, "form": "Discrete", "pieceKg": [0.05, 0.12], "dressing": { "stanchLevel": 0.3, "dressedHours": 12, "infectionFactor": 0.5 } },
-  "PolyporePoultice": { "category": "Medicine", "waterPct": 0.6, "soaksUpPct": 1, "form": "Discrete", "pieceKg": [0.02, 0.2], "dressing": { "stanchLevel": 0.5, "dressedHours": 12 } },
-  "MossBandage": { "category": "Medicine", "soaksUpPct": 8, "form": "Discrete", "pieceKg": [0.15, 0.32], "dressing": { "stanchLevel": 0.6, "dressedHours": 24 } },
-  "SealedBandage": { "category": "Medicine", "soaksUpPct": 1, "form": "Discrete", "pieceKg": [0.2, 0.37], "dressing": { "stanchLevel": 0.8, "dressedHours": 48, "staysOnWhenWet": true } },
+  "FibreWrap": { "category": "Medicine", "soaksUpPerKg": 1.5, "form": "Discrete", "pieceKg": [0.05, 0.12], "dressing": { "stanchLevel": 0.3, "dressedHours": 12, "infectionFactor": 0.5 } },
+  "PolyporePoultice": { "category": "Medicine", "waterPct": 0.6, "soaksUpPerKg": 1, "form": "Discrete", "pieceKg": [0.02, 0.2], "dressing": { "stanchLevel": 0.5, "dressedHours": 12 } },
+  "MossBandage": { "category": "Medicine", "soaksUpPerKg": 8, "form": "Discrete", "pieceKg": [0.15, 0.32], "dressing": { "stanchLevel": 0.6, "dressedHours": 24 } },
+  "SealedBandage": { "category": "Medicine", "soaksUpPerKg": 1, "form": "Discrete", "pieceKg": [0.2, 0.37], "dressing": { "stanchLevel": 0.8, "dressedHours": 48, "staysOnWhenWet": true } },
   // Cleansers: 50 g of usnea or resin worked into a piece of raw fat.
   "UsneaPoultice": { "category": "Medicine", "waterPct": 0.1, "form": "Discrete", "pieceKg": [0.125, 1.05], "dressing": { "stanchLevel": 0, "cleanseLevel": 0.4, "dressedHours": 12 } },
   "ResinSeal": { "category": "Medicine", "waterPct": 0.1, "form": "Discrete", "pieceKg": [0.15, 1.05], "dressing": { "stanchLevel": 0, "cleanseLevel": 0.3, "dressedHours": 48 } },

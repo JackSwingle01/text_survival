@@ -52,7 +52,7 @@ public static class Wetness
 
     public static ItemWater ItemNext(ItemWater water, StandingExposure e, int minutes, Resource r, double kg)
     {
-        double wet = Items.Resources[r].SoaksUpPct > 0 ? ItemNext(water.WetLevel, e, minutes, PaceFactor(r, kg), water.FrozenLevel) : 0;
+        double wet = Items.Resources[r].SoaksUpPerKg > 0 ? ItemNext(water.WetLevel, e, minutes, PaceFactor(r, kg), water.FrozenLevel) : 0;
         return ItemWater.Of(r, wet, water.FrozenLevel + ItemEffects.FreezingPerMinute(r, kg, water.WetLevel, e) * minutes);
     }
 

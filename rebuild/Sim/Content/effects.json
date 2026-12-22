@@ -35,7 +35,7 @@
  "Hyperthermia": { "severityPerHour": -0.5, "treatmentAboveSeverity": null, "bodyFunctions": { "Consciousness": -0.5, "Moving": -0.3, "Blood": -0.2 }, "holders": ["Body"] },
  // A signal only: the cooling and water it costs live in the heat balance, which can see the clothing.
  "Sweating": { "severityPerHour": -2, "treatmentAboveSeverity": null, "holders": ["Body"] },
- // Severity IS the stored wetness; the survival tick sets it on a body, the item step on a thing (items.json soaksUpPct),
+ // Severity IS the stored wetness; the survival tick sets it on a body, the item step on a thing (items.json soaksUpPerKg),
  // both by one drying rule (Wetness). On a thing (item effects spec, "Wet"), starting values: tinderLightsBelowLevel,
  // tinder this wet or wetter takes no spark; workedBelowLevel, a hide this wet or wetter is not scraped and does not
  // cure; heartDryBelowLevel, wood this wet or wetter is wet to its heart, and shaves to no dry tinder;

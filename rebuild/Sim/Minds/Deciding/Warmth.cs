@@ -36,12 +36,15 @@ internal sealed partial class Deciding
         double shortHours = Math.Max(hoursWanted - RememberedLeftAt(site) - forecast.Hours, 1.0 / 60);
         bool burnsMeanwhile = lit && Weather.IsDarkOut(world, world.Minute);
         var reqs = new List<Req>();
+        double shavingMinutes = 0;
         foreach (var need in forecast.Missing)
             switch (need.Kind)
             {
                 case FireNeedKind.Starter or FireNeedKind.Tinder when lit: break;
                 case FireNeedKind.Starter: return Impossible(site, "a fire starter");
-                case FireNeedKind.Tinder when ShavesAt(site, need): break;
+                case FireNeedKind.Tinder when ShavesAt(site, need):
+                    shavingMinutes = ShavingFor(need)!.Minutes;
+                    break;
                 case FireNeedKind.Tinder:
                     double odds = Math.Max(LeastStrikePct, Starter is ToolType tool ? Fire.StartOdds(world, agent, tool, Fire.TinderToStrike(pack)).TotalPct : 0);
                     reqs.Add(NeedReq(need, need.Kg * Math.Clamp(StrikesPerFire / odds, MinStrikes, MaxStrikes), 0));
@@ -57,7 +60,9 @@ internal sealed partial class Deciding
             if (!onPile && refused.Missing is MissingResource m) reqs.Add(Of(m));
         }
         if (!lit && forecast.Strike == null && forecast.Missing.Count == 0) return Impossible(site, "room to strike a fire");
-        return Build(site, reqs);
+        var plan = Build(site, reqs);
+        plan.ForecastMinutes += shavingMinutes;
+        return plan;
     }
 
     (StartFire Act, Refusal? Refused)? StrikeHere(FireForecast forecast) =>
@@ -117,7 +122,7 @@ internal sealed partial class Deciding
             && missing.FirstOrDefault(n => n.Kind == FireNeedKind.Tinder) is { } need && ShavingFor(need) is { } r && Allowed<Make>(m => MakesIt(m, r.Id)) is { } make
             ? new(make, Verbs.UntilDoneMinutes, r.Minutes) : null;
 
-    Next? Light(double hoursWanted) => AtFireSite ? Strike(hoursWanted) : null;
+    Next? Light(double hoursWanted) => AtFireSite ? ShaveTinder(hoursWanted) ?? Strike(hoursWanted) : null;
 
     /// No fire lit here: struck when the forecast lacks nothing, or, cold, gives any hours; tinder on the pile taken first.
     Next? Strike(double hoursWanted)

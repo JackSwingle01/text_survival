@@ -734,7 +734,7 @@ public static partial class Content
             if (def.Category is not (ResourceCategory.Food or ResourceCategory.Water) && (def.KcalPerKg != 0 || def.HydrationMlPerKg != 0))
                 yield return $"items.json: {r} is not food or water and gives kcal or water";
             if (def.KcalPerKg < 0) yield return $"items.json: {r} kcalPerKg {def.KcalPerKg}";
-            if (def.WaterPct is < 0 or > 1 || def.SoaksUpPct < 0) yield return $"items.json: {r} waterPct {def.WaterPct} is not in 0-1, or soaksUpPct {def.SoaksUpPct} is below 0";
+            if (def.WaterPct is < 0 or > 1 || def.SoaksUpPerKg < 0) yield return $"items.json: {r} waterPct {def.WaterPct} is not in 0-1, or soaksUpPerKg {def.SoaksUpPerKg} is below 0";
             if (def.Form == null) yield return $"items.json: {r} is neither discrete nor continuous (form)";
             else if (def.Discrete && !(def.PieceKg is { Min: > 0 } range && range.Min <= range.Max))
                 yield return $"items.json: discrete {r} needs pieceKg [min, max], above 0";

@@ -29,8 +29,8 @@ public readonly record struct LitterWet(double StickLevel, double LogLevel, doub
     {
         var def = Items.Resources[r];
         double stickPct = Math.Clamp((Wetness.PaceFactor(r, kg) - LogPaceFactor) / (1 - LogPaceFactor), 0, 1);
-        double wet = def.SoaksUpPct > 0 ? LogLevel + (StickLevel - LogLevel) * stickPct : 0, woodFrozen = LogFrozenLevel + (StickFrozenLevel - LogFrozenLevel) * stickPct;
-        if (def.SoaksUpPct > 0 && ground.SnowDepthM > BuriedAtDepthM && wet < SnowClingLevel) (wet, woodFrozen) = (SnowClingLevel, 1);
+        double wet = def.SoaksUpPerKg > 0 ? LogLevel + (StickLevel - LogLevel) * stickPct : 0, woodFrozen = LogFrozenLevel + (StickFrozenLevel - LogFrozenLevel) * stickPct;
+        if (def.SoaksUpPerKg > 0 && ground.SnowDepthM > BuriedAtDepthM && wet < SnowClingLevel) (wet, woodFrozen) = (SnowClingLevel, 1);
         double ownPct = def.WaterPct > 0 ? def.WaterPct / def.WaterAt(wet) : 0;
         return ItemWater.Of(r, wet, woodFrozen + (MoistFrozenLevel - woodFrozen) * ownPct);
     }

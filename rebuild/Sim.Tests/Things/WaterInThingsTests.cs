@@ -62,6 +62,15 @@ public class WaterInThingsTests
         Assert.True(kcal - w.Agent(P).Body.CaloriesKcal >= ItemEffects.Freezing.EatKcalPerKg * 0.3);
     }
 
+    [Theory]
+    [InlineData(Resource.DriedMeat)]
+    [InlineData(Resource.CuredHide)]
+    public void WhatDriesWhileFrozen_ComesOffTheRackThawed_WithNoWaterLeftToBeIce(Resource made)
+    {
+        Assert.Null(ItemEffects.MadeFrom([new(EffectKind.Frozen, 1, false)], made, heated: false));
+        Assert.NotNull(ItemEffects.MadeFrom(Wetness.Effects(new(0.6, 1)), made, heated: false));
+    }
+
     /// decisions/2026-12-22-anything-holding-water-freezes.md
     [Fact]
     public void CarriedWater_DoesNotFreezeYet() => Assert.Equal(default, After(default, Frost, 12 * 60, Resource.Water, 1));

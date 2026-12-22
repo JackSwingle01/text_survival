@@ -77,7 +77,7 @@ public static class ItemEffects
         bool spoils = def.SpoilingRateFactor > 0 && Effects.Severity(effects, EffectKind.Spoiling) < 1;
         bool fades = effects.Any(e => Effects.SeverityPerHour(e.Kind) != 0);
         double wet = Effects.Severity(effects, EffectKind.Wet);
-        bool wets = def.SoaksUpPct > 0 && (wet > 0 || !packed && Wetness.ItemWettingPerMinute(where()) > 0);
+        bool wets = def.SoaksUpPerKg > 0 && (wet > 0 || !packed && Wetness.ItemWettingPerMinute(where()) > 0);
         if (def.WaterPct <= 0 && !spoils && !fades && !wets) return null;
         var here = where();
         var water = Wetness.ItemNext(new(wet, Effects.Severity(effects, EffectKind.Frozen)), here, 1, r, kg);
@@ -114,7 +114,7 @@ public static class ItemEffects
     /// What of a thing's effects what is made of it can hold too; heat thaws it, and clears Stagnant, as boiling would.
     public static HeldEffect[]? MadeFrom(HeldEffect[]? input, Resource made, bool heated) =>
         input == null ? null : EffectsOrNull(input.Where(e =>
-            !(heated && (e.Kind is EffectKind.Frozen or EffectKind.Stagnant)) && (e.Kind != EffectKind.Frozen || Items.Resources[made].WaterAt(1) > 0)));
+            !(heated && (e.Kind is EffectKind.Frozen or EffectKind.Stagnant)) && (e.Kind != EffectKind.Frozen || Freezes(made, Effects.Severity(input, EffectKind.Wet)))));
 
     public static HeldEffect[] CutFrom(HeldEffect[] carcass, Resource r)
     {

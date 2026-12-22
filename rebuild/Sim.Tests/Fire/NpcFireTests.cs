@@ -179,6 +179,22 @@ public class NpcFireTests(ITestOutputHelper output)
         Assert.Contains(events, e => e is FireLit lit && lit.By == npc.Id);
     }
 
+    /// Thirsty and not cold, with snow about: the fire that melts it wants tinder as much as one for warmth does.
+    [Fact]
+    public void ThirstyByDay_ItShavesTinderForAFireToMeltSnowOn()
+    {
+        var (w, npc) = Alone(-10);
+        NoForageNear(w, npc.Tile);
+        TestKit.EditGround(w, npc.Tile, (g, sub) => new Ground.Column(g, sub).AddSnow(0.3 / Ground.FreshSnowDepthM(1)));
+        var pack = MindOf(npc).Pack;
+        pack.Gear.Add(Items.Make("flint_knife"));
+        Items.AddKg(pack, Resource.Stick, 3, [new HeldEffect(EffectKind.Wet, 0.35, false)]);
+        npc.Body.HydrationMl = 0.15 * Body.MaxHydrationMl;
+        var (a, _) = DecideAfterPacking(w, npc);
+        Assert.Equal("shaved_tinder", Assert.IsType<Make>(a).Recipe);
+        Assert.Equal(Goal.Water, MindOf(npc).Plan?.Goal);
+    }
+
     /// Away from camp by night, the blade it carries and the sticks it remembers there make a fire at camp worth going back for.
     [Fact]
     public void TheSticksOnTheCampPile_CountAsTinderFromAfar()
