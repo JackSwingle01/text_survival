@@ -32,7 +32,7 @@ export function feelOf(v, { walking = false } = {}) {
     cold = 1 - (1 - c) ** 2;
   const fireF = v.feels.terms.find((t) => t.name === 'Fire')?.deltaF ?? 0;
   // the glow is relief, so it fades as the air without the fire is mild, and is none while the body is too hot
-  const overheated = severity(v, 'Sweating') > 0 || severity(v, 'Hyperthermia') > 0;
+  const overheated = severity(v, 'Sweating') > 0 || severity(v, 'Overheated') > 0;
   const warm = overheated ? 0 : clamp(fireF / FULL_WARMTH_F) * smooth(MILD_F, COLD_AIR_F, v.feels.totalF - fireF);
   const shiver = severity(v, 'Shivering'),
     severe = smooth(0, 0.5, severity(v, 'Hypothermic'));

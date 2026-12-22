@@ -80,7 +80,7 @@ test('a fire on a mild day gives no glow, and none while sweating or overheated'
   assert.ok(feelOf(view({ fireF: 20, withoutFireF: 60 })).warm < 0.01);
   assert.equal(feelOf(view({ core: 94, fireF: 20, withoutFireF: 30 })).warm, 1);
   assert.equal(feelOf(view({ fireF: 20, effects: [['Sweating', 0.3]] })).warm, 0);
-  assert.equal(feelOf(view({ fireF: 20, effects: [['Hyperthermia', 0.3]] })).warm, 0);
+  assert.equal(feelOf(view({ fireF: 20, effects: [['Overheated', 0.3]] })).warm, 0);
 });
 
 test('blood lost shows from 2% and is full at half; it quickens the heart', () => {
