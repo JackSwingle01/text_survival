@@ -11,6 +11,7 @@
 40 rebuild/Sim/Core/Verbs/Verb.cs
 25 rebuild/Sim/Core/World.cs
 20 rebuild/Sim/Core/WorldEvent.cs
+18 rebuild/Sim/Fire/FireState.cs
 18 rebuild/Sim/Land/Tracks.cs
 20 rebuild/Sim/Land/Trip.cs
 11 rebuild/Sim/Land/Weather.cs
