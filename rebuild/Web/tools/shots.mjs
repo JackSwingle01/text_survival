@@ -1444,6 +1444,37 @@ const SCENES = [
     ],
   },
   {
+    // A walk by key puts the picked tile and its sheet away, so the camera only follows the walker.
+    scene: 'walkaway',
+    scenario: null,
+    desktop: true,
+    steps: [
+      ['pick a tile and open its sheet', ['tile', 3]],
+      ['walk a step away', ['key', 'ArrowDown']],
+      ['and another', ['key', 'ArrowDown']],
+      [
+        'and a third',
+        ['key', 'ArrowDown'],
+        ['until', '!window.ui.S.busy && !window.ui.S.selected && !window.ui.S.drawer'],
+      ],
+    ],
+  },
+  {
+    // A refused walk changes nothing: west of the camp, a step on, the mountains are in the way.
+    scene: 'walkrefused',
+    scenario: null,
+    desktop: true,
+    steps: [
+      ['walk up to the mountains', ['key', 'ArrowLeft']],
+      ['pick a tile beyond and open its sheet', ['tile', 3]],
+      [
+        'walk into them',
+        ['key', 'ArrowLeft'],
+        ['until', `window.ui.S.selected && window.ui.S.drawer?.kind === 'place'`],
+      ],
+    ],
+  },
+  {
     scene: 'keys',
     desktop: true,
     steps: [

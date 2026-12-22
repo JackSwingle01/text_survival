@@ -296,6 +296,11 @@ async function run(id, extra = {}, taken = null) {
     return;
   }
   S.trip = null;
+  if (verb.kind === 'walk') {
+    // a tile still picked would draw the camera back off the walker once the walk lands
+    S.selected = null;
+    if (S.drawer?.kind === 'place') S.drawer = null;
+  }
   // A strike from the fire popup plays its bar from the click: the sim's minute answers at once, and the
   // bar runs on to where that answer lands it.
   const strikeShow = verb.kind === 'fire' && S.drawer?.kind === 'fire' && S.strikeMs > 0;
