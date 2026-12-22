@@ -93,8 +93,8 @@ internal sealed partial class Deciding
         var (r, kg) = StockableKg().Keys.Where(r => !keep.Contains(r) && SpareKg(r) > DustKg)
             .Select(r => (r, Kg: Items.WouldMoveKg(pack, r, SpareKg(r)))).OrderByDescending(x => x.Kg).ThenBy(x => x.r).FirstOrDefault();
         if (kg <= DustKg) return null;
-        var pieces = Fire.IsTinder(r) ? Wettest(r, kg) : null;
-        return Allowed<PutDown>(p => p.Resource == r && p.Into == null, p => p with { Kg = kg, Pieces = pieces }) is { } put ? new(put, 1, 1) : null;
+        var pieces = Fire.IsTinder(r) ? Wettest(r, SpareKg(r)) : null;
+        return Allowed<PutDown>(p => p.Resource == r && p.Into == null, p => p with { Kg = pieces?.SumKg() ?? kg, Pieces = pieces }) is { } put ? new(put, 1, 1) : null;
     }
 
     /// Up to kg of tinder and at least a piece, the wettest first: what is kept is what lights.
