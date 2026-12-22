@@ -71,10 +71,6 @@ public class WaterInThingsTests
         Assert.NotNull(ItemEffects.MadeFrom(Wetness.Effects(new(0.6, 1)), made, heated: false));
     }
 
-    /// decisions/2026-12-22-anything-holding-water-freezes.md
-    [Fact]
-    public void CarriedWater_DoesNotFreezeYet() => Assert.Equal(default, After(default, Frost, 12 * 60, Resource.Water, 1));
-
     [Fact]
     public void Moss_FoundInAThawedBog_ComesUpWet_AndAStoneDoesNot()
     {

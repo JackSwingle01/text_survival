@@ -55,7 +55,7 @@ public static class Verbs
                 if (Fire.PitAt(world, agent.Tile) == null) tile.Add(("Start a fire", Light(world, who, pack, PitType.Open), 1));
                 if (Items.Tool(pack, ToolType.Torch) != null) tile.Add(("Light a torch", new LightTorch(who), 1));
             }
-            if (Feeding.WaterHere(world, agent)) tile.Add(("Drink", new Drink(who), Work.DrinkMinutes));
+            if (Feeding.WaterHere(world, agent)) tile.Add(("Drink", new Drink(who), Work.DrinkMinutesFor(world, agent, new Drink(who))));
             if (pack != null && Work.WashWouldHelp(agent.Body)) tile.Add(("Wash", new Wash(who), Work.WashMinutes));
             if (SmallGame.GroundAt(world, agent.Tile) != null) tile.Add(("Hunt small game", new HuntSmallGame(who), ForageMinutes));
             return new(world, agent, tile);

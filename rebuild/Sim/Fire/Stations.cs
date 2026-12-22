@@ -447,15 +447,19 @@ public static class Stations
     }
 
     /// Water waiting at the stations here that this person may take: drunk from where it stands, with no container.
-    public static double WaterHereKg(World world, Agent agent) =>
-        On(world, agent.Tile).Where(x => Conditions.Refusal(world, agent.Id, x.Feature) == null).Sum(x => Items.Have(x.State.Ready, Resource.Water));
+    public static double WaterHereKg(World world, Agent agent) => WithWater(world, agent).Sum(x => Items.Have(x.State.Ready, Resource.Water));
+
+    public static double LiquidWaterHereKg(World world, Agent agent) => WithWater(world, agent).Sum(x => ItemEffects.LiquidWaterKg(x.State.Ready));
+
+    static IEnumerable<(LocationFeature Feature, StationState State)> WithWater(World world, Agent agent) =>
+        On(world, agent.Tile).Where(x => Items.Have(x.State.Ready, Resource.Water) > 0 && Conditions.Refusal(world, agent.Id, x.Feature) == null);
 
     internal static double DrinkWater(World world, Agent agent, double kg)
     {
         double drunk = 0;
-        foreach (var (feature, s) in On(world, agent.Tile).Where(x => Conditions.Refusal(world, agent.Id, x.Feature) == null).ToList())
+        foreach (var (feature, s) in WithWater(world, agent).OrderBy(x => ItemEffects.FrozenKg(x.State.Ready, Resource.Water)).ToList())
         {
-            drunk += Items.Take(s.Ready, Resource.Water, Math.Min(kg - drunk, Items.Have(s.Ready, Resource.Water)));
+            drunk += ItemEffects.TakeWater(s.Ready, Math.Min(kg - drunk, Items.Have(s.Ready, Resource.Water))).Kg;
             if (feature.Kind == LocationFeatureKind.Fire && Empty(s)) world.Stations.Remove(new FireId(feature.Index));
         }
         return drunk;

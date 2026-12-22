@@ -16,7 +16,7 @@
 //   waterPct: the share of its weight that is water it can lose to ice, dry or not: food, a raw hide, a tea. soaksUpPerKg: the
 //   water it takes up soaked through, over its own weight: rain, wet snow and wet ground wet it, and it dries (effects.json
 //   Wet). Both 0 if left out: stone, bone, wax, honey. Whatever holds water freezes, slower the more it holds (effects.json
-//   Frozen), but carried water, which does not freeze yet. Starting values, after the measured ones: moss holds ten times its weight, birch bark sheds most of it.
+//   Frozen). Starting values, after the measured ones: moss holds ten times its weight, birch bark sheds most of it.
 //   wood: solid through, so it wets, dries and freezes by its thickness; what is loose does so all at once. False if left out.
 //   eatenRawFrom, on food a fire cooks: the least food Priority at which someone who cooks eats it raw; below it, it
 //   is food for the fire, not for them. Left out, food is eaten as it comes.
@@ -62,7 +62,7 @@
   "CookedFish": { "category": "Food", "waterPct": 0.65, "kcalPerKg": 1400, "scentLevel": 0.5, "spoilingRateFactor": 0.5, "form": "Discrete", "pieceKg": [0.05, 2] },
   "RawFish": { "category": "Food", "waterPct": 0.75, "kcalPerKg": 1200, "scentLevel": 0.6, "spoilingRateFactor": 1, "form": "Discrete", "pieceKg": [0.05, 2], "eatenRawFrom": "Critical" },
   "DriedFish": { "category": "Food", "soaksUpPerKg": 1, "kcalPerKg": 2800, "hydrationMlPerKg": -30, "scentLevel": 0.3, "form": "Discrete", "pieceKg": [0.01, 2] },
-  "Water": { "category": "Water", "hydrationMlPerKg": 1000, "form": "Continuous" },
+  "Water": { "category": "Water", "hydrationMlPerKg": 1000, "waterPct": 1, "form": "Continuous" },
   "Stone": { "category": "Material", "form": "Discrete", "pieceKg": [0.08, 1.5] },
   "Bone": { "category": "Material", "form": "Discrete", "pieceKg": [0.05, 1.5] },
   "Hide": { "category": "Material", "waterPct": 0.6, "soaksUpPerKg": 0.7, "form": "Discrete", "pieceKg": [0.1, 60] },

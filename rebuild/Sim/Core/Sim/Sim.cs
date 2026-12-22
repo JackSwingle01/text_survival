@@ -332,6 +332,9 @@ public static class Sim
 
     static Hold HoldOf(World world, TileId tile, Activity activity) => Activities.Of(activity).HoldAt(world, tile, activity);
 
+    internal static double FireProximityFactor(World world, Agent agent) =>
+        ActivityOf(agent) is { } doing ? HoldOf(world, agent.Tile, AsLived(agent, doing)).FireProximityFactor : 0;
+
     /// A shelter's heat rides with the fire's radiant heat, so the body withholds it as you warm to a sweat.
     static double FireBonusF(Fire.Warmth warmth, Hold hold) => warmth.PitHeatF * hold.FireProximityFactor + warmth.ShelterHeatF;
 

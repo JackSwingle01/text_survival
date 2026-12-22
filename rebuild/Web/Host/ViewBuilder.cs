@@ -430,15 +430,18 @@ sealed class ViewBuilder(World world, int gen, AgentId? who = null)
         return lines;
     }
 
-    /// Where a drink here comes from, in the order Work drinks it: the water containers, the tile's, then the fire's. Null with none.
+    /// Where a drink here comes from, by what Work would take. Null with none.
     string? WaterSource()
     {
-        if (Items.PackOf(_player) is { } pack && Items.Have(pack, Resource.Water) is var carried and > 0)
-            return $"from {Names.YourWaterContainers(Items.WaterContainers(pack))}, {Names.Measure(Resource.Water, carried)} left";
-        if (Work.HasOpenWater(world, _player.Tile)) return "open water here";
+        if (Items.PackOf(_player) is not { } pack || Work.DrinkTakes(world, _player, pack, Work.MaxDrinkLiters) is not { } drink) return null;
+        string ice = drink.IceKg > 0 ? $"; {Names.Measure(Resource.Water, drink.IceKg)} of the drink is ice" : "";
         double standingM = Ground.Underfoot(world, _player.Tile).DrinkableWaterM;
-        if (standingM >= Work.MinStandingWaterM) return $"standing water, {standingM * 100:0} cm deep";
-        return Stations.WaterHereKg(world, _player) is var atFire and > 0 ? $"the water at the fire, {Names.Measure(Resource.Water, atFire)}" : null;
+        return drink.From switch
+        {
+            Work.DrinksFrom.Pack => $"from {Names.YourWaterContainers(Items.WaterContainers(pack))}, {Names.Measure(Resource.Water, Items.Have(pack, Resource.Water))} left",
+            Work.DrinksFrom.Here => Work.HasOpenWater(world, _player.Tile) ? "open water here" : $"standing water, {standingM * 100:0} cm deep",
+            Work.DrinksFrom.Fire => $"the water at the fire, {Names.Measure(Resource.Water, Stations.WaterHereKg(world, _player))}",
+        } + ice;
     }
 
     /// The forage ground's screen, read off the forage feature's verbs (Verbs.At) and the player's memory.
