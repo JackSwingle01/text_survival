@@ -4,7 +4,7 @@ using static Survival.Tests.Verification.ConservationWorlds;
 
 namespace Survival.Tests.Verification;
 
-/// Law 4: the ground's water ledger (GroundState). At every moment, under any weather and any
+/// Law 4: the ground's water ledger (GroundClassState). At every moment, under any weather and any
 /// chunking of time:
 ///
 ///   WaterAddedM = StoredWaterM + WaterDrainedM + WaterEvaporatedM + WaterOverflowedM
@@ -40,13 +40,13 @@ public class ConservationGroundTests
     static readonly Gen<Scene> Scenes = Gen.Select(Gen.Int[0, Substrates.Length - 1], Gen.Double[0, 1], Ops.Array[1, 40],
         (s, f, ops) => new Scene(s, f, ops));
 
-    static double Accounted(GroundState g, SubstrateProfile sub) =>
+    static double Accounted(GroundClassState g, SubstrateProfile sub) =>
         Ground.StoredWaterM(g, sub) + g.WaterDrainedM + g.WaterEvaporatedM + g.WaterOverflowedM;
 
     /// The old GroundTests tolerance was 1e-6 m; this is tighter, so drift shows long before it matters.
     const double ToleranceM = 1e-9;
 
-    static void Balanced(GroundState g, SubstrateProfile sub, string at)
+    static void Balanced(GroundClassState g, SubstrateProfile sub, string at)
     {
         double leak = g.WaterAddedM - Accounted(g, sub);
         Assert.True(Math.Abs(leak) <= ToleranceM,

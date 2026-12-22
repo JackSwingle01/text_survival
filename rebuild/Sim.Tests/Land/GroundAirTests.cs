@@ -6,11 +6,11 @@ public class GroundAirTests
     static readonly SubstrateProfile Loam = SubstrateProfile.Shore;
     static readonly double HalfFullAt50F = GroundAir.CapacityM(50) / 2;
 
-    static GroundState Wet() => Ground.Baseline(Loam, 0);
+    static GroundClassState Wet() => Ground.Baseline(Loam, 0);
 
-    static double Humidity(GroundState g, double airF) => GroundAir.HumidityLevel(g.AirWaterM!.Value, airF);
+    static double Humidity(GroundClassState g, double airF) => GroundAir.HumidityLevel(g.AirWaterM!.Value, airF);
 
-    static GroundState After(GroundState g, int hours, double airF, double wind, double sun = 0)
+    static GroundClassState After(GroundClassState g, int hours, double airF, double wind, double sun = 0)
     {
         Ground.Advance(g, Loam, hours * 60, TestKit.GroundSky(airF, wind, sun, 0, 0, HalfFullAt50F));
         return g;

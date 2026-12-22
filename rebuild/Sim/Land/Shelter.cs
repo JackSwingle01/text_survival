@@ -36,9 +36,9 @@ public sealed class ShelterState
     /// Snow only: it stood when this clock hour began, so the hour's melt comes at its end.
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool MeltsThisHour { get; set; }
-    /// A find standing: the index of its pool on this tile, which is what it is, whatever it is called.
+    /// Set when it is a find standing. The pool tells which find, whatever it is called.
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public int? FromFind { get; init; }
+    public int? PoolIndex { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Cause? Cause { get; init; }
     /// A discrete material goes in a whole piece at a time: the piece being worked in, and the share of its work left.
@@ -90,10 +90,10 @@ public static class Shelters
 
     static readonly Cause NaturalCause = new(null, Cause.Natural);
 
-    internal static ShelterState Place(World world, TileId tile, ShelterDef def, Gear? tent, Cause cause, int? fromFind = null, Inventory? materials = null)
+    internal static ShelterState Place(World world, TileId tile, ShelterDef def, Gear? tent, Cause cause, int? poolIndex = null, Inventory? materials = null)
     {
         if (world.Shelters.ContainsKey(tile)) throw new InvalidOperationException($"{tile} already has a shelter");
-        var s = New(world, def, tent, cause, fromFind, world.NextShelterId++, materials);
+        var s = New(world, def, tent, cause, poolIndex, world.NextShelterId++, materials);
         world.Shelters[tile] = s;
         // A shelter here for good: the find will never have the tile.
         if (!IsTemporary(s)) world.WaitingShelters.Remove(tile);
@@ -103,7 +103,7 @@ public static class Shelters
     /// A tent comes down when packed and snow melts; everything else stands for good.
     static bool IsTemporary(ShelterState s) => s.Tent != null || Kinds[s.Kind].IsSnow;
 
-    static ShelterState New(World world, ShelterDef def, Gear? tent, Cause cause, int? fromFind, int id, Inventory? materials = null)
+    static ShelterState New(World world, ShelterDef def, Gear? tent, Cause cause, int? poolIndex, int id, Inventory? materials = null)
     {
         var k = Kinds[def.Kind];
         var levels = tent?.TentLevels ?? new ShelterCover(def.Insulation ?? k.Insulation, def.Overhead ?? k.Overhead, def.Wind ?? k.Wind);
@@ -114,7 +114,7 @@ public static class Shelters
             Kind = def.Kind,
             Tent = tent,
             Materials = materials,
-            FromFind = fromFind,
+            PoolIndex = poolIndex,
             Cause = cause,
             InsulationLevel = levels.InsulationLevel,
             OverheadLevel = levels.OverheadLevel,
@@ -140,7 +140,7 @@ public static class Shelters
     }
 
     public static bool ReplacedBy(ShelterState standing, ShelterKind? replaces) =>
-        standing.Kind == replaces && standing.FromFind == null && standing.Materials != null;
+        standing.Kind == replaces && standing.PoolIndex == null && standing.Materials != null;
 
     internal static void TakeDown(World world, Agent by, TileId tile, List<WorldEvent> events)
     {
@@ -158,7 +158,7 @@ public static class Shelters
     public static void Found(World world, PoolId id, ShelterFind find)
     {
         var standing = At(world, id.Tile);
-        if (standing?.FromFind == id.Index) return;
+        if (standing?.PoolIndex == id.Index) return;
         bool building = BuildingShelter(world, id.Tile);
         if (standing == null && !building) Place(world, id.Tile, find.Shelter, null, NaturalCause, id.Index);
         else if (standing == null || IsTemporary(standing)) world.WaitingShelters.TryAdd(id.Tile, id.Index);

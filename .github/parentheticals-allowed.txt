@@ -67,7 +67,7 @@
 9 rebuild/Sim.Tests/Content/NarrationTests.cs
 2 rebuild/Sim.Tests/Core/CoreTests.cs
 4 rebuild/Sim.Tests/Core/DirtyTests.cs
-6 rebuild/Sim.Tests/Core/OddsTests.cs
+5 rebuild/Sim.Tests/Core/OddsTests.cs
 2 rebuild/Sim.Tests/Core/Phase3GateTests.cs
 1 rebuild/Sim.Tests/Core/StepOutcomeTests.cs
 1 rebuild/Sim.Tests/Core/StepRulesTests.cs
@@ -93,14 +93,14 @@
 1 rebuild/Sim.Tests/Kit/TestWorldsTests.cs
 8 rebuild/Sim.Tests/Land/CacheTests.cs
 5 rebuild/Sim.Tests/Land/ConditionsTests.cs
-6 rebuild/Sim.Tests/Land/ConvectionTests.cs
+5 rebuild/Sim.Tests/Land/ConvectionTests.cs
 4 rebuild/Sim.Tests/Land/CrossingPaceTests.cs
 1 rebuild/Sim.Tests/Land/CrossingTests.cs
-9 rebuild/Sim.Tests/Land/ExposureTests.cs
+8 rebuild/Sim.Tests/Land/ExposureTests.cs
 2 rebuild/Sim.Tests/Land/FootingTests.cs
 11 rebuild/Sim.Tests/Land/GroundTests.cs
 1 rebuild/Sim.Tests/Land/LightTests.cs
-5 rebuild/Sim.Tests/Land/ReportTests.cs
+4 rebuild/Sim.Tests/Land/ReportTests.cs
 2 rebuild/Sim.Tests/Land/RouteSearchTests.cs
 7 rebuild/Sim.Tests/Land/SightTests.cs
 1 rebuild/Sim.Tests/Land/SurfaceTests.cs
@@ -130,7 +130,7 @@
 1 rebuild/Sim.Tests/Minds/ProposalTests.cs
 1 rebuild/Sim.Tests/Minds/SettlingTests.cs
 4 rebuild/Sim.Tests/Minds/SignNoticingTests.cs
-6 rebuild/Sim.Tests/Minds/SkillsTests.cs
+4 rebuild/Sim.Tests/Minds/SkillsTests.cs
 2 rebuild/Sim.Tests/Minds/TravellingTests.cs
 2 rebuild/Sim.Tests/Reports/FoodBench.cs
 3 rebuild/Sim.Tests/Reports/FoodBenchReport.cs
@@ -294,7 +294,6 @@
 6 rebuild/Sim/Things/Snares.cs
 14 rebuild/Tools/SimReplay/README.md
 1 rebuild/Tools/SonarConfig/SonarConfig.cs
-1 rebuild/Tools/Tune.Tests/ProgressTests.cs
 1 rebuild/Tools/Tune.Tests/RunTests.cs
 3 rebuild/Tools/Tune/Cmaes.cs
 3 rebuild/Tools/Tune/Program.cs

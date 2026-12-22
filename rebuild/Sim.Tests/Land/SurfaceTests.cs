@@ -127,7 +127,7 @@ public class SurfaceTests
 
     /// States the effects are checked on: the golden weathers on every substrate, slush, crust, and a pond
     /// under several snow layers, frozen and liquid (where adding depths in another order would show).
-    static IEnumerable<(string Label, GroundState State, SubstrateProfile Sub)> States()
+    static IEnumerable<(string Label, GroundClassState State, SubstrateProfile Sub)> States()
     {
         var snow = TestKit.GroundSky(15, 0.2, 0, 0.005 / 60, 0);
         var thaw = TestKit.GroundSky(45, 0.3, 0.5, 0, 0);
@@ -173,7 +173,7 @@ public class SurfaceTests
         yield return ("open-water", deep, TestKit.IceSheet);
     }
 
-    static GroundState Clone(GroundState s) => new()
+    static GroundClassState Clone(GroundClassState s) => new()
     {
         Layers = [.. s.Layers.Select(l => new SurfaceLayer
         {

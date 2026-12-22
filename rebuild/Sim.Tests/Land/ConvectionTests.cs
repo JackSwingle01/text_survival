@@ -2,7 +2,7 @@ using Survival;
 using Xunit;
 using Xunit.Abstractions;
 
-/// Convection past a gale grows with the square root of the wind (decision 2026-11-21), well short of linear at Wind
+/// Convection past a gale grows with the square root of the wind, well short of linear at Wind
 /// Gap's 2.5. The clothing's wind (ClothingWind) is linear up to 1 and continuous at 1. Rebuild (#444): convection
 /// itself is on the square root at every wind, from ISO 9920's still air (WindTests).
 public class ConvectionTests(ITestOutputHelper output)

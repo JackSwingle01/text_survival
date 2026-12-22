@@ -40,7 +40,7 @@ const state = {
   gen: 1,
   follow: true,
   scenario: null,
-  replay: { frames: [], index: 0, playing: null, info: null },
+  replay: { frames: [], index: 0, playing: null },
 };
 
 // ---- the two sides of a scenario, named from its spec ----
@@ -774,25 +774,20 @@ async function replay() {
   if (ticket !== state.ticket) return;
   const info = lines[0],
     frames = lines.slice(1);
-  state.replay = { frames, index: 0, playing: null, info, grid: info.gridSize, sides };
+  state.replay = { frames, index: 0, playing: null, grid: info.gridSize, sides };
   let text = `Generation ${info.gen}, ${info.mean ? 'the mean' : `candidate #${info.candidate}`}, fight ${info.fight} (seed ${info.seed}): ${describe(info.outcome, sides)}.`;
   if (info.matchesRecord === true) text += ' Matches the logged ending.';
   if (info.matchesRecord === false) text += ` Does not match the logged ending (${describe(info.recorded, sides)}).`;
   if (info.mean)
     text += " The mean was never fought during the search: this fight is computed now, on that generation's seeds.";
   setMessage(text, info.matchesRecord === false ? 'refused' : 'ok');
-  $('r-frame').max = Math.max(0, frames.length - 1);
-  if (!frames.length) {
-    clearReplay(info);
-    setArenaState(info.traceNote || 'No rounds were recorded for this fight: only its ending is known.');
-    return;
-  }
+  $('r-frame').max = frames.length - 1;
   setArenaState(null);
   showFrame(0);
 }
 
-function clearReplay(info = null) {
-  state.replay = { frames: [], index: 0, playing: null, info };
+function clearReplay() {
+  state.replay = { frames: [], index: 0, playing: null };
   $('r-frame').max = 0;
   $('r-frame').value = 0;
   $('r-round').textContent = 'round -';

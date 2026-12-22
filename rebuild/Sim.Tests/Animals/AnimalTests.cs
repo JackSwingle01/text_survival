@@ -717,8 +717,7 @@ public class AnimalTests(ITestOutputHelper output)
     [Fact]
     public void ALameAnimal_StaysBehind_AndTheHerdMovesOn()
     {
-        // Review P11: one member that could not walk held a herd of five still for ten days. Each animal
-        // walks on its own legs now: the lame one stays, the rest go on together.
+        // Each animal walks on its own legs: the lame one stays, the rest go on together.
         var w = TestWorlds.New(17);
         var herd = HerdWithALameMember(w, 5);
         var tile = w.Agent(herd).Tile;
@@ -803,7 +802,6 @@ public class AnimalTests(ITestOutputHelper output)
     [Fact]
     public void EveryBody_LivesEveryMinuteOnce_InThePlayersHunt()
     {
-        // Review P9: a herd with one member in the player's fight was frozen, every member of it.
         var w = TestWorlds.New(1);
         var tile = Quiet(w);
         w.Agent(P).Tile = tile;
@@ -823,7 +821,6 @@ public class AnimalTests(ITestOutputHelper output)
     [Fact]
     public void AFledFighter_LivesOnItsOwnMind_WhileThePlayerFightsOn()
     {
-        // Review P9: an NPC that fled the player's fight was frozen until it ended.
         var w = TestWorlds.New(17);
         var camp = Map.Of(w).Camp;
         var wolves = Agents.Spawn(w, Species.Wolf, camp);
@@ -844,7 +841,7 @@ public class AnimalTests(ITestOutputHelper output)
     [Fact]
     public void AnNpcJoiningThePlayersFight_LivesItsJoiningMinuteOnce()
     {
-        // Review P8b: the NPC lived its joining minute on the scheduler and again in the player's round.
+        // Two things could live it: the scheduler, and the player's round.
         var w = TestWorlds.New(17);
         var camp = Map.Of(w).Camp;
         var wolves = Agents.Spawn(w, Species.Wolf, camp);
@@ -909,7 +906,6 @@ public class AnimalTests(ITestOutputHelper output)
     [Fact]
     public void Advance_LivesThePlayersMinutes_AsWaiting()
     {
-        // Review P1: the world ran on and the player stood outside time.
         var w = TestWorlds.New(1);
         var b = w.Agent(P).Body;
         Trace(b);
@@ -918,8 +914,6 @@ public class AnimalTests(ITestOutputHelper output)
         AssertEachLivedOnce([b], 30, "player");
         Assert.True(b.CaloriesKcal < kcal && b.HydrationMl < water);
     }
-
-    // ---- review 2 ----
 
     /// A headless fight's rounds are minutes each body lives once: an animal mends in them as it
     /// bleeds in them, and the minutes are skipped after, so no lived minute goes unmended.

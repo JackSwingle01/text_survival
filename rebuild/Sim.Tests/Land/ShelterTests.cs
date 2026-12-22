@@ -710,7 +710,7 @@ public class ShelterTests
         var (w, tile, pool) = FindTile(Mild);
         Pools.Search(w, w.Agent(P), 1000, []);
         var standing = Shelters.At(w, tile)!;
-        Assert.Equal(pool, standing.FromFind);
+        Assert.Equal(pool, standing.PoolIndex);
         var npc = Npc.Spawn(w, tile);
         string before = System.Text.Json.JsonSerializer.Serialize(w.Shelters) + System.Text.Json.JsonSerializer.Serialize(w.WaitingShelters);
         Pools.Search(w, w.Agent(npc), 1000, []);

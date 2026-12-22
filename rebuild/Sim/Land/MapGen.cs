@@ -6,7 +6,7 @@ namespace Survival;
 /// still on the same stream.
 // Math.Sin/Cos/Pow are libm calls, so seed -> terrain is exact per platform, not across
 // platforms. A save holds no terrain; if saves must move between OSes, swap these for a portable sin.
-static class MapGen
+public static class MapGen
 {
     static readonly (int dx, int dy)[][] SmallShapes = [[(0, 0)], [(0, 0), (1, 0)], [(0, 0), (0, 1)]];
     static readonly (int dx, int dy)[][] MediumShapes =

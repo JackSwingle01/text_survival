@@ -85,7 +85,7 @@ static class TileMenu
 
     static string Away(World w, Agent a, TileId t)
     {
-        int tiles = Math.Abs(t.X - a.Tile.X) + Math.Abs(t.Y - a.Tile.Y);
+        int tiles = MapGen.Manhattan(t, a.Tile);
         return $"{Names.Cap(Names.TerrainOf(Map.Of(w), t, w.Minute))}, {tiles} {(tiles == 1 ? "tile" : "tiles")} {Names.Of(Map.HeadingTo(a.Tile, t))}";
     }
 

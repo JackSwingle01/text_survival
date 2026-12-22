@@ -76,8 +76,7 @@ public class KillChainTests
         throw new InvalidOperationException("no blow landed in 200 tries");
     }
 
-    /// Review: a thrown spear was taken out of the thrower's hands before the aftermath read it, so the
-    /// kill was put down to "the player", not the spear.
+    /// The spear is on the ground by the time the kill is put down to anyone.
     [Fact]
     public void A_ThrownSpear_IsNamedOnTheKill()
     {
@@ -96,7 +95,6 @@ public class KillChainTests
         Assert.Equal(new Cause(P, "the player's wooden spear"), c.Cause);
     }
 
-    /// Review: a side's dead were put down to its first fighter, so an ally's kill was the player's.
     [Fact]
     public void An_AllysKill_IsTheAllys()
     {
@@ -168,7 +166,6 @@ public class KillChainTests
         Assert.Null(c.Wounds);
     }
 
-    /// Review: an animal that bled out after a fight was "its wounds", naming nobody.
     [Fact]
     public void An_AnimalThatBleedsOut_NamesItsHunter()
     {
@@ -227,9 +224,8 @@ public class KillChainTests
         Assert.False(Body.IsAlive(body), "lived ten days");
     }
 
-    /// Review: seed 99's NPC froze carrying six kilograms of fat at a core of 92.5 °F and was said to
-    /// have starved, because its day's calories were gone. The cause is the damage that crossed the line:
-    /// exhaustion is not one, since effects never kill.
+    /// The cause is the damage that crossed the line, however empty the stomach: exhaustion is not one, since
+    /// effects never kill. The body is an NPC's that froze on seed 99.
     [Fact]
     public void A_Death_IsNamedForWhatKilled_NotForAnEmptyStomach()
     {
@@ -330,10 +326,8 @@ public class KillChainTests
         Assert.Equal(RemainsStage.Bones, StageAt(w, camp, stripped.Id));
     }
 
-    /// Review: cutting lowered the flesh left, which aged a two-day-old carcass to bones half-way
-    /// through the butchering; the rot then took the uncut hide and sinew and the cut pieces waiting on
-    /// it, about twenty kilograms, while YieldKg still counted them. Cutting is not stripping: every
-    /// kilogram the carcass yields is in the pack or still waiting on it, and nothing rots uncut.
+    /// Cutting lowers the flesh left, but it is not stripping and ages nothing to bones: every kilogram the
+    /// carcass yields is in the pack or still waiting on it, and nothing rots uncut.
     [Fact]
     public void Butchering_AnOlderCarcass_KeepsEverythingItCut()
     {
@@ -759,7 +753,7 @@ public class KillChainTests
         var m = Map.Of(w);
         var plain = Enumerable.Range(5, m.Width - 10).SelectMany(x => Enumerable.Range(5, m.Height - 10).Select(y => new TileId(x, y)))
             .Where(t => m.TerrainAt(t) == Terrain.Plain && m.SiteAt(t) == null && m.CaveAt(t) == Cave.None && t != m.Camp).Take(2).ToList();
-        static string Json(GroundState g) => System.Text.Json.JsonSerializer.Serialize(g);
+        static string Json(GroundClassState g) => System.Text.Json.JsonSerializer.Serialize(g);
         w.Minute = 4 * 1440 + 7;
         Ground.At(w, plain[0]); // warms the class
         w.Minute = 9 * 1440 + 3;
@@ -777,7 +771,7 @@ public class KillChainTests
     {
         var w = TestWorlds.New(17);
         var m = Map.Of(w);
-        static string Json(GroundState g) => System.Text.Json.JsonSerializer.Serialize(g);
+        static string Json(GroundClassState g) => System.Text.Json.JsonSerializer.Serialize(g);
         foreach (int day in new[] { 3, 40, 150 })
         {
             w.Minute = day * 1440L + 7 * day;

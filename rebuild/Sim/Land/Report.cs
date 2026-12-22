@@ -101,13 +101,13 @@ public static class Report
                                 Invariant($"{tr.Name}: {ts.Felled} felled{(Pools.HasTrees(w, id) ? "" : ", cleared")}"));
                             break;
                         // By the find's pool, not its name: a find can be called what the shelter in its way is.
-                        case ShelterFind sf when w.WaitingShelters.GetValueOrDefault(t, -1) == i && Shelters.At(w, t)?.FromFind != i:
+                        case ShelterFind sf when w.WaitingShelters.GetValueOrDefault(t, -1) == i && Shelters.At(w, t)?.PoolIndex != i:
                             Add(t, "shelter find", FindCategory.Structure, null, $"{sf.Name} ({sf.Shelter.Kind}), found, waiting for the tile");
                             break;
                         case ShelterFind sf when !FoundByAnyone(w, id):
                             Add(t, "shelter find", FindCategory.Structure, null, $"{sf.Name} ({sf.Shelter.Kind}), hidden");
                             break;
-                        case ShelterFind sf when Shelters.At(w, t) is { } other && other.FromFind != i:
+                        case ShelterFind sf when Shelters.At(w, t) is { } other && other.PoolIndex != i:
                             Add(t, "shelter find", FindCategory.Structure, null, $"{sf.Name} ({sf.Shelter.Kind}), found, the {other.Name} stands in its place");
                             break;
                         case ShelterFind: break; // found: standing, the shelter's own row says so
@@ -304,7 +304,7 @@ public static class Report
     public const double MinFuelFireHours = 12;
 
     /// Hours of fire an hour's work here brings in now. By hand: forage and stock anyone can take;
-    /// with an axe: the trees, and stock that needs a tool.
+    /// with an axe: the trees, and stock that needs one.
     public static (double ByHand, double WithAxe) WorkHourTableHours(World w, TileId t)
     {
         var pools = Pools.At(w, t);
@@ -328,7 +328,7 @@ public static class Report
                         {
                             double fire = Fire.TableHours(s.Items[k].Resource, units[k] * s.Items[k].KgPerUnit);
                             if (s.Items[k].RequiresTool == null) byHand += fire;
-                            else withAxe += fire;
+                            else if (s.Items[k].RequiresTool == ToolType.Axe) withAxe += fire;
                         }
                     double stockHours = Math.Max(1, s.Items.Max(x => x.Units) * s.MinutesPerUnit / 60.0); // a small stock gives all it has
                     hours += byHand / stockHours;

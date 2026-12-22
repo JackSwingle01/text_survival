@@ -275,7 +275,7 @@ public class Phase2GateTests(ITestOutputHelper output)
             {
                 var next = Map.Step(at, dir);
                 if (next == camp || came.ContainsKey(next) || !m.InBounds(next) || Map.Blocked(m, at, next) != null) continue;
-                if (Math.Abs(next.X - camp.X) + Math.Abs(next.Y - camp.Y) > 8) continue;
+                if (MapGen.Manhattan(next, camp) > 8) continue;
                 came[next] = (at, dir);
                 frontier.Enqueue(next);
             }

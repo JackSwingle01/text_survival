@@ -840,8 +840,7 @@ public class MemoryTests
         Assert.Contains(kept, e => e.Minute == 700);
     }
 
-    /// Review: only fuel and pile chores made way, so 31 failed strikes, meals or cooked meat pushed
-    /// out the fire going out. Everything not notable goes before anything notable: the fire dying, a
+    /// Everything not notable goes before anything notable: the fire dying, a
     /// shelter down, a wound, a kill, and the pile taken by someone whose camp it is not.
     [Fact]
     public void ADayOfMealsAndMisses_KeepsWhatMattered_InTheJournal()
