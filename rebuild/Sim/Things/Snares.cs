@@ -62,6 +62,8 @@ public static class Snares
         },
     ];
 
+    public static Faculty[] Needs => [Faculty.Dexterity];
+
     public static IEnumerable<SnareId> At(World world, TileId tile) => world.Snares.Where(s => s.Value.Tile == tile).Select(s => s.Key);
 
     /// The snare holding this carcass, if one does: held, it is out of people's view and hands until checked.
@@ -100,7 +102,7 @@ public static class Snares
                     if (Items.PackOf(agent)?.Gear.Any(g => g.Kind == set.Gear && Items.Def(g).Snare != null) != true) return new("you have no such snare");
                     if (Own(world, agent) is { } mine) return new($"your {NameOf(mine)} is already set here");
                     if (SmallGame.GroundAt(world, agent.Tile) == null) return new(SmallGame.NoneHere);
-                    if (Crippled.Refusal(world, agent, Faculty.Dexterity) is { } crippled) return crippled;
+                    if (Crippled.Refusal(world, agent, Needs) is { } crippled) return crippled;
                     return Work.TooDarkToWork(world, agent) ? Work.Dark : null;
                 }
             case CheckSnare c: return Reach(world, agent, c.Snare);
@@ -113,7 +115,7 @@ public static class Snares
     {
         if (world.Snares.GetValueOrDefault(id) is not { } s || s.Tile != agent.Tile) return new("there's no such snare here");
         if (s.SetBy != agent.Id) return new("it isn't your snare");
-        return Crippled.Refusal(world, agent, Faculty.Dexterity);
+        return Crippled.Refusal(world, agent, Needs);
     }
 
     static SnareState? Own(World world, Agent agent)

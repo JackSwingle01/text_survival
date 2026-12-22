@@ -260,7 +260,7 @@ internal sealed partial class Deciding
     bool ThreatWhereItWasGoing() => Head() is { } head && View.Threat(head.At);
 
     /// A worse goal with no step (nowhere to look, nothing to do) makes no plan, so it ends none: ending it each minute flips between Wants.
-    bool HasAStepFor(Goal goal) => PlanFor(goal, PrioritiesNow[goal]).Step != null;
+    bool HasAStepFor(Goal goal) => PlanFor(goal, PrioritiesNow[goal]).Step is { } step && (JobIsNews || !OnlyBackToTheDropOff(goal, step.At));
 
     /// Ranked once for the priorities it holds: they are kept until news ends a plan.
     List<(Goal Goal, Priority Priority)> Ranking()

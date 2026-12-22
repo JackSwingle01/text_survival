@@ -86,10 +86,10 @@ public class TravellingTests(ITestOutputHelper output)
         Assert.True(joined, $"the other stopped at {other.Tile}");
     }
 
-    /// One it agreed to come along with setting out puts its Come along job at Need on the spot, so its plan follows; its
-    /// company is the plain stat, left as it was.
+    /// One it agreed to come along with setting out puts its Come along job at Want on the spot, as every job, so its plan
+    /// follows; its company is the plain stat, left as it was.
     [Fact]
-    public void AnAgreedCompanionSettingOut_PutsTheComeAlongJobAtNeed_AndLeavesCompanyAlone()
+    public void AnAgreedCompanionSettingOut_PutsTheComeAlongJobAtWant_AndLeavesCompanyAlone()
     {
         var w = Strip();
         var (goer, other) = (Person(w), Person(w));
@@ -99,8 +99,36 @@ public class TravellingTests(ITestOutputHelper output)
         Sim.Advance(w, 2);
 
         Assert.True(other.Body.CompanyPct > Priorities.CompanyWantPct, $"company {other.Body.CompanyPct:0.00}");
-        Assert.Equal(new Plan(other.Mind.AskedGoal!.Value, Priority.Need, 0, 0), other.Mind.Plan! with { StartedMinute = 0, TimeLimitMinutes = 0 });
+        Assert.Equal(new Plan(other.Mind.AskedGoal!.Value, Priority.Want, 0, 0), other.Mind.Plan! with { StartedMinute = 0, TimeLimitMinutes = 0 });
         Assert.Contains(other.Mind.Steps, s => s.Verb == StepVerb.Follow && s.Follows == goer.Id);
+    }
+
+    /// Out for berries for the camp when the one it agreed to come along with sets off the other way: it turns round on the walk,
+    /// and is never left more than a few tiles behind.
+    [Fact]
+    public void AFollowerBusyWithItsOwnWant_DropsIt_AndKeepsUpWithTheLead()
+    {
+        var w = Strip();
+        var player = PlayerAt(w, CampTile);
+        var person = Person(w);
+        Travelling.Agree(w, player.Id, person.Id);
+        TestKit.Remove(Items.PileAt(w, CampTile), Resource.DriedMeat);
+        Give(Items.PileAt(w, CampTile), Resource.Water, Npc.WaterStockL);
+        NpcStockTests.Remember(w, person, new TileId(CampTile.X + 5, CampTile.Y), (Resource.Berries, 40));
+        for (int i = 0; i < 120 && person.Tile == CampTile; i++) Sim.Step(w, new Wait(player.Id), 1);
+        Assert.Equal((false, Priority.Want), (person.Mind.Plan?.Goal.Asked, person.Mind.Plan?.Priority));
+
+        int farthest = 0;
+        for (int i = 0; i < 120 && player.Tile.X > 0; i++)
+        {
+            Sim.Step(w, new Travel(player.Id, Direction.West), 1);
+            farthest = Math.Max(farthest, MapGen.Chebyshev(player.Tile, person.Tile));
+        }
+        for (int i = 0; i < 30 && person.Tile != player.Tile; i++) Sim.Step(w, new Wait(player.Id), 1);
+
+        output.WriteLine($"lead {player.Tile}, person {person.Tile}, farthest apart {farthest}");
+        Assert.Equal(player.Tile, person.Tile);
+        Assert.InRange(farthest, 1, 3);
     }
 
     [Fact]
@@ -235,7 +263,7 @@ public class TravellingTests(ITestOutputHelper output)
         output.WriteLine($"person {person.Tile} doing {person.Doing?.Activity}; minute {w.Minute}");
         Assert.Equal(goal, person.Tile);
     }
-    /// A lead standing still a tile off pulls no one back from their own Wants; the job rises to Need once it is on the move.
+    /// A lead standing still a tile off pulls no one back from their own Wants; the job rises to Want once it is on the move.
     [Fact]
     public void ALeadStandingStill_LeavesTheComeAlongJobDown_UntilItMoves()
     {
@@ -251,6 +279,6 @@ public class TravellingTests(ITestOutputHelper output)
         }
         Assert.Equal(CampTile, person.Tile);
         for (int i = 0; i < 10 && person.Mind.Plan?.Goal.Asked != true; i++) Sim.Step(w, new Travel(player.Id, Direction.East), 1);
-        Assert.Equal(new Plan(person.Mind.AskedGoal!.Value, Priority.Need, 0, 0), person.Mind.Plan! with { StartedMinute = 0, TimeLimitMinutes = 0 });
+        Assert.Equal(new Plan(person.Mind.AskedGoal!.Value, Priority.Want, 0, 0), person.Mind.Plan! with { StartedMinute = 0, TimeLimitMinutes = 0 });
     }
 }

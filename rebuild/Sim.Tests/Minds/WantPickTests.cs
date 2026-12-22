@@ -2,7 +2,7 @@ using Survival;
 using Xunit.Abstractions;
 using static TestKit;
 
-/// The Want pick: at Want the ladder draws one goal among those with a step, as likely as its goal's weight.
+/// The Want pick: at Want the ladder takes a job with a step, else draws one goal among those with a step, as likely as its goal's weight.
 /// Each world is NpcWashTests' calm camp: Dirty at Want with snow at camp to wash in, and, where asked, thirst at Want with
 /// water two tiles east. Each draw starts with no plan, on the NPC's own stream, which goes on from draw to draw.
 public class WantPickTests(ITestOutputHelper output)
@@ -46,6 +46,46 @@ public class WantPickTests(ITestOutputHelper output)
         output.WriteLine($"water {water:0.000}, dirty {won.Count(g => g == Goal.Dirty) / (double)won.Count:0.000}");
         Assert.All(won, g => Assert.True(g == Goal.Water || g == Goal.Dirty, $"{g}"));
         Assert.InRange(water, 0.6, 0.73); // two in three, give or take the draw
+    }
+
+    /// Asked for stone, known two tiles west. A build of a mound pit is asked with a hand that cannot do it, so it has no step.
+    static Goal AskedForStone(World w, Agent npc)
+    {
+        var camp = Map.Of(w).Camp;
+        var scree = new TileId(camp.X - 2, camp.Y);
+        w.PoolCache![scree] = [new ForagePool("scree", 1.0, [new ForageItem(Resource.Stone, 1, 0.3, 0.6)])];
+        Memory.Of(npc).Places[scree] = new TileMemory { SeenMinute = w.Minute, VisitedMinute = w.Minute };
+        AskedGoals.Ask(w, npc, AskableJobs.GoalOf(w, AskableJobs.ById("forage:materials"), camp, 1000), camp);
+        return MindOf(npc).AskedGoal!.Value;
+    }
+
+    static void AskedWithNoStep(World w, Agent npc)
+    {
+        var camp = Map.Of(w).Camp;
+        AskedGoals.Ask(w, npc, AskableJobs.GoalOf(w, AskableJobs.ById("build"), camp, recipe: "mound_fire_pit"), camp);
+    }
+
+    [Fact]
+    public void AJobWithAStep_IsTakenEveryTime_BeforeTheirOwnWants()
+    {
+        var (w, npc) = DirtyAndThirsty();
+        var job = AskedForStone(w, npc);
+        var won = Draws(w, npc, 200);
+        Assert.Equal(Priority.Want, RankedAt(npc, Goal.Water));
+        Assert.Equal(Priority.Want, RankedAt(npc, Goal.Dirty));
+        Assert.Equal(Priority.Want, RankedAt(npc, job));
+        Assert.All(won, g => Assert.Equal(job, g));
+    }
+
+    [Fact]
+    public void AJobWithNoStep_LeavesTheDrawAsItWasWithoutOne()
+    {
+        var (free, a) = DirtyAndThirsty();
+        var (w, b) = DirtyAndThirsty();
+        AskedWithNoStep(w, b);
+        var won = Draws(w, b, 40);
+        Assert.Equal(Priority.Want, RankedAt(b, MindOf(b).AskedGoal!.Value));
+        Assert.Equal(Draws(free, a, 40), won);
     }
 
     [Fact]
@@ -103,6 +143,64 @@ public class WantPickTests(ITestOutputHelper output)
         npc.Body.HydrationMl = 0.2 * Body.MaxHydrationMl;
         Minds.Decide(w, npc, []);
         Assert.Equal((Goal.Water, Priority.Need), (MindOf(npc).Plan?.Goal, MindOf(npc).Plan?.Priority));
+    }
+
+    /// One tile out on a walk to berries five tiles east: for the camp's food store when fed, for its own hunger's Need when not.
+    static (World World, Agent Npc) OnTheWayToBerries(bool fed)
+    {
+        var (w, npc) = NpcStockTests.Met();
+        var camp = Map.Of(w).Camp;
+        Give(Items.PileAt(w, camp), Resource.Water, Npc.WaterStockL);
+        NpcStockTests.Remember(w, npc, NpcStockTests.East(w, camp, 5), (Resource.Berries, 40));
+        if (!fed) npc.Body.CaloriesKcal = 0.2 * Body.CaloriesCapacityKcal(npc.Body);
+        for (int i = 0; i < 60 && npc.Tile == camp; i++) Sim.Advance(w, 1);
+        Assert.Equal(fed ? (Goal.FoodStore, Priority.Want) : (Goal.Food, Priority.Need), (MindOf(npc).Plan?.Goal, MindOf(npc).Plan?.Priority));
+        Assert.Equal(1, MapGen.Manhattan(npc.Tile, camp));
+        return (w, npc);
+    }
+
+    /// Asked on the walk, a person turns to the job there and then, not at the walk's end.
+    [Fact]
+    public void AWantOfTheirOwn_IsDroppedForANewJob()
+    {
+        var (w, npc) = OnTheWayToBerries(fed: true);
+        var job = AskedForStone(w, npc);
+        Sim.Advance(w, 2);
+        Assert.Equal((job, Priority.Want), (MindOf(npc).Plan?.Goal, MindOf(npc).Plan?.Priority));
+    }
+
+    /// A job that waits at camp has no step there and, from anywhere else, only the walk back: a chore begun meanwhile is seen
+    /// through, and not dropped at each step of it for that walk.
+    [Fact]
+    public void AJobThatWaitsAtCamp_DoesNotCallThemBackFromAChore()
+    {
+        var (w, npc) = NpcStockTests.Met();
+        var camp = Map.Of(w).Camp;
+        Give(Items.PileAt(w, camp), Resource.Water, Npc.WaterStockL);
+        var berries = NpcStockTests.Remember(w, npc, NpcStockTests.East(w, camp, 5), (Resource.Berries, 40));
+        AskedWithNoStep(w, npc);
+        bool reached = false;
+        for (int i = 0; i < 240 && Items.Have(Items.PileAt(w, camp), Resource.Berries) <= 0; i++)
+        {
+            Sim.Advance(w, 1);
+            reached |= npc.Tile == berries;
+            Assert.NotEqual(true, MindOf(npc).Plan?.Goal.Asked);
+        }
+        Assert.True(reached && Items.Have(Items.PileAt(w, camp), Resource.Berries) > 0, $"reached the berries {reached}, none home");
+        Assert.NotNull(MindOf(npc).AskedGoal);
+    }
+
+    [Fact]
+    public void ANeed_IsNotDroppedForANewJob()
+    {
+        var (w, npc) = OnTheWayToBerries(fed: false);
+        AskedForStone(w, npc);
+        for (int i = 0; i < 60 && npc.Body.CaloriesPct < 0.25; i++)
+        {
+            Assert.Equal((Goal.Food, Priority.Need), (MindOf(npc).Plan?.Goal, MindOf(npc).Plan?.Priority));
+            Sim.Advance(w, 1);
+        }
+        Assert.True(npc.Body.CaloriesPct >= 0.25, $"never ate: {npc.Body.CaloriesPct:0.00} at {npc.Tile}");
     }
 
     /// At Need the ladder's order holds: water before food, both Needs with a step and food of the same weight, every time.

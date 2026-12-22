@@ -147,9 +147,26 @@ public class JobTests
         Ask(w, person, Job(w, "hunt"));
         AskedGoals.Counted(w, new SmallGameTaken(w.Minute, person.Id, person.Tile, Species.Hare, 1));
         Assert.Equal(1, MindOf(person).AskedDone);
-        Ask(w, person, Job(w, "trap"));
+        Ask(w, person, Job(w, "trap", amount: 100_000));
         AskedGoals.Counted(w, new SmallGameTaken(w.Minute, person.Id, person.Tile, Species.Hare, 1));
         Assert.Equal(0, MindOf(person).AskedDone);
+    }
+
+    /// A snare off the camp's pile is carried to the ground and set there, once; from then the job waits for the next day's check.
+    [Fact]
+    [Trait("Category", TestCategories.LongRun)]
+    public void ATrapJob_SetsTheCampsSnare_ThenWaitsForTheNextDay()
+    {
+        var (w, person, _) = Morning();
+        var camp = Map.Of(w).Camp;
+        Items.PileAt(w, camp).Gear.Add(Items.Make("simple_snare"));
+        TestKit.Observe(w, person);
+        var asked = Ask(w, person, Job(w, "trap", amount: 100_000));
+        var log = LiveUntil(w, person, 6 * 60, () => w.Snares.Count > 0);
+        Assert.True(w.Snares.Count > 0, $"no snare set; at {person.Tile}, plan {MindOf(person).Plan?.Goal}; {Told(log)}");
+        LiveUntil(w, person, Snares.SetMinutes + 5, () => false);
+        Assert.NotEqual(asked, MindOf(person).Plan?.Goal);
+        Assert.Equal(asked, MindOf(person).AskedGoal);
     }
 
     /// The camp with a fire burning and a rack, a piece of raw meat on the pile.

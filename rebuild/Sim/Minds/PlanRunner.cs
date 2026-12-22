@@ -141,7 +141,7 @@ public sealed class PlanRunner(World world, Agent agent, WorldView view, ISteppe
         return WorkSteps();
     }
 
-    /// Walking is not deciding: only a threat here, the time limits, a Critical over a lower plan or any own Need over the job
+    /// Walking is not deciding: only a threat here, the time limits, a Critical over a lower plan or a new job over an own Want
     /// (outranked) and the mind's news read on the way stop it. The detours were read first.
     public Move? GoOn(bool outranked)
     {

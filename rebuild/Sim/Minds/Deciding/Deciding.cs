@@ -31,12 +31,13 @@ internal sealed partial class Deciding(World world, Agent agent, List<WorldEvent
         IReadOnlyList<PlanStep>? Steps = null, IReadOnlyList<TileId>? Route = null, double RouteMinutes = 0);
 
     /// A step, or what it lacks with nowhere to look, why it is impossible, or why its planner skips it. None is a hole, a NeedStuck.
-    readonly record struct Pursuit(Next? Step, string? Lacks = null, string? Impossible = null, string? Skipped = null)
+    readonly record struct Pursuit(Next? Step, string? Lacks = null, string? Impossible = null, string? Skipped = null, bool JobOver = false)
     {
         public static implicit operator Pursuit(Next? step) => new(step);
         public static Pursuit Lacking(string what) => new(null, Lacks: what);
         public static Pursuit Cannot(string why) => new(null, Impossible: why);
         public static Pursuit Skip(string why) => new(null, Skipped: why);
+        public static Pursuit NoMore(string why) => new(null, Impossible: why, JobOver: true);
         public string? Reason => Lacks is { } l ? $"lacks {l}" : Impossible is { } i ? $"impossible: {i}" : Skipped is { } s ? $"skips: {s}" : null;
     }
 
@@ -125,7 +126,7 @@ internal sealed partial class Deciding(World world, Agent agent, List<WorldEvent
         settled = true;
         if (march != null) mind.Camp = Here;
         else if (mind.AskedGoal == null && LeadersCamp() is TileId leadersCamp) mind.Camp = leadersCamp;
-        if (mind.AskedGoal is { Kind: not GoalKind.Company } asked && Hands && AskedMet(asked)) LetGo(asked, "met");
+        if (mind.AskedGoal is { Kind: not GoalKind.Company } asked && Hands && AskedMet(asked)) LetGo(asked);
     }
 
     bool settled;
@@ -180,7 +181,10 @@ internal sealed partial class Deciding(World world, Agent agent, List<WorldEvent
         return AsMove(move);
     }
 
-    bool Outranked(Plan plan) => plan.Priority < Priority.Critical && PrioritiesNow.Worst == Priority.Critical;
+    bool Outranked(Plan plan) => plan.Priority < Priority.Critical && PrioritiesNow.Worst == Priority.Critical
+        || JobIsNews && Displaces(PrioritiesNow.Asked!.Value, PrioritiesNow.AskedPriority, plan);
+
+    bool JobIsNews => PrioritiesNow.JobRisenSince(mind.DecidedPriorities);
 
     Plan? heldAtItsStep;
 
@@ -211,15 +215,17 @@ internal sealed partial class Deciding(World world, Agent agent, List<WorldEvent
         return Chose(NoPlan(), null, "nothing else to do");
     }
 
-    /// GLOSSARY: Want pick. One Want is drawn on the agent's own stream, as likely as its goal's weight, Priorities.WantWeight, is
-    /// of those left together, and planned; with no step it drops out and the draw is made again from the rest.
+    /// GLOSSARY: Want pick. The job asked comes first; else one Want is drawn on the agent's own stream, as likely as its goal's
+    /// weight, Priorities.WantWeight, is of those left together, and planned; with no step it drops out and the pick is made again.
     Next WantPick(IEnumerable<Goal> wants)
     {
         var left = wants.ToList();
         while (left.Count > 0)
         {
-            var goal = left.Count == 1 ? left[0] : Drawn(left);
-            if (PlanFor(goal, Priority.Want).Step is { } step) return Adopted(goal, Priority.Want, step);
+            var goal = left.Find(g => g.Asked) is { Asked: true } job ? job : left.Count == 1 ? left[0] : Drawn(left);
+            var pursuit = PlanFor(goal, Priority.Want);
+            if (pursuit.Step is { } step) return Adopted(goal, Priority.Want, step);
+            if (pursuit.JobOver) LetGo(goal);
             left.Remove(goal);
         }
         return Chose(NoPlan(), null, "nothing else to do");

@@ -102,8 +102,8 @@ public static class Priorities
     public static readonly GoalKind[] Ladder = [GoalKind.Health, GoalKind.Warmth, GoalKind.Water, GoalKind.Rest, GoalKind.Food, GoalKind.Company,
         GoalKind.Dirty, GoalKind.Store, GoalKind.Make, GoalKind.Explore, GoalKind.Kit, GoalKind.March];
 
-    /// The Want pick's odds for a goal against one of weight 1: provisioning comes oftener than long work.
-    public static double WantWeight(Goal goal) => goal.Asked ? 1 : goal.Kind switch
+    /// The Want pick's odds for a person's own goal against one of weight 1: provisioning comes oftener than long work.
+    public static double WantWeight(Goal goal) => goal.Kind switch
     {
         GoalKind.Water or GoalKind.Food => ProvisionWantWeight,
         GoalKind.Store => goal.Store is StoreKind.Water or StoreKind.Food or StoreKind.Fuel ? ProvisionWantWeight : 1,
@@ -113,7 +113,8 @@ public static class Priorities
 
     const double ProvisionWantWeight = 2, KitWantWeight = 0.5;
 
-    public static bool Displaces(Goal goal, Priority priority, Plan plan) => goal != plan.Goal && priority > plan.Priority;
+    public static bool Displaces(Goal goal, Priority priority, Plan plan) =>
+        goal != plan.Goal && (priority > plan.Priority || goal.Asked && !plan.Goal.Asked && priority == plan.Priority && priority == Priority.Want);
 
     /// The one ladder players and NPCs read, off the body alone (warmth by the core: the fire's fuel is the player's own alert).
     public static StatPriorities OfBody(BodyState body, Species kind, double targetFatKg, World world, Func<Stat, bool>? seeingTo = null)

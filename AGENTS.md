@@ -88,7 +88,7 @@ a test run is not this check.
   `BALANCE_REPORT=1 dotnet test rebuild/Sim.Tests -c Release --filter "FullyQualifiedName=BalanceReport.Print" --logger "console;verbosity=detailed"`
   prints reference bodies, deprivation timelines and death by starvation. The others are named in their
   test classes: `NPC_BENCH` runs `NpcBenchReport`, compare with `npc-bench.txt` on `baselines`;
-  `FOOD_BENCH` runs `FoodBenchReport`; `HAUL_REPORT`, `GRAZE_MOVES`, `SMALL_GAME_REPORT` and `RAW_MEALS`
+  `FOOD_BENCH` runs `FoodBenchReport`; `HAUL_REPORT`, `GRAZE_MOVES`, `SMALL_GAME_REPORT`, `RAW_MEALS` and `JOB_TIME`
   run the reports their names say; `ANIMAL_DECIDES` runs `AnimalDecidesReport`, how often animals decide
   and regroup and how close herds keep. Show before on main and after. Where no report shows the change, use the CLI.
 - **Animal behaviour you want to watch: the sim replay.** `SIM_REPLAY` runs `SimReplayRecorder`, which records the valley's

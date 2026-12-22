@@ -55,4 +55,7 @@ public readonly record struct GoalPriorities(StatPriorities Stats, Priority Wate
     }
 
     [JsonIgnore] public Priority Worst => Stats.Worst;
+
+    /// The job asked, up since then: just asked, or the one they come along with setting out.
+    public bool JobRisenSince(GoalPriorities? then) => Asked is { } job && AskedPriority > (then?[job] ?? Priority.None);
 }

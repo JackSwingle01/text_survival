@@ -1,11 +1,12 @@
-Last modified: 2026-12-14
+Last modified: 2026-12-22
 
 # The decide loop's goals
 
 Spec written 2026-12-13 from Jack's decisions on #975, the decide-loop map: the comments "Camp moves: Jack's decisions"
 and "Jack's decisions (2026-12-13, later)", and the goal-model decisions handed to this spec the same day. It is the
 target for the stages after phase 6 and the explore job. A dated record of what is planned; the lasting terms are in
-`GLOSSARY.md`, and the choice that shapes the rest is the decision record "A job is a goal". The loop it builds on, the
+`GLOSSARY.md`, and the choice that shapes the rest is the decision record "A job is a goal", amended on 2026-12-22 by
+"A job comes before a person's own chores", which this spec now follows. The loop it builds on, the
 detours, the plan in force and the ladder, is the review 2026-12-12 decide-special-cases, as built in phases 1 to 6.
 
 ## Status
@@ -51,7 +52,7 @@ flowchart TD
     Asked["Asked: would you...?, the band's leader,<br/>come with me: a goal record"] -.->|"enters at Want,<br/>replacing one asked before"| Want
     Critical -->|"the first in the ladder's order"| Make
     Need -->|"the first in the ladder's order"| Make
-    Want -.->|"the Want pick: random,<br/>weighted by goal"| Make
+    Want -.->|"the job asked; else the Want pick:<br/>random, weighted by goal"| Make
     Idle -.->|night| Sleep["Sleep"]
     Idle -.->|"day: an unweighted pick among wash,<br/>fix the kit, nap, talk, take off the fire,<br/>explore, a snack"| Make
     Idle -.->|"day, none of those"| Wait["Wait"]
@@ -124,8 +125,8 @@ reports in 4-day explore runs said "still at it when night fell".
 - **How:** a method limit, such as hunting only.
 
 A body's stat is a goal with only its what. Asking someone to do work gives them a goal: it sits on their ladder at
-Want, goes through [the Want pick](#the-want-pick) with the normal weight, and is met at its satisfied line like any
-goal. Nothing ends it at dusk; an unfinished goal carries on the next day. A person holds one asked goal at a time, and
+Want, comes before the person's own Wants in [the Want pick](#the-want-pick), ends a plan for one of them, and is met at
+its satisfied line like any goal. Nothing ends it at dusk; an unfinished goal carries on the next day. A person holds one asked goal at a time, and
 asking again replaces it. Its takings go to the asker's camp, and the person's own camp stays where it was.
 
 | Asked | The goal | Met when | With no amount asked |
@@ -137,7 +138,7 @@ asking again replaces it. Its takings go to the asker's camp, and the person's o
 | Hunt | the food store, how: hunting only | the kills asked are home | one kill |
 | Explore | explore | N new tiles seen, or no frontier within a day's reach | 30 tiles |
 | Build or process | make: the recipe | the recipe made | made once |
-| Come along | company with the asker | the asker has arrived, and it is beside them | until they arrive |
+| Come along | company with the asker | never: it lasts until the asker lets them go | until let go |
 
 **What goes.** `Goal.Job`, `JobKind` and the `Job` record; most of `Deciding/TheJob.cs`: `JobPriority`, the job's
 clause in `Outranked` and in `Priorities.Displaces`, `JobInHand` and the dusk close, `NoteTheJob`; and `Band.Dawn`
@@ -167,14 +168,17 @@ explore found as it reads today.
 - An asked goal unmet at dusk is still held the next morning, and the dusk report gives its progress.
 - Asking again replaces the asked goal.
 - An asked goal never outranks a Need of the person's own, and yields to one at the step: a test.
+- An asked goal ends a plan for the person's own Want, and never one for a Need: a test each.
 - The NPC bench against `baselines`, and the band run's per-day takings before and after on the same seeds.
 
 ## The Want pick
 
-**Rule.** With no plan in force and nothing at Critical or Need with a step, the ladder picks among its Wants that have a
+**Rule.** With no plan in force and nothing at Critical or Need with a step, the ladder takes the asked goal, when it has
+a step. With none, it picks among the person's own Wants that have a
 step at random, weighted by a fixed weight per goal kind: 1 is normal, 2 twice as likely, 0.5 half as likely. Food and
-water weigh above 1; every other kind, an asked goal included, weighs 1. A plan in force holds: no Want displaces a Want
-plan, and only a worse priority interrupts it, as today. The draw is from the agent's own stream, `world.Rng` with the
+water weigh above 1; every other kind weighs 1. A plan in force holds: no Want of the person's own displaces a Want
+plan, and only a worse priority or an asked goal interrupts it. An asked goal whose only step is the walk back to its
+drop-off, where it may only wait, interrupts nothing unless it has just been asked. The draw is from the agent's own stream, `world.Rng` with the
 agent's id, so a seed replays the same.
 
 **Touch points.**
@@ -184,8 +188,9 @@ agent's id, so a seed replays the same.
 - The Kit goal's "first at every Want" goes: it is Upkeep at weight 0.5.
 
 **Acceptance.**
-- Over many draws on a fixed state, each Want is picked in proportion to its weight: a test.
-- A Want plan in force is not displaced by another Want, and is by a Need: tests.
+- Over many draws on a fixed state, each Want is picked in proportion to its weight, and an asked goal with a step every
+  time: tests.
+- A Want plan in force is not displaced by another Want of the person's own, and is by a Need and by an asked goal: tests.
 - The same seed decides the same: the CLI replay of a seed twice.
 - The NPC bench: washes and Dirty against `baselines`, where today food's Want crowds out Dirty.
 
@@ -302,7 +307,8 @@ otherwise on #975.
 - The camp's own water and food stocks are store goals, and the fuel store is the fire's spare hours beyond tonight;
   warmth keeps the core and tonight's fire.
 - Water's store reads the pile alone, as food's does.
-- Come along is met once the asker has stopped where they were going with the follower beside them.
+- Come along is never met: it pulls from when the asker moves off until the follower is beside them, and lasts until they
+  are let go.
 - An animal's snack is the person's 500 kcal scaled by its weight.
 
 ## Open
