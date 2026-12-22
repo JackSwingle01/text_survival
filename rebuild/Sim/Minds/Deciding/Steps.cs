@@ -144,7 +144,7 @@ internal sealed partial class Deciding
         if (!step.Begun) Runner.Worked(step = step with { Begun = true, PerMinute = rate });
         // Grazed down or crowded, it weighs going on: leaving falls out of the choice (spec "Grazing").
         if (rate * Planner.StayFactor < step.PerMinute) return StepWork.Failed(mark: false);
-        return StepWork.Do(AsMove(Meal() ?? new(WaitHere, 1, 1)));
+        return StepWork.Do(AsMove(Meal() ?? new(WaitHere, NibbleMinutes, NibbleMinutes)));
     }
 
     StepWork DoStep(PlanStep step)
@@ -262,7 +262,19 @@ internal sealed partial class Deciding
     bool ThreatWhereItWasGoing() => Head() is { } head && View.Threat(head.At);
 
     /// A goal that displaces the plan ends it only with a step to go on to, a held job's not just the walk back: else it flips between them.
-    bool DropsItsPlanFor(Goal goal) => PlanFor(goal, PrioritiesNow[goal]).Step is { } step && (JobIsNews || !OnlyBackToTheDropOff(goal, step.At));
+    bool DropsItsPlanFor(Goal goal)
+    {
+        var priority = PrioritiesNow[goal];
+        var pursuit = PlanFor(goal, priority);
+        if (pursuit.Step is not { } step || !JobIsNews && OnlyBackToTheDropOff(goal, step.At)) return false;
+        droppedFor = (goal, priority, pursuit);
+        return true;
+    }
+
+    /// The plan made: the one the last was just dropped for, if this is its goal, else a new one.
+    Pursuit Planned(Goal goal, Priority priority) => droppedFor is { } made && made.Goal == goal && made.Priority == priority ? made.Pursuit : PlanFor(goal, priority);
+
+    (Goal Goal, Priority Priority, Pursuit Pursuit)? droppedFor;
 
     /// Ranked once for the priorities it holds: they are kept until news ends a plan.
     List<(Goal Goal, Priority Priority)> Ranking()

@@ -214,8 +214,9 @@ static StepResult Step(World w, Activity a, int minutes);
 - Distant actors step hourly; near the player, per minute.
 - Replaces quarter-hour batching, the erosion special case, and the settle-before-move rule.
 
-> **Superseded:** **every agent steps every minute** in `Scheduler`, near or far.
-> Item effects and fires step every minute too, by the decision 2026-11-21-item-effects-tick-every-minute.
+> **Superseded:** **every agent has its turn every minute** in `Scheduler`, near or far, and fires step every minute.
+> A calm animal lives up to five of its minutes at once, and item effects step every five, by the decision
+> 2026-12-22-calm-animals-and-things-step-five-minutes-at-once.
 > What remains lazy: ground is computed when observed,
 > and rot and erosion derive from the seed's weather. The weather is
 > derived from the seed, so there is no recorded history.

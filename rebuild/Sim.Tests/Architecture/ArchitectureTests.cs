@@ -125,7 +125,7 @@ public class ArchitectureTests
              ("Trip.cs", "PricerNow", "each minute of a crossing priced, and split between its tiles, against that minute's sky (Traversal.Advance, Traversal.TileLivedIn)"),
              ("Trip.cs", "Routes", "the same crossings' minutes for a route search, under the one sky of its minute"),
              ("Sight.cs", "BudgetTiles", "how far a person can see: the weather's visibility, nothing about warmth"),
-             ("Tracks.cs", "Sum", "what the sky wears off a track, added up over its minutes"),
+             ("Tracks.cs", "Before", "what the sky wears off a track, added up over its minutes"),
              ("Noticing.cs", "WindNow", "which way scent carries: the wind's heading, nothing about warmth")]),
     ];
 

@@ -152,8 +152,8 @@ public class PlannerTests
         Assert.True(caribou.Body.HydrationPct < before, $"hydration {before:F2} -> {caribou.Body.HydrationPct:F2}");
     }
 
-    /// Asleep this minute: its debt fell, or it lay with none owed (the body's view of a minute's Rest).
-    static bool Asleep(Agent a, double debtBefore) => a.Body.SleepDebtMinutes < debtBefore || debtBefore == 0 && a.Body.SleepDebtMinutes == 0;
+    /// Asleep this minute: it sleeps on, its debt fell, or it lay with none owed.
+    static bool Asleep(Agent a, double debtBefore) => a.Doing?.Activity is Sleep || a.Body.SleepDebtMinutes < debtBefore || debtBefore == 0 && a.Body.SleepDebtMinutes == 0;
 
     /// The share of these animals' minutes spent asleep within the hours [from, to) of each day, over `days` days.
     /// Their bodies are kept fed and watered so only rest and the hour decide.

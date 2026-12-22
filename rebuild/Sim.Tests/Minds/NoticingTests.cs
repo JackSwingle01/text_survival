@@ -103,7 +103,7 @@ public class NoticingTests
         Assert.True(Noticing.Of(w, me).Notices(wolf));
         me.Doing = new Doing { Plain = new Sleep(me.Id), MinutesLeft = 60 };
         Assert.False(Noticing.Of(w, me).Notices(wolf));
-        Assert.Empty(Noticing.Of(w, me).Agents(_ => true));
+        Assert.Empty(Noticing.Of(w, me).Groups());
     }
 
     /// Blind, an animal sees nothing, the tile it stands on included, as a blind person sees nothing; its nose still
@@ -148,7 +148,7 @@ public class NoticingTests
         w.FixedWeather = Clear with { WindLevel = 0.3, Heading = WindDirection.East };
         var wolf = PlannerTests.Animal(w, Species.Wolf, new TileId(4, Centre.Y));
         var herd = Enumerable.Range(0, 10).Select(_ => PlannerTests.Animal(w, Species.Caribou, East(0))).ToList();
-        var found = Noticing.Of(w, wolf).Agents(a => a.Species == Species.Caribou).ToList();
+        var found = Noticing.Of(w, wolf).Groups().SelectMany(g => g).Where(a => a.Species == Species.Caribou).ToList();
         Assert.Equal(herd.Select(a => a.Id), found.Select(a => a.Id));
     }
 }

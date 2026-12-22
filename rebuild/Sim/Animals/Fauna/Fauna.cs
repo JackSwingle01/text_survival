@@ -67,12 +67,12 @@ public static partial class Fauna
     public static double BurnKcalPerMinute(BodyState body) => Body.MetabolismKcalPerDay(body, FieldMetabolismFactor) / 1440;
 
     /// A living animal's minute: its burn, its water, rest and hunger, and mending while fed and nothing is harming it.
-    internal static void Live(World world, Agent animal, BodyState body, bool sleeping)
+    internal static void Live(World world, Agent animal, BodyState body, bool sleeping, int minutes = 1)
     {
-        double burn = BurnKcalPerMinute(body);
+        double burn = BurnKcalPerMinute(body) * minutes;
         Body.SpendKcal(body, animal.Species, burn);
         world.Intake?.Spent(animal, burn);
-        Body.LiveNeeds(body, animal.Species, sleeping, SleepFactor(animal, animal.Tile), world.Rng("body", animal.Id));
+        Body.LiveNeeds(body, animal.Species, sleeping, SleepFactor(animal, animal.Tile), world.Rng("body", animal.Id), minutes);
         if (Hurt(body) && Body.IsAlive(body) && Body.LethalRates(body, animal.Species) == (0, 0, 0) && body.CaloriesPct > MendMinCaloriesPct) Mend(body, animal.Species);
     }
 
@@ -100,18 +100,33 @@ public static partial class Fauna
     /// Days a full-depth injury takes to heal unless its species says otherwise: the old mending, 0.0002 of condition a minute.
     public const double DefaultHealDays = 1 / MendPctPerMinute / 1440;
 
+    /// How many minutes a calm animal lives at once: nothing in them changes what it does, and it still looks about on its glances.
+    public const int StrideMinutes = 5;
+
+    /// Whole, unafraid and wanting for nothing that harms it, so its minutes differ only in how many there are.
+    internal static bool IsCalm(Agent animal) => !Sim.LivesTheFullBody(animal.Species) && animal.Mind.Fear <= 0 && animal.Members is [var b]
+        && b.Effects.Count == 0 && b.SprintSpentLevel <= 0 && b.CaloriesKcal > 0 && b.HydrationMl > 0 && Body.IsMended(b) && !Bleeding.IsBleeding(b);
+
+    /// The minutes of what it is doing to live now: a stride lying, standing or grazing, else one. A stride ends on the clock's
+    /// StrideMinutes, so no glance cuts one short.
+    internal static int Stride(World world, Agent animal, Doing d) =>
+        d.Activity is Sleep or Rest or Wait or Eat { From.Kind: LocationFeatureKind.Pool } && IsCalm(animal) ? Math.Clamp(d.MinutesLeft, 1, StrideMinutes - (int)((world.Minute - 1) % StrideMinutes)) : 1;
+
     /// Asleep while it sleeps. In a fight the dead stay listed for the aftermath, because units name members by index.
-    public static StopReason? Tick(World world, Agent animal, List<WorldEvent> events, Activity? doing = null)
+    public static StopReason? Tick(World world, Agent animal, List<WorldEvent> events, Activity? doing = null, int minutes = 1)
     {
         var mind = animal.Mind;
         FearOfFlame(world, animal, mind);
         bool anyDied = false, anyHurt = false;
         foreach (var body in animal.Members)
         {
-            if (world.Minute <= body.WoundsLivedThroughMinute) continue;
-            body.WoundsLivedThroughMinute = world.Minute;
+            // Less what it lived in a fight's rounds, or in a stride cut short.
+            long through = world.Minute + minutes - 1;
+            int due = (int)Math.Min(minutes, through - body.WoundsLivedThroughMinute);
+            if (due <= 0) continue;
+            body.WoundsLivedThroughMinute = through;
             if (body.Effects.Count > 0 || body.SprintSpentLevel > 0 || Bleeding.IsBleeding(body)) Body.TickWounds(body, world.Rng("body", animal.Id));
-            if (Body.IsAlive(body)) Live(world, animal, body, doing is Sleep);
+            if (Body.IsAlive(body)) Live(world, animal, body, doing is Sleep, due);
             // Dead of thirst its brain is gone, not mending: dead whether or not it reads as hurt.
             if (!Body.IsAlive(body)) anyDied = true;
             else
@@ -196,9 +211,9 @@ public static partial class Fauna
         .OrderBy(a => Body.Fitness(a.Body, a.Species)).ThenBy(a => a.Id).First();
 
     /// A minute's eating where food lies, from the one thing it eats at. False, and nothing eaten, where a new meal would be refused.
-    internal static bool FeedMinute(World world, Agent animal, LocationFeature from, List<WorldEvent> events)
+    internal static bool FeedMinute(World world, Agent animal, LocationFeature from, List<WorldEvent> events, int minutes = 1)
     {
-        if (from.Kind == LocationFeatureKind.Pool) return GrazeMinute(world, animal);
+        if (from.Kind == LocationFeatureKind.Pool) return Graze(world, animal, minutes);
         if (FeedRefusal(world, animal, from) != null) return false;
         Action feed = from.Kind switch
         {
@@ -235,11 +250,11 @@ public static partial class Fauna
     }
 
     /// What it takes, and the pool grazed down by it: each item by all of it, each pasture field by its share of what is left.
-    static bool GrazeMinute(World world, Agent animal)
+    static bool Graze(World world, Agent animal, int minutes)
     {
         if (GrazeHere(world, animal) is not { } graze || PoolRefusal(world, animal) != null) return false;
         var body = animal.Body;
-        double kcal = Math.Min(graze.PerMinute, RoomKcal(animal, body));
+        double kcal = Math.Min(graze.PerMinute * minutes, RoomKcal(animal, body));
         if (kcal <= 0) return true;
         Body.Eat(body, animal.Species, kcal);
         world.Intake?.Took(animal, IntakeKind.Grazed, kcal, null);

@@ -68,9 +68,14 @@ public class FoodTests
         var hare = Hungry(w, Species.Hare, T(20));
         Assert.Equal(Diet.Herbivore, Fauna.DietOf(Species.Hare));
         Assert.Equal(pasture, Fauna.GrazeHere(w, hare) != null);
-        Sim.Advance(w, 30);
+        double most = 0; // a hare's few bites grow back within minutes
+        for (int i = 0; i < 30; i++)
+        {
+            Sim.Advance(w, 1);
+            most = Math.Max(most, Pools.GrazedLevel(w, new PoolId(T(20), 0), Survival.Pasture.Shrub));
+        }
         Assert.Equal(pasture, hare.Body.CaloriesKcal > 0);
-        Assert.Equal(pasture, Pools.GrazedLevel(w, new PoolId(T(20), 0), Survival.Pasture.Shrub) > 0);
+        Assert.Equal(pasture, most > 0);
         Assert.Equal(0, Pools.GrazedLevel(w, new PoolId(T(20), 0), Survival.Pasture.Grass));
     }
 

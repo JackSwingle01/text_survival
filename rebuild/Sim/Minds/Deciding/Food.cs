@@ -212,7 +212,7 @@ internal sealed partial class Deciding
     /// Eaten until it is full at what this tile pays now, a stint at most: what thins or fills it is weighed again then.
     Next Eating(Activity eat)
     {
-        int minutes = (int)Math.Clamp(Math.Ceiling(Fauna.FillMinutes(agent, Fauna.FoodAt(world, agent, mind, Here)?.PerMinute ?? 0)), 1, StintMinutes);
+        int minutes = (int)Math.Clamp(Math.Ceiling(Fauna.FillMinutes(agent, Fauna.FoodAt(world, agent, mind, Here)?.PerMinute ?? 0)), NibbleMinutes, MaxStintMinutes);
         return new(eat, minutes, minutes);
     }
 
@@ -238,7 +238,7 @@ internal sealed partial class Deciding
         foreach (var f in Offered.LocationFeatures)
             if (f.LocationFeature.Kind is LocationFeatureKind.Cache ? store.Cache?.Value == f.LocationFeature.Index : store.Cache == null)
                 if (f.Menu.Pick(a => a is Eat { From.Kind: LocationFeatureKind.Pile or LocationFeatureKind.Fire or LocationFeatureKind.Rack or LocationFeatureKind.Cache }) is { Refused: null } bite)
-                    return new(bite.Activity, 1, 1);
+                    return new(bite.Activity, NibbleMinutes, NibbleMinutes);
         return null;
     }
 

@@ -28,7 +28,7 @@ public sealed class BodyState
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public double SprintSpentLevel { get; set; }
     public List<BodyEffect> Effects { get; init; } = [];
-    /// A headless fight's rounds move it ahead of the clock; no minute is lived twice.
+    /// A headless fight's rounds, and a calm animal's stride, move it ahead of the clock; no minute is lived twice.
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public long WoundsLivedThroughMinute { get; set; }
     /// The cause if it bleeds out later; cleared once the wounds it dealt have healed.

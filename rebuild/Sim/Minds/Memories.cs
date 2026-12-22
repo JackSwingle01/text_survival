@@ -101,7 +101,7 @@ public static class Memories
     /// GlanceMinutes, so drawn from memory alone, someone in plain sight would read as seen minutes ago.
     public static List<KeyValuePair<AgentId, Sighting>> Seen(World world, Agent person)
     {
-        var now = Noticed(world, person, Noticing.Of(world, person)).Select(g => KeyValuePair.Create(g[0].Id, SightingOf(world, g))).ToList();
+        var now = Noticed(person, Noticing.Of(world, person)).Select(g => KeyValuePair.Create(g[0].Id, SightingOf(world, g))).ToList();
         var inView = now.SelectMany(s => s.Value.Others is { } others ? others.Prepend(s.Key) : [s.Key]).ToHashSet();
         return [.. Of(person).Sightings.Where(s => s.Key != person.Id && !inView.Any(id => Holds(s, id))).Concat(now).OrderBy(s => s.Key)];
     }
@@ -181,7 +181,7 @@ public static class Memories
     {
         bool nearer = false;
         var herds = new HashSet<(TileId, Species)>();
-        foreach (var group in Noticed(world, agent, noticing))
+        foreach (var group in Noticed(agent, noticing))
         {
             var first = group[0];
             herds.Add((first.Tile, first.Species));
@@ -250,18 +250,11 @@ public static class Memories
         return Of(agent).Visit(world, agent, Noticing.Of(world, agent));
     }
 
-    /// By tile, each tile's groups as Company.GroupsAt gives them. Loops, not a query: every person asks it every look.
-    static IEnumerable<List<Agent>> Noticed(World world, Agent person, Noticing noticing)
+    /// By tile, each tile's groups as Company.GroupsAt gives them. Its own it leaves out where it is first of it.
+    static IEnumerable<List<Agent>> Noticed(Agent person, Noticing noticing)
     {
-        var tiles = new List<TileId>();
-        foreach (var a in noticing.Agents(a => a.Id != person.Id && Sim.IsAlive(a))) tiles.Add(a.Tile);
-        tiles.Sort();
-        for (int i = 0; i < tiles.Count; i++)
-        {
-            if (i > 0 && tiles[i] == tiles[i - 1]) continue;
-            foreach (var g in Company.GroupsAt(world, tiles[i]))
-                if (g[0].Id != person.Id && Sim.IsAlive(g[0]) && noticing.Notices(g[0])) yield return g;
-        }
+        foreach (var g in noticing.Groups())
+            if (g[0].Id != person.Id && Sim.IsAlive(g[0])) yield return g;
     }
 
     /// A look at a tile's signs: each noticed now is held as read now; a held one not made out from here stays unless its trace is gone.

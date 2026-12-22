@@ -12,6 +12,7 @@ public sealed class Doing
     [JsonIgnore] public Activity Activity => Work?.Activity ?? Plain!;
     public required int MinutesLeft { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int Lived { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int LivedAhead { get; set; }
     public StopReason? Acted { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool Held { get; set; }
     /// The activity's declaration, looked up once: Live reads it every minute.

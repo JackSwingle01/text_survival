@@ -287,7 +287,11 @@ public static class Tracks
 
     static double TroddenAt(World world, EdgeId edge, long now)
     {
-        if (!world.Trails.TryGetValue(edge, out var t)) return 0;
+        return world.Trails.TryGetValue(edge, out var t) ? TroddenAt(t, now) : 0;
+    }
+
+    static double TroddenAt(EdgeTrodden t, long now)
+    {
         double amount = t.Amount - (now - t.Minute) * SettlingPerMinute;
         return amount < MinimumTrodden ? 0 : amount;
     }
@@ -297,7 +301,7 @@ public static class Tracks
     {
         var edge = new EdgeId(tile, other);
         if (snowDepthM <= 0 || !world.Trails.TryGetValue(edge, out var t)) return 0;
-        double amount = TroddenAt(world, edge, world.Minute);
+        double amount = TroddenAt(t, world.Minute);
         return amount <= 0 ? 0 : Buried(world, tile, t.Minute, amount, snowDepthM);
     }
 
@@ -368,20 +372,20 @@ internal sealed class SkyTimeline(Func<WeatherSample, double> ratePerMinute)
 {
     const int KeptEveryMinutes = 60;
     readonly List<double> before = [0];
+    /// By minute, the sum from its hour's start up to it: every route over a trodden edge reads two.
+    readonly List<double> withinHour = [];
 
     public double At(World world, long minute) => Before(world, minute + 1) - Before(world, 1);
 
     double Before(World world, long minute)
     {
-        int kept = (int)(minute / KeptEveryMinutes);
-        while (before.Count <= kept) before.Add(before[^1] + Sum(world, (before.Count - 1L) * KeptEveryMinutes, before.Count * (long)KeptEveryMinutes));
-        return before[kept] + Sum(world, kept * (long)KeptEveryMinutes, minute);
-    }
-
-    double Sum(World world, long from, long to)
-    {
-        double sum = 0;
-        for (long m = from; m < to; m++) sum += ratePerMinute(Weather.At(world, m));
-        return sum;
+        for (long m = withinHour.Count; m <= minute; m++)
+        {
+            double sum = m == 0 ? 0 : withinHour[(int)m - 1] + ratePerMinute(Weather.At(world, m - 1));
+            bool hourBegins = m % KeptEveryMinutes == 0;
+            if (hourBegins && m > 0) before.Add(before[^1] + sum);
+            withinHour.Add(hourBegins ? 0 : sum);
+        }
+        return before[(int)(minute / KeptEveryMinutes)] + withinHour[(int)minute];
     }
 }

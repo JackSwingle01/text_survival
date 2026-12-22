@@ -11,10 +11,10 @@ internal sealed partial class Deciding
         bool opportunist = Fauna.BehaviorOf(agent.Species) == SpeciesBehavior.Opportunist;
         if (opportunist && FeedHere(stores: false) is { } feed) return feed;
         if (!Looked || Fauna.Attractor(world, agent) is not TileId goal) return null;
-        if (goal == Here) return opportunist ? new(WaitHere, 1, 1) : null;
+        if (goal == Here) return opportunist ? new(WaitHere, NibbleMinutes, NibbleMinutes) : null;
         if (!CanMove) return null;
         if (!opportunist && Fauna.PredatorAt(world, goal, agent.Species))
-            return Fauna.BesideShadowed(world, agent, goal) is { } beside ? GoToNearest(beside) : new(WaitHere, 1, 1);
+            return Fauna.BesideShadowed(world, agent, goal) is { } beside ? GoToNearest(beside) : new(WaitHere, NibbleMinutes, NibbleMinutes);
         return GoToNearest(new HashSet<TileId> { goal });
     }
 

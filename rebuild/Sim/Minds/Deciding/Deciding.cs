@@ -9,12 +9,12 @@ internal sealed partial class Deciding(World world, Agent agent, List<WorldEvent
     /// Each mind's fire forecasts, kept while the mind lives and never saved.
     static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Mind, FireForecastCache> FireForecasts = new();
 
-    const int MaxStintMinutes = 60, StintMinutes = 30, MinStintMinutes = 10;
+    const int MaxStintMinutes = 60, StintMinutes = 30, MinStintMinutes = 10, NibbleMinutes = 5;
     const double LeadersCampOpinion = 0.5;
     const double NightSlackHours = 0.5;
     const double StrikesPerFire = 1.5, LeastStrikePct = 0.05;
     const int MinStrikes = 2, MaxStrikes = 8;
-    const int WakeBeforeOutMinutes = 30, MaxSleepMinutes = 240, MinSleepMinutes = 15;
+    const int WakeBeforeOutMinutes = 30, MaxSleepMinutes = 240, MinSleepMinutes = 15, LyingUpMinutes = 60;
     /// A sleeper with no fire wakes this far above the Critical line, with hands still good enough to strike with.
     const double ColdSleepBufferF = 0.9;
     const double ColdLineF = HypothermiaCoreF + ColdSleepBufferF;
@@ -201,7 +201,7 @@ internal sealed partial class Deciding(World world, Agent agent, List<WorldEvent
         {
             var (goal, priority) = order[i];
             if (priority == Priority.Want && (remake == null || i > 0)) return WantPick(order.Skip(i).Select(o => o.Goal));
-            var pursuit = PlanFor(goal, priority);
+            var pursuit = Planned(goal, priority);
             if (pursuit.Step is { } next) return Adopted(goal, priority, next);
             if (priority < Priority.Need) continue;
             if (pursuit.Reason is { } why)
@@ -224,7 +224,7 @@ internal sealed partial class Deciding(World world, Agent agent, List<WorldEvent
         while (left.Count > 0)
         {
             var goal = left.Find(g => g.Asked) is { Asked: true } job ? job : left.Count == 1 ? left[0] : Drawn(left);
-            var pursuit = PlanFor(goal, Priority.Want);
+            var pursuit = Planned(goal, Priority.Want);
             if (pursuit.Step is { } step) return Adopted(goal, Priority.Want, step);
             if (pursuit.JobOver) LetGo(goal);
             left.Remove(goal);

@@ -1,9 +1,12 @@
 namespace Survival;
 
-/// Every piece and amount a pack, pile, cache, station or project's materials holds, and every carcass, steps once a world minute through the
-/// one kernel (Effects.Next), in the air, weather and ground where it is (decisions/2026-11-21-item-effects-tick-every-minute.md).
+/// Every piece and amount a pack, pile, cache, station or project's materials holds, and every carcass, steps every StepMinutes on the
+/// world clock through the one kernel (Effects.Next), in the air, weather and ground where it is (decisions/2026-12-22-calm-animals-and-things-step-five-minutes-at-once.md).
 public static class ItemEffects
 {
+    /// On the clock and never from when a thing was made or moved, so every way of stepping the world agrees.
+    public const int StepMinutes = 5;
+
     static readonly EffectGrowth[] NoGrowth = [];
     static readonly EffectDrive[] NoDrive = [];
 
@@ -20,9 +23,10 @@ public static class ItemEffects
     }
 
     /// After the fires and stations step and before anyone lives the minute (Scheduler.Minute), so a thing handed over or
-    /// finished this minute is stepped exactly once. A holder reads where it is only when something in it may change.
+    /// finished this minute is stepped at most once. A holder reads where it is only when something in it may change.
     internal static void Minute(World world)
     {
+        if (world.Minute % StepMinutes != 0) return;
         foreach (var agent in world.Agents.Values)
             if (Items.PackOf(agent) is { } pack)
             {
@@ -80,7 +84,7 @@ public static class ItemEffects
         bool wets = def.SoaksUpPerKg > 0 && (wet > 0 || !packed && Wetness.ItemWettingPerMinute(where()) > 0);
         if (def.WaterPct <= 0 && !spoils && !fades && !wets) return null;
         var here = where();
-        var water = Wetness.ItemNext(new(wet, Effects.Severity(effects, EffectKind.Frozen)), here, 1, r, kg);
+        var water = Wetness.ItemNext(new(wet, Effects.Severity(effects, EffectKind.Frozen)), here, StepMinutes, r, kg);
         return Next(effects, Growths(r, kg, wet, ItemAir.Of(here)), here.ItemAirF,
             [EffectDrive.Level(EffectKind.Wet, water.WetLevel), EffectDrive.Level(EffectKind.Frozen, water.FrozenLevel)]);
     }
@@ -106,7 +110,7 @@ public static class ItemEffects
 
     internal static HeldEffect[] Next(HeldEffect[] effects, EffectGrowth[] growths, double airF, EffectDrive[]? drives = null)
     {
-        var next = Effects.Next(EffectHolder.Item, effects, drives ?? NoDrive, 1, airF: airF, growths: growths).ToArray();
+        var next = Effects.Next(EffectHolder.Item, effects, drives ?? NoDrive, StepMinutes, airF: airF, growths: growths).ToArray();
         if (next.Length > 1) Array.Sort(next, (a, b) => a.Kind.CompareTo(b.Kind));
         return next;
     }
