@@ -21,11 +21,11 @@ public readonly record struct Cover(CoverKind Kind, ShelterCover Shelter = defau
 
 /// Not what a person feels: clothing and fire melt no snow.
 public readonly record struct SurfaceWeather(
-    double AirTemperatureF, double WindLevel, double SunlightLevel, double SnowfallWeMPerMinute, double RainfallMPerMinute);
+    double AirTemperatureF, double WindLevel, double SunlightLevel, double SnowfallWeMPerMinute, double RainfallMPerMinute, double? WiderAirWaterM = null);
 
-/// AirHeatF: the pit's warming of the air alone; FireHeatF adds its radiant heat. FallingPct is under the tile's canopy.
+/// AirHeatF: the pit's warming of the air alone; FireHeatF adds its radiant heat. FallingPct is under the tile's canopy. AirDryingFactor: GroundAir's, before any fire.
 public readonly record struct StandingExposure(double AirF, double FireHeatF, double WindLevel, Precipitation Falling, double AirHeatF = 0,
-    double FallingPct = 0, double SoakPerMinute = 0, double InsulationLevel = 0, double SunF = 0)
+    double FallingPct = 0, double SoakPerMinute = 0, double InsulationLevel = 0, double SunF = 0, double AirDryingFactor = 1)
 {
     public double ItemAirF => AirF + AirHeatF;
 }
@@ -46,7 +46,8 @@ public sealed record Exposure(
     double ShelterInsulationLevel,
     double OverheadCoverLevel,
     double SunlightLevel,
-    double GroundWettingPctPerMinute)
+    double GroundWettingPctPerMinute,
+    double AirDryingFactor)
 {
     public Precipitation Precipitation => Sky.Precipitation;
     public double PrecipitationPct => Sky.PrecipitationPct;
@@ -55,7 +56,7 @@ public sealed record Exposure(
     public double ItemAirF => SurfaceAirF + Warmth.AirHeatF;
 
     /// A pack's contents (Cover.Packed): nothing falls on them and no ground wets them, fording included.
-    public StandingExposure Packed => new(SurfaceAirF, Warmth.AirHeatF + Warmth.PitHeatF, WindLevel, Precipitation.None, Warmth.AirHeatF);
+    public StandingExposure Packed => new(SurfaceAirF, Warmth.AirHeatF + Warmth.PitHeatF, WindLevel, Precipitation.None, Warmth.AirHeatF, AirDryingFactor: AirDryingFactor);
     public static Exposure At(World world, TileId tile, Cover cover, double? bodyOnTheGroundWetPct = null, WeatherSample? forecastSky = null)
     {
         if (cover.Kind is CoverKind.Worn)
@@ -63,6 +64,7 @@ public sealed record Exposure(
         var m = Map.Of(world);
         var sky = forecastSky ?? Weather.At(world, world.Minute);
         var fires = Fire.Around(world, tile, cover.Holder);
+        var ground = Ground.Ashore(world, tile);
         double overhead = Map.OverheadCover(m, tile), deltaF = Map.TemperatureDeltaF(m, tile), tileWind = Map.WindFactor(m, tile);
         double wind = WindAt(sky, tileWind, fires.WallsLevel, cover.Shelter.WindLevel);
         var (sunF, fallingF) = Weathering(sky, overhead, deltaF);
@@ -83,7 +85,8 @@ public sealed record Exposure(
             ShelterInsulationLevel: insulation,
             OverheadCoverLevel: Math.Max(RainCoverLevel(overhead), cover.Shelter.OverheadLevel),
             SunlightLevel: sky.SunlightLevel * (1 - overhead),
-            GroundWettingPctPerMinute: bodyOnTheGroundWetPct is double wet && cover.Kind != CoverKind.Packed ? Ground.Ashore(world, tile).ContactWettingRate(wet) : 0);
+            GroundWettingPctPerMinute: bodyOnTheGroundWetPct is double wet && cover.Kind != CoverKind.Packed ? ground.ContactWettingRate(wet) : 0,
+            AirDryingFactor: DryingFactorOf(ground.AirWaterM, sky, SiteAirF(sky, deltaF) + sunF));
     }
 
     /// Leaves drip, so a broken cover stops less rain than sun; a whole one stops both.
@@ -106,7 +109,8 @@ public sealed record Exposure(
             WindLevel: Math.Clamp(s.WindLevel * Map.WindFactor(m, tile), 0, 1),
             SunlightLevel: s.SunlightLevel * (1 - cover),
             SnowfallWeMPerMinute: s.SnowfallWeMPerMinute * rainedOn,
-            RainfallMPerMinute: s.RainfallMPerMinute * rainedOn);
+            RainfallMPerMinute: s.RainfallMPerMinute * rainedOn,
+            WiderAirWaterM: s.AirWaterM);
     }
 
     public readonly record struct SkyReachOf(double OverheadCoverLevel, double DeltaF);
@@ -136,18 +140,32 @@ public sealed record Exposure(
 
     public static StandingExposure Standing(World world, TileId tile, WeatherSample sky, FireState? pit, ShelterCover shelter, bool onGround = false)
     {
+        var ground = Ground.Ashore(world, tile);
+        return Standing(world, tile, sky, pit, shelter, ground.AirWaterM, onGround ? ground.LyingWettingRate : 0);
+    }
+
+    /// For the ground's own step, which cannot read itself.
+    internal static StandingExposure OpenAir(World world, TileId tile, long minute, double? airWaterM) =>
+        Standing(world, tile, Weather.At(world, minute), null, default, airWaterM, 0);
+
+    static double DryingFactorOf(double? airWaterM, WeatherSample sky, double airF) => GroundAir.DryingFactor(airWaterM ?? sky.AirWaterM, airF);
+
+    static StandingExposure Standing(World world, TileId tile, WeatherSample sky, FireState? pit, ShelterCover shelter, double? airWaterM, double soakPerMinute)
+    {
         var m = Map.Of(world);
         var fires = Fire.Beside(pit);
         double cover = Map.OverheadCover(m, tile), deltaF = Map.TemperatureDeltaF(m, tile), airF = SiteAirF(sky, deltaF);
         var warmth = Fire.WarmthAgainst(fires, airF, 0);
+        double sunF = Weathering(sky, cover, deltaF).SunF * (1 - shelter.OverheadLevel);
         bool falls = FallsOn(Surface(m, tile, sky), shelter.OverheadLevel);
         return new StandingExposure(airF, warmth.AirHeatF + warmth.PitHeatF,
             WindAt(sky, Map.WindFactor(m, tile), fires.WallsLevel, shelter.WindLevel),
             falls ? sky.Precipitation : Precipitation.None, warmth.AirHeatF,
             FallingPct: falls ? sky.PrecipitationPct * (1 - RainCoverLevel(cover)) : 0,
-            SoakPerMinute: onGround ? Ground.Ashore(world, tile).LyingWettingRate : 0,
+            SoakPerMinute: soakPerMinute,
             InsulationLevel: shelter.InsulationLevel,
-            SunF: Weathering(sky, cover, deltaF).SunF * (1 - shelter.OverheadLevel));
+            SunF: sunF,
+            AirDryingFactor: DryingFactorOf(airWaterM, sky, airF + sunF));
     }
 
     public static StandingExposure InCache(World world, CacheState c, long minute)

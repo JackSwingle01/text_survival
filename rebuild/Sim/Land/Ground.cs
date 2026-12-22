@@ -28,6 +28,8 @@ public sealed class GroundState
     public double WaterOverflowedM { get; set; }
     /// Fresh snow fallen since the history start, as deep as it landed. Only rises.
     public double SnowFallenM { get; set; }
+    /// The top layer, outside the ledger above: evaporation leaves for it and dew comes back. Null before the first step.
+    public double? AirWaterM { get; set; }
     /// How wet the wood lying loose on it is.
     public LitterWet Litter { get; set; }
     /// Always a multiple of Ground.StepMinutes.
@@ -83,7 +85,7 @@ public static class Ground
     const double PhaseChangeMPerFPerMinute = 1.16e-6;
     const double SunMeltMPerMinute = 3.3e-5;
     const double WindPhaseChangeFactor = 0.8;
-    const double BaseEvaporationMPerMinute = 1.0e-7;
+    const double BaseEvaporationMPerMinute = 3.5e-7;
     const double SnowInsulationPerMetre = 12;
     /// Deepest liquid water modelled; the excess leaves through the overflow sink.
     public const double MaxStandingWaterDepthM = 0.3048;
@@ -128,7 +130,7 @@ public static class Ground
         {
             long middle = MidStepMinute(start);
             column.Step(StepMinutes, Exposure.Surface(world, tile, middle));
-            state.Litter = state.Litter.Next(column.Surface, Exposure.Standing(world, tile, middle, null, default), StepMinutes);
+            state.Litter = state.Litter.Next(column.Surface, Exposure.OpenAir(world, tile, middle, state.AirWaterM), StepMinutes);
         }
         state.LastUpdatedMinute = Math.Max(state.LastUpdatedMinute, target);
     }
@@ -171,6 +173,7 @@ public static class Ground
         WaterEvaporatedM = s.WaterEvaporatedM,
         WaterOverflowedM = s.WaterOverflowedM,
         SnowFallenM = s.SnowFallenM,
+        AirWaterM = s.AirWaterM,
         Litter = s.Litter,
         LastUpdatedMinute = s.LastUpdatedMinute,
     };
@@ -292,8 +295,6 @@ public static class Ground
         state.SnowFallenWhenDugM = SnowFallenM(world, tile);
     }
 
-    // Not built: a per-placement elevation, footprint and hole depth, and route packing.
-
     public static void Advance(GroundState s, SubstrateProfile sub, int minutes, SurfaceWeather weather)
     {
         var column = new Column(s, sub);
@@ -408,7 +409,7 @@ public static class Ground
 
         public Surface Surface => new(SnowDepthM, TopSnowCompaction, TopSnowLiquidFraction, TopSnowFrozenLiquid, MudLevel,
             GroundLayer.WaterSaturationPct * (1 - GroundLayer.FrozenFractionPct), StandingLiquidDepthM, Pond is { } p ? IceThicknessM(p) : 0,
-            Pond is { } q && q.FrozenFractionPct > 0.5, SurfaceHeightM, GroundFrozenLevel: GroundLayer.FrozenFractionPct);
+            Pond is { } q && q.FrozenFractionPct > 0.5, SurfaceHeightM, GroundFrozenLevel: GroundLayer.FrozenFractionPct, AirWaterM: state.AirWaterM);
 
         public void AddSnow(double waterEquivalentM)
         {
@@ -449,7 +450,7 @@ public static class Ground
             Infiltrate(minutes);
             Drain(minutes);
             RunOff(minutes);
-            Evaporate(minutes, weather);
+            StirAir(minutes, weather);
             CapPonding();
             Consolidate();
         }
@@ -611,9 +612,31 @@ public static class Ground
             state.WaterOverflowedM += lost;
         }
 
-        void Evaporate(int minutes, SurfaceWeather weather)
+        void StirAir(int minutes, SurfaceWeather weather)
         {
-            double rate = BaseEvaporationMPerMinute * (1 + weather.WindLevel * 2) * (1 + weather.SunlightLevel * 3) * minutes;
+            double airF = weather.AirTemperatureF, capacityM = GroundAir.CapacityM(airF);
+            double widerM = weather.WiderAirWaterM ?? capacityM * GroundAir.OrdinaryHumidityLevel;
+            double airWaterM = state.AirWaterM ?? widerM;
+            double evaporated = state.WaterEvaporatedM;
+            Evaporate(minutes, weather, GroundAir.EvaporationFactor(airWaterM, airF), Math.Max(0, capacityM - airWaterM));
+            airWaterM = GroundAir.Mixed(airWaterM + state.WaterEvaporatedM - evaporated, widerM, weather.WindLevel, minutes);
+            state.AirWaterM = Math.Min(airWaterM, capacityM);
+            AddDew(airWaterM - capacityM);
+        }
+
+        void AddDew(double dewM)
+        {
+            if (dewM <= NegligibleM) return;
+            state.WaterAddedM += dewM;
+            var g = GroundLayer;
+            double soaked = _layers.Count > 1 ? 0 : Math.Min(dewM, Math.Max(0, PoreVolumeM(g, sub) - StoredLayerWaterM(g, sub)));
+            if (soaked > 0) SetStoredWaterM(g, sub, StoredLayerWaterM(g, sub) + soaked, FrozenWaterM(g, sub));
+            if (dewM > soaked) Percolate(dewM - soaked, MaxStepMinutes);
+        }
+
+        void Evaporate(int minutes, SurfaceWeather weather, double airFactor, double roomM)
+        {
+            double rate = Math.Min(roomM, BaseEvaporationMPerMinute * (1 + weather.WindLevel * 2) * (1 + weather.SunlightLevel * 3) * airFactor * minutes);
             if (rate <= NegligibleM) return;
 
             var top = _layers[^1];

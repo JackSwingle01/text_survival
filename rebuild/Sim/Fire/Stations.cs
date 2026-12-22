@@ -57,7 +57,7 @@ public enum TransformationStop { FireOut, Raining, Snowing }
 public sealed record TransformationStopped(long Minute, TileId Tile, IReadOnlyList<Resource> Left, TransformationStop Why)
     : WorldEvent(Minute, Tile);
 
-public enum Slowed { FireLow, Embers, FireOut, Snowing, Raining, NoSnow }
+public enum Slowed { FireLow, Embers, FireOut, Snowing, Raining, NoSnow, DampAir }
 
 /// What most speeds drying past the recipe's own time.
 public enum Sped { FireBeside, WarmAir, Wind }
@@ -259,7 +259,7 @@ public static class Stations
 
     public static Slowed? SlowedBy(StandingExposure e) => e.Falling switch
     {
-        Precipitation.None => null,
+        Precipitation.None => RackAirFactor(e) < DampAirBelowFactor ? Slowed.DampAir : null,
         Precipitation.Rain => Slowed.Raining,
         Precipitation.Snow or Precipitation.Blizzard => Slowed.Snowing,
         _ => throw new ArgumentOutOfRangeException(nameof(e), e.Falling, "no words for it"),
@@ -272,13 +272,18 @@ public static class Stations
         return fire >= air && fire >= wind ? Sped.FireBeside : air >= wind ? Sped.WarmAir : Sped.Wind;
     }
 
-    /// 1 is the recipe's stated time: a dry, still day at or below the reference air. Rain or snow on it stops it.
+    /// 1 is the recipe's stated time: a still day of ordinary air, at or below the reference warmth. Rain or snow on it stops it.
     public static double DryingFactor(StandingExposure e)
     {
         if (e.Falling != Precipitation.None) return 0;
         var (air, fire, wind) = DryingDeltas(e);
-        return Math.Min(MaxDryingFactor, 1 + air + fire + wind);
+        return Math.Min(MaxDryingFactor, (1 + air + wind) * RackAirFactor(e) + fire);
     }
+
+    /// A recipe's hours already run through ordinary nights, so only air damper than they average slows it.
+    const double DayAndNightDryingFactor = 0.5, DampAirBelowFactor = 0.8;
+
+    static double RackAirFactor(StandingExposure e) => Math.Min(1, e.AirDryingFactor / DayAndNightDryingFactor);
 
     static (double Air, double Fire, double Wind) DryingDeltas(StandingExposure e)
     {

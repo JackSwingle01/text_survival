@@ -335,7 +335,7 @@ public class ContentTests
     [InlineData("weather.json", "\"footingDelta\": 0.15", "\"footingDelta\": -0.15", "weather.json conditions LightSnow: footingDelta -0.15 is below 0")]
     [InlineData("weather.json", "\"visibilityFactor\": 0.5", "\"visibilityFactor\": 1.5", "weather.json conditions Misty: visibilityFactor 1.5 is outside 0-1")]
     [InlineData("weather.json", "\"unsettledCloudPct\": [0, 0.3]", "\"unsettledCloudPct\": [0.3, 0]", "weather.json conditions Clear: unsettledCloudPct is not [min, max] within 0-1")]
-    [InlineData("weather.json", "\"Whiteout\": { \"visibilityFactor\": 0.1, \"unsettledPrecipPct\": [0, 0.2], \"unsettledCloudPct\": [0.5, 0.9] }", "\"Whiteout\": { \"visibilityFactor\": 0.1 }",
+    [InlineData("weather.json", "\"Whiteout\": { \"visibilityFactor\": 0.1, \"unsettledPrecipPct\": [0, 0.2], \"unsettledCloudPct\": [0.5, 0.9], \"humidityLevel\": 0.85 }", "\"Whiteout\": { \"visibilityFactor\": 0.1 }",
         "weather.json conditions Whiteout: no unsettledPrecipPct or unsettledCloudPct, which the unsettled period draws")]
     public void Loader_RefusesADanglingReference_InEveryFile(string file, string from, string to, string named) =>
         Assert.Contains(named, BrokenIn(file, from, to));

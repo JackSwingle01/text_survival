@@ -208,11 +208,13 @@ public class RackTests
     }
 
     [Fact]
-    public void Meat_UnderCover_DriesInFallingSnow()
+    public void Meat_UnderCover_DriesInFallingSnow_SlowlyInItsDampAir()
     {
         var w = WithRack(Blizzard);
         Shelters.At(w, Map.Of(w).Camp)!.OverheadLevel = 0.8;
-        Assert.True(MeatFinish(w) <= 24 * 60);
+        var here = Exposure.Standing(w, Map.Of(w).Camp, w.Minute, null, Shelters.CoverNow(w, Map.Of(w).Camp, stationary: true));
+        Assert.InRange(Stations.DryingFactor(here), 0.05, 0.6);
+        Assert.Equal(Slowed.DampAir, Stations.SlowedBy(here));
     }
 
     [Fact]
@@ -229,7 +231,7 @@ public class RackTests
     {
         var w = WithRack(new(0, WeatherCondition.Clear, 15, 0, 0, 0, WindDirection.North));
         Fire(w, birchKg: 6);
-        Assert.Equal(12 * 60, MeatFinish(w));
+        Assert.InRange(MeatFinish(w), 12 * 60, 12 * 60 + 30);
     }
 
     [Fact]
