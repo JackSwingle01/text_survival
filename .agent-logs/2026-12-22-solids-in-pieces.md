@@ -14,5 +14,6 @@ Revised (test `WorkTests.AnAxe_AddsTenPercentToForaging_EvenForAHealthyForager`)
 Revised (test `FireTests.StartFire_KeepsWhatThePitHasNoRoomFor`): a brimming pit took part of the tinder → it needs room for a whole handful, or refuses
 Revised (test `HaulReportTests.FoodRows_GiveOneFactorMoreKgAnHourThanBefore_InSmallerFinds`): each food row's least and greatest find were pinned → its mean yield is, as a find under a whole piece was raised to one
 Revised (test `NpcOpinionTests.ACompanion_KeepsThePlayersCamp_AndItsFirewood_ThroughDayOne`): seed 5's companion relit the embers of a fire it had lit while a threat held the camp → a fire lit then may be kept going once the threat is gone
+Revised: wood was read as any fuel in pieces → the data names what is wood, or tinder and bark would soak and dry by thickness
 Follow-up: what is made from wet materials comes out dry, as resin tinder from wet tinder does
 Follow-up: what an NPC remembers of a pile's wetness is its mean, so it can pass over a pile holding a dry handful among wet ones

@@ -15,6 +15,7 @@
 //   and fat 1, cooked meat and fish slower, berries slow, dried food, nuts, honey and roots never. Starting values.
 //   getsWet: rain, wet snow and wet ground wet it, and it dries (effects.json Wet): tinder, birch bark, resin tinder,
 //   sticks, branches, firewood, peat and hides. False if left out.
+//   wood: solid through, so it wets, dries and freezes by its thickness; what is loose does so all at once. False if left out.
 //   eatenRawFrom, on food a fire cooks: the least food Priority at which someone who cooks eats it raw; below it, it
 //   is food for the fire, not for them. Left out, food is eaten as it comes.
  //   freezes: food with water in it freezes in the cold, dry or not (effects.json Frozen); what getsWet freezes by how wet it is.
@@ -40,13 +41,13 @@
   "Tinder": { "category": "Fuel", "getsWet": true, "form": "Discrete", "pieceKg": [0.04, 0.08] },
   "BirchBark": { "category": "Fuel", "getsWet": true, "form": "Discrete", "pieceKg": [0.04, 0.08] },
   "ResinTinder": { "category": "Fuel", "getsWet": true, "form": "Discrete", "pieceKg": [0.05, 0.1] },
-  "Stick": { "category": "Fuel", "getsWet": true, "form": "Discrete", "pieceKg": [0.05, 1] },
-  "PineBranch": { "category": "Fuel", "getsWet": true, "form": "Discrete", "pieceKg": [1, 4.4] },
-  "BirchBranch": { "category": "Fuel", "getsWet": true, "form": "Discrete", "pieceKg": [1, 4.4] },
-  "OakBranch": { "category": "Fuel", "getsWet": true, "form": "Discrete", "pieceKg": [1, 4.4] },
-  "PineFirewood": { "category": "Fuel", "getsWet": true, "form": "Discrete", "pieceKg": [1, 4.4] },
-  "BirchFirewood": { "category": "Fuel", "getsWet": true, "form": "Discrete", "pieceKg": [1, 4.4] },
-  "OakFirewood": { "category": "Fuel", "getsWet": true, "form": "Discrete", "pieceKg": [1, 4.4] },
+  "Stick": { "category": "Fuel", "wood": true, "getsWet": true, "form": "Discrete", "pieceKg": [0.05, 1] },
+  "PineBranch": { "category": "Fuel", "wood": true, "getsWet": true, "form": "Discrete", "pieceKg": [1, 4.4] },
+  "BirchBranch": { "category": "Fuel", "wood": true, "getsWet": true, "form": "Discrete", "pieceKg": [1, 4.4] },
+  "OakBranch": { "category": "Fuel", "wood": true, "getsWet": true, "form": "Discrete", "pieceKg": [1, 4.4] },
+  "PineFirewood": { "category": "Fuel", "wood": true, "getsWet": true, "form": "Discrete", "pieceKg": [1, 4.4] },
+  "BirchFirewood": { "category": "Fuel", "wood": true, "getsWet": true, "form": "Discrete", "pieceKg": [1, 4.4] },
+  "OakFirewood": { "category": "Fuel", "wood": true, "getsWet": true, "form": "Discrete", "pieceKg": [1, 4.4] },
   "Peat": { "category": "Fuel", "getsWet": true, "form": "Discrete", "pieceKg": [1, 2] },
   "CookedMeat": { "category": "Food", "freezes": true, "kcalPerKg": 2500, "scentLevel": 0.5, "spoilingRateFactor": 0.5, "form": "Discrete", "pieceKg": [0.05, 1] },
   // nauseaChance: a meal of it brings nausea this often, fresh; cooking clears it, never its Spoiling's (effects.json Nauseous).

@@ -78,6 +78,15 @@ public class SeparatePiecesTests
         AssertOnlyTheWetAreLeft(pack);
     }
 
+    /// A handful is loose, whatever it weighs: only wood soaks and dries by its thickness.
+    [Fact]
+    public void AHandfulOfTinder_DriesAtTheWeathersPace_AndALogSlowerThanAStick()
+    {
+        Assert.Equal(1, Wetness.PaceFactor(Resource.Tinder, 0.05));
+        Assert.Equal(1, Wetness.PaceFactor(Resource.BirchBark, 0.05));
+        Assert.True(Wetness.PaceFactor(Resource.PineBranch, 2.5) < Wetness.PaceFactor(Resource.Stick, 0.3));
+    }
+
     [Theory]
     [InlineData(Resource.Tinder, 0.05, new[] { 0.05 })]
     [InlineData(Resource.Tinder, 0.02, new[] { 0.04 })] // less than a handful is raised to one

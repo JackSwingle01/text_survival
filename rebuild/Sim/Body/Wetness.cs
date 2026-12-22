@@ -48,7 +48,7 @@ public static class Wetness
 
     /// Through its thickness, as cold does: by weight to the two thirds.
     public static double PaceFactor(Resource r, double kg) =>
-        Items.Resources[r].IsWood ? Math.Pow(kg / StickKg, -2.0 / 3) : 1;
+        Items.Resources[r].Wood ? Math.Pow(kg / StickKg, -2.0 / 3) : 1;
 
     public static ItemWater ItemNext(ItemWater water, StandingExposure e, int minutes, Resource r, double kg)
     {

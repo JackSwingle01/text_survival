@@ -38,10 +38,9 @@ public enum ResourceForm { Discrete, Continuous }
 public sealed record ResourceDef(ResourceCategory Category, double KcalPerKg = 0, double HydrationMlPerKg = 0,
     ResourceForm? Form = null, PieceRange? PieceKg = null, double? ScentLevel = null, DressingDef? Dressing = null,
     double NauseaChance = 0, DraughtDef? Draught = null, double SpoilingRateFactor = 0, bool GetsWet = false, bool Freezes = false,
-    Priority? EatenRawFrom = null)
+    Priority? EatenRawFrom = null, bool Wood = false)
 {
     public bool Discrete => Form == ResourceForm.Discrete;
-    public bool IsWood => Category == ResourceCategory.Fuel && Discrete;
     public double MinPieceKg => PieceKg?.Min ?? double.NaN;
     public double MaxPieceKg => PieceKg?.Max ?? double.NaN;
 }
