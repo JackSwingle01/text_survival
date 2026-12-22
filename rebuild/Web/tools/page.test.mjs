@@ -12,6 +12,7 @@ import {
   cameraTarget,
   lazyCamera,
   pannedCamera,
+  panStep,
   clearOf,
   gridFit,
   oddsWhy,
@@ -361,6 +362,33 @@ test('a panned camera stays put when the tile picked is drawn in the clear, thou
 test('a panned camera moves only enough to clear a picked tile from under the drawer', () => {
   // Its middle drawn at 1084 px; two cells short of the drawer at 1000 is 904, so it moves 180 px, 3.75 cells.
   assert.deepEqual(pannedCamera(REST, PAN, { x: 38, y: 20 }, ME, DRAWER, 48, WIDE), { x: 14.25, y: 20.5 });
+});
+
+const LAND = { w: 60, h: 40 };
+test('a pan goes as far as asked with nothing picked, whatever covers the player', () => {
+  assert.deepEqual(panStep(REST, { x: 3, y: -2 }, null, DRAWER, 48, WIDE, LAND), { x: 3, y: -2 });
+});
+
+test("a pan stops with the map's edge at the middle of the view, and pulls nothing back that is past it already", () => {
+  assert.deepEqual(panStep(REST, { x: -20, y: 30 }, null, NONE, 48, WIDE, LAND), { x: -10.5, y: 19.5 });
+  const past = { x: 63, y: 20.5 };
+  assert.deepEqual(panStep(past, { x: 1, y: 1 }, null, NONE, 48, WIDE, LAND), { x: 0, y: 1 });
+  assert.deepEqual(panStep(past, { x: -1, y: 0 }, null, NONE, 48, WIDE, LAND), { x: -1, y: 0 });
+});
+
+test('a pan stops where the picked tile would leave the view, and slides on along the other way', () => {
+  // 1400 px wide: the tile picked 14 cells left of the middle is drawn from 28 px in, so the map moves 28 px and no more.
+  const picked = { x: -3, y: 20 },
+    at = { x: 11, y: 20.5 };
+  assert.deepEqual(panStep(at, { x: 0.5, y: 0 }, picked, NONE, 48, WIDE, LAND), { x: 0.5, y: 0 });
+  const slid = panStep(at, { x: 1, y: 1 }, picked, NONE, 48, WIDE, LAND);
+  assert.ok(Math.abs(slid.x * 48 - 28) < 0.01, `${slid.x * 48} px`);
+  assert.equal(slid.y, 1);
+});
+
+test('a pan is free where too little of the map is clear for the picked tile to be kept in it', () => {
+  const sliver = { top: 0, right: 300, bottom: 0 };
+  assert.deepEqual(panStep(REST, { x: 1, y: 0 }, ME, sliver, 48, { w: 400, h: 800 }, LAND), { x: 1, y: 0 });
 });
 
 test('with no pan the camera is the lazy camera, keeping the player in view as well', () => {
@@ -1112,16 +1140,22 @@ test('a press that doubles the last one, at the same point or of the same key, d
   );
 });
 
-test('an arrow key always counts, so two quick taps walk two steps, and it does not stand in for the last press (#1131)', () => {
+test('a walk key always counts, so two quick taps walk two steps, and it does not stand in for the last press (#1131)', () => {
   const counts = pressGate();
-  assert.equal(counts({ at: 0, key: 'ArrowRight' }), true);
-  assert.equal(counts({ at: 150, key: 'ArrowRight' }), true, 'a tap, release and tap within DOUBLE_MS');
+  assert.equal(counts({ at: 0, key: 'd' }), true);
+  assert.equal(counts({ at: 150, key: 'd' }), true, 'a tap, release and tap within DOUBLE_MS');
   assert.equal(counts({ at: 200, key: 'x' }), true);
-  assert.equal(counts({ at: 250, key: 'ArrowLeft' }), true);
-  assert.equal(counts({ at: 300, key: 'x' }), false, 'the arrow between does not let a doubled key through');
+  assert.equal(counts({ at: 250, key: 'A' }), true);
+  assert.equal(counts({ at: 300, key: 'x' }), false, 'the letter between does not let a doubled key through');
 });
 
-test('a walk hands on the arrow pressed during it only when it arrived, alive, out of a fight, with nothing to read (#1131)', () => {
+test('an arrow always counts: it pans while it is held, so a tap then a hold pans on (#1159)', () => {
+  const counts = pressGate();
+  assert.equal(counts({ at: 0, key: 'ArrowRight' }), true);
+  assert.equal(counts({ at: 150, key: 'ArrowRight' }), true);
+});
+
+test('a walk hands on the letter pressed during it only when it arrived, alive, out of a fight, with nothing to read (#1131)', () => {
   const landed = {
     outcome: 'surviving',
     combat: null,
