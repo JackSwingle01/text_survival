@@ -24,6 +24,8 @@ import {
   idleOn,
   IDLE_MS,
   sameVerb,
+  featureSlot,
+  dockOrder,
   WORLD_GEN_MAX,
   CAMP_MAX,
   SEASONS,
@@ -880,12 +882,14 @@ const MAKE_CAMP = 'make_camp';
 
 function dockVerbs(v) {
   const out = [];
+  const put = (slot, button) => out.push({ slot, html: button });
   const fire = fireFeature(v),
     light = lightVerb(v),
     camp = campFeatures(v),
     makeCamp = v.make.find((x) => x.make?.recipe === MAKE_CAMP);
   if (fire || light)
-    out.push(
+    put(
+      'fire',
       verbButton(
         { id: 'fire', kind: 'fire', label: 'Fire' },
         {
@@ -905,7 +909,8 @@ function dockVerbs(v) {
       ),
     );
   if (camp.length)
-    out.push(
+    put(
+      'camp',
       verbButton(
         { id: 'camp', kind: 'improve', label: 'Camp' },
         {
@@ -915,11 +920,13 @@ function dockVerbs(v) {
         },
       ),
     );
-  else if (makeCamp && !v.place.camp) out.push(verbButton(makeCamp, { sub: dur(makeCamp.make.workMinutes) }));
+  else if (makeCamp && !v.place.camp) put('camp', verbButton(makeCamp, { sub: dur(makeCamp.make.workMinutes) }));
   for (const t of v.locationFeatures) {
     if (t.kind === 'fire' || CAMP_KINDS.has(t.kind) || t.menu.length === 0) continue;
+    const slot = featureSlot(t);
     if (isForage(v, t)) {
-      out.push(
+      put(
+        slot,
         verbButton(t.menu[0], {
           name: 'Forage',
           sub: v.forage.quality ? `${v.forage.quality} ground` : 'unsearched',
@@ -931,7 +938,8 @@ function dockVerbs(v) {
     }
     if (t.action) {
       const a = t.menu.find((x) => x.id === t.action);
-      out.push(
+      put(
+        slot,
         verbButton(a, {
           sub: a.refused ? '' : verbTime(a),
           key: a.kind === 'gather' && a.label === 'Forage' ? 'G' : '',
@@ -942,7 +950,8 @@ function dockVerbs(v) {
       const can = t.menu.filter((x) => !x.refused).length,
         pile = t.kind === 'pile',
         name = pile ? 'Items' : cap(t.name);
-      out.push(
+      put(
+        slot,
         verbButton(
           {
             ...t.menu[0],
@@ -962,7 +971,8 @@ function dockVerbs(v) {
   }
   for (const vb of v.tile) {
     if (vb.kind === 'fire' || BODY_KINDS.has(vb.kind)) continue; // the Body drawer's
-    out.push(
+    put(
+      vb.kind,
       verbButton(vb, {
         key: vb.kind === 'sleep' ? 'Z' : vb.kind === 'wait' ? 'W' : '',
         small: vb.kind === 'wait' || vb.kind === 'rest',
@@ -972,13 +982,16 @@ function dockVerbs(v) {
     );
   }
   const makeable = v.make.filter((x) => x.kind === 'make' && !x.refused).length;
-  out.push(
+  put(
+    'make',
     verbButton(
       { id: 'make', kind: 'make', label: 'Make' },
       { name: 'Make', sub: makeable ? `${makeable} ready` : 'nothing yet', key: 'M', open: 'make' },
     ),
   );
-  return out.join('');
+  return dockOrder(out)
+    .map((e) => e.html)
+    .join('');
 }
 
 /** Where the phone's verb grid is scrolled to: a dot for each place it stops, the current one lit. Off a phone they are hidden. */
