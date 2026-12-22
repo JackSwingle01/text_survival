@@ -2,7 +2,7 @@ namespace Survival.Tests;
 
 /// Items, inventory, clothing and what fire now takes from the pack. Ported from the old
 /// AccessoryTests, WarmthTests.Coverage_IsAreaWeighted and FireHandler rules; goldens from the old
-/// Inventory/Gear/AbilityCalculator (harness golden3a).
+/// Inventory/Gear/AbilityCalculator.
 public class ItemsTests
 {
     static readonly AgentId P = AgentId.Player;
@@ -23,19 +23,19 @@ public class ItemsTests
         Assert.True(Fire.IsFuel(Resource.BirchBranch) && Fire.IsFuel(Resource.Bone) && !Fire.IsFuel(Resource.Berries));
     }
 
-    // ---- golden: the old starting kit (old GameContext.CreateNewGame) ----
+    // ---- golden: the old starting kit ----
 
     [Fact]
     public void StartingKit_MatchesOld_CloWeightAndLoad()
     {
         var w = TestWorlds.Bare(17);
         var player = w.Agent(P);
-        // The old kit, less what its leg wraps lose for being worn, 60 of their kind's 100 (#265): the old game
+        // The old kit, less what its leg wraps lose for being worn, 60 of their kind's 100: the old game
         // made them 60 of 60, whole. Their 0.45 clo is 0.27 at 60%, and their 1 kg is 0.9.
         Assert.Equal(1.33 - 0.18, player.Body.ClothingClo, 9);        // old Inventory.ClothingClo
         Assert.Equal(3.05 - 0.1, player.Body.ClothingWeightKg, 9);    // old TotalEquipmentWeightKg
-        Assert.Equal(4.43 - 0.2 - 0.1 + 0.2, Items.CarriedKg(player), 9);   // old CurrentWeightKg, less the 0.2 kg the hand drill lost to its lightest inputs (#142), plus a waterskin
-        Assert.Equal(4.33 / (15 + Items.ClothingAllowanceKg), Items.EncumbrancePct(player), 9); // clothes count against their allowance, not the pack (#717)
+        Assert.Equal(4.43 - 0.2 - 0.1 + 0.2, Items.CarriedKg(player), 9);   // old CurrentWeightKg, less the 0.2 kg the hand drill lost to its lightest inputs, plus a waterskin
+        Assert.Equal(4.33 / (15 + Items.ClothingAllowanceKg), Items.EncumbrancePct(player), 9); // clothes count against their allowance, not the pack
     }
 
     [Fact]
@@ -51,7 +51,7 @@ public class ItemsTests
         Assert.Equal(-1, unbreakable.Durability);
     }
 
-    /// A piece made worn (#265) is worn of its kind's own maximum; one made with no durability is whole, as before.
+    /// A piece made worn is worn of its kind's own maximum; one made with no durability is whole, as before.
     [Fact]
     public void Make_WithADurability_IsWornOfItsKindsMaximum()
     {
@@ -92,12 +92,12 @@ public class ItemsTests
         pack.Gear.Add(Items.Make("large_bag"));
         pack.Gear.Add(Items.Make("rope_belt"));
         Assert.Equal(28, Items.CapacityKg(pack), 12);                // old: max 28
-        // old: carried 5.63, less the hand drill's 0.2 kg (#142), the bag's 0.29 and the belt's 0.2 (#150: no heavier than their inputs),
-        // and the 0.1 kg the leg wraps lose for being worn (#265); plus the waterskin
+        // old: carried 5.63, less the hand drill's 0.2 kg, the 0.29 and 0.2 kg the bag and belt lost to weigh no more than their inputs,
+        // and the 0.1 kg the leg wraps lose for being worn; plus the waterskin
         Assert.Equal(5.63 - 0.2 - 0.29 - 0.2 - 0.1 + 0.2, Items.CarriedKg(w.Agent(P)), 9);
     }
 
-    /// Each made carrying thing adds what the spec says it does, and all of them together add up (#150).
+    /// Each made carrying thing adds what the spec says it does, and all of them together add up.
     [Theory]
     [InlineData("small_pouch", 0.5)]
     [InlineData("rope_belt", 3)]
@@ -186,7 +186,7 @@ public class ItemsTests
     }
 
     /// Worn clothes ride on the body, not in the pack: they take no pack room, and the load counts them against an
-    /// allowance the size of the starting outfit (#717).
+    /// allowance the size of the starting outfit.
     [Fact]
     public void WornClothes_TakeNoPackRoom()
     {
@@ -330,7 +330,7 @@ public class ItemsTests
         Assert.Equal(0, w.Fires[id].CharcoalKg);
     }
 
-    /// A piece outside its kind's range is refused: a mammoth hide weighs at most 3 kg (#287).
+    /// A piece outside its kind's range is refused: a mammoth hide weighs at most 3 kg.
     [Fact]
     public void AMammothHide_HeavierThanThreeKilos_IsRefused()
     {
