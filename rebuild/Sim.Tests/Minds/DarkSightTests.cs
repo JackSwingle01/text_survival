@@ -118,8 +118,7 @@ public class DarkSightTests
         Assert.True(steps >= 8, $"dusk fell in {steps} steps");
     }
 
-    /// The wolf keeps half its day's sight, the raven none of it: by night the wolf sees a caribou five tiles off, and
-    /// neither sees what it would by day.
+    /// By night a wolf still sees some way and a raven only beside it, though by day the raven sees farther.
     [Fact]
     public void Animals_SeeInTheDarkByTheirKind()
     {
@@ -172,7 +171,7 @@ public class DarkSightTests
         Assert.DoesNotContain(cave, Sight.Visible(w, from));
     }
 
-    /// The player's look comes every quarter hour, but ground never seen that a fire lights is taken in at once.
+    /// Ground never seen that a fire lights is taken in at once, not at the player's next look around.
     [Fact]
     public void GroundAFireLights_IsOnThePlayersMap_TheNextMinute()
     {

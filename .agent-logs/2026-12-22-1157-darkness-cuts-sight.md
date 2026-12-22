@@ -27,3 +27,6 @@ Revised: the ticket's starting numbers were kept, none retuned: floor 1.5 tiles,
 Revised: `fireGlow` took a reach for the day the Sim gave a lit radius → dropped, since that radius went to the darkness's pool and the glow is the look of the fire itself
 Revised: #1171 landed on main and dims the ground under cover → merged; a tile under trees is seen by the dimmer light there, a dark site still by the open sky's, and the view's key takes the day's level rather than its share seen, since cover makes the brighter hours count too
 Revised: #1171 makes wind burn a fire faster → the forecast of a neighbouring fire's light takes the wind at its pit
+Revised: `darkness.test.mjs` held that a fire out of sight lights nothing on the page → the Sim's side sends no reach for one, so the rule and its test moved to `MapView` and `GameHostTests`, whose torch and fire assertions now read tiles in place of yes or no
+Revised (review): "faint prints underfoot" above understates it: any prints underfoot in full dark are missed unless the ground is searched → kept, by the same scaling; so are a wolf or sabertooth on a dark diagonal, and a bear is noticed two tiles off
+Revised (review): the forecast of the dark takes the longest single flame, where the light adds two flames up → kept: it errs dark by a sliver, only where two fires each fall just short

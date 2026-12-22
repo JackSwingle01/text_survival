@@ -1674,6 +1674,22 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         Assert.Equal(("Embers", 0.0), (Mark().Fire, Mark().FireLightTiles));
     }
 
+    /// The map never tells how a fire out of sight burns now: it is marked as last seen, and lights nothing.
+    [Fact]
+    public void A_remembered_fire_out_of_sight_is_marked_but_lights_nothing()
+    {
+        var h = new GameHost();
+        h.NewGame(Seed);
+        Scenarios.Apply(h, "nightfire");
+        var (w, me) = (h.World, h.World.Agent(AgentId.Player));
+        var away = new TileId(me.Tile.X + 5, me.Tile.Y);
+        Assert.False(Sight.InSight(w, me, away));
+        w.Fires[new FireId(w.NextFireId++)] = new FireState { Tile = away, BurningKg = { [Resource.BirchBranch] = 0.5 } };
+        Memory.Of(me).Places[away] = new TileMemory { SeenMinute = w.Minute - 60, Fire = FirePhase.Steady };
+        var mark = Parse(h.View()).Map.Places.Single(p => (p.X, p.Y) == (away.X, away.Y));
+        Assert.Equal(("Steady", 0.0), (mark.Fire, mark.FireLightTiles));
+    }
+
     /// A lit torch is told of the player and of whoever they see carrying one now, never of someone out of sight: the map
     /// lights its carrier.
     [Fact]

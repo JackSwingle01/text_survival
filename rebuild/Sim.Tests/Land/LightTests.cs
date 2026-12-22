@@ -175,8 +175,6 @@ public class LightTests
     static void Torch(World w, TileId at) =>
         w.Fires[new FireId(w.NextFireId++)] = new FireState { Tile = at, CarriedBy = NoticingTests.Person(w, at).Id, TorchMinutesLeft = 60 };
 
-    /// The ticket's numbers: an ordinary campfire gives full sight within a tile and nothing by about four, a torch
-    /// about half that; embers light nothing, their own tile included.
     [Fact]
     public void AFlame_LightsTheTilesAroundIt_FallingOffWithDistance()
     {

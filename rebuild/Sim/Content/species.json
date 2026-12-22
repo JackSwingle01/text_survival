@@ -43,9 +43,7 @@
 //     rather rest, watches less and is warier (Fauna.ActiveNow); small game is taken by the share about (SmallGame).
 //     The spec's list, with the hare crepuscular (D).
 //   darkSightPct: 0-1, the share of its day's sight it keeps in full dark (Sight.ReachFrom); in dim light it loses only the rest
-//     by the light's share. All D, for the ranking: cats, hyenas and foxes, hunters by night, see best; wolves and hares
-//     close behind; deer and cattle, with a mirror behind the eye, middling; bears and mammoths worse; people, ravens and
-//     squirrels, day eyes, nothing.
+//     by the light's share. All D: hunters by night keep the most, day eyes little or nothing.
 //   perceptionFactor (optional, 1): its sight budget against a person's, for noticing what moves (Noticing).
 //   stealthFactor (optional, 1): how hard one of its kind is to see: it divides a watcher's sight reach to it (Noticing), and
 //     a pack hunt's roll reads it too (Fauna.PreyNotices, until the combat rebuild; the old herd stealth).

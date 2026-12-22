@@ -10,7 +10,7 @@ public sealed class LightNow
     readonly double dayLevel;
     List<Firelight>? flames;
 
-    internal LightNow(World world)
+    public LightNow(World world)
     {
         this.world = world;
         map = Map.Of(world);
@@ -19,9 +19,9 @@ public sealed class LightNow
 
     List<Firelight> Flames => flames ??= Fire.Lights(world);
 
-    public double On(TileId tile) => Lit(tile, Weather.SkyLightLevel(world, tile, world.Minute));
+    public double LevelAt(TileId tile) => Lit(tile, Weather.SkyLightLevel(world, tile, world.Minute));
 
-    /// From another tile, where On is for whoever stands there: a dark site shows its outside, but a cave's floor has none.
+    /// From another tile, where LevelAt is for whoever stands there: a dark site shows its outside, but a cave's floor has none.
     public double ShownPct(TileId tile)
     {
         double sky = Map.IsDark(map, tile) && map.CaveAt(tile) != Cave.Floor ? dayLevel : Weather.SkyLightLevel(world, tile, world.Minute);

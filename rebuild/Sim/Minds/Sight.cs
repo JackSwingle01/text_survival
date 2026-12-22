@@ -18,7 +18,7 @@ public static class Sight
     {
         double vision = Body.Vision(agent.Body);
         var reach = ReachFrom(world, agent.Tile, vision, agent.Species);
-        var light = Weather.LightNow(world);
+        var light = new LightNow(world);
         var around = light.Around(agent.Tile, reach.MostTiles);
         var memory = agent.Mind.Memory as Memory;
         bool ice = Map.IsIceSeason(world.Minute), sees = vision > 0;
@@ -52,7 +52,7 @@ public static class Sight
 
     /// Every tile a person here has in view, by column then row. At vision zero, blind or out cold, nothing is, the tile underfoot included.
     public static IReadOnlyList<TileId> Visible(World world, TileId from, double vision = 1) =>
-        vision <= 0 ? [] : Visible(world, from, ReachFrom(world, from, vision, Species.Human), Weather.LightNow(world));
+        vision <= 0 ? [] : Visible(world, from, ReachFrom(world, from, vision, Species.Human), new LightNow(world));
 
     static List<TileId> Visible(World world, TileId from, SightReach reach, LightNow light)
     {

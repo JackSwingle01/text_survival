@@ -44,7 +44,7 @@ public sealed class Noticing
         double vision = Body.Vision(watcher.Body);
         sees = vision > 0 && attention > 0;
         sight = Sight.ReachFrom(world, watcher.Tile, vision, watcher.Species) * (row.PerceptionFactor * attention);
-        light = Weather.LightNow(world);
+        light = new LightNow(world);
         nose = row.SmellFactor * attention;
         wind = WindNow(world);
     }
@@ -80,7 +80,7 @@ public sealed class Noticing
         if (underfoot && Signs.IsMade(sign.Kind)) return true;
         if (!sees) return false;
         var reach = sight * (ReachFactor(sign) * (underfoot && Work.Searches(world, watcher) ? SearchingAttentionFactor : 1));
-        return underfoot ? reach.TilesAt(Weather.SeeingPct(light.On(tile))) >= UnderfootTiles : Sight.Sees(world, watcher.Tile, tile, reach, light);
+        return underfoot ? reach.TilesAt(Weather.SeeingPct(light.LevelAt(tile))) >= UnderfootTiles : Sight.Sees(world, watcher.Tile, tile, reach, light);
     }
 
     double ReachFactor(Sign sign)

@@ -198,9 +198,7 @@ public static class Weather
         IsDark(daylightLevel) ? daylightLevel : Math.Max(DarkBelowLevel, daylightLevel * (1 - overheadCoverLevel * LightFromOverheadPct));
 
     /// Now only: a later minute's flames are the fire's forecast.
-    public static double LightLevel(World world, TileId tile) => LightNow(world).On(tile);
-
-    public static LightNow LightNow(World world) => new(world);
+    public static double LightLevel(World world, TileId tile) => new LightNow(world).LevelAt(tile);
 
     public static double SeeingPct(World world, TileId tile)
     {
