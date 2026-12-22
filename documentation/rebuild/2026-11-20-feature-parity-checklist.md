@@ -1,4 +1,4 @@
-Last modified: 2026-12-08
+Last modified: 2026-12-22
 
 # Feature-Parity Checklist
 
@@ -369,7 +369,7 @@ unlocking through the discovery log. The rebuild has the Make recipes in `recipe
 
 | Feature | Old source | Status | Evidence or what is missing | Size | Depends on |
 |---|---|---|---|---|---|
-| Footprints by maker shape, traffic, heading, erosion clock | `TrackRegistry` | Done | `Tracks.cs`; `TracksTests.ScriptedPassages_ReadAsOld`, `Erosion_After30SeededDays_MatchesTheOldAccumulator`. Known bug carried over: traffic fades only when re-walked (`documentation/review/2026-11-20-rebuild-track-traffic-fade-bug.md`) | | |
+| Footprints by maker shape, traffic, heading, erosion clock | `TrackRegistry` | Done | `Tracks.cs`; `TracksGoldenTests.ScriptedPassages_ReadAsTheWeatherLeftThem`, `Erosion_After30SeededDays_MatchesTheOldAccumulator`. | | |
 | Desire paths: wear tiers that speed travel and decay | `TrailWear` | Reduced | Not drawn on the map, so a Trace does nothing the player can see. Sim: `TracksTests.Tiers_ReadAsCrossings`, `TroddenEdgesTests.TheTrailLine_IsTheMinutesSavedAgainstTheBareTiles`, `ATrailLeftAlone_FadesOverAboutAMonth` | | |
 | Herds and NPCs mark the ground through one seam | `GameMap.RecordMove` | Done | `Tracks.RecordMove`; `TracksTests.AnAgentOfSeveral_StampsAllItsMembers` | | |
 | Reading prints on a tile (maker, heading, age) | `TilePopup.RenderTracks`, `TrailSignSelector` | Core, no FE | `Tracks.Read` exists and is tested (`TracksTests.Traffic_SummarizesDirectionAsANetVector`); the CLI `look` does not show prints | | |

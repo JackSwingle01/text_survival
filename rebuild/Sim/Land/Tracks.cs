@@ -5,7 +5,7 @@ public enum TrailTier { None, Trace, Path, Trail }
 
 public enum TrafficPattern { Heading, NorthSouth, EastWest, Mixed }
 
-/// Totals are as of the last passage (Minute), faded passage to passage; reading fades them again by Freshness.
+/// Totals are as of the last passage (Minute), with what the weather had left of earlier ones; Tracks.Fade fades them since.
 /// SnowFallenM is Ground.SnowFallenM at that passage.
 public sealed record Track(long Minute, Direction Heading, double Traffic, double HeaviestIndividual,
     double DirectionX, double DirectionY, double NorthSouthTraffic, double EastWestTraffic, double SnowFallenM);
@@ -16,7 +16,7 @@ public sealed record EdgeTrodden(double Amount, long Minute);
 /// How packed a tile's snow is by time spent on it, 0 to 1, an average over the tile, as of its last stamp (Minute).
 public sealed record TileTrodden(double Amount, long Minute);
 
-/// FreshnessPct 1 = just made. Maker: the species whose prints these are; the player's boots and an NPC's are the same mark.
+/// Traffic and Depth are what the weather has left; FreshnessPct is the share of the depth left.
 public readonly record struct TrackSign(Species Maker, double FreshnessPct, int Traffic, TrafficPattern Pattern,
     Direction Heading, long AgeMinutes, double Depth, int NorthSouthTraffic, int EastWestTraffic);
 
@@ -148,25 +148,42 @@ public static class Tracks
         double snowFallenM = Ground.SnowFallenM(world, tile);
         var signs = new List<TrackSign>();
         foreach (var (maker, t) in state.Tracks)
-        {
-            double f = Freshness(world, t, tile, world.Minute, snowFallenM);
-            if (f > 0) signs.Add(Sign(maker, t, f, world.Minute));
-        }
+            if (Fade(world, t, tile, world.Minute, snowFallenM) is var (faded, depth, freshnessPct))
+                signs.Add(Sign(maker, faded, depth, freshnessPct, world.Minute));
         signs.Sort((a, b) => b.FreshnessPct != a.FreshnessPct ? b.FreshnessPct.CompareTo(a.FreshnessPct) : a.Maker.CompareTo(b.Maker));
         return signs;
     }
 
-    /// Sets how long the sign lasts: linear in the heaviest thing through, sublinear in how many came; a bird's unfloored.
-    public static double Depth(Track t) =>
-        Math.Clamp(t.HeaviestIndividual * (0.6 + 0.4 * Math.Sqrt(Math.Max(1, t.Traffic))), t.HeaviestIndividual < LightestWalkerDepth ? t.HeaviestIndividual : 0.5, 3.0);
+    /// How much deeper a crowd treads than one walker.
+    static double CrowdFactor(double traffic) => traffic < 1 ? traffic : 0.6 + 0.4 * Math.Sqrt(traffic);
 
-    /// Snow is floored at none: a test seam can reset a class's ground.
-    static double Freshness(World world, Track t, TileId tile, long now, double snowFallenNowM)
+    static double TrafficOf(double crowdFactor) => crowdFactor < 1 ? crowdFactor : Math.Pow((crowdFactor - 0.6) / 0.4, 2);
+
+    /// No shallower than one walker, however short its stay; a bird's unfloored.
+    static double StampedDepth(Track t) =>
+        Math.Clamp(t.HeaviestIndividual * Math.Max(1, CrowdFactor(t.Traffic)), t.HeaviestIndividual < LightestWalkerDepth ? t.HeaviestIndividual : 0.5, 3.0);
+
+    /// The track as the weather has left it, or null once gone. Wear takes depth, so the depth left is the life left, and
+    /// the traffic left is what would tread that deep. Snow is floored at none: a test seam can reset a class's ground.
+    static (Track Faded, double Depth, double FreshnessPct)? Fade(World world, Track t, TileId tile, long now, double snowFallenNowM)
     {
-        double depth = Depth(t);
-        double buried = Math.Max(0, snowFallenNowM - t.SnowFallenM) / (PrintDepthPerUnitM * depth);
-        double worn = (WeatheringAt(world, tile, now) - WeatheringAt(world, tile, t.Minute)) / (BaseLifespanUnits * depth);
-        return Math.Clamp(1 - buried - worn, 0, 1);
+        double stampedDepth = StampedDepth(t);
+        double wornDepth = Math.Max(0, snowFallenNowM - t.SnowFallenM) / PrintDepthPerUnitM
+            + (WeatheringAt(world, tile, now) - WeatheringAt(world, tile, t.Minute)) / BaseLifespanUnits;
+        if (wornDepth <= 0) return (t, stampedDepth, 1);
+        double depth = stampedDepth - wornDepth;
+        if (depth <= 0) return null;
+        double freshnessPct = depth / stampedDepth;
+        double trafficPct = TrafficOf(CrowdFactor(t.Traffic) * freshnessPct) / t.Traffic;
+        var faded = t with
+        {
+            Traffic = t.Traffic * trafficPct,
+            DirectionX = t.DirectionX * trafficPct,
+            DirectionY = t.DirectionY * trafficPct,
+            NorthSouthTraffic = t.NorthSouthTraffic * trafficPct,
+            EastWestTraffic = t.EastWestTraffic * trafficPct,
+        };
+        return (faded, depth, freshnessPct);
     }
 
     /// No heading for time spent on the tile.
@@ -178,14 +195,12 @@ public static class Tracks
         double heaviest = individualDepth, dx = 0, dy = 0, ns = 0, ew = 0;
         var lastHeading = heading ?? Direction.North;
         // What the weather left of the earlier sign carries over: daily routes read busier, yet nothing piles up forever.
-        // A dead sign is no sign, whether or not the sweep has dropped it yet.
-        if (state.Tracks.TryGetValue(maker, out var old) && Freshness(world, old, tile, now, snowFallenM) is var f && f > 0)
+        if (state.Tracks.TryGetValue(maker, out var stamped) && Fade(world, stamped, tile, now, snowFallenM) is var (old, _, _))
         {
-            traffic += old.Traffic * f;
+            traffic += old.Traffic;
             heaviest = Math.Max(heaviest, old.HeaviestIndividual);
             lastHeading = heading ?? old.Heading;
-            dx = old.DirectionX * f; dy = old.DirectionY * f;
-            ns = old.NorthSouthTraffic * f; ew = old.EastWestTraffic * f;
+            (dx, dy, ns, ew) = (old.DirectionX, old.DirectionY, old.NorthSouthTraffic, old.EastWestTraffic);
         }
         switch (heading)
         {
@@ -204,25 +219,25 @@ public static class Tracks
         return t.DirectionY >= 0 ? Direction.South : Direction.North;
     }
 
-    static int Readable(double traffic, double freshness) => traffic * freshness <= 0 ? 0 : Math.Max(1, (int)Math.Round(traffic * freshness));
+    static int Readable(double traffic) => traffic <= 0 ? 0 : Math.Max(1, (int)Math.Round(traffic));
 
     /// An axis dominates at 1.5x the other, and within it the leading way dominates at 1.5x the opposing; milling is mixed.
-    static TrackSign Sign(Species maker, Track t, double f, long now)
+    static TrackSign Sign(Species maker, Track t, double depth, double freshnessPct, long now)
     {
-        double ns = t.NorthSouthTraffic * f, ew = t.EastWestTraffic * f;
+        double ns = t.NorthSouthTraffic, ew = t.EastWestTraffic;
         bool crossed = ns + ew > 0;
         bool nsDominant = crossed && ns >= ew * 1.5, ewDominant = crossed && ew >= ns * 1.5;
         var pattern = TrafficPattern.Mixed;
         if (nsDominant || ewDominant)
         {
             double axis = nsDominant ? ns : ew;
-            double net = Math.Abs((nsDominant ? t.DirectionY : t.DirectionX) * f);
+            double net = Math.Abs(nsDominant ? t.DirectionY : t.DirectionX);
             double opposing = Math.Max(0, axis - net) / 2, leading = (axis + net) / 2;
             pattern = opposing <= 0 || leading >= opposing * 1.5 ? TrafficPattern.Heading
                 : nsDominant ? TrafficPattern.NorthSouth : TrafficPattern.EastWest;
         }
-        return new TrackSign(maker, f, Readable(t.Traffic, f), pattern, DominantHeading(t), now - t.Minute, Depth(t),
-            Readable(t.NorthSouthTraffic, f), Readable(t.EastWestTraffic, f));
+        return new TrackSign(maker, freshnessPct, Readable(t.Traffic), pattern, DominantHeading(t), now - t.Minute, depth,
+            Readable(ns), Readable(ew));
     }
 
     /// Drop what the weather has finished with, and grazing and small game that have grown back (Pools and SmallGame.DropRegrown), so the
@@ -239,7 +254,7 @@ public static class Tracks
             {
                 double snowFallenM = Ground.SnowFallenM(world, tile);
                 foreach (var (maker, t) in state.Tracks.ToList())
-                    if (Freshness(world, t, tile, now, snowFallenM) <= 0) state.Tracks.Remove(maker);
+                    if (Fade(world, t, tile, now, snowFallenM) == null) state.Tracks.Remove(maker);
                 if (state.Tracks.Count == 0) state.Tracks = null;
             }
             if (state.Trodden != null && SettledAmount(state.Trodden, now) <= 0) state.Trodden = null;
