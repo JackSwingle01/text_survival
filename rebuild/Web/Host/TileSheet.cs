@@ -200,6 +200,8 @@ static class TileSheet
             OpinionCause.FedTheFire => ("ui/fuel", $"You fed the fire at {p.Their} camp"),
             OpinionCause.GaveToThePile => ("ui/give", $"You added to {p.Their} pile"),
             OpinionCause.TookFromThePile => ("ui/storage", $"You took from {p.Their} pile"),
+            OpinionCause.GaveWhatINeeded => ("ui/give", $"You gave {p.Them} what was needed"),
+            OpinionCause.GaveMe => ("ui/give", $"You gave {p.Them} something"),
             OpinionCause.TimeTogether => throw new ArgumentOutOfRangeException(nameof(c), c.What, "time together is never kept as a cause"),
             _ => throw new ArgumentOutOfRangeException(nameof(c), c.What, null),
         };

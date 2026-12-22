@@ -1,4 +1,4 @@
-Last modified: 2026-12-16
+Last modified: 2026-12-22
 
 # UI Rules
 
@@ -108,7 +108,9 @@ press never undoes the first, nor presses what the first brought up. The harder 
 back, the longer its control waits before it accepts input. Starting a new game over a run in progress
 is the hardest to take back, so its confirm button waits the longest. A second press within 400 ms and 24 px of the
 last (or the same key again) is that press doubled: one gate ahead of every handler drops it (`pressGate`, util.js),
-so no handler guards itself.
+so no handler guards itself. An arrow key is the one exception: each tap of it is a step, so two quick taps walk
+two, and an arrow pressed while a step plays is kept, the last one only, to walk when that step lands. Any other key
+or press drops it.
 
 `rebuild/Web/tools/shots.mjs --steady` checks these rules on every screen it knows: the desktop, the desktop at
 double zoom, a tablet and two phones, each upright and on its side, at every step

@@ -50,6 +50,9 @@ import {
   img,
   KIND_ICON,
   pressGate,
+  chainsWalk,
+  savesAtLanding,
+  WALK_SAVE_CAP_MS,
   DOUBLE_MS,
   DOUBLE_PX,
   vitalLevel,
@@ -1107,6 +1110,43 @@ test('a press that doubles the last one, at the same point or of the same key, d
     true,
     "a click after a key, at the last click's point",
   );
+});
+
+test('an arrow key always counts, so two quick taps walk two steps, and it does not stand in for the last press (#1131)', () => {
+  const counts = pressGate();
+  assert.equal(counts({ at: 0, key: 'ArrowRight' }), true);
+  assert.equal(counts({ at: 150, key: 'ArrowRight' }), true, 'a tap, release and tap within DOUBLE_MS');
+  assert.equal(counts({ at: 200, key: 'x' }), true);
+  assert.equal(counts({ at: 250, key: 'ArrowLeft' }), true);
+  assert.equal(counts({ at: 300, key: 'x' }), false, 'the arrow between does not let a doubled key through');
+});
+
+test('a walk hands on the arrow pressed during it only when it arrived, alive, out of a fight, with nothing to read (#1131)', () => {
+  const landed = {
+    outcome: 'surviving',
+    combat: null,
+    receipt: null,
+    underway: { kind: 'walk', finished: true, outcome: 'finished' },
+  };
+  assert.equal(chainsWalk(landed), true);
+  for (const outcome of ['interrupted', 'refused', 'stopped'])
+    assert.equal(chainsWalk({ ...landed, underway: { ...landed.underway, outcome } }), false, outcome);
+  assert.equal(chainsWalk({ ...landed, combat: { actions: [] } }), false, 'a fight');
+  assert.equal(chainsWalk({ ...landed, outcome: 'died' }), false, 'a death');
+  assert.equal(chainsWalk({ ...landed, receipt: { lines: [] } }), false, 'a receipt to read');
+  assert.equal(
+    chainsWalk({ ...landed, underway: { ...landed.underway, kind: 'sleep' } }),
+    false,
+    'the host handed over a sleep',
+  );
+  assert.equal(chainsWalk({ ...landed, underway: { ...landed.underway, finished: false } }), false, 'still under way');
+});
+
+test('a walk is saved as it lands in a hidden tab, or once walking has gone unsaved for the cap (#1131)', () => {
+  assert.equal(savesAtLanding(false, 0), false);
+  assert.equal(savesAtLanding(false, WALK_SAVE_CAP_MS - 1), false);
+  assert.equal(savesAtLanding(false, WALK_SAVE_CAP_MS), true, 'walking without a pause');
+  assert.equal(savesAtLanding(true, 0), true, 'a tab put away');
 });
 
 test('an injury flashes once when it lands, stays marked until the body is seen, and a run starts with old news (#773)', () => {
