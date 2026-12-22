@@ -149,9 +149,11 @@ public sealed class BandHost
         var camp = m.Camp;
         bool seen(int x, int y) => sight.Contains(new TileId(x, y));
         int explored = Band.Members(W).Sum(id => Memory.Of(W.Agent(id)).Explored?.Count ?? 0);
+        var pile = Band.Stores(W, camp);
         return new(W.Minute, ViewBuilder.ClockOf(W, Weather.At(W, W.Minute)), [.. LiveView.Actors(W, Person).Where(a => seen(a.X, a.Y))],
             [.. LiveView.Places(W).Where(p => seen(p.X, p.Y) || (p.X == camp.X && p.Y == camp.Y))], [.. _log],
-            [.. sight.Select(t => t.Y * m.Width + t.X).Order()], explored);
+            [.. sight.Select(t => t.Y * m.Width + t.X).Order()], explored,
+            new(Math.Round(pile.FoodKcal), Math.Round(pile.FuelKg, 1), Math.Round(pile.WaterL, 1)));
     }
 
     /// A member: by name, doing as the map labels it, and as state their job and how it stands.
@@ -205,11 +207,9 @@ public sealed class BandHost
 
     public string View()
     {
-        var pile = Band.Stores(W, Map.Of(W).Camp);
         return JsonSerializer.Serialize(new BandViewDto(
             BandWords.When(W, W.Minute),
             [.. Band.Members(W).Select(Member)],
-            Math.Round(pile.FoodKcal), Math.Round(pile.FuelKg, 1), Math.Round(pile.WaterL, 1),
             [.. Band.Grounds(W).Select(g => new GroundDto(g.Tile.X, g.Tile.Y, Names.Of(g.Terrain)))],
             [.. AskableJobs.All.Select(j => new AskableJobDto(j.Id, j.Label, j.Unit, AskableJobs.DefaultAmount(W, j, Map.Of(W).Camp),
                 [.. AskableJobs.Choices(j).Select(r => new BandChoiceDto(r.Id, r.Name))]))],

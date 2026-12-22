@@ -21,14 +21,14 @@ const crunch = (
 };
 const thud = (at, { f0 = 500, f1 = 150, gain = 0.25, dur = 0.12, pan = 0, bus = 'actions' } = {}) =>
   hit({ buf: 'brown', type: 'lowpass', f0, f1, gain, attack: 0.004, dur, at, pan, bus });
-/** The thud's one curve runs from a pebble to a pack loaded to Items.BaseCapacityKg; lighter or heavier sounds as the end. */
+/** The thud's one curve runs between these weights of a single thing, a choice of sound; lighter or heavier sounds as the end. */
 const PEBBLE_KG = 0.05,
-  FULL_LOAD_KG = 15;
+  HEAVIEST_THUD_KG = 15;
 /** How a thing of `kg` thuds as it is taken or put: lower and longer the heavier, by its weight's order of magnitude. */
 export function thudOf(kg) {
   const t = Math.min(
     1,
-    Math.max(0, Math.log(Math.max(kg, PEBBLE_KG) / PEBBLE_KG) / Math.log(FULL_LOAD_KG / PEBBLE_KG)),
+    Math.max(0, Math.log(Math.max(kg, PEBBLE_KG) / PEBBLE_KG) / Math.log(HEAVIEST_THUD_KG / PEBBLE_KG)),
   );
   const along = (a, b) => a + (b - a) * t;
   return { f0: along(1000, 180), f1: along(320, 55), dur: along(0.07, 0.3), gain: along(0.18, 0.34) };

@@ -83,9 +83,13 @@ function reportLine(line, i) {
   return `<div class="band-told"><b>${esc(m[1])}</b><div>${esc(job)}</div>${facts.map((f) => `<div class="muted">${esc(f)}</div>`).join('')}</div>`;
 }
 
+function showPile(pile) {
+  $('pile').textContent = `Camp pile: ${pile.foodKcal} kcal food, ${pile.fuelKg} kg fuel, ${pile.waterL} L water`;
+}
+
 function render() {
   $('when').textContent = view.when;
-  $('pile').textContent = `Camp pile: ${view.foodKcal} kcal food, ${view.fuelKg} kg fuel, ${view.waterL} L water`;
+  showPile(view.live.pile);
   $('people').innerHTML = view.people.map(person).join('');
   $('dawn').hidden = watching;
   $('day').hidden = !watching;
@@ -255,6 +259,7 @@ function centreOn(x, y, who = null, name = '') {
 
 function showLive(live) {
   S.view = live;
+  showPile(live.pile);
   const c = live.clock;
   $('clock').textContent = `${clock(c.minuteOfDay)}, ${c.sky}, ${Math.round(c.airF)}°F`;
   const people = live.actors.filter((a) => a.kind === 'npc');

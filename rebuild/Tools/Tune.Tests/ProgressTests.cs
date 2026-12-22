@@ -20,8 +20,8 @@ public class ProgressTests
     ];
 
     static BandSpec Spec() => new(30, 40, Two,
-        [new Band("dies", "wolf_spear", "aDies", 0.3, 0.5), new Band("meat", "caribou_spear", "bKilled", 0.5, 0.7)], [],
-        [new Band("wolf lost", "pack_vs_caribou", "aDies", Max: 0.02)]);
+        [new Band("dies", "wolf_spear", "fighterDies", 0.3, 0.5), new Band("meat", "caribou_spear", "foeKilled", 0.5, 0.7)], [],
+        [new Band("wolf lost", "pack_vs_caribou", "fighterDies", Max: 0.02)]);
 
     static readonly TuneOptions Opt = new(Budget: 12, Seed: 3, Workers: 6, Sigma: 0.3, Lambda: 4);
     static readonly double[] Today = [4.84, 1.15];
