@@ -137,4 +137,27 @@ public class RouteSearchTests(ITestOutputHelper output)
             Assert.Equal(warm.Minutes.Count, routes.Minutes.Count);
         }
     }
+
+    /// What a search is spared by must be what the search would have found: a tile it may not reach is one it does not.
+    [Theory]
+    [InlineData(17, Species.Human)]
+    [InlineData(4, Species.Caribou)]
+    public void ATileItMayNotReach_IsOneNoSearchReaches(int seed, Species species)
+    {
+        var w = TestWorlds.Bare(seed);
+        var m = Map.Of(w);
+        var agent = species == Species.Human ? w.Agent(AgentId.Player) : w.Agent(Agents.Spawn(w, species, m.Camp));
+        bool Refused(TileId t) => t.X % 9 == 4 && t.Y % 5 != 0;
+        var routes = Trip.Routes(w, agent.Id, refused: Refused);
+        int shut = 0;
+        for (int x = 0; x < m.Width; x++)
+            for (int y = 0; y < m.Height; y++)
+            {
+                var t = new TileId(x, y);
+                if (Trip.MayReach(w, agent, t, Refused)) continue;
+                shut++;
+                Assert.False(routes.Reaches(t), $"{t} was reached");
+            }
+        Assert.InRange(shut, 1, m.Width * m.Height - 1);
+    }
 }

@@ -2,7 +2,7 @@ using Survival;
 using Xunit.Abstractions;
 
 /// The settling pass (Settling.cs) and the march it puts in the NPC mind. The quick tests run a small band for a few
-/// hours through the same code as the game's twenty people and ten days; the Slow one runs the game's own.
+/// hours through the same code as the game's own pass; the Slow one runs that itself.
 public class SettlingTests(ITestOutputHelper output)
 {
     const int Seed = 11;
@@ -216,7 +216,7 @@ public class SettlingTests(ITestOutputHelper output)
             Assert.Equal(pass.InValley, settlers.Count);
             Assert.Equal(SettlingPass.People, pass.Crossed + pass.Dead + pass.InValley);
             Assert.Equal(SettlingPass.Days * 1440, w.Minute);
-            Assert.Equal(11, Weather.DayNumber(w.Minute));
+            Assert.Equal(4, Weather.DayNumber(w.Minute));
             return Save.ToJson(w);
         }
         Assert.Equal(Run(), Run());

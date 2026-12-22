@@ -305,6 +305,8 @@ public class SaveFixtureTests
         caribou.Plan = new Plan(Goal.Water, Priority.Need, w.Minute, 120);
         // When it chose, and how its stats stood then: a stat worse since stops what it chose.
         (caribou.DecidedMinute, caribou.DecidedPriorities) = (w.Minute, new GoalPriorities(new StatPriorities(Priority.None, Priority.Need, Priority.Want, Priority.None)));
+        // What it passed over then, and why, so that it is not told again.
+        caribou.PassedOver = [new PassedOver(Goal.Company, Priority.Need, "skips: knows none of its kind")];
         caribou.Steps.Add(new PlanStep(StepVerb.Drink, new TileId(camp.X + 17, camp.Y), w.Minute + 90, WorkMinutes: 20, PerMinute: 40));
         caribou.Route = [new TileId(camp.X + 16, camp.Y), new TileId(camp.X + 17, camp.Y)];
         var wolf = Fauna.AnimalsAt(w, den).First();

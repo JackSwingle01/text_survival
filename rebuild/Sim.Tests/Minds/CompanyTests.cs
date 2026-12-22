@@ -114,9 +114,28 @@ public class CompanyTests(ITestOutputHelper output)
         Minds.Decide(w, npc, events);
         Assert.Equal(Priority.Need, npc.Mind.DecidedPriorities!.Value[Goal.Company]);
         Assert.NotEqual(Goal.Company, npc.Mind.Plan?.Goal);
-        Assert.Equal((Priority.Need, "skips: knows none of its kind"), npc.Mind.LastDecision!.Dropped[Goal.Company]);
+        Assert.Contains(new PassedOver(Goal.Company, Priority.Need, "skips: knows none of its kind"), npc.Mind.PassedOver!);
         Assert.DoesNotContain(events, e => e is NeedStuck);
         Assert.DoesNotContain(npc.Mind.Steps, s => s.Verb == StepVerb.Explore);
+    }
+
+    /// Told once, whatever is saved between: a Need passed over again for the same reason after a load is still no news.
+    [Fact]
+    public void ANeedPassedOver_IsNotToldAgain_AfterASaveAndLoad()
+    {
+        var (w, npc) = Lonely();
+        var before = new List<WorldEvent>();
+        Minds.Decide(w, npc, before);
+        Assert.Single(before.OfType<NeedDropped>(), d => d.Goal == Goal.Company);
+
+        var loaded = TestWorlds.Load(Save.ToJson(w));
+        var after = new List<WorldEvent>();
+        npc.Mind.Plan = loaded.Agent(npc.Id).Mind.Plan = null; // so both choose again
+        Minds.Decide(w, npc, []);
+        Minds.Decide(loaded, loaded.Agent(npc.Id), after);
+
+        Assert.Empty(after.OfType<NeedDropped>());
+        Assert.Equal(Save.ToJson(w), Save.ToJson(loaded));
     }
 
     /// Short of company, remembering one it thinks well of whom it no longer makes out: its company plan goes to where it last
@@ -133,7 +152,7 @@ public class CompanyTests(ITestOutputHelper output)
         Agents.Remove(w, friend.Id);
 
         Minds.Decide(w, npc, []);
-        Assert.True(Goal.Company == npc.Mind.Plan?.Goal, $"{npc.Mind.LastDecision}: {string.Join(", ", npc.Mind.LastDecision!.Dropped)}");
+        Assert.True(Goal.Company == npc.Mind.Plan?.Goal, $"{npc.Mind.LastDecision}: {string.Join(", ", npc.Mind.PassedOver ?? [])}");
         Assert.True(npc.Mind.Steps is [.., { Verb: StepVerb.Go } go] && go.At == there, string.Join(", ", npc.Mind.Steps));
 
         npc.Mind.Plan = null;

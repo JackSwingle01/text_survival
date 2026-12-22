@@ -77,7 +77,7 @@ static class TileMenu
     {
         Priority.Critical => "Urgent",
         Priority.Need => "Strong",
-        _ => "Mild",
+        Priority.Want or Priority.None => "Mild",
     };
 
     /// A tile as someone's mind holds it, from where they stand: here, their camp, or its ground and how far off which way.
@@ -103,11 +103,9 @@ static class TileMenu
             StoreKind.Food => "ui/food",
             StoreKind.Fuel => "ui/temperature",
             StoreKind.Materials or null => "ui/project",
-            _ => throw new ArgumentOutOfRangeException(nameof(g), g.Store, null),
         },
         GoalKind.Upkeep or GoalKind.Kit => "ui/gear",
         GoalKind.March or GoalKind.Make or GoalKind.Explore => "ui/project",
-        _ => throw new ArgumentOutOfRangeException(nameof(g), g.Kind, null),
     };
 
     static string NeedIcon(Stat s) => NeedIcon(Goals.Of(s));
