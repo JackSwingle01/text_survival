@@ -96,7 +96,8 @@ function boxChange(name, a, b) {
 
 /** The verdicts for one scene (one page load): per step, its layout shifts, the boxes that changed and how the camera
  *  moved, with the problems each check found; and the scene's layout shift score. A step that walks may move the
- *  camera (the one exception to the lazy camera); its smoothness is reported, not judged. */
+ *  camera (the one exception to the lazy camera) after the walker only, and leaves no tile picked; its smoothness is
+ *  reported, not judged. */
 export function measure({ frames, shifts }) {
   const steps = [];
   for (const f of frames) {
@@ -135,8 +136,20 @@ export function measure({ frames, shifts }) {
     const walked = fs.some((f) => f.walking) || first.at !== end.at,
       asked = fs.some((f) => f.asked);
     let camera = travel < 2 ? 'still' : `moved ${Math.round(travel)} px`;
-    if (walked) camera += ` (a walk; biggest step in one frame ${Math.round(jump)} px)`;
-    else if (asked) {
+    if (walked) {
+      camera += ` (a walk; biggest step in one frame ${Math.round(jump)} px)`;
+      // Once landed, the camera only finishes its glide after the walker: any way back is a second motion.
+      // Its heading is its last move while walking: before that it may have come round to centre the walker.
+      const landed = fs.findLast((f) => f.walking),
+        before = landed && fs.findLast((f) => f.walking && Math.hypot(...own(f, landed)) >= 1);
+      if (before) {
+        const heading = own(before, landed),
+          after = own(landed, end),
+          back = -(heading[0] * after[0] + heading[1] * after[1]) / Math.hypot(...heading);
+        if (back >= 2) problems.push(`camera: turned back ${Math.round(back)} px once the walk landed`);
+      }
+      if (end.picked) problems.push('camera: a walk left a tile picked');
+    } else if (asked) {
       if (travel >= 2) camera += ' (the player moved it)';
     } else if (travel >= 2 && step !== 'load') {
       // Where the player's and the picked tile would be had the camera stayed: in the map and uncovered, it need not have moved.
