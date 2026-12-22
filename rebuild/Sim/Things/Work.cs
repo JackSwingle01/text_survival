@@ -32,7 +32,7 @@ public static class Work
 
     /// The meal's time: longer by each frozen kilo, by how frozen it is.
     public static int EatMinutesOf(Inventory eaten, Resource food) =>
-        EatMinutes + (int)Math.Ceiling(ItemEffects.Freezing.EatMinutesPerKg * ItemEffects.FrozenKg(Items.PiecesOf(eaten, food)) - 1e-9);
+        EatMinutes + (int)Math.Ceiling(ItemEffects.Freezing.EatMinutesPerKg * ItemEffects.FrozenKg(eaten, food) - 1e-9);
 
     /// A forecast of the meal's time, judged on the pieces eating would take from the pack.
     public static int EatMinutesFor(Inventory pack, Eat e)
@@ -807,7 +807,7 @@ public static class Work
                     double kcal = kg * def.KcalPerKg;
                     Body.Eat(body, kcal);
                     // Thawing and warming what was frozen takes the body's own heat.
-                    Body.SpendKcal(body, ItemEffects.Freezing.EatKcalPerKg * ItemEffects.FrozenKg(Items.PiecesOf(eaten, e.Food)));
+                    Body.SpendKcal(body, ItemEffects.Freezing.EatKcalPerKg * ItemEffects.FrozenKg(eaten, e.Food));
                     body.HydrationMl = Math.Clamp(body.HydrationMl + kg * def.HydrationMlPerKg, 0, Body.MaxHydrationMl);
                     events.Add(new Ate(world.Minute, agent.Id, agent.Tile, e.Food, kg, kcal, Items.Count(eaten, e.Food)));
                     if (Nausea.AfterMeal(body, e.Food, eaten, world.Rng("eat", agent.Id)))
@@ -962,7 +962,7 @@ public static class Work
                                 {
                                     if (!Items.IsDiscrete(r))
                                     {
-                                        Items.Add(got, r, kg * yieldFactor, Wetness.Effects(Ground.FoundWetLevel(world, agent.Tile, r, kg)));
+                                        Items.Add(got, r, kg * yieldFactor, Wetness.Effects(Ground.FoundWater(world, agent.Tile, r, kg)));
                                         s.Finds.Add(new Find(world.Minute, r, kg * yieldFactor));
                                         continue;
                                     }
@@ -970,7 +970,7 @@ public static class Work
                                     if (pieceRng.NextDouble() < yieldFactor - pieces) pieces++;
                                     for (int i = 0; i < pieces; i++)
                                     {
-                                        Items.AddPiece(got, r, kg, Wetness.Effects(Ground.FoundWetLevel(world, agent.Tile, r, kg)));
+                                        Items.AddPiece(got, r, kg, Wetness.Effects(Ground.FoundWater(world, agent.Tile, r, kg)));
                                         s.Finds.Add(new Find(world.Minute, r, kg));
                                     }
                                 }

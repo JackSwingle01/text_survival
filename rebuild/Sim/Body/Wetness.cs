@@ -35,9 +35,12 @@ public static class Wetness
     public static double ItemWettingPerMinute(StandingExposure e) =>
         (e.Falling == Precipitation.Rain || e.AirF > 32 ? FallingPerMinute(e.Falling, e.FallingPct) : 0) + e.SoakPerMinute;
 
-    public static double ItemNext(double wet, StandingExposure e, int minutes, double paceFactor)
+    /// What is ice gives off only vapour, as at freezing: the heat past that goes to thawing it.
+    public static double ItemNext(double wet, StandingExposure e, int minutes, double paceFactor, double frozen = 0)
     {
-        double dryingPerHour = DryingPerHour(e.FireHeatF - e.AirHeatF, e.AirF + e.SunF, e.WindLevel, e.Falling != Precipitation.None, e.AirDryingFactor, e.AirHeatF);
+        bool falling = e.Falling != Precipitation.None;
+        double dryingPerHour = DryingPerHour(e.FireHeatF - e.AirHeatF, e.AirF + e.SunF, e.WindLevel, falling, e.AirDryingFactor, e.AirHeatF);
+        if (frozen > 0) dryingPerHour += frozen * (Math.Min(dryingPerHour, DryingPerHour(0, Math.Min(Ground.FreezingPointF, e.AirF + e.SunF), e.WindLevel, falling, e.AirDryingFactor)) - dryingPerHour);
         return Math.Clamp(wet + (ItemWettingPerMinute(e) - dryingPerHour / 60) * paceFactor * minutes, 0, 1);
     }
 
@@ -47,21 +50,38 @@ public static class Wetness
     public static double PaceFactor(Resource r, double kg) =>
         Items.Resources[r].IsWood ? Math.Pow(kg / StickKg, -2.0 / 3) : 1;
 
-    public static HeldEffect[]? Effects(double level) => level > 0 ? [new(EffectKind.Wet, level, false)] : null;
-
-    public static double Of(Inventory inv, Resource r) => Survival.Effects.Severity(Items.MixedEffects(inv, r), EffectKind.Wet);
-
-    public static double Of(Inventory inv, Resource r, ChosenPieces? chosen)
+    public static ItemWater ItemNext(ItemWater water, StandingExposure e, int minutes, Resource r, double kg)
     {
-        if (chosen == null) return Of(inv, r);
-        var named = new Inventory();
-        Items.Move(Items.CopyResources(inv), named, r, 0, chosen: chosen);
-        return Of(named, r);
+        double wet = ItemNext(water.WetLevel, e, minutes, PaceFactor(r, kg), water.FrozenLevel);
+        double perMinute = Survival.Effects.FreezingPerMinute(ItemEffects.Freezing, e.HeatedAirF, ItemEffects.FreezingRate(kg, e.InsulationLevel) / Math.Max(water.WetLevel, ItemEffects.Freezing.FromWetLevel));
+        return ItemWater.Of(wet, water.FrozenLevel + perMinute * minutes);
+    }
+
+    public static HeldEffect[]? Effects(ItemWater water) => ItemEffects.EffectsOrNull(
+        new HeldEffect[] { new(EffectKind.Wet, water.WetLevel, false), new(EffectKind.Frozen, water.FrozenLevel, false) }.Where(e => e.Severity > 0));
+
+    public static double Of(Inventory inv, Resource r) => WaterOf(inv, r).WetLevel;
+
+    public static ItemWater WaterOf(Inventory inv, Resource r, ChosenPieces? chosen = null)
+    {
+        if (chosen != null)
+        {
+            var named = new Inventory();
+            Items.Move(Items.CopyResources(inv), named, r, 0, chosen: chosen);
+            return WaterOf(named, r);
+        }
+        var effects = Items.MixedEffects(inv, r);
+        return new(Survival.Effects.Severity(effects, EffectKind.Wet), Survival.Effects.Severity(effects, EffectKind.Frozen));
     }
 
     public static bool TooWetToLight(double wet) => wet >= Def.TinderLightsBelowLevel;
 
+    public static bool TakesASpark(ItemWater water) => !water.Stiff && !TooWetToLight(water.WetLevel);
+
     public static bool TooWetToWork(double wet) => wet >= Def.WorkedBelowLevel;
+
+    /// How wet it goes on a fire, its ice counted as the more water its melting is worth.
+    public static double FuelLevel(ItemWater water) => Math.Min(1, water.WetLevel * (1 + ItemEffects.Freezing.MeltHeatPct * water.FrozenLevel));
 
     public static double HeatFactor(double wet) => 1 - Def.FuelHeatLostSoakedPct * wet;
 

@@ -1,9 +1,9 @@
 namespace Survival;
 
 /// How wet the wood lying loose on a ground is. A stick and a log stand for all of it; the rest are read between them.
-public readonly record struct LitterWet(double StickLevel, double LogLevel)
+public readonly record struct LitterWet(double StickLevel, double LogLevel, double StickFrozenLevel = 0, double LogFrozenLevel = 0)
 {
-    const double LogKg = 2.5;
+    const double StickKg = 0.3, LogKg = 2.5;
     static readonly double LogPaceFactor = Wetness.PaceFactor(Resource.PineBranch, LogKg);
 
     const double BuriedAtDepthM = 0.02;
@@ -15,16 +15,19 @@ public readonly record struct LitterWet(double StickLevel, double LogLevel)
     {
         var lying = ground.SnowDepthM > BuriedAtDepthM
             ? new StandingExposure(Math.Min(openAir.AirF, Ground.FreezingPointF), 0, 0, Precipitation.None, openAir.AirDryingFactor) : openAir;
-        double Step(double wet, double paceFactor) => Wetness.ItemNext(wet, lying with
+        ItemWater Step(ItemWater water, Resource r, double kg) => Wetness.ItemNext(water, lying with
         {
-            SoakPerMinute = ground.LyingWettingRate + Math.Max(0, ground.DampnessLevel - wet) * SoilWettingPerHour / 60,
-        }, minutes, paceFactor);
-        return new(Step(StickLevel, 1), Step(LogLevel, LogPaceFactor));
+            SoakPerMinute = ground.LyingWettingRate + Math.Max(0, ground.DampnessLevel - water.WetLevel) * SoilWettingPerHour / 60,
+        }, minutes, r, kg);
+        var stick = Step(new(StickLevel, StickFrozenLevel), Resource.Stick, StickKg);
+        var log = Step(new(LogLevel, LogFrozenLevel), Resource.PineBranch, LogKg);
+        return new(stick.WetLevel, log.WetLevel, stick.FrozenLevel, log.FrozenLevel);
     }
 
-    public double FoundLevel(double paceFactor, Surface ground)
+    public ItemWater Found(double paceFactor, Surface ground)
     {
-        double wet = LogLevel + (StickLevel - LogLevel) * Math.Clamp((paceFactor - LogPaceFactor) / (1 - LogPaceFactor), 0, 1);
-        return ground.SnowDepthM > BuriedAtDepthM ? Math.Max(wet, SnowClingLevel) : wet;
+        double stickPct = Math.Clamp((paceFactor - LogPaceFactor) / (1 - LogPaceFactor), 0, 1);
+        double wet = LogLevel + (StickLevel - LogLevel) * stickPct, frozen = LogFrozenLevel + (StickFrozenLevel - LogFrozenLevel) * stickPct;
+        return ground.SnowDepthM > BuriedAtDepthM && wet < SnowClingLevel ? ItemWater.Of(SnowClingLevel, 1) : ItemWater.Of(wet, frozen);
     }
 }

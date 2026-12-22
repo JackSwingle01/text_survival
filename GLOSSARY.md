@@ -395,11 +395,14 @@ Read as "50% stagnant".
 _Avoid_: dirty water, foul, contaminated
 
 **Frozen**:
-The effect meat, fish and carcasses hold as they freeze, 0 thawed to 1 frozen through, on each piece and
-carcass. It rises every minute in air below 32 °F and falls above it, faster the further the air is from
-freezing, slower the heavier the thing and the better insulated its place. Spoiling stands still by it.
-Frozen meat is slower to eat, butcher and cook, never refused for being frozen; a carcass lying still on the ground can
-be frozen in. Read as "60% frozen".
+The effect anything holding water takes in the cold, 0 thawed to 1 frozen through, on each piece and carcass: food
+always, wood, tinder and hides once damp enough. It rises every minute in air below 32 °F and falls above it, faster the
+further the air is from freezing, slower the heavier the thing, the more water it holds and the better insulated its
+place; a fire's own heat thaws wood, tinder and hides beside it. Not the same as wet: wet is how much water a thing holds,
+frozen how much of that is ice. Spoiling stands still by it, and a frozen thing barely dries. Frozen food is slower to eat
+and cook and a carcass to butcher, never refused; frozen tinder takes no spark, a frozen hide is stiff and is not worked,
+and frozen wood goes on a fire as slightly wetter wood. What is foraged comes up as frozen as its ground has left it; a
+carcass lying still on the ground can be frozen in. Read as "60% frozen".
 
 **Stick**:
 A small piece of dead wood, about a hand's span to an arm's length: kindling, and the handle of a small
