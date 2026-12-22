@@ -18,3 +18,9 @@ Revised: `GLOSSARY.md`'s Project covers one in a pack or on a tile only → adde
 Follow-up: no one can take a project off a pile or go on with it there, so what a search finds of it is only seen; a piece under repair, such as the boots being mended, stays locked in it
 Follow-up: a pile's projects do not wet, dry or spoil, where a pack's do (`ItemEffects.Minute`)
 Follow-up: the tile sheet, the map mark and what a person remembers of a pile know resources only, so gear and unfinished work on a pile are missing from all three; remembering them changes the save format
+Revised (review): the tile sheet said a bare "Pile" even underfoot, which the ticket's "wherever piles are described" covers and no save change is needed for → underfoot the sheet names a pile's unfinished work, under Pile or, with other goods, in its Other part; `PileEntry` takes it, so `TileSheetTests`' one call passes an empty list
+Revised (review): the host read the pile's projects off the raw world, where a view field needs a Sim read → added `Making.UnfinishedOnPile`, which the view and the sheet share
+Revised (review): the glossary said a project is left on a pile when its maker dies → it says when the kit is laid there, by a search or as the skeleton scatters
+Revised (review): the save test passes before the change too, thanks to the workaround it replaces → kept as the guard for dropping it
+Revised (review): the pile's lasting cause was raised again, since a project can't be taken off as gear can → still accepted: any pile kept in use holds its first cause just as long, and it ends once projects can be taken
+Follow-up: narrowing the one above, the sheet underfoot now names unfinished work; gear on a pile, and either of them from memory or on the map mark, is still missing

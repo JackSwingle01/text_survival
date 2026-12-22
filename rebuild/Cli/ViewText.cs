@@ -78,8 +78,8 @@ static class ViewText
         if (c.Chase is { } ch) yield return $"  chase: {ch.Name}, {Pct(ch.Pct)} to run it down, {ch.Seconds:0} s over {ch.Metres:0} m";
     }
 
-    /// What `verbs` prints: every verb numbered, under its heading, then unfinished work on a pile and the forage ground. group: one heading's verbs
-    /// alone. Without it, a refused recipe is left out, and counted: there are dozens.
+    /// What `verbs` prints: every verb numbered, under its heading, then unfinished work on a pile and the forage ground.
+    /// group: one heading's verbs alone. Without it, a refused recipe is left out, and counted: there are dozens.
     public static IEnumerable<string> Verbs(ViewDto v, IReadOnlyList<NumberedVerb> numbered, string? group = null)
     {
         string? heading = null;
@@ -101,14 +101,11 @@ static class ViewText
             foreach (var extra in Details(v.Body.CoreTempF, verb)) yield return $"         {extra}";
         }
         // No verb names it, so a pile of nothing else has no heading above.
-        foreach (var pile in v.LocationFeatures.Where(t => group == null || t.Name.StartsWith(group, StringComparison.OrdinalIgnoreCase)))
-            foreach (var work in pile.Unfinished ?? [])
-            {
-                heading ??= pile.Name;
-                yield return $"  [{pile.Name}] {work}";
-            }
+        var unfinished = v.LocationFeatures.Where(t => group == null || t.Name.StartsWith(group, StringComparison.OrdinalIgnoreCase))
+            .SelectMany(t => (t.Unfinished ?? []).Select(work => $"  [{t.Name}] {work}")).ToList();
+        foreach (var line in unfinished) yield return line;
         if (refusedMakes > 0) yield return $"  ({refusedMakes} more recipes, refused for now: `verbs make` lists them)";
-        if (heading == null && group != null) yield return $"  (no heading '{group}': {string.Join(", ", numbered.Select(x => x.Group).Distinct())})";
+        if (heading == null && unfinished.Count == 0 && group != null) yield return $"  (no heading '{group}': {string.Join(", ", numbered.Select(x => x.Group).Distinct())})";
         if (group == null && v.Forage is { } f)
         {
             yield return $"  [forage ground] {(f.Quality is { } q ? $"{q}, " : "")}searched: {f.Effort}, yield {Pct(f.Yield.TotalPct)}";

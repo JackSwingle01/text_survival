@@ -36,7 +36,7 @@ public class CliTests
         Assert.Contains("place: ", text);
     }
 
-    /// No one can take unfinished work off a pile, so no verb names it: the view and `verbs` say it is there themselves.
+    /// With no verb to name it, the view and `verbs` say themselves that it is there.
     [Fact]
     public void A_pile_holding_only_unfinished_work_says_so()
     {

@@ -273,7 +273,10 @@ public static class Making
     public static string Doing(Recipe r) => Verb(r) + "ing";
     public static string Label(Recipe r, string? target) => target == null ? r.Name : $"{r.Name} {Names.GearWords(target)}";
 
-    public static string Unfinished(MakeProject p) => $"unfinished: {Names.Lower(Label(Recipes.Get(p.Recipe), p.Target))}";
+    public static string UnfinishedLabel(MakeProject p) => $"unfinished: {Names.Lower(Label(Recipes.Get(p.Recipe), p.Target))}";
+
+    public static IReadOnlyList<string> UnfinishedOnPile(World world, TileId tile) =>
+        [.. (world.Tiles.GetValueOrDefault(tile)?.Pile?.Projects ?? []).Select(UnfinishedLabel)];
 
     public static IEnumerable<Gear> Held(Agent agent, Inventory pack) => pack.Gear.Concat(agent.Body.Worn);
 

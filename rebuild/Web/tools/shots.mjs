@@ -617,6 +617,15 @@ const STATES = {
     scenario: 'unfinished',
     steps: [page.run(`v.label === 'Search the body'`), page.idle, page.open('here')],
   },
+  // The same pile on the sheet of the player's own tile.
+  'sheet-unfinished': {
+    scenario: 'unfinished',
+    steps: [
+      page.run(`v.label === 'Search the body'`),
+      page.idle,
+      `(() => { const { x, y } = window.ui.S.view.place; return window.ui.openSheet(x, y).then(() => true); })()`,
+    ],
+  },
   // Mid-January: the hare's line reads "60% frozen", and the pack's meat "30–100% frozen", with Eat taking longer.
   'frozen-here': { scenario: 'frozen', steps: [page.open('here')] },
   'frozen-pack': { scenario: 'frozen', steps: [MEAT_OPEN] },

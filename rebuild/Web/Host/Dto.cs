@@ -103,7 +103,7 @@ public sealed record FireFuelDto(string Name, double Kg, bool Burning, double Ho
 /// Icon: a person's or animal's own picture, the one the tile menu shows them by; null for the rest, which the page shows by Kind.
 /// Unfinished: a pile's unfinished work in words, which no verb in Menu names; null for the rest.
 public sealed record LocationFeatureDto(string Kind, string Name, IReadOnlyList<ConditionDto> Conditions, string? Action, bool Interact,
-    IReadOnlyList<VerbDto> Menu, string? Icon, IReadOnlyList<string>? Unfinished = null);
+    IReadOnlyList<VerbDto> Menu, string? Icon, IReadOnlyList<string>? Unfinished);
 public sealed record ConditionDto(string Name, bool Blocking);
 
 /// One verb. Id is what the client posts back. Kind is the activity's family, for icons and keys only.

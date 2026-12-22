@@ -67,7 +67,6 @@ public class SearchBodyTests
         Assert.NotNull(Sim.Refusal(w, new SearchBody(P, dead)));
     }
 
-    /// The same person with nothing on them but a half-made club.
     static (World W, AgentId Dead) DeadWithOnlyAProject()
     {
         var (w, dead) = DeadHere();

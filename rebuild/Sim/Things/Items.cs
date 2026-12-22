@@ -832,7 +832,7 @@ public static class Items
     public static string Describe(Inventory inv) =>
         string.Join(", ", Totals(inv).Select(x => Names.Held(inv, x.Resource))
             .Concat(inv.Gear.Select(g => Def(g).Name))
-            .Concat((inv.Projects ?? []).Select(Making.Unfinished)));
+            .Concat((inv.Projects ?? []).Select(Making.UnfinishedLabel)));
 
     public static List<Gear> StartingClothes() => [.. Content.Tables.StartingClothes.Select(Make)];
 
