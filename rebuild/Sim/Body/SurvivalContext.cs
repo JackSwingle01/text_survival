@@ -5,6 +5,8 @@ public sealed record SurvivalContext
     public double AirTempF { get; init; } = 70;
     public double WindLevel { get; init; }
     public double? FireDryingWindLevel { get; init; }
+    public double AirDryingFactor { get; init; } = 1;
+    public double FireAirHeatF { get; init; }
     /// Radiant heat, °F added to the air. Faded out from the setpoint to a sweat (anyone that hot eases back); a hard cut would bounce the core.
     public double FireBonusF { get; init; }
     /// A carried torch's heat, °F. Not withheld when sweating: you cannot step back from a torch in your hand.

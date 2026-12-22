@@ -9,14 +9,14 @@ public enum Season { Winter, Spring, Summer, Fall }
 public enum WindDirection { North, Northeast, East, Southeast, South, Southwest, West, Northwest, Calm }
 public enum FrontType { ClearSpell, StormSystem, ColdSnap, Warming, UnsettledPeriod, ProlongedBlizzard, IceStorm }
 
-public sealed record WeatherRow(double? FootingDelta = null, double VisibilityFactor = 1, double SunlightCutPct = 0,
+public sealed record WeatherRow(double? FootingDelta = null, double VisibilityFactor = 1, double SunlightCutPct = 0, double HumidityLevel = 0,
     double SnowfallWeMPerHour = 0, double RainfallMPerHour = 0,
     IReadOnlyList<double>? UnsettledPrecipPct = null, IReadOnlyList<double>? UnsettledCloudPct = null);
 
-/// Air temperature is flat through a front state; the day/night swing reaches a person through Exposure.WeatheredAirF's sun.
+/// TemperatureC is the front's own air and the day's swing over it (Sun.AirSwingC). Direct sun on a body or thing is Exposure's, on top.
 public readonly record struct WeatherSample(
     long Minute, WeatherCondition Rolled, double TemperatureC, double WindLevel,
-    double PrecipitationPct, double CloudCoverPct, WindDirection Heading, FrontType Front = FrontType.ClearSpell)
+    double PrecipitationPct, double CloudCoverPct, WindDirection Heading, FrontType Front = FrontType.ClearSpell, double SwingC = 0)
 {
     /// Rolled condition with its phase set by air temperature. Derived, never stored, so a `with` on
     /// TemperatureC can't leave it stale; wetting, ground, visibility and sun all read this one value.
@@ -27,6 +27,11 @@ public readonly record struct WeatherSample(
     public WindDirection WindDirection => WindMph < 3.0 ? WindDirection.Calm : Heading;
 
     public double VisibilityFactor => Content.Tables.Weather[Condition].VisibilityFactor;
+
+    /// The front's own air keeps its water through the day's swing, so it fills up as the night cools it.
+    public double AirWaterM => HumidityLevel * GroundAir.CapacityM((TemperatureC - SwingC) * 9 / 5 + 32);
+
+    double HumidityLevel => Math.Max(Content.Tables.Weather[Condition].HumidityLevel, GroundAir.OrdinaryHumidityLevel + Weather.OvercastHumidityDelta * CloudCoverPct);
 
     public double SunlightLevel => Weather.Sunlight(Minute, Condition, CloudCoverPct);
 
@@ -49,6 +54,7 @@ public enum LightPhase { Day, Dawn, Dusk, LastLight, Night }
 public static class Weather
 {
     public const double MaxWindMph = 45.0;
+    internal const double OvercastHumidityDelta = 0.3;
 
     /// Between the two edges either phase is plausible and the front's own choice stands.
     public const double RainAboveC = 1.0, SnowBelowC = -1.0;
@@ -68,10 +74,7 @@ public static class Weather
     // ---- calendar: world minute 0 is July 1, 09:00 ----
 
     const int StartDayOfYear = 182, StartMinuteOfDay = 9 * 60;
-    /// The timeline starts 30 days before minute 0, so turn 1 opens a month into the fronts, long past the gentle Initial one.
     public const long PreRollMinutes = 30 * 1440L;
-    /// Relative to game start: the whole pre-roll is inside it.
-    internal const int GracePeriodMinutes = 7 * 1440;
 
     static long CalendarMinute(long minute) => minute + (StartDayOfYear - 1) * 1440L + StartMinuteOfDay;
     /// The calendar day a game day stands for: on the slow clock, each game day moves the calendar SlowClock.Factor days.
@@ -148,16 +151,14 @@ public static class Weather
     /// summer start is minute 0 and each other season's comes after it, within the year.
     public static long StartMinute(Season season) => MinuteOn(FirstDayOf(season) + StartDayOfYear - SummerBegins);
 
-    static int SunriseHour(long minute) => SeasonAt(minute) switch { Season.Winter => 8, Season.Summer => 4, _ => 6 };
-    static int SunsetHour(long minute) => SeasonAt(minute) switch { Season.Winter => 16, Season.Summer => 20, _ => 18 };
-
     // ---- light: the one source of how much there is to see and work by ----
 
-    public const int SunRampMinutes = 60;
     /// An overcast noon is still light to work by.
     public const double CloudDarkeningLevel = 0.3;
     public const double FlameLightLevel = 0.6;
     const double DarkBelowLevel = 0.05;
+    /// The rest comes in from the sides, under a canopy or an overhang alike.
+    const double LightFromOverheadPct = 0.5;
     /// Eyes adapt: from half the day's light up, a person sees as well as at noon (an overcast day, firelight).
     const double FullSightLightLevel = 0.5;
 
@@ -178,22 +179,6 @@ public static class Weather
         return (lightAt, left > 0 ? minute + left : lightAt + MinutesUntilDark(world, lightAt));
     }
 
-    /// 0-1 under a clear sky. The seasons change at midnight, where every season is dark, so the light never jumps.
-    public static double SunLevel(long minute)
-    {
-        double m = MinuteOfDay(minute), rise = SunriseHour(minute) * 60, set = SunsetHour(minute) * 60;
-        return Ramp((m - rise + SunRampMinutes) / (2.0 * SunRampMinutes)) * (1 - Ramp((m - set + SunRampMinutes) / (2.0 * SunRampMinutes)));
-    }
-
-    /// 0-1, how high the sun stands: 1 halfway between sunrise and sunset, 0 at either and all night.
-    public static double SunHeightLevel(long minute)
-    {
-        double m = MinuteOfDay(minute), rise = SunriseHour(minute) * 60, set = SunsetHour(minute) * 60;
-        return m <= rise || m >= set ? 0 : Math.Sin(Math.PI * (m - rise) / (set - rise));
-    }
-
-    static double Ramp(double t) => t <= 0 ? 0 : t >= 1 ? 1 : (1 - Math.Cos(Math.PI * t)) / 2;
-
     public static double DaylightLevel(World world, long minute)
     {
         // Every mind asks the same few hours over and over, so the sky keeps them.
@@ -203,10 +188,14 @@ public static class Weather
         return kept.Level;
     }
 
-    static double Daylight(World world, long minute) => SunLevel(minute) * (1 - CloudDarkeningLevel * At(world, minute).CloudCoverPct);
+    static double Daylight(World world, long minute) => Sun.ClearSkyLevel(minute) * (1 - CloudDarkeningLevel * At(world, minute).CloudCoverPct);
 
     public static double SkyLightLevel(World world, TileId tile, long minute) =>
-        Map.IsDark(Map.Of(world), tile) ? 0 : DaylightLevel(world, minute);
+        Map.IsDark(Map.Of(world), tile) ? 0 : UnderCover(DaylightLevel(world, minute), Map.OverheadCover(Map.Of(world), tile));
+
+    /// Cover dims the day but never makes night of it: night comes to the wood and the plain together.
+    static double UnderCover(double daylightLevel, double overheadCoverLevel) =>
+        IsDark(daylightLevel) ? daylightLevel : Math.Max(DarkBelowLevel, daylightLevel * (1 - overheadCoverLevel * LightFromOverheadPct));
 
     /// Now only: a later minute's flames are the fire's forecast.
     public static double LightLevel(World world, TileId tile) => LightNow(world).On(tile);
@@ -237,7 +226,7 @@ public static class Weather
     {
         if (IsDark(DaylightLevel(world, minute))) return 0;
         long day = minute - MinuteOfDay(minute);
-        long soonest = day + (long)Math.Floor(Crossing(minute, DarkBelowLevel / (1 - CloudDarkeningLevel), rising: false));
+        long soonest = day + (long)Math.Floor(Sun.MinuteOfDayAtLight(minute, DarkBelowLevel / (1 - CloudDarkeningLevel), rising: false));
         for (long m = Math.Max(minute, soonest); ; m++)
             if (IsDark(DaylightLevel(world, m))) return (int)(m - minute);
     }
@@ -246,35 +235,15 @@ public static class Weather
     {
         if (!IsDark(DaylightLevel(world, minute))) return 0;
         long day = minute - MinuteOfDay(minute);
-        if (MinuteOfDay(minute) >= SunsetHour(minute) * 60) day += 1440;
-        long soonest = day + (long)Math.Floor(Crossing(day, DarkBelowLevel, rising: true));
+        if (MinuteOfDay(minute) >= Sun.NoonMinuteOfDay) day += 1440;
+        long soonest = day + (long)Math.Floor(Sun.MinuteOfDayAtLight(day, DarkBelowLevel, rising: true));
         for (long m = Math.Max(minute, soonest); ; m++)
             if (!IsDark(DaylightLevel(world, m))) return (int)(m - minute);
     }
 
-    /// Dawn and dusk: within TwilightHours of 05:00 and 21:00 whatever the season, to the minute. #103 moves them onto the light.
-    public static bool IsTwilight(long minute)
-    {
-        int minuteOfDay = MinuteOfDay(minute);
-        return Math.Abs(minuteOfDay - TwilightDawnHour * 60) < TwilightHours * 60 || Math.Abs(minuteOfDay - TwilightDuskHour * 60) < TwilightHours * 60;
-    }
-
-    const int TwilightDawnHour = 5, TwilightDuskHour = 21;
-    public const int TwilightHours = 3;
-
-    static double Crossing(long minute, double sunLevel, bool rising)
-    {
-        double into = Math.Acos(1 - 2 * Math.Min(1, sunLevel)) / Math.PI * 2 * SunRampMinutes;
-        return rising ? SunriseHour(minute) * 60 - SunRampMinutes + into : SunsetHour(minute) * 60 + SunRampMinutes - into;
-    }
-
-    /// 0-1 sunlight's warmth on open ground. The sine is anchored at 06:00-18:00 whatever the season.
-    public static double Sunlight(long minute, WeatherCondition condition, double cloudCoverPct)
-    {
-        double angle = (MinuteOfDay(minute) - 6 * 60) / (12.0 * 60) * Math.PI;
-        double byTime = Math.Max(0, Math.Sin(angle)) * SunLevel(minute);
-        return byTime * (1 - cloudCoverPct * 0.9) * (1 - Content.Tables.Weather[condition].SunlightCutPct);
-    }
+    /// 0-1, the sun's warmth on level open ground, 1 with it straight overhead in a clear sky.
+    public static double Sunlight(long minute, WeatherCondition condition, double cloudCoverPct) =>
+        Sun.WarmthLevel(minute) * Sun.ThroughCloudPct(cloudCoverPct) * (1 - Content.Tables.Weather[condition].SunlightCutPct);
 
     /// How dim the open sky is for eyes and hands: 0 in full sight, 1 in the dark. What the light chip and the map show.
     public static double DimLevel(World world, long minute) => 1 - SeeingPct(DaylightLevel(world, minute));
@@ -284,7 +253,7 @@ public static class Weather
         double dim = DimLevel(world, minute);
         if (IsDarkOut(world, minute)) return LightPhase.Night;
         if (dim <= 0) return LightPhase.Day;
-        if (MinuteOfDay(minute) < 12 * 60) return LightPhase.Dawn;
+        if (MinuteOfDay(minute) < Sun.NoonMinuteOfDay) return LightPhase.Dawn;
         return dim < LastLightDimLevel ? LightPhase.Dusk : LightPhase.LastLight;
     }
 
@@ -294,7 +263,7 @@ public static class Weather
     public static long DuskAt(World world, long minute)
     {
         long day = minute - MinuteOfDay(minute);
-        for (long m = day + (long)Math.Floor(Crossing(minute, FullSightLightLevel / (1 - CloudDarkeningLevel), rising: false)); ; m++)
+        for (long m = day + (long)Math.Floor(Sun.MinuteOfDayAtLight(minute, FullSightLightLevel / (1 - CloudDarkeningLevel), rising: false)); ; m++)
             if (DimLevel(world, m) > 0) return m;
     }
 
@@ -307,12 +276,17 @@ public static class Weather
         return Timeline(world).At(minute);
     }
 
-    /// For systems that integrate over the sky (erosion), which is piecewise constant per state.
-    internal static IEnumerable<Spell> SpellsUntil(World world, long minute) => Timeline(world).SpellsUntil(minute);
+    /// A person's forecast for a later minute: this front as it stands, the sun and the air's day and night as they will be.
+    public static WeatherSample Ahead(World world, long minute)
+    {
+        var now = At(world, world.Minute);
+        double swingC = world.FixedWeather != null ? 0 : Sun.AirSwingC(minute, now.CloudCoverPct) - Sun.AirSwingC(world.Minute, now.CloudCoverPct);
+        return now with { Minute = minute, TemperatureC = now.TemperatureC + swingC, SwingC = now.SwingC + swingC };
+    }
 
-    static WeatherTimeline Timeline(World world) => world.WeatherCache ??= new WeatherTimeline(world.Seed, GracePeriodMinutes + world.PlayerBeganMinute);
+    static WeatherTimeline Timeline(World world) => world.WeatherCache ??= new WeatherTimeline(world.Seed);
 
-    /// One realised state of a front: its values hold from Start until the next state's Start.
+    /// One realised state of a front: its values hold from Start until the next state's Start. TemperatureC is before the day's swing.
     internal readonly record struct Spell(long Start, int FrontIndex, FrontType Front, WeatherCondition Condition,
         double TemperatureC, double WindLevel, double PrecipitationPct, double CloudCoverPct, WindDirection Heading);
 
@@ -330,19 +304,18 @@ public static class Weather
         return r;
     }
 
-    /// Each front is drawn when the front before it begins, so season and grace period are read at that minute.
-    static (FrontType Type, List<State> States) Generate(Rng r, int k, long generatedAtMinute, long graceMinutes)
+    /// Each front is drawn when the front before it begins, so the season is read at that minute.
+    static (FrontType Type, List<State> States) Generate(Rng r, int k, long generatedAtMinute)
     {
         var season = SeasonAt(generatedAtMinute);
-        if (k == 0) return Initial(r, season);
-        return generatedAtMinute < graceMinutes ? Gentle(r, season) : Any(r, season);
+        return k == 0 ? Initial(r, season) : Any(r, season);
     }
 
     /// Returns the minute the front ends. A skip past the last state ends the front early.
-    internal static long Realise(int seed, int k, long start, long generatedAt, long graceMinutes, List<Spell> into)
+    internal static long Realise(int seed, int k, long start, long generatedAt, List<Spell> into)
     {
         var r = FrontRng(seed, k);
-        var (type, states) = Generate(r, k, generatedAt, graceMinutes);
+        var (type, states) = Generate(r, k, generatedAt);
         long t = start;
         int i = 0;
         while (i < states.Count)
@@ -389,30 +362,10 @@ public static class Weather
         return Unsettled(r, season);
     }
 
-    /// The early-game grace period: no blizzards, cold snaps, ice storms or whiteouts.
-    static (FrontType, List<State>) Gentle(Rng r, Season season)
-    {
-        double roll = r.NextDouble();
-        if (roll < 0.50) return ClearSpell(r, season);
-        if (roll < 0.80) return MildStorm(r, season);
-        return Warming(r, season);
-    }
-
     static (FrontType, List<State>) Initial(Rng r, Season season)
     {
         var (lo, hi, _) = SeasonalRanges(season);
         return (FrontType.StormSystem, [new(WeatherCondition.LightSnow, (lo, hi), (0.1, 0.3), (0.1, 0.3), (0.5, 0.8), TriangularMinutes(r, 24, 48))]);
-    }
-
-    static (FrontType, List<State>) MildStorm(Rng r, Season season)
-    {
-        var (lo, hi, _) = SeasonalRanges(season);
-        return (FrontType.StormSystem, [
-            new(WeatherCondition.LightSnow, (lo, hi), (0.2, 0.4), (0.2, 0.4), (0.5, 0.8), TriangularMinutes(r, 4, 8)),
-            new(WeatherCondition.HeavySnow, (lo - 2, hi), (0.4, 0.6), (0.5, 0.7), (0.8, 1.0), TriangularMinutes(r, 3, 6)),
-            new(WeatherCondition.LightSnow, (lo - 1, hi), (0.2, 0.4), (0.1, 0.3), (0.6, 0.8), TriangularMinutes(r, 4, 8), 0.2),
-            new(WeatherCondition.Cloudy, (lo, hi + 1), (0.2, 0.3), (0, 0.1), (0.3, 0.6), TriangularMinutes(r, 3, 6)),
-        ]);
     }
 
     static (FrontType, List<State>) StormSystem(Rng r, Season season)
@@ -511,7 +464,7 @@ public static class Weather
 
 /// The front sequence, realised in order on demand. Pure derived data: rebuilt from the seed
 /// after a load, never saved, so it cannot disagree with the seed.
-internal sealed class WeatherTimeline(int seed, long graceMinutes = Weather.GracePeriodMinutes)
+internal sealed class WeatherTimeline(int seed)
 {
     readonly List<Weather.Spell> spells = [];
     int nextFront;
@@ -521,10 +474,8 @@ internal sealed class WeatherTimeline(int seed, long graceMinutes = Weather.Grac
     const int DaylightKept = 4096; // a power of two past two days of minutes
     readonly (long Minute, double Level)[] daylight = [.. Enumerable.Repeat((long.MinValue, 0.0), DaylightKept)];
 
-    /// Where Weather.DaylightLevel keeps a minute's light, whichever minute it holds now.
     internal ref (long Minute, double Level) DaylightCell(long minute) => ref daylight[minute & DaylightKept - 1];
 
-    /// The last minute Weather.MinutesUntilDark was asked of, and its answer.
     internal (long Minute, int Left) DarkIn = (long.MinValue, 0);
 
     public WeatherSample At(long minute)
@@ -539,7 +490,8 @@ internal sealed class WeatherTimeline(int seed, long graceMinutes = Weather.Grac
             if (spells[mid].Start <= minute) lo = mid; else hi = mid - 1;
         }
         var s = spells[lo];
-        return new WeatherSample(minute, s.Condition, s.TemperatureC, s.WindLevel, s.PrecipitationPct, s.CloudCoverPct, s.Heading, s.Front);
+        double swingC = Sun.AirSwingC(minute, s.CloudCoverPct);
+        return new WeatherSample(minute, s.Condition, s.TemperatureC + swingC, s.WindLevel, s.PrecipitationPct, s.CloudCoverPct, s.Heading, s.Front, swingC);
     }
 
     public IEnumerable<Weather.Spell> SpellsUntil(long minute)
@@ -551,7 +503,7 @@ internal sealed class WeatherTimeline(int seed, long graceMinutes = Weather.Grac
     void ExtendOneFront()
     {
         long start = nextStart;
-        nextStart = Weather.Realise(seed, nextFront, start, nextGeneratedAt, graceMinutes, spells);
+        nextStart = Weather.Realise(seed, nextFront, start, nextGeneratedAt, spells);
         nextGeneratedAt = start;
         nextFront++;
     }

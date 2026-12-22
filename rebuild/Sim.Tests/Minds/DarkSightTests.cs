@@ -105,7 +105,7 @@ public class DarkSightTests
         var (w, me) = At(0);
         w.Minute = Weather.DuskAt(w, 0) - 1;
         int day = Sight.InView(w, me).Count, last = day, steps = 0;
-        for (int minute = 0; minute < 2 * Weather.SunRampMinutes; minute++)
+        for (int minute = 0; minute < 4 * 60 && !Weather.IsDarkOut(w, w.Minute); minute++)
         {
             w.Minute++;
             int now = Sight.InView(w, me).Count;

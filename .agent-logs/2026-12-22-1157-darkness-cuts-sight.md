@@ -25,3 +25,5 @@ Revised: `SightTests.ACaveFloor...` saw three tiles down a cave at noon with no 
 Revised: `NpcFireTests.FromAway_WithNoStarter...` wanted the person to forage for fuel two tiles from a 10 kg fire → its light now reaches them and they fell a tree there instead, which is fuel too, so the test takes either (criterion: work by a neighbouring fire's light)
 Revised: the ticket's starting numbers were kept, none retuned: floor 1.5 tiles, campfire 4 tiles at 30 °F of heat (a 2 kg birch fire 3.5, a roaring one about 5), torch 2; the benches moved little
 Revised: `fireGlow` took a reach for the day the Sim gave a lit radius → dropped, since that radius went to the darkness's pool and the glow is the look of the fire itself
+Revised: #1171 landed on main and dims the ground under cover → merged; a tile under trees is seen by the dimmer light there, a dark site still by the open sky's, and the view's key takes the day's level rather than its share seen, since cover makes the brighter hours count too
+Revised: #1171 makes wind burn a fire faster → the forecast of a neighbouring fire's light takes the wind at its pit

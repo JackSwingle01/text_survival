@@ -7,7 +7,7 @@ namespace Survival.Web.Tests;
 /// gate and from Sim's own contracts, not from the view code.
 public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
 {
-    const int Seed = 1;
+    const int Seed = 1, CalmSeed = 2;
 
     static ViewDto Parse(string json) => JsonSerializer.Deserialize(json, HostJson.Default.ViewDto)!;
 
@@ -1384,7 +1384,7 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
     public void A_trodden_tile_shows_on_the_map_and_in_signs_and_is_remembered_out_of_sight()
     {
         var h = new GameHost();
-        h.NewGame(Seed);
+        h.NewGame(CalmSeed);
         var w = h.World;
         var p = w.Agent(AgentId.Player);
         var t = InSightOfPlayer(w);

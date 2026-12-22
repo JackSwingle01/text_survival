@@ -20,7 +20,6 @@ public static class Band
         Shelters.Remove(world, camp);
         long day = Weather.MinuteOn(StartDayOfYear);
         world.Minute = day - Weather.MinuteOfDay(day);
-        world.WeatherCache = null;
         world.Minute += Weather.MinutesUntilDaylight(world, world.Minute);
         world.PlayerBeganMinute = world.Minute;
         var ids = new List<AgentId>();

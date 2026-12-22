@@ -57,7 +57,7 @@ public enum TransformationStop { FireOut, Raining, Snowing }
 public sealed record TransformationStopped(long Minute, TileId Tile, IReadOnlyList<Resource> Left, TransformationStop Why)
     : WorldEvent(Minute, Tile);
 
-public enum Slowed { FireLow, Embers, FireOut, Snowing, Raining, NoSnow }
+public enum Slowed { FireLow, Embers, FireOut, Snowing, Raining, NoSnow, DampAir }
 
 /// What most speeds drying past the recipe's own time.
 public enum Sped { FireBeside, WarmAir, Wind }
@@ -186,7 +186,7 @@ public static class Stations
     {
         if (r.Station != StationKind.Fire) throw new ArgumentException($"{r.Id} is not worked at a fire", nameof(r));
         long minute = world.Minute;
-        foreach (var ahead in Fire.Ahead(world.Fires[pit]))
+        foreach (var ahead in Fire.Ahead(world.Fires[pit], Fire.WindLevelAt(world, world.Fires[pit].Tile, world.Fires[pit].Pit)))
         {
             minute++;
             if (Advance(ref donePct, HeatRatePct(ahead) / workFactor, r)) return minute;
@@ -194,13 +194,13 @@ public static class Stations
         return null;
     }
 
-    /// GLOSSARY: Forecast. On a rack under the sky and shelter as they are now, beside the pit as its own forecast burns
+    /// GLOSSARY: Forecast. On a rack under this front and shelter, beside the pit as its own forecast burns
     /// it down; null if it will not finish. The minute now has already been worked. A piece too wet to work
     /// dries first, by the item step's rule, and cures only after.
     static long? RackFinishMinute(World world, TileId tile, Recipe r, Transformation t)
     {
         double donePct = t.DonePct, workFactor = t.WorkFactor ?? 1;
-        double wet = Effects.Severity(t.InputEffects ?? [], EffectKind.Wet);
+        var water = new ItemWater(Effects.Severity(t.InputEffects ?? [], EffectKind.Wet), Effects.Severity(t.InputEffects ?? [], EffectKind.Frozen));
         bool wets = Items.Resources[t.Input].GetsWet;
         if (r.Station != StationKind.Rack) throw new ArgumentException($"{r.Id} is not worked on a rack", nameof(r));
         var shelter = Shelters.CoverNow(world, tile, stationary: true);
@@ -209,18 +209,18 @@ public static class Stations
         if (Fire.PitAt(world, tile) is FireId id)
         {
             pit = world.Fires[id];
-            ahead = Fire.Ahead(pit).GetEnumerator();
+            ahead = Fire.Ahead(pit, Fire.WindLevelAt(world, tile, pit.Pit)).GetEnumerator();
         }
         for (long minute = world.Minute + 1; ; minute++)
         {
             bool burning = ahead?.MoveNext() == true;
             if (burning) pit = ahead!.Current; // the last copy stays: the cold pit the real minute reads
-            var here = Exposure.Standing(world, tile, world.Minute, pit, shelter);
+            var here = Exposure.Standing(world, tile, Weather.Ahead(world, minute), pit, shelter);
             double rate = DryingFactor(here);
             if (!burning && rate <= 0) return null;
             // The minute's work reads the wet the last minute's step left; this minute's step then dries it.
-            bool tooWet = Wetness.TooWetToWork(wet);
-            if (wets) wet = Wetness.ItemNext(wet, here, 1);
+            bool tooWet = Wetness.TooWetToWork(water.WetLevel);
+            if (wets) water = Wetness.ItemNext(water, here, 1, t.Input, t.InputKg);
             if (!tooWet && Advance(ref donePct, rate / workFactor, r)) return minute;
         }
     }
@@ -259,7 +259,7 @@ public static class Stations
 
     public static Slowed? SlowedBy(StandingExposure e) => e.Falling switch
     {
-        Precipitation.None => null,
+        Precipitation.None => RackAirFactor(e) < DampAirBelowFactor && DryingFactor(e) < 1 ? Slowed.DampAir : null,
         Precipitation.Rain => Slowed.Raining,
         Precipitation.Snow or Precipitation.Blizzard => Slowed.Snowing,
         _ => throw new ArgumentOutOfRangeException(nameof(e), e.Falling, "no words for it"),
@@ -272,18 +272,23 @@ public static class Stations
         return fire >= air && fire >= wind ? Sped.FireBeside : air >= wind ? Sped.WarmAir : Sped.Wind;
     }
 
-    /// 1 is the recipe's stated time: a dry, still day at or below the reference air. Rain or snow on it stops it.
+    /// 1 is the recipe's stated time: a still day of ordinary air, at or below the reference warmth. Rain or snow on it stops it.
     public static double DryingFactor(StandingExposure e)
     {
         if (e.Falling != Precipitation.None) return 0;
         var (air, fire, wind) = DryingDeltas(e);
-        return Math.Min(MaxDryingFactor, 1 + air + fire + wind);
+        return Math.Min(MaxDryingFactor, RackAirFactor(e) + air + wind + fire);
     }
+
+    /// A recipe's hours already run through ordinary nights, so only air damper than they average slows it.
+    const double DayAndNightDryingFactor = 0.5, DampAirBelowFactor = 0.8;
+
+    static double RackAirFactor(StandingExposure e) => Math.Min(1, e.AirDryingFactor / DayAndNightDryingFactor);
 
     static (double Air, double Fire, double Wind) DryingDeltas(StandingExposure e)
     {
-        double air = WarmDelta(e.AirF);
-        return (air, WarmDelta(e.AirF + e.FireHeatF) - air, e.WindLevel * GaleDryingDelta);
+        double air = WarmDelta(e.AirF + e.SunF), damp = RackAirFactor(e);
+        return (air * damp, WarmDelta(e.AirF + e.SunF + e.FireHeatF) - air, e.WindLevel * GaleDryingDelta * damp);
     }
 
     static double WarmDelta(double airF) => Math.Max(0, airF - DryingReferenceAirF) / DryingSpanF;

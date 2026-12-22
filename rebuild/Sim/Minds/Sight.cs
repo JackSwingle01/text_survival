@@ -23,9 +23,9 @@ public static class Sight
         var memory = agent.Mind.Memory as Memory;
         bool ice = Map.IsIceSeason(world.Minute), sees = vision > 0;
         if (memory?.View is { } kept && kept.From == agent.Tile && kept.Reach == reach && kept.Sees == sees && kept.IceSeason == ice
-            && kept.SkyPct == around.SkyPct && kept.Flames.SequenceEqual(around.Flames))
+            && kept.DayLevel == around.DayLevel && kept.Flames.SequenceEqual(around.Flames))
             return kept;
-        var view = new SightView(agent.Tile, reach, sees, ice, around.SkyPct, around.Flames, sees ? Visible(world, agent.Tile, reach, light) : []);
+        var view = new SightView(agent.Tile, reach, sees, ice, around.DayLevel, around.Flames, sees ? Visible(world, agent.Tile, reach, light) : []);
         if (memory != null) memory.View = view;
         return view;
     }
@@ -129,14 +129,14 @@ public static class Sight
     }
 }
 
-sealed class SightView(TileId from, SightReach reach, bool sees, bool iceSeason, double skyPct, IReadOnlyList<Firelight> flames, IReadOnlyList<TileId> tiles)
+sealed class SightView(TileId from, SightReach reach, bool sees, bool iceSeason, double dayLevel, IReadOnlyList<Firelight> flames, IReadOnlyList<TileId> tiles)
 {
     public bool IceSeason { get; } = iceSeason;
     /// At a reach of none a body still sees its own tile; out cold it sees nothing.
     public bool Sees { get; } = sees;
     public TileId From { get; } = from;
     public SightReach Reach { get; } = reach;
-    public double SkyPct { get; } = skyPct;
+    public double DayLevel { get; } = dayLevel;
     public IReadOnlyList<Firelight> Flames { get; } = flames;
     public IReadOnlyList<TileId> Tiles { get; } = tiles;
     public HashSet<TileId> Set { get; } = [.. tiles];

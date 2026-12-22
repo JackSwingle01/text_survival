@@ -5,7 +5,7 @@ using Survival.Tests.Verification;
 /// camp, its fire and its pile, instead of carrying the pile off to a fire of its own.
 public class NpcOpinionTests
 {
-    static readonly Resource[] StartingFirewood = [.. Content.Tables.StartingCamp.Keys];
+    static readonly Resource[] Firewood = [Resource.PineFirewood, Resource.BirchFirewood, Resource.OakFirewood];
 
     static Mind MindOf(Agent a) => a.Mind;
 
@@ -32,9 +32,9 @@ public class NpcOpinionTests
                 if (e is FireLit lit) Assert.True(lit.Tile == camp || MindOf(companion).Plan?.Goal == Goal.Food || CampHeld(companion, camp),
                     $"minute {w.Minute}: a fire lit at {lit.Tile}, off camp, on no food plan, the camp free of threats");
                 if (e.Tile != camp) continue;
-                if (e is PickedUp up && up.Who == companion.Id && StartingFirewood.Contains(up.Resource)) takenFromCampKg += up.Kg;
-                if (e is PutOnPile down && down.Who == companion.Id && StartingFirewood.Contains(down.Resource)) takenFromCampKg = Math.Max(0, takenFromCampKg - down.Kg);
-                if (e is FuelAdded fed && fed.By == companion.Id && StartingFirewood.Contains(fed.Fuel)) takenFromCampKg = Math.Max(0, takenFromCampKg - fed.Kg);
+                if (e is PickedUp up && up.Who == companion.Id && Firewood.Contains(up.Resource)) takenFromCampKg += up.Kg;
+                if (e is PutOnPile down && down.Who == companion.Id && Firewood.Contains(down.Resource)) takenFromCampKg = Math.Max(0, takenFromCampKg - down.Kg);
+                if (e is FuelAdded fed && fed.By == companion.Id && Firewood.Contains(fed.Fuel)) takenFromCampKg = Math.Max(0, takenFromCampKg - fed.Kg);
             }
             Assert.True(MindOf(companion).Camp == camp, $"minute {w.Minute}: the companion's camp is {MindOf(companion).Camp}, not the player's {camp}");
             Assert.True(companion.Tile == camp || takenFromCampKg < 0.01, $"minute {w.Minute}: away at {companion.Tile} with {takenFromCampKg:F1} kg of the camp's firewood");

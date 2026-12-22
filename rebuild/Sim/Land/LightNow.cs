@@ -24,14 +24,14 @@ public sealed class LightNow
     /// From another tile, where On is for whoever stands there: a dark site shows its outside, but a cave's floor has none.
     public double ShownPct(TileId tile)
     {
-        double sky = map.CaveAt(tile) == Cave.Floor ? 0 : dayLevel;
+        double sky = Map.IsDark(map, tile) && map.CaveAt(tile) != Cave.Floor ? dayLevel : Weather.SkyLightLevel(world, tile, world.Minute);
         double pct = Weather.SeeingPct(sky);
         return pct >= 1 ? 1 : Weather.SeeingPct(Lit(tile, sky));
     }
 
     /// While it is the same, so is ShownPct within these tiles of here.
-    internal (double SkyPct, List<Firelight> Flames) Around(TileId here, double tiles) =>
-        (Weather.SeeingPct(dayLevel), Flames.FindAll(f => MapGen.StraightLine(f.Tile, here) <= tiles + f.ReachTiles));
+    internal (double DayLevel, List<Firelight> Flames) Around(TileId here, double tiles) =>
+        (dayLevel, Flames.FindAll(f => MapGen.StraightLine(f.Tile, here) <= tiles + f.ReachTiles));
 
     double Lit(TileId tile, double sky)
     {

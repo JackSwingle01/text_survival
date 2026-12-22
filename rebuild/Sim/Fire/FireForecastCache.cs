@@ -52,6 +52,7 @@ sealed class FireForecastCache
         key.Add(ask.Reckoned ? 1 : 0);
         key.Add(ask.FirecraftLevel);
         Write(ask.DexterityPct);
+        Write(ask.WindLevel);
         foreach (var (held, kg) in ask.Fuel.Amounts)
         {
             key.Add((long)held);

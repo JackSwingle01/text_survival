@@ -16,7 +16,7 @@
 //   sticks, branches, firewood, peat and hides. False if left out.
 //   eatenRawFrom, on food a fire cooks: the least food Priority at which someone who cooks eats it raw; below it, it
 //   is food for the fire, not for them. Left out, food is eaten as it comes.
-//   freezes: raw and cooked meat and fish freeze in the cold and thaw in the warm (effects.json Frozen); false if left out.
+ //   freezes: food with water in it freezes in the cold, dry or not (effects.json Frozen); what getsWet freezes by how wet it is.
 //   Which resources burn, and how, is fire.json's; which build shelters is shelters.json's.
 // gear: the authored design, by kind id (old Gear factory methods). An item carries only its kind and
 //   wear. maxDurability is stated on every kind; -1 never wears out. insulation is tenths of a clo over the slot's share of the
@@ -32,7 +32,6 @@
 //   placed in it; the pointed spears it does not tune keep their ratio to the wooden spear, the crude edge to the knife,
 //   the obsidian knife to the flint one, and the club keeps its measured 3.5.
 // slotCoverage: the fraction of body surface each slot covers (old Inventory.SlotCoverage). Sums to 1.
-// startingCamp: the pieces on the camp's pile at the start, by resource.
 // startingPack, startingClothes: the old starting kit (GameContext.CreateNewGame). Pack kilos are
 //   listed piece by piece: a discrete resource's pieces as listed, a continuous one's summed in order.
 {
@@ -51,10 +50,10 @@
   "CookedMeat": { "category": "Food", "freezes": true, "kcalPerKg": 2500, "scentLevel": 0.5, "spoilingRateFactor": 0.5, "form": "Discrete", "pieceKg": [0.05, 1] },
   // nauseaChance: a meal of it brings nausea this often, fresh; cooking clears it, never its Spoiling's (effects.json Nauseous).
   "RawMeat": { "category": "Food", "freezes": true, "kcalPerKg": 1500, "scentLevel": 0.6, "spoilingRateFactor": 1, "form": "Discrete", "pieceKg": [0.05, 1], "nauseaChance": 0.03, "eatenRawFrom": "Critical" },
-  "Berries": { "category": "Food", "kcalPerKg": 500, "hydrationMlPerKg": 200, "scentLevel": 0.1, "spoilingRateFactor": 0.25, "form": "Continuous" },
+  "Berries": { "category": "Food", "freezes": true, "kcalPerKg": 500, "hydrationMlPerKg": 200, "scentLevel": 0.1, "spoilingRateFactor": 0.25, "form": "Continuous" },
   "Honey": { "category": "Food", "kcalPerKg": 3000, "scentLevel": 0.1, "form": "Continuous" },
   "Nuts": { "category": "Food", "kcalPerKg": 6000, "scentLevel": 0.02, "form": "Continuous" },
-  "Roots": { "category": "Food", "kcalPerKg": 400, "hydrationMlPerKg": 100, "scentLevel": 0.02, "form": "Continuous" },
+  "Roots": { "category": "Food", "freezes": true, "kcalPerKg": 400, "hydrationMlPerKg": 100, "scentLevel": 0.02, "form": "Continuous" },
   "DriedMeat": { "category": "Food", "kcalPerKg": 3000, "hydrationMlPerKg": -50, "scentLevel": 0.3, "form": "Discrete", "pieceKg": [0.02, 1.5] },
   "DriedBerries": { "category": "Food", "kcalPerKg": 2500, "scentLevel": 0.05, "form": "Continuous" },
   "CookedFish": { "category": "Food", "freezes": true, "kcalPerKg": 1400, "scentLevel": 0.5, "spoilingRateFactor": 0.5, "form": "Discrete", "pieceKg": [0.05, 2] },
@@ -195,8 +194,6 @@
   "kg": { "Stick": [0.3, 0.25, 0.35], "Tinder": [0.05, 0.04, 0.05, 0.04] },
   "gear": [ { "kind": "hand_drill" }, { "kind": "waterskin" } ]
  },
- // A few pieces of firewood lying at the starting camp, so the first night is not a scramble.
- "startingCamp": { "PineFirewood": [2.4, 2.6], "BirchFirewood": [2.0, 2.2] },
  // Worn furs and boots; the leg wraps are part worn through.
  "startingClothes": [
   { "kind": "worn_fur_chest_wrap" },

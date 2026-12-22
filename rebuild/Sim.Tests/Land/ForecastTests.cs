@@ -78,7 +78,7 @@ public class ForecastTests
         var w = At();
         var pit = w.Fires[PitWith(w, Resource.BirchBranch, 3)];
         var oak = Fuel((Resource.OakBranch, 4));
-        Assert.True(FireHours(pit, oak, starter: null) > Fire.HoursItWillBurn(pit));
+        Assert.True(FireHours(pit, oak, starter: null) > (Fire.MinutesItWillBurn(pit) / 60.0));
         var embersOnly = new FireState { Tile = Camp(w) };
         Assert.Equal(0, FireHours(embersOnly, oak, starter: null));
     }
