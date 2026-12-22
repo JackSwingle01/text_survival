@@ -477,7 +477,7 @@
      "items": [
       { "resource": "PlantFiber", "abundance": 2.25, "minKg": 0.075, "maxKg": 0.18 },
       { "resource": "Tinder", "abundance": 0.45, "minKg": 0.04, "maxKg": 0.072 },
-      { "resource": "Stick", "abundance": 0.6, "minKg": 0.08, "maxKg": 0.2 }
+      { "resource": "Stick", "abundance": 0.6, "minKg": 0.1, "maxKg": 0.18 }
      ]
     },
     {
@@ -2214,7 +2214,7 @@
      "kind": "forage",
      "density": 0.52,
      "items": [
-      { "resource": "Stick", "abundance": 0.45, "minKg": 0.05, "maxKg": 0.15 },
+      { "resource": "Stick", "abundance": 0.409, "minKg": 0.1, "maxKg": 0.12 },
       { "resource": "PlantFiber", "abundance": 1.35, "minKg": 0.05, "maxKg": 0.115 }
      ]
     },

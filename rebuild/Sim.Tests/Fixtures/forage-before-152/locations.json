@@ -473,7 +473,7 @@
      "items": [
       { "resource": "PlantFiber", "abundance": 0.5, "minKg": 0.05, "maxKg": 0.12 },
       { "resource": "Tinder", "abundance": 0.2625, "minKg": 0.04, "maxKg": 0.04 },
-      { "resource": "Stick", "abundance": 0.4, "minKg": 0.08, "maxKg": 0.2 }
+      { "resource": "Stick", "abundance": 0.4, "minKg": 0.1, "maxKg": 0.18 }
      ]
     },
     {
@@ -2017,7 +2017,7 @@
      "kind": "forage",
      "density": 0.6,
      "items": [
-      { "resource": "Bone", "abundance": 0.3, "minKg": 0.05, "maxKg": 0.15 }
+      { "resource": "Bone", "abundance": 0.273, "minKg": 0.1, "maxKg": 0.12 }
      ]
     },
     {
@@ -2200,7 +2200,7 @@
      "kind": "forage",
      "density": 0.52,
      "items": [
-      { "resource": "Stick", "abundance": 0.3, "minKg": 0.05, "maxKg": 0.15 },
+      { "resource": "Stick", "abundance": 0.273, "minKg": 0.1, "maxKg": 0.12 },
       { "resource": "PlantFiber", "abundance": 0.3, "minKg": 0.05, "maxKg": 0.06 }
      ]
     },

@@ -30,9 +30,15 @@ public static class Work
     /// A meal of food that is not frozen; frozen food takes longer.
     public const int EatMinutes = 10, DrinkMinutes = 2;
 
-    /// The meal's time: longer by each frozen kilo, by how frozen it is.
-    public static int EatMinutesOf(Inventory eaten, Resource food) =>
-        EatMinutes + (int)Math.Ceiling(ItemEffects.Freezing.EatMinutesPerKg * ItemEffects.FrozenKg(eaten, food) - 1e-9);
+    /// What the ice in food or a draught adds to the time of taking it.
+    static int ThawMinutes(double frozenKg) => (int)Math.Ceiling(ItemEffects.Freezing.EatMinutesPerKg * frozenKg - 1e-9);
+
+    /// Thawing and warming what was frozen takes the body's own heat.
+    static void SpendOnThawing(BodyState body, double frozenKg) => Body.SpendKcal(body, ItemEffects.Freezing.EatKcalPerKg * frozenKg);
+
+    public static int EatMinutesOf(Inventory eaten, Resource food) => EatMinutes + ThawMinutes(ItemEffects.FrozenKg(eaten, food));
+
+    public static int DraughtMinutesFor(Inventory pack, Resource draught) => DraughtMinutes + ThawMinutes(Remedies.FrozenKgOfADose(pack, draught));
 
     /// A forecast of the meal's time, judged on the pieces eating would take from the pack.
     public static int EatMinutesFor(Inventory pack, Eat e)
@@ -816,8 +822,7 @@ public static class Work
         var def = Items.Resources[e.Food];
         double kcal = kg * def.KcalPerKg;
         Body.Eat(body, kcal);
-        // Thawing and warming what was frozen takes the body's own heat.
-        Body.SpendKcal(body, ItemEffects.Freezing.EatKcalPerKg * ItemEffects.FrozenKg(eaten, e.Food));
+        SpendOnThawing(body, ItemEffects.FrozenKg(eaten, e.Food));
         body.HydrationMl = Math.Clamp(body.HydrationMl + kg * def.HydrationMlPerKg, 0, Body.MaxHydrationMl);
         events.Add(new Ate(world.Minute, agent.Id, agent.Tile, e.Food, kg, kcal, Items.Count(eaten, e.Food)));
         if (Nausea.AfterMeal(body, e.Food, eaten, world.Rng("eat", agent.Id)))
@@ -828,9 +833,13 @@ public static class Work
     public static WorkSession Begin(World world, UseRemedy u, List<WorldEvent> events)
     {
         var agent = Starting(world, u);
-        var (effect, wound) = Remedies.Use(agent.Body, Items.PackOf(agent)!, u);
+        var pack = Items.PackOf(agent)!;
+        bool drunk = Remedies.DraughtOf(u.Remedy) != null;
+        double frozenKg = drunk ? Remedies.FrozenKgOfADose(pack, u.Remedy) : 0;
+        SpendOnThawing(agent.Body, frozenKg);
+        var (effect, wound) = Remedies.Use(agent.Body, pack, u);
         events.Add(new UsedRemedy(world.Minute, agent.Id, agent.Tile, u.Remedy, wound, effect));
-        return new WorkSession { Activity = u, TargetMinutes = Remedies.DraughtOf(u.Remedy) != null ? DraughtMinutes : DressMinutes };
+        return new WorkSession { Activity = u, TargetMinutes = drunk ? DraughtMinutes + ThawMinutes(frozenKg) : DressMinutes };
     }
 
     public static WorkSession Begin(World world, Drink d, List<WorldEvent> events)

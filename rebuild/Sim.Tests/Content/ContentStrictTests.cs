@@ -66,7 +66,7 @@ public class ContentStrictTests
     [InlineData("recipes.json", "\"succeed:extra_product:HideStrip:1=.5\"", "\"succeed:extra_product:Sinew:1=.5\"", "extra_product Sinew is discrete")]
     [InlineData("recipes.json", "\"succeed:extra_product:HideStrip:1=.5\"", "\"succeed:extra_product:HideStrip:1.5=.5\"", "extra_product HideStrip is whole pieces")]
     [InlineData("recipes.json", "\"succeed:extra_product:HideStrip:1=.5\"", "\"succeed:extra_product:HideStrip:2=.5\"", "a piece of HideStrip would weigh")]
-    [InlineData("recipes.json", "\"result\": { \"resource\": \"ScrapedHide\", \"count\": 1, \"sharePct\": 0.8 }", "\"result\": { \"resource\": \"ScrapedHide\", \"g\": 800 }", "a discrete result ScrapedHide is a count of pieces")]
+    [InlineData("recipes.json", "\"result\": { \"resource\": \"ScrapedHide\", \"count\": 1, \"sharePct\": 0.8 }", "\"result\": { \"resource\": \"ScrapedHide\", \"g\": 800 }", "a discrete result ScrapedHide is a sharePct")]
     [InlineData("recipes.json", "\"result\": { \"resource\": \"Tallow\", \"sharePct\": 0.6 }", "\"result\": { \"resource\": \"Tallow\", \"g\": 300, \"sharePct\": 0.6 }", "a continuous result Tallow is grams (g) or a sharePct")]
     [InlineData("recipes.json", "\"result\": { \"resource\": \"Tallow\", \"sharePct\": 0.6 }", "\"result\": { \"resource\": \"Tallow\", \"sharePct\": 1.5 }", "a continuous result Tallow is grams (g) or a sharePct")]
     [InlineData("recipes.json", "\"result\": { \"resource\": \"Tallow\", \"sharePct\": 0.6 }", "\"result\": { \"resource\": \"Tallow\", \"g\": 300 }", "or a share of its weight in a continuous one")]

@@ -473,7 +473,8 @@
   "Tent": "a tent carried",
   "MoundPit": "a mound fire pit",
   "Trees": "trees here",
-  "DryMaterials": "dry materials"
+  "DryMaterials": "dry materials",
+  "DryHeart": "wood not soaked through"
  },
  "Impairment": {
   "Injuries": "injuries",

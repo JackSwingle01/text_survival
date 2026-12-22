@@ -61,17 +61,17 @@
           "EatenBy": [
             "Fox"
           ],
-          "EffectiveHours": 0.02699806884723084,
+          "EffectiveHours": 0.027102577918179188,
           "Effects": [
             {
               "Kind": "Spoiling",
-              "Severity": 0.25101242758177117,
+              "Severity": 0.25101634667193173,
               "RequiresTreatment": false,
               "MinutesLeft": null
             },
             {
               "Kind": "Frozen",
-              "Severity": 0.5900504999435525,
+              "Severity": 0.586915024805319,
               "RequiresTreatment": false,
               "MinutesLeft": null
             }
@@ -1451,13 +1451,13 @@
               [
                 {
                   "Kind": "Spoiling",
-                  "Severity": 0.0007032608471836718,
+                  "Severity": 0.0007090965777340156,
                   "RequiresTreatment": false,
                   "MinutesLeft": null
                 },
                 {
                   "Kind": "Frozen",
-                  "Severity": 0.7780281315464893,
+                  "Severity": 0.7745264609419086,
                   "RequiresTreatment": false,
                   "MinutesLeft": null
                 }
@@ -2417,7 +2417,9 @@
                 "PlantFiber": 0.09339362676922106
               },
               "PileWet": {
-                "Stick": 0.2
+                "Tinder": 0.5,
+                "Stick": 0.2,
+                "PlantFiber": 0.8
               },
               "Shelter": "Overhang",
               "Bedding": "Sleeping area",
@@ -2681,6 +2683,32 @@
             ]
           },
           "PieceEffects": {
+            "BirchBark": [
+              [
+                {
+                  "Kind": "Wet",
+                  "Severity": 0.4119468500389846,
+                  "RequiresTreatment": false,
+                  "MinutesLeft": null
+                }
+              ],
+              [
+                {
+                  "Kind": "Wet",
+                  "Severity": 0.4119468500389846,
+                  "RequiresTreatment": false,
+                  "MinutesLeft": null
+                }
+              ],
+              [
+                {
+                  "Kind": "Wet",
+                  "Severity": 0.4119468500389846,
+                  "RequiresTreatment": false,
+                  "MinutesLeft": null
+                }
+              ]
+            ],
             "Stick": [
               [],
               [],
@@ -2735,7 +2763,7 @@
               [
                 {
                   "Kind": "Spoiling",
-                  "Severity": 0.018864996214117857,
+                  "Severity": 0.01852171245700667,
                   "RequiresTreatment": false,
                   "MinutesLeft": null
                 }
@@ -2743,7 +2771,7 @@
               [
                 {
                   "Kind": "Spoiling",
-                  "Severity": 0.018864996214117857,
+                  "Severity": 0.01852171245700667,
                   "RequiresTreatment": false,
                   "MinutesLeft": null
                 }
@@ -2751,7 +2779,7 @@
               [
                 {
                   "Kind": "Spoiling",
-                  "Severity": 0.018864996214117857,
+                  "Severity": 0.01852171245700667,
                   "RequiresTreatment": false,
                   "MinutesLeft": null
                 }
@@ -2759,7 +2787,7 @@
               [
                 {
                   "Kind": "Spoiling",
-                  "Severity": 0.018864996214117857,
+                  "Severity": 0.01852171245700667,
                   "RequiresTreatment": false,
                   "MinutesLeft": null
                 }
@@ -4102,13 +4130,13 @@
                 [
                   {
                     "Kind": "Spoiling",
-                    "Severity": 0.5052355666657127,
+                    "Severity": 0.5053308649616102,
                     "RequiresTreatment": false,
                     "MinutesLeft": null
                   },
                   {
                     "Kind": "Frozen",
-                    "Severity": 0.3432008243153,
+                    "Severity": 0.32030525464164245,
                     "RequiresTreatment": false,
                     "MinutesLeft": null
                   }

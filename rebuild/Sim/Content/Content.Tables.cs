@@ -533,8 +533,8 @@ public static partial class Content
             else if (r.Gear != null && (r.Kg != 0 || r.G != 0 || r.Count != 0 || r.SharePct != 0)) problems.Add($"{at}: a gear result is one piece, with no amount");
             else if (r.Resource != null && items.Count > 0) problems.Add($"{at}: a resource result is worked from materials, not items");
             else if (stationWorked && r.Resource is Resource sw && resources[sw].Discrete) { } // StationProblems checks its piece result
-            else if (r.Resource is Resource made && resources[made].Discrete && (r.Count <= 0 || r.SharePct is <= 0 or > 1 || r.G != 0 || r.Kg != 0))
-                problems.Add($"{at}: a discrete result {made} is a count of pieces and a sharePct (0-1] of the inputs' weight");
+            else if (r.Resource is Resource made && resources[made].Discrete && (r.Count < 0 || r.SharePct is <= 0 or > 1 || r.G != 0 || r.Kg != 0))
+                problems.Add($"{at}: a discrete result {made} is a sharePct (0-1] of the inputs' weight, in a count of pieces or, with none, as many as it comes in");
             else if (r.Resource is Resource made2 && !resources[made2].Discrete
                 && (!((r.G > 0 && r.SharePct == 0) || (r.G == 0 && r.SharePct is > 0 and <= 1)) || r.Count != 0 || r.Kg != 0))
                 problems.Add($"{at}: a continuous result {made2} is grams (g) or a sharePct (0-1] of the inputs' weight");
@@ -662,8 +662,8 @@ public static partial class Content
             }
             if (resources[made].Discrete)
             {
-                int pieces = r.Count + Making.ExtraPieces(effects, made);
-                double light = lo * r.SharePct / pieces, heavy = hi * r.SharePct / pieces;
+                int pieces = Math.Max(1, r.Count + Making.ExtraPieces(effects, made));
+                double light = lo * r.SharePct / pieces, heavy = r.Count == 0 ? light : hi * r.SharePct / pieces;
                 if (light < resources[made].MinPieceKg - 1e-9 || heavy > resources[made].MaxPieceKg + 1e-9)
                     yield return $"{at}: a piece of {made} would weigh {light:0.###}-{heavy:0.###} kg{(o == null ? "" : $" ({o.Text})")}, outside {resources[made].MinPieceKg}-{resources[made].MaxPieceKg}";
             }
@@ -734,6 +734,7 @@ public static partial class Content
             if (def.Category is not (ResourceCategory.Food or ResourceCategory.Water) && (def.KcalPerKg != 0 || def.HydrationMlPerKg != 0))
                 yield return $"items.json: {r} is not food or water and gives kcal or water";
             if (def.KcalPerKg < 0) yield return $"items.json: {r} kcalPerKg {def.KcalPerKg}";
+            if (def.WaterPct is < 0 or > 1 || def.SoaksUpPct < 0) yield return $"items.json: {r} waterPct {def.WaterPct} is not in 0-1, or soaksUpPct {def.SoaksUpPct} is below 0";
             if (def.Form == null) yield return $"items.json: {r} is neither discrete nor continuous (form)";
             else if (def.Discrete && !(def.PieceKg is { Min: > 0 } range && range.Min <= range.Max))
                 yield return $"items.json: discrete {r} needs pieceKg [min, max], above 0";
@@ -1004,7 +1005,7 @@ public static partial class Content
             if ((k == EffectKind.Frozen) != (e.Freezing != null)) yield return $"effects.json {k}: Frozen, and only Frozen, states freezing";
             if (e.Freezing is { } fr && (e.Holders.Contains(EffectHolder.Body) || e.Growth != null || !(fr.HoursThrough > 0 && fr.AtKg > 0 && fr.AtDeltaF > 0
                 && fr.EatMinutesPerKg >= 0 && fr.EatKcalPerKg >= 0 && fr.ButcherFactor >= 1 && fr.CookFactor >= 1
-                && fr.FromWetLevel is > 0 and <= 1 && fr.StiffFromLevel is > 0 and <= 1 && fr.MeltHeatPct is >= 0 and <= 1)))
+                && fr.AtWaterPct is > 0 and <= 1 && fr.FromWaterPct is > 0 and <= 1 && fr.StiffFromLevel is > 0 and <= 1 && fr.MeltHeatPct is >= 0 and <= 1)))
                 yield return $"effects.json {k}: freezing {fr}: a row for things, with no growth curve; hoursThrough, atKg and atDeltaF above 0, the eating costs 0 or more, the work factors 1 or more, the levels in (0, 1], meltHeatPct in 0-1";
             if (e.ScentPerSpoiling != 0 && !(e.ScentPerSpoiling > 0 && e.ScentPerSpoiling < double.PositiveInfinity && e.Holders.SequenceEqual([EffectHolder.Item])))
                 yield return $"effects.json {k}: scentPerSpoiling {e.ScentPerSpoiling} above 0, and only on a row for things";

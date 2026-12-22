@@ -138,8 +138,8 @@ public enum MakeCategory { FireStarting, CuttingTool, HuntingWeapon, Lighting, P
 /// What the place must have for the work to start, and to go on: a closed list. Wet or cold hands
 /// and impairment never block; they slow the work and worsen the odds. Tent: one carried, to start. MoundPit: a
 /// mound fire pit here, its fire out. Trees: a standing tree on the tile.
-/// DryMaterials: what it takes is dry enough to work, checked before it is taken.
-public enum Requirement { Light, Fire, Frost, Shelter, Dry, NoShelter, Tent, MoundPit, Trees, DryMaterials }
+/// DryMaterials: what it takes is dry enough to work, checked before it is taken. DryHeart: it is not wet to its heart, frozen or not.
+public enum Requirement { Light, Fire, Frost, Shelter, Dry, NoShelter, Tent, MoundPit, Trees, DryMaterials, DryHeart }
 
 /// Count pieces of the discrete alternatives or Kg of the continuous ones, the first listed tried first.
 public sealed record MaterialInput(IReadOnlyList<Resource> AnyOf, double Kg, int Count = 0)
@@ -390,13 +390,15 @@ public static class Making
     /// The very pieces and amounts it would take, each dry enough to work.
     static Refusal? WetMaterial(Stores from, Recipe r, IReadOnlyList<Resource>? prefer)
     {
-        if (!r.Requires.Contains(Requirement.DryMaterials)) return null;
+        bool heart = r.Requires.Contains(Requirement.DryHeart);
+        if (!heart && !r.Requires.Contains(Requirement.DryMaterials)) return null;
+        double below = heart ? Wetness.Def.HeartDryBelowLevel : Wetness.Def.WorkedBelowLevel;
         var wet = Draws(from, r, prefer)
             .SelectMany(d => d.Pieces?.Select(Wetness.WaterOf) ?? [Wetness.WaterOf(d.Store, d.Resource)], (d, water) => (d.Resource, Wet: water.WetLevel, water.Stiff, water.FrozenLevel))
-            .FirstOrDefault(x => x.Stiff || Wetness.TooWetToWork(x.Wet));
-        if (wet.Stiff) return new($"the {Names.Of(wet.Resource)} is frozen stiff: thaw it", new MissingState(Lack.DryMaterial, ItemEffects.Freezing.StiffFromLevel, wet.FrozenLevel));
+            .FirstOrDefault(x => x.Stiff && !heart || x.Wet >= below);
+        if (wet.Stiff && !heart) return new($"the {Names.Of(wet.Resource)} is frozen stiff: thaw it", new MissingState(Lack.DryMaterial, ItemEffects.Freezing.StiffFromLevel, wet.FrozenLevel));
         return wet.Wet > 0
-            ? new($"the {Names.Of(wet.Resource)} is too wet to work: let it dry", new MissingState(Lack.DryMaterial, Wetness.Def.WorkedBelowLevel, wet.Wet))
+            ? new(heart ? $"the {Names.PieceWord(wet.Resource)} is wet to its heart: let it dry" : $"the {Names.Of(wet.Resource)} is too wet to work: let it dry", new MissingState(Lack.DryMaterial, below, wet.Wet))
             : null;
     }
 
@@ -786,7 +788,8 @@ public static class Making
             foreach (var (res, kg) in Items.Totals(materials)) spent[res] = spent.GetValueOrDefault(res) + kg;
             var made = r.Result.Resource!.Value;
             double kgMade = r.Result.SharePct > 0 ? r.Result.SharePct * Math.Max(0, inputKg - wastedKg) : r.Result.Kg * Math.Clamp((inputKg - wastedKg) / inputKg, 0, 1);
-            if (Items.IsDiscrete(made))
+            if (Items.IsDiscrete(made) && r.Result.Count == 0) Items.AddKg(gained, made, kgMade);
+            else if (Items.IsDiscrete(made))
             {
                 int pieces = r.Result.Count + ExtraPieces(effects, made);
                 for (int i = 0; i < pieces; i++) Items.AddPiece(gained, made, kgMade / pieces);
