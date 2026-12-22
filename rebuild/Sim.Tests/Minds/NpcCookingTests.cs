@@ -212,7 +212,7 @@ public class NpcCookingTests(ITestOutputHelper output)
         var pack = npc.Mind.Pack;
         TestKit.Give(pack, Resource.Tinder, 0.4);
         TestKit.GivePieces(pack, Resource.Stick, 8);
-        TestKit.GivePieces(pack, Resource.BirchFirewood, 2);
+        TestKit.GivePieces(pack, Resource.BirchFirewood, 3);
         Items.AddPiece(pack, Resource.RawMeat, 0.75, [new(EffectKind.Frozen, 0.9, false)]);
         npc.Body.CaloriesKcal = 0;
 

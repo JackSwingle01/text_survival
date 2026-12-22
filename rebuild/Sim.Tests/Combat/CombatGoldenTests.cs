@@ -197,7 +197,7 @@ public class CombatGoldenTests
         Assert.Equal(0.45, Combat.Boldness(w, wolf, person, Species.Human, hunger: 0.8), Digits);
         Assert.Equal(0.65, Combat.Boldness(w, wolf, person, Species.Human, hunger: 0.95), Digits);
         Assert.Equal(0.125, Combat.Boldness(w, wolf, person, Species.Human, fear: 0.5), Digits);
-        w.Minute = 13 * 60; // 22:00, dusk: a wolf's hours
+        w.Minute = 12 * 60 + 30; // 21:30, dusk: a wolf's hours
         Assert.Equal(0.35, Combat.Boldness(w, wolf, person, Species.Human), Digits);
     }
 

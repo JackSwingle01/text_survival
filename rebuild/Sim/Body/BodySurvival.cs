@@ -285,7 +285,7 @@ public static partial class Body
     {
         // Wind speeds evaporation; it cannot create it. Beside a pit it is the wind past the pit's walls; by a torch or anywhere else, the sheltered wind.
         double windLevel = ctx.FireBonusF > 0 ? ctx.FireDryingWindLevel ?? ctx.WindLevel : ctx.WindLevel;
-        return Wetness.DryingPerHour(FireF(body, ctx), ctx.AirTempF, windLevel, falling: ctx.Precipitation != Precipitation.None);
+        return Wetness.DryingPerHour(FireF(body, ctx), ctx.AirTempF - ctx.FireAirHeatF, windLevel, falling: ctx.Precipitation != Precipitation.None, ctx.AirDryingFactor, ctx.FireAirHeatF);
     }
 
     static void ProcessWetness(BodyState body, SurvivalContext ctx, int minutes, SurvivalDelta d)

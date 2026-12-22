@@ -133,7 +133,7 @@ internal sealed partial class Deciding
         var seen = memory.Place(world, t);
         double unsure = t == Here ? 0 : Memories.PilePrecisionKg / 2;
         var pile = t == Here ? (PileHere is { } p1 ? Items.KgByResource(p1) : null) : seen?.Pile;
-        bool Soaked(Resource r) => req.Dry && Wetness.TooWetToLight(t == Here ? Wetness.Of(PileHere!, r) : seen?.PileWet?.GetValueOrDefault(r) ?? 0);
+        bool Soaked(Resource r) => req.Dry && !Wetness.TakesASpark(t == Here ? Wetness.WaterOf(PileHere!, r) : new(seen?.PileWet?.GetValueOrDefault(r) ?? 0));
         if (t != site && pile != null && !(LocationFeatures.PileAt(world, t) is { } heap && Barred(heap)))
             foreach (var r in req.AnyOf.Where(r => pile.GetValueOrDefault(r) - unsure > DustKg && !Soaked(r) && !Failed(Via.PickUp, t, (int)r)))
             {

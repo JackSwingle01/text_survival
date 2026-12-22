@@ -197,14 +197,14 @@ public class WetTests
     [Fact]
     public void WetTinder_WontLight_AndSaysWhy_OnceDried_ItLights()
     {
-        var w = Under(WeatherCondition.Cloudy, tempC: 10);
+        var w = Under(WeatherCondition.Cloudy, tempC: 10, windLevel: 0.2);
         Pack(w).Gear.Add(Items.Make("fire_striker"));
         Items.Add(Pack(w), Resource.Tinder, 0.1, WetAt(0.8));
         var strike = new StartFire(P, ToolType.FireStriker, Resource.Tinder, Verbs.TinderKg, 0);
         var refused = Sim.Refusal(w, strike);
         Assert.NotNull(refused);
         Assert.Contains("too wet", refused.Reason);
-        Sim.Advance(w, 8 * 60);
+        Sim.Advance(w, 16 * 60);
         Assert.False(Wetness.TooWetToLight(Wet(Pack(w), Resource.Tinder)), $"{Wet(Pack(w), Resource.Tinder)}");
         Assert.Null(Sim.Refusal(w, strike));
     }
@@ -255,14 +255,14 @@ public class WetTests
     [Fact]
     public void AWetHide_CantBeScraped_UntilItDries()
     {
-        var w = Under(WeatherCondition.Cloudy, tempC: 10);
+        var w = Under(WeatherCondition.Cloudy, tempC: 10, windLevel: 0.2);
         Pack(w).Gear.Add(Items.Make("flint_knife"));
         Items.AddPiece(Pack(w), Resource.Hide, 1.5, WetAt(0.6));
         var scrape = new Make(P, "scrape_hide");
         var refused = Sim.Refusal(w, scrape);
         Assert.NotNull(refused);
         Assert.Contains("too wet", refused.Reason);
-        Sim.Advance(w, 8 * 60);
+        Sim.Advance(w, 16 * 60);
         Assert.False(Wetness.TooWetToWork(Wet(Pack(w), Resource.Hide)));
         Assert.Null(Sim.Refusal(w, scrape));
     }

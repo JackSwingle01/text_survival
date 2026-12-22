@@ -639,21 +639,20 @@ public class TracksGoldenTests
     static WeatherSample? Sky(string name) => name switch { "calm" => CalmCold, "blizzard" => Blizzard, _ => null };
 
     [Theory]
-    // Captured from the old accumulator fed the rebuild's sky; the derivation matches it to 1e-7. Seed 2048's
-    // is captured on the slow clock, whose 30 days reach into autumn.
-    [InlineData(17, 137185.90247788394)]
-    [InlineData(42, 161908.29485801823)]
-    [InlineData(2048, 161158.55805098984)]
-    public void Erosion_After30SeededDays_MatchesTheOldAccumulator(int seed, double old) =>
-        Assert.Equal(old, TestKit.ErosionAt(new World { Seed = seed }, 30 * 1440), 1e-6);
+    // Recorded under the sky's daily warming and cooling, which moves the thaws that wear a track.
+    [InlineData(17, 158066.2287412073)]
+    [InlineData(42, 156846.035647834)]
+    [InlineData(2048, 167563.00304142106)]
+    public void Erosion_After30SeededDays_IsAsRecorded(int seed, double recorded) =>
+        Assert.Equal(recorded, TestKit.ErosionAt(new World { Seed = seed }, 30 * 1440), 1e-6);
 
     // One person's prints: the minute they are gone, and freshness at 1 h, 6 h, 1 day, 2 days.
     // The overview's "~4 days calm" is 96.0 h. At 5 cm a print, the blizzard's 4.9 cm an hour buries it in 75
-    // minutes, and seed 17's opening snow in 210.
+    // minutes, and seed 17's opening snow in 792.
     [Theory]
     [InlineData("calm", 5760, 0.9895833333333334, 0.9375, 0.75, 0.5)]
     [InlineData("blizzard", 75, 0.03916013442984867, 0, 0, 0)]
-    [InlineData("seed17", 210, 0.6990729511458382, 0, 0, 0)]
+    [InlineData("seed17", 792, 0.9241804115108015, 0.5450824690648091, 0, 0)]
     public void OnePersonsPrints_FadeAsOld_OrBuriedBySnow(string sky, int diesAt, double h1, double h6, double d1, double d2)
     {
         var w = Ground(Sky(sky));

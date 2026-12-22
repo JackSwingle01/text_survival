@@ -54,12 +54,15 @@ public class NpcTests(ITestOutputHelper output)
 
     /// Freezing beside a fire that is burning low, and parched with nothing to drink: warmth comes first, so it feeds
     /// the fire before it sees to water.
-    /// A pile of firewood at camp (a new run's) once had the NPC take one wood and put the other down, minute after minute,
+    /// A pile of mixed firewood at camp once had the NPC take one wood and put the other down, minute after minute,
     /// for hours: both are the fire's wants, so neither goes down to make room for the other.
     [Fact]
     public void AnNpcAtACampPile_DoesNotSwapItsFuelBackAndForth()
     {
         var w = TestWorlds.New(17);
+        var pile = Items.PileAt(w, Map.Of(w).Camp);
+        foreach (var (wood, kg) in new[] { (Resource.PineFirewood, 2.4), (Resource.PineFirewood, 2.6), (Resource.BirchFirewood, 2.0), (Resource.BirchFirewood, 2.2) })
+            Items.AddPiece(pile, wood, kg);
         var npc = NpcBench.Spawn(w, Map.Of(w).Camp);
         var events = new List<WorldEvent>();
         for (int m = 0; m < 30; m++) events.AddRange(Sim.Advance(w, 1));

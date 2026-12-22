@@ -102,7 +102,7 @@ public class FireForecastTests
         var f = Ask(Offer((Resource.OakBranch, 4)), hoursWanted: 2, pit, starter: null);
         Assert.Equal(1, f.StrikePct);
         Assert.Equal(Resource.OakBranch, f.Next?.Fuel);
-        Assert.True(f.Hours > Fire.HoursItWillBurn(pit));
+        Assert.True(f.Hours > (Fire.MinutesItWillBurn(pit) / 60.0));
         Assert.Null(Ask(Offer((Resource.OakBranch, 4)), hoursWanted: 2, pit: null).Next); // cold: none until the strike
     }
 
@@ -262,6 +262,7 @@ public class FireForecastTests
     internal static int Stepped(FireAsk ask, FireForecast forecast)
     {
         var w = Bare(-5);
+        w.FixedWeather = w.FixedWeather!.Value with { WindLevel = ask.WindLevel };
         var pack = Items.Pack(w, P);
         TestKit.ClearResources(pack);
         pack.Gear.Clear();

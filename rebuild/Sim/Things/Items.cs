@@ -41,6 +41,7 @@ public sealed record ResourceDef(ResourceCategory Category, double KcalPerKg = 0
     Priority? EatenRawFrom = null)
 {
     public bool Discrete => Form == ResourceForm.Discrete;
+    public bool IsWood => Category == ResourceCategory.Fuel && Discrete;
     public double MinPieceKg => PieceKg?.Min ?? double.NaN;
     public double MaxPieceKg => PieceKg?.Max ?? double.NaN;
 }
@@ -273,7 +274,6 @@ public static class Items
     public static double SlotClo(IEnumerable<Gear> worn, EquipSlot slot) => worn.Where(g => Def(g).Slot == slot).Sum(CloValue);
 
     public static double ClothingClo(IEnumerable<Gear> worn) => worn.Sum(g => SlotCoverage[Def(g).Slot!.Value] * CloValue(g));
-    /// The thermal mass that holds warmth.
     public static double ClothingWeightKg(IEnumerable<Gear> worn) => worn.Sum(WeightKg);
 
     public static bool IsDiscrete(Resource r) => Resources[r].Discrete;
@@ -844,12 +844,6 @@ public static class Items
     }
 
     static Gear Make(KitGear k) => Make(k.Kind, k.Durability);
-
-    internal static void LayStartingCamp(World world, TileId camp)
-    {
-        var pile = PileAt(world, camp, new Cause(null, StartingCampCause));
-        foreach (var (r, pieces) in Content.Tables.StartingCamp) AddPieces(pile, r, pieces);
-    }
 
     public const string StartingCampCause = "left at camp";
 }

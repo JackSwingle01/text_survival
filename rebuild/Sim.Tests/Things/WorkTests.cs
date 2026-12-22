@@ -342,7 +342,7 @@ public class WorkTests
         }
         var one = Start();
         var r = Sim.Step(one, new Gather(P, 0), 300);
-        Assert.Equal((Work.TooDarkStop, 11), (r.Stop, r.MinutesElapsed));
+        Assert.Equal((Work.TooDarkStop, 18), (r.Stop, r.MinutesElapsed));
         foreach (int chunk in new[] { 1, 7, 30 })
         {
             var w = Start();
@@ -353,7 +353,7 @@ public class WorkTests
                 var q = Sim.Step(w, new Gather(P, 0), chunk);
                 (minutes, last) = (minutes + q.MinutesElapsed, q.Stop);
             }
-            Assert.Equal((Work.TooDarkStop, 11), (last, minutes));
+            Assert.Equal((Work.TooDarkStop, 18), (last, minutes));
             Assert.Equal(Save.ToJson(one), Save.ToJson(w));
         }
     }

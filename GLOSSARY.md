@@ -221,7 +221,7 @@ _Avoid_: status, debuff
 **Wet**:
 The effect of water on a body or on a wettable thing, read as "x%
 wet". At 0 it is dry and at 100 it is soaked; a body's wet cools it, and a thing's wet lights worse, burns
-cooler and wears out faster.
+cooler and wears out faster. What is foraged comes up as wet as the ground's weather has left it.
 _Avoid_: damp, moisture
 
 **Desperation**:
@@ -262,6 +262,17 @@ The blocking condition of a location feature predators are attending right now: 
 carcass, a bear in a den. It holds off people and animals that are no predators, never over what you made; another predator
 meets the occupants in a fight. It clears when the occupants leave, take fright, or are met in an encounter.
 _Avoid_: guarded, claimed, owned
+
+**Ground air**:
+The air standing over a place, the top layer of its ground. It takes up what the ground gives off, wind clears it toward
+the wider air, and what cooling air cannot hold settles as dew. Everything dries into it, the ground included, and the
+fuller it is the slower they dry; a fire makes its own room. Worked out with the ground, never saved.
+_Avoid_: humidity stat, air dampness
+
+**Sun**:
+How high the sun stands, by the day of the year and the hour: the one source of day and night. Light, the sun's
+warmth on bodies and things, the air's swing from afternoon to dawn and the hours animals keep are all read from it.
+_Avoid_: daytime, and a season's sunrise or sunset hour kept anywhere else
 
 **Light**:
 How much there is to see and work by at a place, from full dark to full day. It follows the sun's height
@@ -389,11 +400,14 @@ Read as "50% stagnant".
 _Avoid_: dirty water, foul, contaminated
 
 **Frozen**:
-The effect meat, fish and carcasses hold as they freeze, 0 thawed to 1 frozen through, on each piece and
-carcass. It rises every minute in air below 32 °F and falls above it, faster the further the air is from
-freezing, slower the heavier the thing and the better insulated its place. Spoiling stands still by it.
-Frozen meat is slower to eat, butcher and cook, never refused for being frozen; a carcass lying still on the ground can
-be frozen in. Read as "60% frozen".
+The effect anything holding water takes in the cold, 0 thawed to 1 frozen through, on each piece and carcass: food
+always, wood, tinder and hides once damp enough. It rises every minute in air below 32 °F and falls above it, faster the
+further the air is from freezing, slower the heavier the thing, the more water it holds and the better insulated its
+place; a fire's own heat thaws wood, tinder and hides beside it. Not the same as wet: wet is how much water a thing holds,
+frozen how much of that is ice. Spoiling stands still by it, and a frozen thing barely dries. Frozen food is slower to eat
+and cook and a carcass to butcher, never refused; frozen tinder takes no spark, a frozen hide is stiff and is not worked,
+and frozen wood goes on a fire as slightly wetter wood. What is foraged comes up as frozen as its ground has left it; a
+carcass lying still on the ground can be frozen in. Read as "60% frozen".
 
 **Stick**:
 A small piece of dead wood, about a hand's span to an arm's length: kindling, and the handle of a small

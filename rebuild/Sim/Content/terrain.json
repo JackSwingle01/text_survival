@@ -5,7 +5,7 @@
 // terrains: every Terrain. passable false is a wall (no traversal, forage or finds).
 //   traversalMinutes: minutes to cross one 100 m tile of flat ground at a walk, before hazard and modifier.
 //   hazard 0-1: how bad the footing is (footing turns it into a chance of a fall), and how much the ground slows you. wind 0-2: how much of the
-//   wind reaches you. cover 0-1: canopy overhead. visibility 0-2: how far you can see.
+//   wind reaches you. cover 0-1: canopy overhead, as the share of the sun it keeps off (Exposure.RainCoverLevel has the rain's). visibility 0-2: how far you can see.
 //   substrate: the ground under the snow (a name in substrates). forage: its table in forage.json and
 //   the base density Pools.TerrainForage draws a tile's around, 1 on every terrain and cave: the table
 //   alone says what a ground grows, so the spread around the base and foraging.json's quality words read a
@@ -24,11 +24,11 @@
 //   (blocking, stated on each; a blocking edge adds no minutes).
 {
  "terrains": {
-  "Forest": { "passable": true, "traversalMinutes": 1, "hazard": 0.1, "wind": 0.3, "cover": 0.5, "visibility": 0.5,
+  "Forest": { "passable": true, "traversalMinutes": 1, "hazard": 0.1, "wind": 0.3, "cover": 0.6, "visibility": 0.5,
    "substrate": "forestFloor", "forage": { "table": "MixedForest", "density": 1.0 },
    "smallGame": { "density": 0.7, "animals": [ { "animal": "Hare", "weight": 1 } ] }, "trees": { "name": "Forest Trees", "minutesToFell": 100 } },
   "Clearing": { "passable": true, "traversalMinutes": 1, "hazard": 0.05, "wind": 0.7, "cover": 0.1, "visibility": 1.0,
-   "substrate": "loam", "forage": { "table": "MixedForest", "density": 1.0 },
+   "substrate": "loam", "forage": { "table": "Clearing", "density": 1.0 },
    "smallGame": { "density": 0.6, "animals": [ { "animal": "Hare", "weight": 0.7 }, { "animal": "Ptarmigan", "weight": 0.3 } ] }, "trees": null },
   "Plain": { "passable": true, "traversalMinutes": 1, "hazard": 0, "wind": 1.2, "cover": 0, "visibility": 1.2,
    "substrate": "loam", "forage": { "table": "Open", "density": 1.0 },

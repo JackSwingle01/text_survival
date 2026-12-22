@@ -306,7 +306,7 @@ public class CarcassTests
         var a = Sim.Step(one, new Butcher(P, c1.Id), 600);
         int minutes = 180 + a.MinutesElapsed, chunked = 180;
         while (Carcasses.Find(hours, Map.Of(hours).Camp, c2.Id) != null) chunked += Sim.Step(hours, new Butcher(P, c2.Id), 60).MinutesElapsed;
-        Assert.Equal((Work.ButcheredReason, 268, 268), (a.Stop, minutes, chunked));
+        Assert.Equal((Work.ButcheredReason, 269, 269), (a.Stop, minutes, chunked));
         var p1 = Items.Pack(one, P);
         var p2 = Items.Pack(hours, P);
         foreach (var r in new[] { Resource.RawMeat, Resource.Bone, Resource.Hide, Resource.Sinew, Resource.RawFat })

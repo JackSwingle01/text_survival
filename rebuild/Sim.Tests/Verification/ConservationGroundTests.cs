@@ -27,7 +27,7 @@ public class ConservationGroundTests
         Gen.Double[-40, 70], Gen.Double[0, 1], Gen.Double[0, 1],
         Gen.Frequency((2, Gen.Const(0.0)), (1, Gen.Double[0, 2e-4])),
         Gen.Frequency((2, Gen.Const(0.0)), (1, Gen.Double[0, 2e-4])),
-        (t, wind, sun, snow, rain) => new SurfaceWeather(t, wind, sun, snow, rain));
+        (t, wind, sun, snow, rain) => TestKit.GroundSky(t, wind, sun, snow, rain));
 
     static readonly Gen<Op> Ops = Gen.Select(
         Gen.Frequency((6, Gen.Const(GroundOp.Advance)), (1, Gen.Const(GroundOp.AddWater)), (1, Gen.Const(GroundOp.AddSnow)), (1, Gen.Const(GroundOp.Compact))),
