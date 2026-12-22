@@ -190,22 +190,26 @@ public class NpcTests(ITestOutputHelper output)
         Assert.True(left >= 0.3 - 1e-6, $"{left} kg of tinder left");
     }
 
-    /// A cold body by a fire with ten minutes left: it looks again as the fire dies, not half an hour on with its hands gone numb.
+    /// Resting cold by a fire that burns down: it decides again as the flames die, not at its rest's end with its hands gone numb.
     [Fact]
-    public void RestingByAFire_ItRestsNoLongerThanTheFireBurns()
+    public void AsTheFireBesideItBurnsToEmbers_ItDecidesAgain()
     {
         var (w, npc) = Alone(-30);
         var camp = Map.Of(w).Camp;
-        var pack = MindOf(npc).Pack;
-        foreach (var t in Fire.Tinders) TestKit.Remove(pack, t);
-        TestKit.Remove(pack, Resource.Stick);
+        foreach (var r in Fire.Tinders.Append(Resource.Stick)) TestKit.Remove(MindOf(npc).Pack, r);
         w.Minute = 12 * 60;
         npc.Body.CoreTempF = 94;
         var pit = Pit(w, camp, Resource.Stick, 0.3);
         while (Fire.HoursItWillBurn(pit) > 10 / 60.0) Fire.Tick(pit, default, w.Minute, []);
-        var (act, rest) = Decide(w, npc);
-        Assert.IsType<Rest>(act);
-        Assert.InRange(rest, 1, 11);
+        Sim.Advance(w, 2);
+        var resting = Assert.IsType<Rest>(Sim.ActivityOf(npc));
+        for (int i = 0; i < 20 && Fire.IsActive(pit); i++)
+        {
+            Assert.Same(resting, Sim.ActivityOf(npc));
+            Sim.Advance(w, 1);
+        }
+        Assert.True(pit.HasEmbers);
+        Assert.Null(npc.Doing);
     }
 
     /// Two sources alike but for the walk: it goes to the nearer.

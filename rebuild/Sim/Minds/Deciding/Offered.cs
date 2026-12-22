@@ -34,7 +34,5 @@ internal sealed partial class Deciding
     // Idling goes on as it was without asking the verbs again: a wait or a rest is offered anywhere, refused nowhere.
     Activity WaitHere => mind.Choice as Wait ?? Offer<Wait>()?.Activity ?? throw new InvalidOperationException($"{Id} is offered no Wait at {Here}");
 
-    Next RestHere() => new(mind.Choice as Rest ?? Offer<Rest>()?.Activity ?? throw new InvalidOperationException($"{Id} is offered no Rest at {Here}"), RestMinutes, RestMinutes);
-
-    int RestMinutes => BurningHere ? (int)Math.Clamp(Math.Ceiling(FireHereHours * 60), 1, StintMinutes) : StintMinutes;
+    Next RestHere() => new(mind.Choice as Rest ?? Offer<Rest>()?.Activity ?? throw new InvalidOperationException($"{Id} is offered no Rest at {Here}"), StintMinutes, StintMinutes);
 }

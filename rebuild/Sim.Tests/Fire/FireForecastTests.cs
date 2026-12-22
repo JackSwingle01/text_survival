@@ -60,7 +60,7 @@ public class FireForecastTests
     [Fact]
     public void EveryFuel_IsReachable()
     {
-        foreach (var fuel in Fuels)
+        foreach (var fuel in Fuels.Where(Fire.IsFuel))
         {
             var tinder = Offer((Resource.Tinder, 0.1));
             var alone = Ask(tinder, hoursWanted: 12);
@@ -258,7 +258,7 @@ public class FireForecastTests
     }
 
     /// The forecast's own fire stepped in a bare world: struck as it assumes until it catches (the tinder of a miss
-    /// given back, since the hours are those of a fire that caught), then fed NextFuel each minute. Minutes alight.
+    /// given back, since the hours are those of a fire that caught), then fed its Next and NextFuel each minute after. Minutes alight.
     internal static int Stepped(FireAsk ask, FireForecast forecast)
     {
         var w = Bare(-5);
@@ -287,9 +287,9 @@ public class FireForecastTests
             minutes = 1;
         }
         var pit = w.Fires[Fire.PitAt(w, camp)!.Value];
-        while (true)
+        for (bool first = true; ; first = false)
         {
-            if (Fire.NextFuel(pit, pack) is { } next)
+            if (((first ? forecast.Next : null) ?? Fire.NextFuel(pit, pack)) is { } next)
             {
                 var add = new AddFuel(P, next.Fuel, next.Kg);
                 Assert.Null(Fire.Refusal(w, add)); // the fire's own: hours on, the person may be asleep

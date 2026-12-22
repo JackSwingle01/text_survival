@@ -398,7 +398,7 @@ public static class Verbs
         var pit = world.Fires[new FireId(t.Index)];
         var menu = new List<(string, Activity, int)>();
         foreach (var (r, kg) in have)
-            if (Fire.IsFuel(r)) menu.Add(($"Add {Names.Of(r)}", new AddFuel(who, r, Items.WouldMoveKg(pack!, r, FuelKg)), 1));
+            if (Fire.MostKg(pit, r) is > 0 and var mostKg) menu.Add(($"Add {Names.Of(r)}", new AddFuel(who, r, Items.WouldMoveKg(pack!, r, Math.Min(FuelKg, mostKg))), 1));
         if (!Fire.IsActive(pit) && pack != null) menu.Add(("Light the fire", Light(world, who, pack, pit.Pit), 1));
         if (pit.CharcoalKg > 0) menu.Add(("Gather charcoal", new GatherCharcoal(who), 1));
         menu.AddRange(StationVerbs(world, who, StationKind.Fire, Stations.At(world, new FireId(t.Index)), null, pack));

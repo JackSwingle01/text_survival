@@ -8,5 +8,8 @@ Hypothesis:
 
 Revised: the plan gives up on wet tinder → following the dead hour by hour showed three other faults: dry tinder fed to a lit fire, half-hour rests by a fire with minutes left, and ankle-deep water under dry snow soaking a body whole
 Revised (test `NarrationTests.WhatIsToldLive_IsNotToldAgainInTheReceipt_AndTheTimeAwayIsToldOnlyThere`): its companion's second pick-up was tinder to feed the lit fire → a log lies in the pile for it to pick up
+Revised: the NPC's forecast alone keeps tinder off a lit fire → tinder is no fuel for anyone: struck, or a strike's worth onto embers
+Revised: a rest is planned no longer than the fire is thought to last → flames dying to embers end what anyone awake beside them is doing
 Follow-up: in a freezing winter with snow down, nearly all found tinder is too wet to light, and nothing makes dry tinder from dry wood; whether a knife should shave it is a design call
 Follow-up: tinder of one kind is one stack, so wet tinder picked up wets the dry tinder already carried
+Follow-up: hands gone numb drop the plan for a fire, and nothing plans it again when they recover; a faculty crossing its threshold could interrupt as a dying fire does

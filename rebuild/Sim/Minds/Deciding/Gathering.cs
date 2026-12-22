@@ -17,8 +17,8 @@ internal sealed partial class Deciding
         var plan = new Tree(site);
         var packLeft = new Dictionary<Resource, double>(Items.KgByResource(pack));
         var pileLeft = new Dictionary<Resource, double>((Here == site ? (PileHere is { } p0 ? Items.KgByResource(p0) : null) : memory.Place(world, site)?.Pile) ?? new SortedDictionary<Resource, double>());
-        // The forecast counts every fuel carried, so making room keeps them all.
-        plan.Wants.UnionWith(reqs.SelectMany(r => r.AnyOf).Concat(Items.KgByResource(pack).Keys.Where(Fire.IsFuel)));
+        // The forecast counts every fuel and tinder carried, so making room keeps them all.
+        plan.Wants.UnionWith(reqs.SelectMany(r => r.AnyOf).Concat(Items.KgByResource(pack).Keys.Where(r => Fire.IsFuel(r) || Fire.IsTinder(r))));
         // What lies above the kit is room: put down at the site before a trip, but for what the plan takes from the pack;
         // away from it, made room for, but for what the plan wants (the forecast counts carried fuel as at the site).
         var kept = Here == site ? reqs.Where(r => !r.Counted).SelectMany(r => r.AnyOf).ToHashSet() : plan.Wants;
