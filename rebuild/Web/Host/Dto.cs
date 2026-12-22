@@ -99,8 +99,9 @@ public sealed record FireDto(string Phase, bool Burning, double FuelHours, doubl
 public sealed record FireFuelDto(string Name, double Kg, bool Burning, double Hours);
 
 /// One thing on the tile: its conditions, the action shown for it or Interact, and its menu.
+/// Icon: a person's or animal's own picture, the one the tile menu shows them by; null for the rest, which the page shows by Kind.
 public sealed record LocationFeatureDto(string Kind, string Name, IReadOnlyList<ConditionDto> Conditions, string? Action, bool Interact,
-    IReadOnlyList<VerbDto> Menu);
+    IReadOnlyList<VerbDto> Menu, string? Icon);
 public sealed record ConditionDto(string Name, bool Blocking);
 
 /// One verb. Id is what the client posts back. Kind is the activity's family, for icons and keys only.

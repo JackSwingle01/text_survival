@@ -54,9 +54,6 @@ import {
   DOUBLE_PX,
   vitalLevel,
   vitalPctLine,
-  fireUrgency,
-  fireMinutes,
-  fireFuelText,
   injuryClass,
   effectTrend,
   trendValues,
@@ -1331,6 +1328,11 @@ test('company turns low and critical at its own Want and Need lines; the other v
   assert.deepEqual([food(0.4), food(0.3), food(0.1)], ['', 'low', 'crit']);
 });
 
+test('rest turns low past its Want line and critical past its Need line, which its VitalDto carries (#1133)', () => {
+  const rest = (pct) => vitalLevel({ stat: 'rest', pct, wantPct: 0.5, needPct: 0.35 });
+  assert.deepEqual([rest(0.5), rest(0.35), rest(0.28), rest(0.15)], ['', 'low', 'crit', 'crit']);
+});
+
 test("a person's panel in the menu has a Company bar beside the others, coloured as it stands", () => {
   const lonely = actor(7, 'Sura');
   lonely.panel = {
@@ -1350,30 +1352,6 @@ test("a vital's tooltip opens on its plain percentage, coloured by how low it st
   assert.equal(vitalPctLine({ stat: 'food', pct: 0.3 }), 'w:30%');
   assert.equal(vitalPctLine({ stat: 'food', pct: 0.1 }), 'b:10%');
   assert.equal(vitalPctLine({ stat: 'company', pct: 0.4, wantPct: 0.5, needPct: 0.25 }), 'w:40%');
-});
-
-test("the fire's colour follows its minutes left, as the old fire panel's did, and embers count their own (#1054)", () => {
-  const lit = (hours) => ({ phase: 'Steady', burning: true, fuelHours: hours, emberHours: 0, fuel: [] });
-  assert.deepEqual([lit(2), lit(0.75), lit(0.25), lit(0.1)].map(fireUrgency), [
-    'fire-safe',
-    'fire-caution',
-    'fire-warning',
-    'fire-critical',
-  ]);
-  assert.equal(fireMinutes(lit(0.5)), 30);
-  assert.equal(fireUrgency({ phase: 'Cold', burning: false, fuelHours: 0, emberHours: 0, fuel: [] }), 'cold');
-  const embers = { phase: 'Embers', burning: false, fuelHours: 0, emberHours: 1.5, fuel: [] };
-  assert.equal(fireMinutes(embers), 90);
-  assert.equal(fireUrgency(embers), 'fire-safe');
-  assert.equal(fireUrgency({ ...embers, emberHours: 0.1 }), 'fire-critical');
-});
-
-test("the fire's fuel in kg: burning with the unlit beside it, or what is ready when it is out (#1054)", () => {
-  const kg = (kg, burning) => ({ name: 'Oak Branch', kg, burning, hours: 1 });
-  assert.equal(fireFuelText({ phase: 'Steady', fuel: [kg(0.5, true), kg(1.25, false)] }), '0.5 kg (+1.3 kg)');
-  assert.equal(fireFuelText({ phase: 'Steady', fuel: [kg(0.5, true), kg(0.05, false)] }), '0.6 kg');
-  assert.equal(fireFuelText({ phase: 'Cold', fuel: [kg(2, false)] }), '2.0 kg ready');
-  assert.equal(fireFuelText({ phase: 'Cold', fuel: [] }), 'None');
 });
 
 test("an injury's class is the old panel's, minor to critical, read off its severity (#1054)", () => {

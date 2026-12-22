@@ -208,7 +208,7 @@ jobs:
       - name: Read plan usage
         id: probe
         continue-on-error: true
-        uses: anthropics/claude-code-action@d305b0f28abc435c6c13fb5a49abec683fbfc74f # v1, 2026-11-20
+        uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1, 2026-11-20
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           # Most builds are dispatched by triage or by the build before them, as github-actions,
@@ -315,7 +315,7 @@ jobs:
         if: steps.headroom.outputs.headroom == 'true' && steps.lane.outputs.light != 'true'
         continue-on-error: true
         timeout-minutes: 300
-        uses: anthropics/claude-code-action@d305b0f28abc435c6c13fb5a49abec683fbfc74f # v1, 2026-11-20
+        uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1, 2026-11-20
         env:
           # Background tasks stay off. With them on, #107's build started its scout in the background
           # and ended its turn to wait; a run with --json-schema is told to answer the moment a turn
@@ -383,7 +383,7 @@ jobs:
         if: steps.headroom.outputs.headroom == 'true' && steps.lane.outputs.light == 'true'
         continue-on-error: true
         timeout-minutes: 90
-        uses: anthropics/claude-code-action@d305b0f28abc435c6c13fb5a49abec683fbfc74f # v1, 2026-11-20
+        uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1, 2026-11-20
         env:
           CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: "1"
           BASH_MAX_TIMEOUT_MS: "1800000"

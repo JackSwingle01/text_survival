@@ -41,7 +41,9 @@ sealed class ViewBuilder(World world, int gen, AgentId? who = null)
             List<Verb> verbs = [.. t.Verbs.Where(v => v.Refused?.Never != true)];
             var menu = verbs.Select(Dto).ToList();
             string? action = t.Action is { } a ? menu[IndexIn(verbs, a)].Id : null;
-            return new LocationFeatureDto(Words.Code(t.LocationFeature.Kind), t.Name, [.. t.Conditions.Select(c => new ConditionDto(c.Name, c.Blocking))], action, t.Interact, menu);
+            var f = t.LocationFeature;
+            string? icon = f.Kind == LocationFeatureKind.Agent ? Words.SpeciesIcon(world.Agent(new AgentId(f.Index)).Species) : null;
+            return new LocationFeatureDto(Words.Code(f.Kind), t.Name, [.. t.Conditions.Select(c => new ConditionDto(c.Name, c.Blocking))], action, t.Interact, menu, icon);
         }).ToList();
         var walk = here.Walk.Select(Dto).ToList();
         var tile = here.Tile.Where(v => v.Refused?.Never != true).Select(Dto).ToList();
@@ -177,7 +179,23 @@ sealed class ViewBuilder(World world, int gen, AgentId? who = null)
             Words.Code(sky.Precipitation), Math.Round(sky.PrecipitationPct, 2));
     }
 
-    public static double Rested(BodyState b) => SleepDebt.RestedPct(SpeciesTable.Of(Species.Human), b.SleepDebtMinutes);
+    /// Where the rest bar stands at each line `Priorities.RestPriority` turns at; it falls straight between them.
+    public const double RestedAtWantPct = 0.5, RestedAtNeedPct = 0.35, RestedAtExhaustedPct = 0.15;
+
+    public static double RestedPct(BodyState b)
+    {
+        var human = SpeciesTable.Of(Species.Human);
+        (double Debt, double Shown)[] lines =
+        [
+            (0, 1), (SleepDebt.WakingDayMinutes(human), RestedAtWantPct), (SleepDebt.OnsetMinutes(human), RestedAtNeedPct),
+            (SleepDebt.CollapseOnsetMinutes(human), RestedAtExhaustedPct), (SleepDebt.FullMinutes(human), 0),
+        ];
+        int i = Array.FindLastIndex(lines, x => b.SleepDebtMinutes >= x.Debt);
+        if (i < 0) return 1;
+        if (i == lines.Length - 1) return 0;
+        var (from, to) = (lines[i], lines[i + 1]);
+        return from.Shown + (to.Shown - from.Shown) * (b.SleepDebtMinutes - from.Debt) / (to.Debt - from.Debt);
+    }
 
     static VitalDto[] Vitals(BodyState b, Exposure e)
     {
@@ -189,7 +207,7 @@ sealed class ViewBuilder(World world, int gen, AgentId? who = null)
             new("warmth", warmth, [$"Body {b.CoreTempF:0.0}°F{(warming ? ", by a fire" : "")}"]),
             new("food", Math.Clamp(b.CaloriesPct, 0, 1), [$"{b.CaloriesKcal:0} kcal in the stomach", $"Fat {b.FatKg:0.0} kg", $"Muscle {b.MuscleKg:0.0} kg"]),
             new("water", Math.Clamp(b.HydrationPct, 0, 1), [$"{b.HydrationMl / 1000:0.0} L"]),
-            new("rest", Rested(b), []),
+            new("rest", RestedPct(b), [], RestedAtWantPct, RestedAtNeedPct),
             new("company", Math.Clamp(b.CompanyPct, 0, 1), [], Priorities.CompanyWantPct, Priorities.CompanyNeedPct),
             new("vitality", Body.Vitality(b), [VitalityWords(b)]),
         ];
@@ -217,6 +235,7 @@ sealed class ViewBuilder(World world, int gen, AgentId? who = null)
         if (priorities.Water == Priority.Critical) list.Add(new("dehydrated", "Dehydrated", "danger", 80, "ui/water", ["Drink, or melt snow by a fire"]));
         if (priorities.Food == Priority.Critical) list.Add(new("starving", "Starving", "danger", 70, "ui/food", ["Your body is burning muscle"]));
         if (priorities.Rest == Priority.Critical) list.Add(new("exhausted", "Exhausted", "danger", 65, "ui/energy", ["You will collapse soon"]));
+        if (Body.Lonely(b) > 0) list.Add(new("lonely", "Lonely", "warn", 15, "ui/company", [$"Company {Names.Pct(b.CompanyPct)}", "Sleep is less restful"]));
         foreach (var (function, v) in BodyReadOut.Of(b))
         {
             if (function is not (BodyFunction.Moving or BodyFunction.Manipulation or BodyFunction.Sight)) continue;
@@ -288,7 +307,7 @@ sealed class ViewBuilder(World world, int gen, AgentId? who = null)
     {
         var shown = BodyReadOut.Of(b);
         var skills = _player.Mind.Skills;
-        return new BodyDto(Math.Round(b.CoreTempF, 1), b.BloodPct, Math.Round(b.CaloriesKcal), Math.Round(b.HydrationMl), Rested(b),
+        return new BodyDto(Math.Round(b.CoreTempF, 1), b.BloodPct, Math.Round(b.CaloriesKcal), Math.Round(b.HydrationMl), RestedPct(b),
             [.. Deprivations.Of(b).Where(d => d.Severity > 0.01).Select(d => new EffectDto(Names.Title(d.Kind), Math.Round(d.Severity, 2), [])), .. EffectsOf(b)],
             [.. shown.Where(c => c.Pct < 0.995).Select(c => new BodyFunctionDto(Names.Title(c.Function), Math.Round(c.Pct, 3)))],
             [.. b.Regions.SelectMany(r => r.Injuries.Select(i => new InjuryDto(Names.Injury(b, r, i), Words.Code(i.Kind), i.By?.What, i.Dealt, Math.Round(r.SeverityOf(i), 2))))],
