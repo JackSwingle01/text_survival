@@ -257,7 +257,9 @@
   "Soothed": "soothed",
   "Spoiling": "spoiled",
   "Frozen": "frozen",
-  "Stagnant": "stagnant"
+  "Stagnant": "stagnant",
+  "NumbHands": "numb in the hands",
+  "NumbFeet": "numb in the feet"
  },
  "BodyFunction": {
   "Moving": "moving",
