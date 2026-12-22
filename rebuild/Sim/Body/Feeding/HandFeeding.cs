@@ -23,7 +23,12 @@ internal sealed class HandFeeding : IFeeding
     public bool FindsWater(World world, Agent agent) =>
         Items.PackOf(agent) is { } pack && Items.Have(pack, Resource.Water) > 0 || Work.CanDrinkHere(world, agent.Tile);
 
-    Begun IFeeding.Begin(World world, Agent agent, Activity act, List<WorldEvent> events) => new(Work: Work.Begin(world, act, events));
+    Begun IFeeding.Begin(World world, Agent agent, Activity act, List<WorldEvent> events) => new(Work: act switch
+    {
+        Eat e => Work.Begin(world, e, events),
+        Drink d => Work.Begin(world, d, events),
+        _ => throw new NotSupportedException($"{act.GetType().Name} is not eating or drinking"),
+    });
 
     StopReason? IFeeding.Minute(World world, Agent agent, Doing d, List<WorldEvent> events) =>
         d.Work is { } s ? Work.Minute(world, agent, s, events) : null;
