@@ -13,9 +13,10 @@
 //                                                   camera and, with --twice, what a double press does
 //   node shots.mjs <wwwroot> --idle                 the idle clock: a minute a second, still under the Save drawer
 //                                                   only, a press starts at once and once, no layout shift, a predator stops it
-//   node shots.mjs <wwwroot> --walk-keys            arrow keys: one pressed during a step walks when it lands, a quick
+//   node shots.mjs <wwwroot> --walk-keys            W, A, S and D: one pressed during a step walks when it lands, a quick
 //                                                   second tap walks again, steps in a row autosave once, after the last, and
-//                                                   walking on, or a tab hidden during a step, still saves
+//                                                   walking on, or a tab hidden during a step, still saves; a held arrow pans
+//                                                   the map and nothing else, a field and a panel keep their keys, Ctrl+S saves
 //   node shots.mjs <wwwroot> --band-follow [--phone]   the band page: someone followed across tiles, the column's boxes still
 //   node shots.mjs <wwwroot> --band-menu [--phone]     the band page's tile menu: three people's panels; at dusk a pile shut,
 //                                                   pressed open, and still open once the night has run on
@@ -31,7 +32,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { serve } from './serve.mjs';
-import { RECORDER, SNAPSHOT, measure, unpressed, reportHtml, twiceDiff, layoutShiftScore } from './steady.mjs';
+import { RECORDER, SNAPSHOT, keyName, measure, unpressed, reportHtml, twiceDiff, layoutShiftScore } from './steady.mjs';
 
 const args = process.argv.slice(2);
 const opt = (name, dflt) => {
@@ -1148,7 +1149,17 @@ const WALK_WATCH = `(() => {
   c.save = () => (w.saves.push(performance.now()), save());
   return true;
 })()`;
-const ARROW = { east: 'ArrowRight', west: 'ArrowLeft' };
+const WALK_KEY = { east: ['d', 'KeyD'], west: ['a', 'KeyA'] };
+/** A key held down for so long by real events, repeating as a keyboard repeats it. */
+async function holdKey(cdp, key, ms) {
+  const send = (type, more = {}) => cdp.send('Input.dispatchKeyEvent', { type, key, code: key, ...more });
+  await send('rawKeyDown');
+  for (const end = Date.now() + ms; Date.now() < end; ) {
+    await sleep(Math.min(40, Math.max(0, end - Date.now())));
+    if (Date.now() < end) await send('rawKeyDown', { autoRepeat: true });
+  }
+  await send('keyUp');
+}
 /** Waits until the page has started `n` walks and the last is under way. */
 async function walking(cdp, n) {
   for (let i = 0; i < 200; i++) {
@@ -1158,8 +1169,9 @@ async function walking(cdp, n) {
   throw new Error(`walk ${n} never started`);
 }
 
-/** Arrow-key walking, played by real key events on ?idle=off: a press during a step walks when it lands, a second tap
- *  within the double-press window walks again, and five steps in a row write one autosave, after the last. */
+/** The walk letters and the arrows, played by real key events on ?idle=off: a press during a step walks when it lands, a
+ *  second tap within the double-press window walks again, five steps in a row write one autosave, after the last, and a
+ *  held arrow pans the map alone. */
 async function walkKeysCheck(cdp) {
   const problems = [],
     fresh = async () => {
@@ -1170,10 +1182,10 @@ async function walkKeysCheck(cdp) {
   await size(cdp, 1280, 860);
   // 1. Two presses during one step: the second walks once the first lands, and the third, pressed with it, is the one kept.
   await fresh();
-  await keyPress(cdp, 'ArrowRight', 'ArrowRight');
+  await keyPress(cdp, ...WALK_KEY.east);
   await walking(cdp, 1);
-  await keyPress(cdp, 'ArrowRight', 'ArrowRight');
-  await keyPress(cdp, 'ArrowLeft', 'ArrowLeft');
+  await keyPress(cdp, ...WALK_KEY.east);
+  await keyPress(cdp, ...WALK_KEY.west);
   await cdp.evaluate(page.idle);
   let w = await walks();
   console.log(`  two presses during a step: walked ${w.starts.map((s) => s.dir).join(', ')}`);
@@ -1182,11 +1194,11 @@ async function walkKeysCheck(cdp) {
       `two presses during a step walked ${w.starts.map((s) => s.dir).join(', ') || 'nothing'}, not east then west`,
     );
   else if (w.starts[1].t < w.lands[0]) problems.push('the second walk started before the first landed');
-  // 2. A tap, release and tap of the same arrow, 150 ms apart, inside the double-press window: two steps.
+  // 2. A tap, release and tap of the same letter, 150 ms apart, inside the double-press window: two steps.
   await fresh();
-  await keyPress(cdp, 'ArrowRight', 'ArrowRight');
+  await keyPress(cdp, ...WALK_KEY.east);
   await sleep(150);
-  await keyPress(cdp, 'ArrowRight', 'ArrowRight');
+  await keyPress(cdp, ...WALK_KEY.east);
   await cdp.evaluate(page.idle);
   w = await walks();
   console.log(`  a double tap: walked ${w.starts.map((s) => s.dir).join(', ')}`);
@@ -1194,9 +1206,9 @@ async function walkKeysCheck(cdp) {
     problems.push(`a tap, release and tap within 400 ms walked ${w.starts.length} steps, not 2`);
   // 3. Escape after the press drops it: one step.
   await fresh();
-  await keyPress(cdp, 'ArrowRight', 'ArrowRight');
+  await keyPress(cdp, ...WALK_KEY.east);
   await walking(cdp, 1);
-  await keyPress(cdp, 'ArrowLeft', 'ArrowLeft');
+  await keyPress(cdp, ...WALK_KEY.west);
   await keyPress(cdp, 'Escape', 'Escape');
   await cdp.evaluate(page.idle);
   w = await walks();
@@ -1207,7 +1219,7 @@ async function walkKeysCheck(cdp) {
   const dirs = ['east', 'west', 'east', 'west', 'east'];
   for (const [i, d] of dirs.entries()) {
     if (i) await walking(cdp, i);
-    await keyPress(cdp, ARROW[d], ARROW[d]);
+    await keyPress(cdp, ...WALK_KEY[d]);
   }
   await cdp.evaluate(page.idle);
   await sleep(2500);
@@ -1224,7 +1236,7 @@ async function walkKeysCheck(cdp) {
   for (let i = 0; i < 40 && !(await walks()).saves.length; i++) {
     const d = i % 2 ? 'west' : 'east';
     if (i) await walking(cdp, i);
-    await keyPress(cdp, ARROW[d], ARROW[d]);
+    await keyPress(cdp, ...WALK_KEY[d]);
   }
   w = await walks();
   console.log(`  walking on: ${w.lands.length} steps landed before the first save`);
@@ -1232,7 +1244,7 @@ async function walkKeysCheck(cdp) {
   await cdp.evaluate(page.idle);
   // 6. The tab put away during a step, when no frame is drawn: the step lands and is saved.
   await fresh();
-  await keyPress(cdp, 'ArrowRight', 'ArrowRight');
+  await keyPress(cdp, ...WALK_KEY.east);
   await walking(cdp, 1);
   await cdp.evaluate(`(() => {
     window.requestAnimationFrame = () => 0;
@@ -1247,6 +1259,94 @@ async function walkKeysCheck(cdp) {
     problems.push(
       `a tab hidden during a step landed ${w.lands.length} walks and wrote ${w.saves.length} autosaves, not one of each`,
     );
+  // 7. An arrow held a second: the map moves, and neither the clock nor the game hears of it.
+  await fresh();
+  const DRAWN = `(() => { const o = window.ui.map.screenOf(0, 0); return [o.x, o.y, window.ui.S.view.minute, window.__acts]; })()`;
+  await cdp.evaluate(`(() => { const c = window.ui.client, act = c.act; window.__acts = 0;
+    c.act = (a) => (window.__acts++, act(a)); return true; })()`);
+  /** How far the map moved, the minutes and the acts while an arrow is held: what is under it moves the other way. */
+  const held = async (key, ms) => {
+    const a = await cdp.evaluate(DRAWN);
+    await holdKey(cdp, key, ms);
+    await sleep(100);
+    const b = await cdp.evaluate(DRAWN);
+    return { x: Math.round(a[0] - b[0]), y: Math.round(a[1] - b[1]), minutes: b[2] - a[2], acts: b[3] - a[3] };
+  };
+  let h = await held('ArrowRight', 1000);
+  console.log(`  an arrow held 1 s: the map moved ${h.x},${h.y} px, ${h.minutes} minutes, ${h.acts} acts`);
+  if (h.x < 300 || h.y || h.minutes || h.acts)
+    problems.push(`an arrow held 1 s moved the map ${h.x},${h.y} px, ran ${h.minutes} minutes, sent ${h.acts} acts`);
+  // 8. A panel holds the page: an arrow pans nothing, nor in a field, where no letter walks.
+  await cdp.evaluate(page.open('pack'));
+  h = await held('ArrowRight', 400);
+  console.log(`  behind Pack: the map moved ${h.x},${h.y} px`);
+  if (h.x || h.y) problems.push(`an arrow panned the map ${h.x},${h.y} px behind the Pack drawer`);
+  await keyPress(cdp, 'Escape', 'Escape');
+  await cdp.evaluate(`(() => { const f = document.createElement('input'); f.id = 'typing';
+    f.style.cssText = 'position:fixed;left:0;top:0;z-index:99'; document.body.append(f); f.focus(); return true; })()`);
+  h = await held('ArrowRight', 400);
+  for (const k of ['w', 'a', 's', 'd', 'd']) await keyPress(cdp, k, `Key${k.toUpperCase()}`);
+  await cdp.evaluate(page.idle);
+  const typed = await cdp.evaluate(`document.getElementById('typing').value`),
+    walked = (await walks()).starts.length;
+  console.log(`  in a field: the map moved ${h.x},${h.y} px, "wasdd" typed "${typed}" and walked ${walked} steps`);
+  if (h.x || h.y || typed !== 'wasdd' || walked)
+    problems.push(`a field: the map moved ${h.x},${h.y} px, "wasdd" typed "${typed}" and walked ${walked} steps`);
+  await cdp.evaluate(`(document.getElementById('typing').remove(), true)`);
+  // 9. Caps Lock on: the letter still walks.
+  await keyPress(cdp, 'D', 'KeyD');
+  await cdp.evaluate(page.idle);
+  w = await walks();
+  console.log(`  with Caps Lock on: walked ${w.starts.map((s) => s.dir).join(', ')}`);
+  if (w.starts.map((s) => s.dir).join() !== 'east') problems.push('D did not walk east with Caps Lock on');
+  // 10. While a hunt runs, behind its drawer.
+  await cdp.evaluate(
+    `(window.ui.run(window.ui.allVerbs().find((v) => v.label.startsWith('Hunt small game')).id, { minutes: 60 }), true)`,
+  );
+  await sleep(1000);
+  h = await held('ArrowDown', 500);
+  const hunting = await cdp.evaluate(`window.ui.S.busy && window.ui.S.drawer?.kind === 'underway'`);
+  console.log(`  while a hunt runs: the map moved ${h.x},${h.y} px, the hunt ${hunting ? 'going on' : 'over'}`);
+  if (!hunting || h.y < 150) problems.push(`during a hunt an arrow moved the map ${h.x},${h.y} px, hunting ${hunting}`);
+  await shot(cdp, 'pan-while-hunting');
+  await keyPress(cdp, 'Escape', 'Escape');
+  await cdp.evaluate(page.idle);
+  // 11. Ctrl+S opens Save in place of the browser's own dialog, Caps Lock or not, and S alone walks.
+  for (const key of ['s', 'S']) {
+    await keyPress(cdp, 'Escape', 'Escape');
+    await cdp.evaluate(
+      `(addEventListener('keydown', (e) => { window.__kept = e.defaultPrevented; }, { once: true }), true)`,
+    );
+    await cdp.send('Input.dispatchKeyEvent', { type: 'rawKeyDown', key, code: 'KeyS', modifiers: 2 });
+    await cdp.send('Input.dispatchKeyEvent', { type: 'keyUp', key, code: 'KeyS', modifiers: 2 });
+    const [drawer, kept] = await cdp.evaluate(`[window.ui.S.drawer?.kind, window.__kept]`);
+    console.log(`  Ctrl+${key}: ${drawer} open, the browser's dialog ${kept ? 'kept out' : 'let through'}`);
+    if (drawer !== 'save' || !kept) problems.push(`Ctrl+${key} left ${drawer} open, default prevented: ${kept}`);
+  }
+  // 12. An arrow held on as a receipt comes up does not close it; a fresh press does.
+  await keyPress(cdp, 'Escape', 'Escape');
+  const arrowDown = (more) =>
+    cdp.send('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: 'ArrowUp', code: 'ArrowUp', ...more });
+  const receiptUp = () => cdp.evaluate(`!document.getElementById('veil').hidden`);
+  await arrowDown();
+  await cdp.evaluate(
+    `(() => { const veil = document.getElementById('veil'); veil.dataset.kind = 'receipt'; veil.hidden = false; return true; })()`,
+  );
+  await arrowDown({ autoRepeat: true });
+  const afterRepeat = await receiptUp();
+  await arrowDown();
+  const afterPress = await receiptUp();
+  await cdp.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'ArrowUp', code: 'ArrowUp' });
+  console.log(
+    `  a receipt: ${afterRepeat ? 'open' : 'closed'} after a repeat, ${afterPress ? 'open' : 'closed'} after a press`,
+  );
+  if (!afterRepeat || afterPress)
+    problems.push(`a receipt was open ${afterRepeat} after a repeat, ${afterPress} after a press`);
+  // 13. No tip names a letter that now walks.
+  const tips = await cdp.evaluate(
+    `[...document.querySelectorAll('[data-tip]')].map((e) => e.outerHTML).filter((h) => /Press [WASD]\\b/.test(h))`,
+  );
+  if (tips.length) problems.push(`a tip names a walk letter: ${tips.join(' ')}`);
   for (const p of problems) console.error(`  ${p}`);
   return problems;
 }
@@ -1279,7 +1379,7 @@ async function idleCheck(cdp) {
   for (let i = 0; i < 6; i++) {
     await sleep(150 + Math.random() * 1000); // somewhere in the idle second, sometimes while a minute is in flight
     const from = await cdp.evaluate(`window.__idle.acts.length`);
-    await keyPress(cdp, 'w', 'KeyW');
+    await keyPress(cdp, ' ', 'Space');
     await cdp.evaluate(page.idle);
     const r = await cdp.evaluate(`(() => { const w = window.__idle, after = w.acts.slice(${from});
       const verbs = after.filter(e => e.a.verb), first = verbs[0];
@@ -1304,7 +1404,7 @@ async function idleCheck(cdp) {
   await cdp.evaluate(
     `(async () => { for (let i = 0; i < 100; i++) { const a = window.__idle.acts.at(-1); if (a?.a.wait && a.done == null && a.t > performance.now() - 100) return true; await new Promise(r => setTimeout(r, 20)); } return false; })()`,
   );
-  await keyPress(cdp, 'w', 'KeyW');
+  await keyPress(cdp, ' ', 'Space');
   await cdp.evaluate(`(window.__idle.slowMs = 0, true)`);
   await cdp.evaluate(page.idle);
   const slow =
@@ -1349,7 +1449,7 @@ const X = '#sideHead .xbtn';
 /** The everyday moves, by scenario. A step is [label, ...moves]. A move: ['tile', n] taps the tile n east of the player
  *  or west where east is shut, never north, whose tile lies under its own trip card; n = 0 the player's own; ['press', sel, text?]
  *  the first shown element `sel` finds whose text matches `text`; 'press?' the same, skipped where there is none;
- *  ['spot', n] taps the tile n east of the one at the map's middle; ['grid'] taps the fight grid; ['tip', sel] hovers it and ['untip'] puts the tip away; ['key', k]; ['drag', dx, dy] drags
+ *  ['spot', n] taps the tile n east of the one at the map's middle; ['grid'] taps the fight grid; ['tip', sel] hovers it and ['untip'] puts the tip away; ['key', k], or 'Ctrl+k'; ['hold', k, ms] holds it down; ['drag', dx, dy] drags
  *  the map; ['zoom', ±1] steps its zoom; ['pause', ms]; ['set', js] a page setting that is
  *  not play; ['until', js] waits until it holds; ['timed'] marks a step ended by a stop the wall clock times. Step names
  *  differ within a scene. A scene's `scenario` is the one it loads, if not its name, null for none; `desktop: true` scenes need a keyboard. */
@@ -1450,7 +1550,7 @@ const SCENES = [
     ],
   },
   {
-    // A tile picked on a dragged map leaves the camera where it is, and putting it away does too; one under the drawer
+    // A tile picked on a panned map leaves the camera where it is, and putting it away does too; one under the drawer
     // moves it only enough to clear it. On the desktop the middle of the map lies under the tile sheet, so only the
     // first tap, beside the player, is in the clear there.
     scene: 'pan',
@@ -1472,13 +1572,9 @@ const SCENES = [
     desktop: true,
     steps: [
       ['pick a tile and open its sheet', ['tile', 3]],
-      ['walk a step away', ['key', 'ArrowDown']],
-      ['and another', ['key', 'ArrowDown']],
-      [
-        'and a third',
-        ['key', 'ArrowDown'],
-        ['until', '!window.ui.S.busy && !window.ui.S.selected && !window.ui.S.drawer'],
-      ],
+      ['walk a step away', ['key', 's']],
+      ['and another', ['key', 's']],
+      ['and a third', ['key', 's'], ['until', '!window.ui.S.busy && !window.ui.S.selected && !window.ui.S.drawer']],
     ],
   },
   {
@@ -1487,13 +1583,29 @@ const SCENES = [
     scenario: null,
     desktop: true,
     steps: [
-      ['walk up to the mountains', ['key', 'ArrowLeft']],
+      ['walk up to the mountains', ['key', 'a']],
       ['pick a tile beyond and open its sheet', ['tile', 3]],
-      [
-        'walk into them',
-        ['key', 'ArrowLeft'],
-        ['until', `window.ui.S.selected && window.ui.S.drawer?.kind === 'place'`],
-      ],
+      ['walk into them', ['key', 'a'], ['until', `window.ui.S.selected && window.ui.S.drawer?.kind === 'place'`]],
+    ],
+  },
+  {
+    // Every walk letter and every arrow, then the way back to the player: once walking the way the map was panned, once
+    // walking away from it.
+    scene: 'walkpan',
+    scenario: null,
+    desktop: true,
+    steps: [
+      ['S walks south', ['key', 's']],
+      ['W walks back north', ['key', 'w']],
+      ['D walks east', ['key', 'd']],
+      ['A walks back west', ['key', 'a']],
+      ['the left arrow pans', ['hold', 'ArrowLeft', 300]],
+      ['the up arrow pans', ['hold', 'ArrowUp', 300]],
+      ['the down arrow pans', ['hold', 'ArrowDown', 700]],
+      ['the right arrow pans', ['hold', 'ArrowRight', 900]],
+      ['a walk the way the map was panned', ['key', 'd'], ['until', '!window.ui.S.busy && !window.ui.map.panned()']],
+      ['the right arrow pans away', ['hold', 'ArrowRight', 900]],
+      ['a walk the other way', ['key', 'a'], ['until', '!window.ui.S.busy && !window.ui.map.panned()']],
     ],
   },
   {
@@ -1508,8 +1620,8 @@ const SCENES = [
       ['M closes it', ['key', 'm']],
       ['J opens the Journal', ['key', 'j']],
       ['J closes it', ['key', 'j']],
-      ['S opens Save', ['key', 's']],
-      ['S closes it', ['key', 's']],
+      ['Ctrl+S opens Save', ['key', 'Ctrl+s']],
+      ['Escape closes it again', ['key', 'Escape']],
       ['X opens Here', ['key', 'x']],
       ['X closes it', ['key', 'x']],
       ['F opens the fire', ['key', 'f']],
@@ -1522,8 +1634,9 @@ const SCENES = [
       ['K keeps walking', ['key', 'k']],
       ['Escape goes back to the choice', ['key', 'Escape']],
       ['Escape closes Forage', ['key', 'Escape']],
-      ['W waits', ['key', 'w']],
-      ['Escape closes the wait', ['key', 'Escape']],
+      ['Wait names Space in its tip', ['tip', '.dock .verb.small[data-verb]']],
+      ['Save names its chord in its tip', ['tip', '[data-open="save"]']],
+      ['put that tip away', ['untip']],
       ['Space waits', ['key', ' ']],
       ['Escape closes that wait', ['key', 'Escape']],
       [
@@ -1534,7 +1647,7 @@ const SCENES = [
         ['timed'],
       ],
       ['Escape closes the hunt', ['key', 'Escape']],
-      ['an arrow walks', ['key', 'ArrowRight']],
+      ['D walks', ['key', 'd']],
       ['Enter walks the trip shown', ['tile', 1], ['key', 'Enter']],
     ],
   },
@@ -1667,7 +1780,8 @@ const OFFERED = `(() => { const S = window.ui.S, v = S.view, shown = e => e && e
   const veil = document.getElementById('veil').hidden ? null : 'veil', pop = !document.getElementById('firepop').hidden;
   if (!S.busy && !veil && !pop && !S.drawer && !v.combat && shown(document.getElementById('world'))) out.push('map:tap', 'gesture:drag', 'gesture:zoom');
   if (navigator.maxTouchPoints <= 1 && !veil) {
-    if (!S.busy && !v.combat) out.push('key:b', 'key:i', 'key:m', 'key:j', 'key:s', 'key:x', 'key:f', 'key:w', 'key:space', 'key:arrow');
+    if (!S.busy && !v.combat) out.push('key:b', 'key:i', 'key:m', 'key:j', 'key:ctrl+s', 'key:x', 'key:f', 'key:space', 'key:walk');
+    if (!S.drawer && !v.combat) out.push('key:arrow');
     if (S.drawer || S.trip || S.busy) out.push('key:escape');
     if (!S.busy && !v.combat && v.forage) out.push('key:g');
     if (!S.busy && S.drawer?.kind === 'forage') out.push('key:k');
@@ -1731,17 +1845,30 @@ async function move(cdp, m, touch, twice = false) {
     );
     return tap(cdp, x, y);
   }
+  if (kind === 'hold') {
+    await holdKey(cdp, a, b);
+    return new Promise((r) => setTimeout(r, 400));
+  }
   if (kind === 'key') {
     const at = stamps(),
-      code = a === ' ' ? 'Space' : /^[0-9]$/.test(a) ? `Digit${a}` : a.length === 1 ? `Key${a.toUpperCase()}` : a;
+      ctrl = a.startsWith('Ctrl+'),
+      key = a.replace('Ctrl+', ''),
+      code =
+        key === ' '
+          ? 'Space'
+          : /^[0-9]$/.test(key)
+            ? `Digit${key}`
+            : key.length === 1
+              ? `Key${key.toUpperCase()}`
+              : key;
     for (let n = 1; n <= (twice ? 2 : 1); n++) {
       if (n === 2) await new Promise((r) => setTimeout(r, DOUBLE_GAP_MS));
       for (const type of ['keyDown', 'keyUp'])
         await cdp.send('Input.dispatchKeyEvent', {
           type,
-          key: a,
+          key,
           code,
-          ...(a.length === 1 ? { text: a } : {}),
+          ...(ctrl ? { modifiers: 2 } : key.length === 1 ? { text: key } : {}),
           ...at(n),
         });
     }
@@ -1911,8 +2038,8 @@ async function steady(cdp) {
             moves.some(
               ([k, a]) =>
                 ['tile', 'spot', 'press', 'press?', 'key', 'grid'].includes(k) &&
-                !(k === 'key' && a.startsWith('Arrow')),
-            ); // two taps of an arrow walk two steps
+                !(k === 'key' && keyName({ key: a }) === 'walk'),
+            ); // two taps of a walk letter walk two steps
         const replay = async (upTo) => {
           await load();
           for (const [l, ...moves] of played.slice(0, upTo)) {
@@ -2183,7 +2310,7 @@ try {
     if ((await idleCheck(cdp)).length) failed = true;
   }
   if (args.includes('--walk-keys')) {
-    console.log('arrow-key walking');
+    console.log('walking and panning by key');
     if ((await walkKeysCheck(cdp)).length) failed = true;
   }
   if (args.includes('--steady')) {

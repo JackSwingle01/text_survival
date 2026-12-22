@@ -836,8 +836,8 @@ public static class Fire
 
     static bool Lights(Inventory held, Resource tinder) => StrikePiece(held, tinder) is { } p && Wetness.TakesASpark(Wetness.WaterOf(p));
 
-    /// The one fire forecast: what fire can be had, if whoever asks strikes a cold pit and then puts on NextFuel each
-    /// minute. Needs no body and no mind: a strike's odds are read from the level and dexterity given.
+    /// The one fire forecast: what fire can be had, if whoever asks strikes a cold pit, or lays tinder on embers too cool
+    /// for wood, and then puts on NextFuel each minute. Needs no body and no mind: a strike's odds are read from the level and dexterity given.
     public static FireForecast Forecast(FireAsk ask)
     {
         bool burns = ask.Pit is { } pit && (IsActive(pit) || pit.HasEmbers);
@@ -927,7 +927,7 @@ public static class Fire
         var f = pit != null ? BurnCopy(pit) : new FireState { Tile = default, Pit = newPit };
         FuelToAdd? first = null;
         if (strike != null) Kindle(f, offer, strike.Tinder, TakeTinder(offer, strike.Tinder, strike.TinderKg, RoomKg(f)), strike.KindlingKg);
-        else first = Tend(f, offer) ?? Revive(f, offer);
+        else first = Tend(f, offer) ?? Revive(f, offer, windLevel);
         int minutes = 0, risenAt = 0, heldSince = 0;
         double least = double.PositiveInfinity, reached = CatchTemperatureF(f), mostBurningKg = BurningKg(f);
         while (IsActive(f))
@@ -1010,7 +1010,7 @@ public static class Fire
     static readonly Resource[] HottestFirst =
         [.. Props.Keys.OrderByDescending(r => Props[r].PeakTempF).ThenBy(r => Props[r].BurnRateKgPerHour).ThenBy(r => r)];
 
-    /// The tending a forecast assumes, and its Next: of the fuel on offer that the fire takes now and has room for, the
+    /// The tending a forecast assumes: of the fuel on offer that the fire takes now and has room for, the
     /// hottest, ties to the slowest burning, as much as fits. Null for a cold pit.
     internal static FuelToAdd? NextFuel(FireState f, Inventory fuel)
     {
@@ -1027,19 +1027,31 @@ public static class Fire
         return null;
     }
 
-    static FuelToAdd? Revive(FireState f, Inventory offer)
+    /// A strike's worth of tinder laid on embers, where some wood then burns on after it.
+    static FuelToAdd? Revive(FireState f, Inventory offer, double windLevel)
     {
         if (!f.HasEmbers) return null;
         foreach (var tinder in Tinders)
         {
             double kg = Items.WouldMoveKg(offer, tinder, MostKg(f, tinder), RoomKg(f));
-            bool woodToFollow = Props.Any(p => IsFuel(p.Key) && p.Value.MinFireTempF <= Props[tinder].PeakTempF
-                && Items.Have(offer, p.Key) + f.UnburnedKg.GetValueOrDefault(p.Key) > DustKg);
-            if (kg <= DustKg || !woodToFollow) continue;
+            if (kg <= DustKg || !WoodOutlasts(tinder, kg)) continue;
             PutOn(f, offer, tinder, kg);
             return new FuelToAdd(tinder, kg);
         }
         return null;
+
+        bool WoodOutlasts(Resource tinder, double kg)
+        {
+            var trial = BurnCopy(f);
+            var left = Items.CopyResources(offer);
+            PutOn(trial, left, tinder, kg);
+            while (trial.BurningKg.ContainsKey(tinder))
+            {
+                Tend(trial, left);
+                Tick(trial, default, 0, [], windLevel);
+            }
+            return trial.BurningKg.Keys.Any(IsFuel);
+        }
     }
 
     static FireState BurnCopy(FireState f) => new()
