@@ -1702,6 +1702,17 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         Assert.DoesNotContain(Parse(h.View()).Map.Sightings, s => s.HoldsLitTorch);
     }
 
+    /// Frostbite is told in the journal, so its line needs an icon like any other: without one, the act that brought it threw.
+    [Fact]
+    public void Frostbite_is_a_journal_line_with_an_icon()
+    {
+        var h = new GameHost();
+        h.NewGame(Seed);
+        var me = h.World.Agent(AgentId.Player);
+        var told = Narration.ForPlayer(h.World, new Frostbitten(h.World.Minute, me.Id, me.Tile, "Left Arm", InjurySite.Hand));
+        Assert.Equal(("bad", "ui/effects"), Words.Log(told!) is var line ? (line.Kind, line.Icon) : default);
+    }
+
     /// The buried scenario opens on a found stock under the snow: its line says buried, and digging out is its action.
     [Fact]
     public void The_buried_scenario_opens_on_a_buried_find_with_digging_out_as_its_action()
