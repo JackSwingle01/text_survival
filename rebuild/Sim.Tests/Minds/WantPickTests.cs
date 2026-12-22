@@ -48,7 +48,7 @@ public class WantPickTests(ITestOutputHelper output)
         Assert.InRange(water, 0.6, 0.73); // two in three, give or take the draw
     }
 
-    /// Asked for stone, known two tiles west. A build of a mound pit is asked with a hand that cannot do it, so it has no step.
+    /// Asked for stone, known two tiles west.
     static Goal AskedForStone(World w, Agent npc)
     {
         var camp = Map.Of(w).Camp;
@@ -59,6 +59,7 @@ public class WantPickTests(ITestOutputHelper output)
         return MindOf(npc).AskedGoal!.Value;
     }
 
+    /// Asked for a mound pit with no tool to dig it.
     static void AskedWithNoStep(World w, Agent npc)
     {
         var camp = Map.Of(w).Camp;

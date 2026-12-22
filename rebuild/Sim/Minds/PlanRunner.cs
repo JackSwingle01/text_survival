@@ -97,15 +97,16 @@ public sealed class PlanRunner(World world, Agent agent, WorldView view, ISteppe
         if (Mind.Plan is { } plan && now[plan.Goal] != plan.Priority && now[plan.Goal] >= Priority.Need) Mind.Plan = plan with { Priority = now[plan.Goal] };
     }
 
-    public static readonly Interruption WorsePriority = new("a worse priority"), PastTimeLimit = new("the time limit"), Done = new("done"),
+    public static readonly Interruption WorsePriority = new("a worse priority"), JobFirst = new("a job before its own Want"), PastTimeLimit = new("the time limit"), Done = new("done"),
         StepsDone = new("its steps are done"), StepFailed = new("a step failed");
 
-    /// Why the plan ends here, off the way: a priority that displaces it with a step for it (hasAStepFor), its time limit, its goal
+    /// Why the plan ends here, off the way: a goal that displaces it and is worth dropping it for (dropsItFor), its time limit, its goal
     /// met, or the mind's own news.
-    public Interruption? Interrupt(GoalPriorities now, Func<Goal, bool> hasAStepFor)
+    public Interruption? Interrupt(GoalPriorities now, Func<Goal, bool> dropsItFor)
     {
         if (Mind.Plan is not { } plan) return null;
-        if (now.Goals.Any(s => Priorities.Displaces(s, now[s], plan) && hasAStepFor(s))) return WorsePriority;
+        foreach (var goal in now.Goals)
+            if (Priorities.Displaces(goal, now[goal], plan) && dropsItFor(goal)) return now[goal] > plan.Priority ? WorsePriority : JobFirst;
         if (world.Minute - plan.StartedMinute > plan.TimeLimitMinutes) return PastTimeLimit;
         if (now[plan.Goal] < plan.Priority) return Done;
         return Own(onTheWay: false);

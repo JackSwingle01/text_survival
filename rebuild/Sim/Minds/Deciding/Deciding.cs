@@ -159,7 +159,7 @@ internal sealed partial class Deciding(World world, Agent agent, List<WorldEvent
         Runner.Retier(PrioritiesNow);
         if (Runner.GoOn(Outranked(mind.Plan)) is { } walk) return walk;
         ranked = Ranking();
-        if (Runner.Interrupt(PrioritiesNow, HasAStepFor) is { } ends)
+        if (Runner.Interrupt(PrioritiesNow, DropsItsPlanFor) is { } ends)
         {
             if (ends.Fires != null && mind.Plan is { } ended) remake = (ended.Goal, ended.Priority);
             ClearPlan(ends);

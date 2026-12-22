@@ -260,7 +260,7 @@
 1 rebuild/Sim/Minds/Deciding/Moving.cs
 2 rebuild/Sim/Minds/Deciding/Offered.cs
 2 rebuild/Sim/Minds/Deciding/Rest.cs
-10 rebuild/Sim/Minds/Deciding/Steps.cs
+9 rebuild/Sim/Minds/Deciding/Steps.cs
 1 rebuild/Sim/Minds/Deciding/View.cs
 5 rebuild/Sim/Minds/Deciding/Warmth.cs
 1 rebuild/Sim/Minds/Deciding/Wash.cs

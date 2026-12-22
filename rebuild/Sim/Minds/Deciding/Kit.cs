@@ -22,8 +22,8 @@ internal sealed partial class Deciding
 
     static bool Carries(Gear g) => Items.Def(g).CapacityBonusKg > 0 || Items.Def(g).Capabilities.Contains(Capability.WaterContainer);
 
-    /// The best weapon, the surest starter, the tools the trip's leaves need, the snares it goes to set and one cutting tool:
-    /// each from the pack, or, at camp with none in the pack, off the camp pile.
+    /// The best weapon, the surest starter, the tools the trip's leaves need and one cutting tool: each from the pack,
+    /// or, at camp with none in the pack, off the camp pile. A trapper keeps the snares it carries.
     List<Gear> KitGear(IReadOnlyList<Leaf> trip)
     {
         var piled = AtCamp ? PileHere?.Gear ?? [] : [];

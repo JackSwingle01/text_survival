@@ -122,7 +122,8 @@ a store of water, food, fuel or materials stocked at the asker's camp, food by h
 racks fed, **explore**, or **come along**. The asker chooses how much: litres, kcal, kilograms, kills or new tiles,
 the default a store full for the camp's people, fuel for three nights, one kill or thirty tiles, listed in
 `AskableJobs`. It sits on the ladder at Want, comes before the person's own Wants in the **Want pick**, ends a plan for one
-of them, and is met at its amount, when it is let go. A job that only waits at its camp ends no plan begun meanwhile. Any
+of them, and is met at its amount, when it is let go. A job
+already held whose next step is only the walk back to its camp ends none, as it may only wait there. Any
 Need of the person's own outranks it. Nothing ends it at dusk: unmet, it carries on the
 next day, and the dusk report says how far it has come. A person holds one at a time; asking another replaces it,
 asking the same again carries it on. Its takings go to the asker's camp; the person's own camp stays where it was. In
@@ -132,9 +133,9 @@ _Avoid_: duty, order, assignment
 **Explore**:
 A job with no destination: the explorer goes for ground it has never seen, one leg at a time. Each leg is a walk to
 the nearest **frontier** tile from which it can still walk back to camp before dusk, and before its stomach, its water and
-what it carries of each run down to a Need, and from which it would find its
+what it carries of each run down to hunger or thirst, and from which it would find its
 way home; on arrival it picks the next. When no frontier tile leaves that time, the leg is home. It is met once it has
-seen the new tiles asked, or at camp with no frontier within a day's walk. The dusk report says what each member found on ground new to them: kinds of
+seen the new tiles asked, or at camp with no frontier within a day's walk, or within what a full stomach and a packed kit last. The dusk report says what each member found on ground new to them: kinds of
 ground new to the band's list, water, herds, and the sign of what hunts. In band play a leader sets it at dawn; in the
 game a person is asked it through "would you...?".
 _Avoid_: scout, survey, wander

@@ -115,19 +115,22 @@ internal sealed partial class Deciding
         double minutesLeft = Math.Min(Weather.MinutesUntilDark(world, world.Minute) - DuskSlackMinutes, ProvisionedMinutes());
         if (!Weather.IsDarkOut(world, world.Minute) && Frontier.Next(world, memory, Here, FromHere(), ToSite(Camp), minutesLeft) is TileId leg) return GoFor(leg, "no way there");
         if (!AtCamp) return GoFor(Camp, "no way back to camp");
-        if (Frontier.Next(world, memory, Here, FromHere(), ToSite(Camp), DayReachMinutes) == null) return Pursuit.NoMore("no new ground within a day's reach");
-        return Pursuit.Cannot("waits: no new ground near enough to be back by dusk");
+        if (Frontier.Next(world, memory, Here, FromHere(), ToSite(Camp), Math.Min(DayReachMinutes, FullyProvisionedMinutes())) == null) return Pursuit.NoMore("no new ground within a day's reach");
+        return Pursuit.Cannot("waits: no new ground near enough to be back from by dusk, or before hunger or thirst");
     }
 
-    /// Awake, until its stomach and water, with what it carries of each ready to eat and drink, are down to a Need: one met by that
-    /// far from camp sees to it where it stands, past dusk if it takes that long.
+    /// Hungry or thirsty far out it would see to that where it stood, past dusk if it took that long. Leaving camp packs down to the kit.
     double ProvisionedMinutes()
     {
-        double foodKcal = Body.CaloriesKcal - Deprivations.HungerOnsetPct * Survival.Body.CaloriesCapacityKcal(Body)
-            + StockableKg().Where(x => FoodResources.Contains(x.Key) && !Cookable(x.Key)).Sum(x => x.Value * Items.Resources[x.Key].KcalPerKg);
-        double waterMl = Body.HydrationMl - WaterNeedPct * Survival.Body.MaxHydrationMlOf(Body) + 1000 * StockableKg().GetValueOrDefault(Resource.Water);
-        return Math.Max(0, Math.Min(foodKcal / Traversal.KcalPerMinute(world, agent), waterMl / Survival.Body.WaterLossMlPerMinute(Body, sleeping: false)));
+        var carried = AtCamp ? KitKg() : StockableKg();
+        return FedAndWateredMinutes(Body.CaloriesKcal + carried.Where(x => FoodResources.Contains(x.Key) && !Cookable(x.Key)).Sum(x => x.Value * Items.Resources[x.Key].KcalPerKg),
+            Body.HydrationMl + 1000 * carried.GetValueOrDefault(Resource.Water));
     }
+
+    double FullyProvisionedMinutes() =>
+        FedAndWateredMinutes(Survival.Body.CaloriesCapacityKcal(Body) + KitFoodKcal, Survival.Body.MaxHydrationMlOf(Body) + 1000 * KitWaterL);
+
+    double FedAndWateredMinutes(double kcal, double waterMl) => Survival.Body.MinutesFedAndWatered(Body, kcal, waterMl, Traversal.KcalPerMinute(world, agent));
 
     Pursuit GoFor(TileId to, string noWay)
     {
@@ -174,9 +177,10 @@ internal sealed partial class Deciding
         : Allowed<Make>(m => m.Target == null && m.Prefer == null && Recipes.Get(m.Recipe).Result.Gear is string kind && Items.GearKinds[kind].Tool == ToolType.Snare) is { } make
             ? new(make, Verbs.UntilDoneMinutes, Recipes.Get(make.Recipe).Minutes) : null;
 
-    /// A snare of its own there not looked at today, or, with one carried, none standing there.
-    bool SnareWork(TileId ground) => memory.Place(world, ground)?.Snare is { Found: not SnareFound.Broken } standing
-        ? standing.Minute < world.Minute - Weather.MinuteOfDay(world.Minute) : pack.Gear.Any(IsSnare);
+    /// A snare of its own there not looked at today, or, with one to set, none standing there.
+    bool SnareWork(TileId ground, bool oneToSet) => StandingSnare(ground) is { } snare ? snare.Minute < world.Minute - Weather.MinuteOfDay(world.Minute) : oneToSet;
+
+    SnareSeen? StandingSnare(TileId ground) => memory.Place(world, ground)?.Snare is { Found: not SnareFound.Broken } snare ? snare : null;
 
     /// A snare taken or made at camp and set on the best ground with none; each checked once a day, the catch carried home.
     Pursuit Trap()
@@ -184,8 +188,10 @@ internal sealed partial class Deciding
         if (!Able(Snares.Needs)) return Pursuit.Cannot("no hands fit to work a snare");
         if (CarriesCatch()) return HomeWithTheCatch();
         if (Weather.IsDarkOut(world, world.Minute)) return Pursuit.Cannot("waits for light to see to the snares by");
-        if (AtCamp && !pack.Gear.Any(IsSnare) && SnareToTake() is { } snare) return snare;
-        if (HuntingGround(SnareWork) is not TileId ground) return Pursuit.Cannot("waits: no ground known with a snare to look at or room to set one");
+        bool carriesOne = pack.Gear.Any(IsSnare);
+        var toTake = AtCamp && !carriesOne ? SnareToTake() : null;
+        if (HuntingGround(t => SnareWork(t, oneToSet: carriesOne || toTake != null)) is not TileId ground) return Pursuit.Cannot("waits: no ground known with a snare to look at or room to set one");
+        if (toTake is { } take && StandingSnare(ground) == null) return take;
         if (Here != ground) return GoFor(ground, "no way there");
         return Allowed<CheckSnare>() is { } check ? new Next(check, Snares.CheckMinutes, Snares.CheckMinutes) : Do<SetSnare>(_ => true, Snares.SetMinutes);
     }

@@ -102,7 +102,7 @@ public static class Priorities
     public static readonly GoalKind[] Ladder = [GoalKind.Health, GoalKind.Warmth, GoalKind.Water, GoalKind.Rest, GoalKind.Food, GoalKind.Company,
         GoalKind.Dirty, GoalKind.Store, GoalKind.Make, GoalKind.Explore, GoalKind.Kit, GoalKind.March];
 
-    /// The Want pick's odds for a person's own goal against one of weight 1: provisioning comes oftener than long work.
+    /// The Want pick's odds for an agent's own goal against one of weight 1: provisioning comes oftener than long work.
     public static double WantWeight(Goal goal) => goal.Kind switch
     {
         GoalKind.Water or GoalKind.Food => ProvisionWantWeight,

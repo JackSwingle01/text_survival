@@ -36,7 +36,7 @@ flowchart TD
     Push --> Work
     Detour -->|none| InForce{"A plan in force?"}
     InForce -->|"yes, and no interrupt"| Work
-    InForce -->|"an interrupt: a worse priority,<br/>the time limit, the goal met,<br/>news on the look"| Critical
+    InForce -->|"an interrupt: a worse priority,<br/>a job over an own Want,<br/>the time limit, the goal met,<br/>news on the look"| Critical
     InForce -->|no| Critical
 
     subgraph Ladder["The ladder ranks goals: records of what, for whom, how much and how"]

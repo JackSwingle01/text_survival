@@ -325,7 +325,7 @@ A goal is a record, `Goal` in `Sim/Minds/Goal.cs`: what it is for, a `GoalKind`;
 asked, `Mind.AskedGoal`: it enters at Want, comes first in the Want pick, by the decision
 2026-12-22-a-job-comes-before-chores, is planned by
 `Deciding.ForAsked` in `Deciding/AskedGoal.cs` from its drop-off, and is let go once met, telling `GoalMet`, in
-`Deciding.Settle`; nothing ends it at dusk. It ends a plan for the person's own Want, `Priorities.Displaces`, but not for
+`Deciding.Settle`, or in the Want pick once its planner answers that there is no more of it; nothing ends it at dusk. It ends a plan for the person's own Want, `Priorities.Displaces`, but not for
 the walk back to its drop-off alone, where it may only wait. A job risen since the last decision, just asked or the one
 followed setting out, is news, `GoalPriorities.JobRisenSince`: it stops what the person is doing, asleep or not, in
 `Minds.Worsened`, and is read on the walk as well as at the step. The jobs anyone can ask, with their units and default amounts, are one

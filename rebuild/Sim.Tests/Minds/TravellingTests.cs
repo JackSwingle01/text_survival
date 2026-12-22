@@ -160,7 +160,7 @@ public class TravellingTests(ITestOutputHelper output)
         Assert.True(joined, $"the other stayed on {other.Tile}");
     }
 
-    /// Company at Need waits on a Critical: the cold one stays at camp while its warmth plan is Critical.
+    /// The Come along job waits on a Critical: the cold one stays at camp while its warmth plan is Critical.
     [Fact]
     public void APersonAtCritical_DoesNotFollow()
     {
