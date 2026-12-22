@@ -255,7 +255,7 @@ jobs:
             resolved: the pull requests and issues you read, and the part of the merge you are least
             sure of, for a reviewer to check first. For needs_user: what a person has to decide or do.
           claude_args: >-
-            --model claude-sonnet-5-5
+            --model claude-sonnet-5-6
             --allowedTools "Bash,Read,Write,Edit,MultiEdit,Glob,Grep,Agent,Task,Skill,TodoWrite"
             --json-schema '{"type":"object","additionalProperties":false,
             "required":["outcome","confidence","note"],
