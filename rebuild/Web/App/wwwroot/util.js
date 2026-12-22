@@ -1,5 +1,7 @@
 // Small shared pieces: icons, time and number formatting, escaping.
 
+import { isArrow, walkDir } from './keys.js';
+
 const images = new Map();
 /** The loaded image for an icon path under icons/, without its extension, or null while it loads. A missing file is an error. */
 export function icon(name) {
@@ -412,7 +414,7 @@ export const veilKey = (kind, key) =>
       ? 'keep'
       : key === 'Escape' || key === ' ' || key === 'Enter'
         ? 'close'
-        : key.length === 1 || key.startsWith('Arrow')
+        : key.length === 1 || isArrow(key)
           ? 'pass'
           : 'keep';
 
@@ -426,7 +428,7 @@ export const WALK_SAVE_CAP_MS = 10_000;
  *  tab, and walking without a pause would put the save off for good. */
 export const savesAtLanding = (hidden, unsavedMs) => hidden || unsavedMs >= WALK_SAVE_CAP_MS;
 
-/** Whether the arrow pressed during a walk starts when this view lands it: only after a step that arrived, with the
+/** Whether the walk key pressed during a walk starts when this view lands it: only after a step that arrived, with the
  *  player alive, out of a fight and with nothing to read. An interrupted, refused or stopped walk is news, and drops it. */
 export const chainsWalk = (v) =>
   v.outcome === 'surviving' &&
@@ -490,6 +492,22 @@ export function pannedCamera(rest, pan, picked, pos, coverPx, cellPx, view) {
     aim = { x: rest.x + pan.x, y: rest.y + pan.y };
   const next = lazyCamera(aim, [picked, panned ? null : pos].filter(Boolean), coverPx, cellPx, view);
   return next === aim ? rest : { x: next.x - pan.x, y: next.y - pan.y };
+}
+
+/** How much of a pan by `delta` cells the map takes, from `aim`, the cell in the middle of the view: up to the edge of the
+ *  `land`, its size in cells, and not past where `lazyCamera` would bring the `picked` tile back. Each way is judged on its
+ *  own, so a diagonal slides along a limit. */
+export function panStep(aim, delta, picked, coverPx, cellPx, view, land) {
+  const within = (at, by, size) => Math.min(Math.max(0, size - at), Math.max(Math.min(0, -at), by));
+  const keepsPicked = (x, y) => {
+    const to = { x: aim.x + x, y: aim.y + y },
+      next = lazyCamera(to, picked ? [picked] : [], coverPx, cellPx, view);
+    return Math.hypot(next.x - to.x, next.y - to.y) < 1e-6;
+  };
+  const alongX = within(aim.x, delta.x, land.w),
+    alongY = within(aim.y, delta.y, land.h),
+    x = keepsPicked(alongX, 0) ? alongX : 0;
+  return { x, y: keepsPicked(x, alongY) ? alongY : 0 };
 }
 
 /** Where the camera looks next, in cells: from `at`, where it looks now, moving only when one of `cells`, the picked tile
@@ -686,12 +704,12 @@ export const DOUBLE_MS = 400,
   DOUBLE_PX = 24;
 /** Whether each press counts, in the order they come: `{ at, x, y }` for a click or tap, `{ at, key }` for a key, `at`
  *  in ms. A press that doubles the last one that counted does not count, so pressing twice does what pressing once
- *  does: the second never undoes the first, nor presses what the first brought up under the same point. An arrow key
- *  always counts: each tap of one is a step, and two quick taps walk two. */
+ *  does: the second never undoes the first, nor presses what the first brought up under the same point. A walk key
+ *  always counts: each tap of one is a step, and two quick taps walk two. So does an arrow, which pans only while it is held. */
 export function pressGate() {
   let last = null;
   return (p) => {
-    if (p.key?.startsWith('Arrow')) return true;
+    if (p.key != null && (walkDir(p.key) || isArrow(p.key))) return true;
     const doubled =
       last &&
       p.at - last.at < DOUBLE_MS &&
