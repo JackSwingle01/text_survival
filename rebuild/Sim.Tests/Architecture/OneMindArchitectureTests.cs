@@ -8,7 +8,7 @@ namespace Survival.Tests;
 /// Each test names its rule; a person and an animal are driven through the same situations where the rule is behaviour.
 public class OneMindArchitectureTests
 {
-    static string Code(string file) => CommentHygieneTests.CodeOnly(File.ReadAllText(file));
+    static string Code(string file) => CSharpSource.CodeOnly(File.ReadAllText(file));
 
     static string Name(string file) => Path.GetFileName(file);
 

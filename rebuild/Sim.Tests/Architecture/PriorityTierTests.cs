@@ -13,7 +13,7 @@ public class PriorityTierTests
     public void ATiersRule_ReadsTheBody_NeverTheKindOfAgent()
     {
         var path = Path.Combine(ArchitectureTests.SimSourceDir(), "Minds", "Priorities.cs");
-        var code = CommentHygieneTests.CodeOnly(File.ReadAllText(path));
+        var code = CSharpSource.CodeOnly(File.ReadAllText(path));
         var found = KindRead.Matches(code).Select(m => code.Split('\n')[code.AsSpan(0, m.Index).Count('\n')].Trim()).ToList();
         Assert.True(found.Count == 0, "Priorities reads the kind of agent:\n" + string.Join("\n", found));
     }

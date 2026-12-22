@@ -65,7 +65,7 @@ defines each.
 - **Saves** store enums by name, so reordering can't corrupt saves, and
   `WhereThingsGoTests.SavedEnums_AreWrittenByName` holds it.
   Every saved polymorphic type is registered, and `WhereThingsGoTests.EverySavedPolymorphicType_IsRegistered` holds it.
-- **Comments say why only.** History goes in commits and decision records. `Architecture/CommentHygieneTests.cs` enforces it; how to write them is in `principles-code.md`,
+- **Comments say why only.** History goes in commits and decision records. `./run lint` enforces it, through `.github/scripts/comment_hygiene.py`; how to write them is in `principles-code.md`,
   "Self-documenting".
 - **One type to a file, named for it.** Related types share a folder, not a file. Enums and records
   with no body may stay beside the type they serve; a partial type's parts may live in topic files.
@@ -128,7 +128,7 @@ that print and never gate, and `Fixtures` for data files.
 | **Tutorial** | A once-per-game line, kept in the save so it never repeats | Teaches once; never a refusal, a status or narration. | The day-1 line about gathering fuel before dark | Not enforced yet | The saved field's row; follow `documentation/save-format.md` and regenerate the fixture |
 | **Saved field** | The owning system's state on `World` in `Sim/Core/World.cs`, or kind-specific state on the agent's `Mind` | Save only what the seed and the clock can't give back. Refer by id. Derived caches are `internal` and unsaved. Follow `documentation/save-format.md`: regenerate the fixture and commit it with the change. | `World.Trails`, owned by Tracks | `SaveTests.TheSampleSave_LoadsAndSavesAgain_ByteForByte`; `ABusyWorld_HasNoObjectReachableTwice`; `SavedState_ReferencesNoEntityByObject`; `WhereThingsGoTests.EverySavedPolymorphicType_IsRegistered`, `SavedEnums_AreWrittenByName` and `OwnedWorldState_IsWrittenOnlyByItsOwner` | `Sim.Tests/Fixtures/sample-save.json` |
 | **Tunable number** | One number: a named constant with units in the owning system's C#. A table, or a number we have decided to tune: content data | Name units and use the suffixes in `principles-code.md`. Moving a number to data is what makes it reachable by the tuner, `Tools/Tune`, through content overrides. | `Work.DrinkMinutes` | `ContentOverrideTests` | Today also: per-species and per-weather tables in C#, see those rows |
-| **Test** | `Sim.Tests/<System>Tests.cs`; properties and conservation in `Sim.Tests/Verification/`; architecture rules in `ArchitectureTests.cs` and `Architecture/` | A fixed bug gets a regression test named for the behaviour, not a comment. Tag a test of 5 s or more `Slow`. Checks are chosen with the `mp:verification` skill. | `FireDeterrenceTests.cs` | `CommentHygieneTests` | A new activity goes into `ActionGen` so the action-sequence properties drive it |
+| **Test** | `Sim.Tests/<System>Tests.cs`; properties and conservation in `Sim.Tests/Verification/`; architecture rules in `ArchitectureTests.cs` and `Architecture/` | A fixed bug gets a regression test named for the behaviour, not a comment. Tag a test of 5 s or more `Slow`. Checks are chosen with the `mp:verification` skill. | `FireDeterrenceTests.cs` | `ArchitectureTests` | A new activity goes into `ActionGen` so the action-sequence properties drive it |
 
 ### Notes
 

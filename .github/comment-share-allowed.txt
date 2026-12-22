@@ -1,0 +1,18 @@
+# Comment share, in whole percent, each Sim file over the 10% limit may reach: .github/scripts/comment_hygiene.py. Only goes down.
+11 rebuild/Sim/Body/BodyTiers/TissueReads.cs
+15 rebuild/Sim/Body/SurvivalContext.cs
+23 rebuild/Sim/Body/Tissue.cs
+23 rebuild/Sim/Content/SiteFeature.cs
+13 rebuild/Sim/Core/Nearby/NearbyIndex.cs
+23 rebuild/Sim/Core/Sim/Doing.cs
+16 rebuild/Sim/Core/Sim/Scheduler.cs
+23 rebuild/Sim/Core/Verbs/Here.cs
+27 rebuild/Sim/Core/Verbs/Refusal.cs
+40 rebuild/Sim/Core/Verbs/Verb.cs
+25 rebuild/Sim/Core/World.cs
+20 rebuild/Sim/Core/WorldEvent.cs
+18 rebuild/Sim/Land/Tracks.cs
+20 rebuild/Sim/Land/Trip.cs
+11 rebuild/Sim/Land/Weather.cs
+14 rebuild/Sim/Minds/Priorities.cs
+15 rebuild/Sim/Minds/Skills.cs

@@ -8,7 +8,7 @@ public class FightMovesArchitectureTests
 {
     static string Rebuild => Path.GetDirectoryName(ArchitectureTests.SimSourceDir())!;
 
-    static string Code(string file) => CommentHygieneTests.CodeOnly(File.ReadAllText(Path.Combine(Rebuild, file)));
+    static string Code(string file) => CSharpSource.CodeOnly(File.ReadAllText(Path.Combine(Rebuild, file)));
 
     /// Walking CombatAction's values, asking a move's refusal of Combat itself, or building a fight move.
     static readonly Regex Lists = new(@"GetValues<CombatAction>|Combat\.Refusal\(|Combat\.Actions\(|new Fight\(");

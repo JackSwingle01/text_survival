@@ -28,7 +28,7 @@ public class OneMemoryArchitectureTests
         var found = new List<string>();
         foreach (var file in MindFiles())
         {
-            var code = CommentHygieneTests.CodeOnly(File.ReadAllText(file));
+            var code = CSharpSource.CodeOnly(File.ReadAllText(file));
             foreach (var (pattern, why) in Forbidden)
                 foreach (Match m in Regex.Matches(code, pattern))
                     found.Add($"{Path.GetFileName(file)}: '{m.Value}' ({why})");
