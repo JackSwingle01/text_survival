@@ -362,9 +362,11 @@ public static class Work
         _ => [],
     };
 
-    public static Faculty[] GatherNeeds(PoolDef? pool) => pool is ForagePool ? [Faculty.Speed, Faculty.Dexterity, Faculty.Perception] : [Faculty.Speed, Faculty.Dexterity];
+    static readonly Faculty[] ForageNeeds = [Faculty.Speed, Faculty.Dexterity, Faculty.Perception], HarvestNeeds = [Faculty.Speed, Faculty.Dexterity];
 
-    public static Faculty[] ButcherNeeds => [Faculty.Dexterity];
+    public static Faculty[] GatherNeeds(PoolDef? pool) => pool is ForagePool ? ForageNeeds : HarvestNeeds;
+
+    public static readonly Faculty[] ButcherNeeds = [Faculty.Dexterity];
 
     /// What bars any work before its own refusal: nothing to work with, or a body that can't do it.
     static Refusal? Unfit(World world, Activity activity, out Agent agent, out Inventory pack)

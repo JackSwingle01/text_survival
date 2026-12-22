@@ -194,20 +194,22 @@ public static partial class Fauna
     internal static Agent Weakest(World world, Agent prey) => Combat.Side(world, prey).Where(a => a.Species == prey.Species)
         .OrderBy(a => Body.Fitness(a.Body, a.Species)).ThenBy(a => a.Id).First();
 
-    /// A minute's eating where food lies, from the one thing it eats at.
-    internal static void FeedMinute(World world, Agent animal, LocationFeature from, List<WorldEvent> events)
+    /// A minute's eating where food lies, from the one thing it eats at. False, and nothing eaten, where a new meal would be refused.
+    internal static bool FeedMinute(World world, Agent animal, LocationFeature from, List<WorldEvent> events)
     {
+        if (from.Kind == LocationFeatureKind.Pool) return GrazeMinute(world, animal);
+        if (FeedRefusal(world, animal, from) != null) return false;
         Action feed = from.Kind switch
         {
-            LocationFeatureKind.Pool => () => GrazeMinute(world, animal),
             LocationFeatureKind.Carcass => () => TearAt(world, animal, from, events),
             LocationFeatureKind.Body => () => PickAt(world, animal, new AgentId(from.Index)),
             LocationFeatureKind.Cache => () => BiteAt(world, animal, new CacheId(from.Index), events),
             LocationFeatureKind.Pile or LocationFeatureKind.Fire or LocationFeatureKind.Rack => () => BiteAt(world, animal, null, events),
-            LocationFeatureKind.Agent or LocationFeatureKind.Shelter or LocationFeatureKind.Track or LocationFeatureKind.Trodden
+            LocationFeatureKind.Pool or LocationFeatureKind.Agent or LocationFeatureKind.Shelter or LocationFeatureKind.Track or LocationFeatureKind.Trodden
                 or LocationFeatureKind.Bedding or LocationFeatureKind.Snare or LocationFeatureKind.Grave => throw new ArgumentException($"Nothing to eat at a {from.Kind}", nameof(from)),
         };
         feed();
+        return true;
     }
 
     /// Nothing on it its body eats, people or a fire it will not come at, or the thing's own conditions.
@@ -232,16 +234,16 @@ public static partial class Fauna
     }
 
     /// What it takes, and the pool grazed down by it: each item by all of it, each pasture field by its share of what is left.
-    static void GrazeMinute(World world, Agent animal)
+    static bool GrazeMinute(World world, Agent animal)
     {
-        if (GrazeHere(world, animal) is not { } graze) return;
+        if (GrazeHere(world, animal) is not { } graze || PoolRefusal(world, animal) != null) return false;
         var body = animal.Body;
         double kcal = Math.Min(graze.PerMinute, RoomKcal(animal, body));
-        if (kcal <= 0) return;
+        if (kcal <= 0) return true;
         Body.Eat(body, kcal);
         world.Intake?.Took(animal, IntakeKind.Grazed, kcal, null);
         animal.Mind.LastFedMinute = world.Minute;
-        if (ForageHere(world, animal.Tile) is not (PoolId id, ForagePool pool)) return;
+        if (ForageHere(world, animal.Tile) is not (PoolId id, ForagePool pool)) return true;
         var eats = Grazes(animal.Species);
         double fieldsLeft = 0;
         for (int i = 0; i < eats.Count; i++) fieldsLeft += pool.Pasture.Of(eats[i]) * (1 - Pools.GrazedLevel(world, id, eats[i]));
@@ -254,6 +256,7 @@ public static partial class Fauna
             double share = f.Field != null ? pool.Pasture.Of(f) * (1 - level) / fieldsLeft : 1;
             Pools.SetGrazed(world, id, f, Math.Min(1.0, level + kcal * share * GrazedLevelPerKcal * (1 - level)));
         }
+        return true;
     }
 
     /// A forecast: the kcal a minute's grazing pays it where it stands.
@@ -268,13 +271,14 @@ public static partial class Fauna
         // Read on every tile a food plan weighs, so summed, not listed, and indexed, since an interface's enumerator is boxed.
         double held = 0, leftHeld = 0;
         bool fields = false;
+        var worked = Pools.StateOf(world, id) as ForageState;
         for (int i = 0; i < eats.Count; i++)
         {
             double weight = eats[i].Field != null ? pool.Pasture.Of(eats[i]) : Grows(pool, eats[i]) ? 1 : 0;
             if (weight <= 0) continue;
             fields |= eats[i].Field != null;
             held += weight;
-            leftHeld += weight * (1 - Pools.GrazedLevel(world, id, eats[i]));
+            leftHeld += weight * (1 - Pools.GrazedLevel(worked, eats[i], world.Minute));
         }
         if (leftHeld <= 0) return null;
         double left = leftHeld / held;
@@ -359,9 +363,12 @@ public static partial class Fauna
     static Refusal? GrazeRefusal(World world, Agent animal)
     {
         if (GrazeHere(world, animal) == null) return new("nothing here it eats");
-        return ForageHere(world, animal.Tile) is (PoolId id, _) && Grazes(animal.Species).Count > 0
-            ? Conditions.Refusal(world, animal.Id, new LocationFeature(LocationFeatureKind.Pool, id.Tile, id.Index)) : null;
+        return PoolRefusal(world, animal);
     }
+
+    static Refusal? PoolRefusal(World world, Agent animal) =>
+        ForageHere(world, animal.Tile) is (PoolId id, _) && Grazes(animal.Species).Count > 0
+            ? Conditions.Refusal(world, animal.Id, new LocationFeature(LocationFeatureKind.Pool, id.Tile, id.Index)) : null;
 
     /// Defending a kill: the one hunted, then each of its side holding it bold enough toward the hunter, up to MaxHunters, each coming in with its boldness past even.
     const double EvenBoldness = 0.5;
@@ -400,9 +407,10 @@ public static partial class Fauna
     internal static HashSet<AgentId> Occupants(World world, LocationFeature t, AgentId viewer)
     {
         if (t.Kind == LocationFeatureKind.Agent || MadeBy(world, t) == viewer) return [];
-        return Nearby.At(world, t.Tile)
-            .Where(a => !Ours(world, a, viewer) && IsPredator(a.Species) && Sim.IsAlive(a) && Attending(world, a, a.Mind))
-            .Select(a => a.Id).ToHashSet();
+        var occupants = new HashSet<AgentId>();
+        foreach (var a in Nearby.At(world, t.Tile))
+            if (IsPredator(a.Species) && Sim.IsAlive(a) && !Ours(world, a, viewer) && Attending(world, a, a.Mind)) occupants.Add(a.Id);
+        return occupants;
     }
 
     static bool Ours(World world, Agent a, AgentId viewer) =>
