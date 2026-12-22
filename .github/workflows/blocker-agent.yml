@@ -191,7 +191,7 @@ jobs:
             Answer through the structured output: `verdicts`, one per candidate: `number`, `verdict`, and
             `note` (one sentence, posted on the issue: what happened that settles it, with the #refs).
           claude_args: >-
-            --model claude-sonnet-5-5
+            --model claude-sonnet-5-6
             --allowedTools "Read,Glob,Grep,Bash(gh issue view:*),Bash(gh pr view:*),Bash(git log:*),Bash(git show:*),Bash(git grep:*)"
             --json-schema '{"type":"object","additionalProperties":false,"required":["verdicts"],
             "properties":{"verdicts":{"type":"array","items":{"type":"object","additionalProperties":false,
@@ -335,7 +335,7 @@ jobs:
             Answer through the structured output: `outcome` (fixed or needs_user) and `note` (posted on
             the PR: what broke and what you changed, or what a person has to decide).
           claude_args: >-
-            --model claude-opus-5-5
+            --model claude-opus-5-6
             --allowedTools "Bash,Read,Write,Edit,MultiEdit,Glob,Grep,Agent,Task,Skill,TodoWrite"
             --json-schema '{"type":"object","additionalProperties":false,"required":["outcome","note"],
             "properties":{"outcome":{"type":"string","enum":["fixed","needs_user"]},

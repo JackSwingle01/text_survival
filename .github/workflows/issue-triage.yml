@@ -225,7 +225,7 @@ jobs:
             naming the issue, PR or file involved. Nothing else: no recap of the issue, no list of what you
             checked.
           claude_args: >-
-            --model claude-sonnet-5-5
+            --model claude-sonnet-5-6
             --allowedTools "Read,Glob,Grep,Bash(git log:*),Bash(git grep:*),Bash(git show:*),Bash(grep:*),Bash(cat:*),Bash(head:*),Bash(tail:*),Bash(ls:*),Bash(find:*),Bash(wc:*)"
             --json-schema '{"type":"object","additionalProperties":false,
             "required":["decision","note","blocked_by","light"],
