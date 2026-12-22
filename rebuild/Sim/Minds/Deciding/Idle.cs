@@ -2,7 +2,7 @@ namespace Survival;
 
 internal sealed partial class Deciding
 {
-    /// Each idle item's line: of Dirty, of rest short of full SleepDebt.RestedPct, and of company short of full.
+    /// Each idle item's line: of Dirty, of sleep debt out of SleepDebt.FullMinutes, and of company short of full.
     const double IdleLinePct = 0.05;
 
     static readonly Goal[] IdleGoals = [Goal.Dirty, Goal.Kit, Goal.Rest, Goal.Company, Goal.Make, Goal.Explore, Goal.Food];
@@ -42,7 +42,7 @@ internal sealed partial class Deciding
     Next? Nap()
     {
         double debt = Body.SleepDebtMinutes;
-        if (1 - SleepDebt.RestedPct(Stats, debt) <= IdleLinePct || Slept(SleepHere()) is not { } sleep) return null;
+        if (debt / SleepDebt.FullMinutes(Stats) <= IdleLinePct || Slept(SleepHere()) is not { } sleep) return null;
         int minutes = Math.Clamp((int)Math.Ceiling(debt / SleepDebt.RepayPerMinute(Stats, debt)), MinSleepMinutes, Math.Max(MinSleepMinutes, sleep.Minutes));
         return sleep with { Minutes = minutes, ForecastMinutes = minutes };
     }

@@ -265,4 +265,24 @@ public class IdleTierTests(ITestOutputHelper output)
         Assert.IsType<Wash>(a);
         Assert.Equal((Goal.Dirty, Priority.Want), (plan?.Goal, plan?.Priority));
     }
+
+    /// A hungry wolf waiting on its food plan eats a kill that turns up on its own tile at its next decision, not when the plan's time is up.
+    [Fact]
+    public void WaitingOnAFoodPlan_ItEatsAKillThatTurnsUpWhereItStands()
+    {
+        var w = PlannerTests.Strip();
+        var tile = new TileId(20, 0);
+        var wolf = w.Agent(Agents.Spawn(w, Species.Wolf, tile));
+        TestKit.ToActiveHours(w, Species.Wolf);
+        TestKit.SetHunger(wolf, 0.8);
+        var priority = Priorities.Of(w, wolf.Id)[Stat.Food];
+        Assert.Equal(Priority.Need, priority);
+        wolf.Mind.Plan = new Plan(Goal.Food, priority, w.Minute, 90);
+        wolf.Mind.Steps = [new PlanStep(StepVerb.Wait, tile, WorkMinutes: 30)];
+        Combat.LeaveCarcass(w, tile, Species.Caribou, SpeciesTable.Average(Species.Caribou), new Cause(null, "a test"));
+
+        var (a, _) = Decide(w, wolf);
+
+        Assert.IsType<Eat>(a);
+    }
 }

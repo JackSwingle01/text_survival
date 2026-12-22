@@ -14,7 +14,7 @@ internal sealed partial class Deciding
     /// it lies, a trip for what its raw food falls short of a meal, or that raw food taken to a fire; a mouth that finds none waits on, living on its state.
     Pursuit ForFood(Priority priority)
     {
-        if ((PeopleAsQuarry() ?? (WhereItLies && Fauna.Hunger(agent) > SatedHunger ? FeedHere() : null) ?? Carrion()) is { } meat) return meat;
+        if ((PeopleAsQuarry() ?? EatenHere() ?? Carrion()) is { } meat) return meat;
         if (priority == Priority.Want)
         {
             if (Hands) return AtCamp && MealRoomKcal() >= Verbs.MealKcal && EatToHand() is { } meal ? meal : StockCamp(FoodStock, Goal.Food);
@@ -224,6 +224,8 @@ internal sealed partial class Deciding
                 return new(v.Activity, 1, 1);
         return null;
     }
+
+    Next? EatenHere() => WhereItLies && Fauna.Hunger(agent) > SatedHunger ? FeedHere() : null;
 
     /// A kill no predator holds, else a body, else the store Fauna.StoreAt picks.
     Next? FeedHere(bool stores = true)

@@ -1,4 +1,4 @@
-Last modified: 2026-12-15
+Last modified: 2026-12-22
 
 # Clean-Room Architecture
 
@@ -350,13 +350,10 @@ remade on its own news is tried before the draw, and a plan drawn holds, so the 
 
 Below Want is the **idle tier**, `Deciding.Idle` in `Deciding/Idle.cs`, read only when no Want has a step. Out of the
 agent's active hours, `Fauna.ActiveNow`, it sleeps, by the rest planner, and nothing else. In its hours it draws
-unweighted, on `World.Rng("idle", id)`, among the items that apply, each past its line of 5%: wash when Dirty; fix the
-kit, `Deciding.PackKit` with no trip, at camp; nap when tired, short of full `SleepDebt.RestedPct`; talk when company is
-short and someone is here; take finished things off the fire or a processor, a melt once water is wanted no longer;
-a leg to `Frontier.Next`, for a memory with ground still unknown, `IMemory.KnowsAllGround`; a snack of one person's
-meal, 500 kcal scaled by weight, from what lies here, at any hunger. Each is a one-step plan for its goal at
-`Priority.None`, done once, so any goal at a priority displaces it, its own goal included. With none applying, it waits
-on no plan. Lighting and tending the night's fire is the night sleep's, through the rest planner.
+unweighted, on `World.Rng("idle", id)`, among the items past their line. The items and their lines live in
+`Deciding/Idle.cs`. Each is a one-step plan for its goal at `Priority.None`, done once, so any goal at a priority
+displaces it, its own goal included. With none applying, it waits on no plan. Lighting and tending the night's fire is
+the night sleep's, through the rest planner.
 
 ```mermaid
 flowchart TD
@@ -397,7 +394,7 @@ flowchart LR
     Dirty --> Store["The stores, water, food and fuel, and materials asked:<br/>a Want below the lower line, held to the top-up line once seen to;<br/>the pile alone counts"]
     Store --> Make["Make: a recipe asked, or the racks fed"] --> Explore["Explore:<br/>a leg to the nearest frontier back by dusk,<br/>met at the new tiles asked"]
     Explore --> Upkeep["Upkeep:<br/>a dull blade sharpened,<br/>never above Want, weight 0.5"] --> March["The march:<br/>Critical with kin ahead"]
-    March --> Idle["The idle tier, no Want with a step:<br/>asleep out of its hours; else one drawn unweighted of<br/>wash, fix the kit, nap, talk, take off the fire,<br/>explore a leg, a snack; else wait"]
+    March --> Idle["The idle tier, no Want with a step:<br/>asleep out of its hours;<br/>else one item drawn unweighted; else wait"]
     Job["A job: a goal of any of these kinds<br/>another asked, at Want, weight 1,<br/>after the person's own of its kind;<br/>held until met, then let go"] -.-> Store
 ```
 

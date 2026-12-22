@@ -168,7 +168,7 @@ internal sealed partial class Deciding(World world, Agent agent, List<WorldEvent
         heldAtItsStep = mind.Plan;
         var plan = heldAtItsStep!;
         var next = WorkSteps() is { } onward ? onward
-            : mind.Plan != null && mind.Steps is [{ Verb: StepVerb.Wait }, ..] ? Waiting()
+            : mind.Plan != null && mind.Steps is [{ Verb: StepVerb.Wait }, ..] ? EatenHere() ?? Waiting()
             : mind.Plan != null && plan.Priority > Priority.None && Answer(plan).Step is { } step ? Commit(step)
             : (Next?)null;
         if (next is not { } move)
