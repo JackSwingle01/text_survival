@@ -6,7 +6,13 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <RootNamespace>Survival.Cli</RootNamespace>
+    <!-- As CI sets for its runs: a process here lives a minute or two, less than profile-guided JIT takes to pay for itself. -->
+    <TieredPGO>false</TieredPGO>
   </PropertyGroup>
+
+  <ItemGroup>
+    <RuntimeHostConfigurationOption Include="System.Runtime.TieredCompilation.CallCountingDelayMs" Value="0" />
+  </ItemGroup>
 
   <ItemGroup>
     <!-- The CLI is a text front end over the page's own boundary (GameHost), so a feature in the host reaches both. -->

@@ -75,6 +75,7 @@ public sealed class World
     public SortedSet<Tutorial>? Tutorials { get; set; }
     /// Owned by Pools.
     internal Dictionary<TileId, IReadOnlyList<PoolDef>>? PoolCache;
+    internal readonly Dictionary<TileId, SmallGameMix?> SmallGameCache = [];
     /// Read by the food chain bench (IntakeSinkTests); null in play, never saved.
     internal IIntakeSink? Intake;
     /// Every event Journal.File passes, for the CLI's --dev record; null in play, never saved.

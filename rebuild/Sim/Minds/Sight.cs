@@ -119,5 +119,5 @@ sealed class SightView(TileId from, double budgetTiles, bool sees, bool iceSeaso
     public double BudgetTiles { get; } = budgetTiles;
     public IReadOnlyList<TileId> Tiles { get; } = tiles;
     public HashSet<TileId> Set { get; } = [.. tiles];
-    public List<TileId>? TreesOrWater;
+    public HashSet<TileId>? TreesOrWater;
 }

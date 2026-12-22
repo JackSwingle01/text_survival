@@ -74,14 +74,14 @@ internal sealed partial class Deciding
         var here = FromHere();
         var back = ToSite(site);
         if (!back.Reaches(Here)) return null;
-        double legHome = back.Minutes[Here], best = double.PositiveInfinity;
+        double legHome = back.MinutesTo(Here), best = double.PositiveInfinity;
         var offers = new List<(Leaf Leaf, double Travel, double PerUnit)>();
-        foreach (var (t, outMinutes) in here.Minutes.OrderBy(x => x.Value).ThenBy(x => x.Key))
+        foreach (var (t, outMinutes) in here.NearestFirst())
         {
             if ((outMinutes - legHome) / want >= best) break;
             if (View.RefusesSource(t, Here)) continue;
             double travel = t == site || plan.Leaves.Any(l => l.Tile == t) ? 0 : outMinutes + back.MinutesTo(t, outMinutes) - legHome;
-            foreach (var leaf in Offers(t, req, want, (int)outMinutes, site))
+            foreach (var leaf in Offers(t, req, want, outMinutes, site))
             {
                 if (!Fits(leaf, roomKg))
                 {
@@ -158,7 +158,7 @@ internal sealed partial class Deciding
                 StockPool s when (t != Here || Pools.HasStock(world, id, pack)) && s.Items.Any(x => req.AnyOf.Contains(x.Resource) && Pools.CanWork(x, pack)) => MaxStintMinutes,
                 _ => 0,
             };
-            if (minutes <= 0) continue;
+            if (minutes <= 0 || !Pools.MayGive(pools[i], req.AnyOf)) continue;
             var kg = Expected(id, req.Focus, minutes, startIn, seen);
             double units = req.AnyOf.Sum(r => kg.GetValueOrDefault(r) * req.PerKg(r)), wantedKg = req.AnyOf.Sum(r => kg.GetValueOrDefault(r));
             if (units <= 1e-6) continue;
