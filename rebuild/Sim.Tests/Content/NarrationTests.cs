@@ -15,8 +15,8 @@ public class NarrationTests
         Assert.Equal("You light a fire.", Narration.ForPlayer(w, new FireLit(0, new FireId(0), camp, P))!.Text);
         // A discrete resource by its count, a continuous one by its amount (#142).
         Assert.Equal("You add 2 birch branches to the fire.", Narration.ForPlayer(w, new FuelAdded(0, new FireId(0), camp, P, Resource.BirchBranch, 4, 2))!.Text);
-        Assert.Equal("You eat 0.5 kg berries.", Narration.ForPlayer(w, new Ate(0, P, camp, Resource.Berries, 0.5, 250))!.Text);
-        Assert.Equal("You eat 120 g berries.", Narration.ForPlayer(w, new Ate(0, P, camp, Resource.Berries, 0.12, 60))!.Text);
+        Assert.Equal("You eat 0.5 kg honey.", Narration.ForPlayer(w, new Ate(0, P, camp, Resource.Honey, 0.5, 1500))!.Text);
+        Assert.Equal("You eat 120 g honey.", Narration.ForPlayer(w, new Ate(0, P, camp, Resource.Honey, 0.12, 360))!.Text);
         Assert.Equal("You are shivering.", Narration.ForPlayer(w, new EffectStarted(0, P, camp, EffectKind.Shivering))!.Text);
         Assert.Equal("You are no longer wet.", Narration.ForPlayer(w, new EffectEnded(0, P, camp, EffectKind.Wet))!.Text);
         Assert.Equal(("You are thirsty.", Tone.Bad), Narration.ForPlayer(w, new DeprivationStarted(0, P, camp, Deprivation.Thirsty)) is { } t ? (t.Text, t.Tone) : default);

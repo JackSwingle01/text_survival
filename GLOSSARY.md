@@ -367,8 +367,8 @@ Anything a person can carry: a resource or gear.
 _Avoid_: thing, object, loot
 
 **Resource**:
-A carried material, either discrete, made of pieces, or continuous, one amount with one set
-of effects.
+A carried material, either discrete, made of pieces, as every solid is, or continuous, one amount with one set
+of effects, as what pours or spreads is: water, honey, tallow, resin and wax.
 _Avoid_: divisible, bulk, stackable
 
 **Stack**:
@@ -377,7 +377,7 @@ _Avoid_: pile, heap
 
 **Piece**:
 One unit of a discrete resource, with its own weight and its own effects: one cut can be spoiling while
-the next is fresh.
+the next is fresh, one handful of tinder wet while the next is dry.
 
 **Spoiling**:
 The effect food holds as it rots, 0 fresh to 1 fully spoiled, on each piece, each continuous stack and each

@@ -233,7 +233,7 @@ public class ConservationItemsTests
             var pit = new FireId(w.NextFireId++);
             w.Fires[pit] = new FireState { Tile = tile };
             var station = new StationState();
-            station.Working.Add(new Transformation { Recipe = "cook_meat", Input = Resource.RawMeat, InputKg = 0.8, SetBy = P });
+            station.Working.Add(new Transformation { Recipe = "cook_meat", Input = Resource.RawMeat, Put = TestKit.Of(Resource.RawMeat, 0.8), SetBy = P });
             Items.AddPiece(station.Ready, Resource.CookedMeat, 0.6);
             w.Stations[pit] = station;
         }

@@ -1,6 +1,8 @@
-Last modified: 2026-11-22
+Last modified: 2026-12-22
 
 # Resources are discrete or continuous
+
+Amended 2026-12-22: tinder and every other solid are discrete, by `2026-12-22-solids-stay-in-pieces.md`.
 
 Each resource is set in data as discrete or continuous. A discrete resource is counted in pieces, each
 with its own weight (logs, sticks, stones, bone, hides), and a piece is moved whole, never split. A

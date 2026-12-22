@@ -48,7 +48,7 @@ public static class Wetness
 
     /// Through its thickness, as cold does: by weight to the two thirds.
     public static double PaceFactor(Resource r, double kg) =>
-        Items.Resources[r].IsWood ? Math.Pow(kg / StickKg, -2.0 / 3) : 1;
+        Items.Resources[r].Wood ? Math.Pow(kg / StickKg, -2.0 / 3) : 1;
 
     public static ItemWater ItemNext(ItemWater water, StandingExposure e, int minutes, Resource r, double kg)
     {
@@ -73,6 +73,11 @@ public static class Wetness
         var effects = Items.MixedEffects(inv, r);
         return new(Survival.Effects.Severity(effects, EffectKind.Wet), Survival.Effects.Severity(effects, EffectKind.Frozen));
     }
+
+    public static ItemWater WaterOf(Piece p) => new(p.Severity(EffectKind.Wet), p.Severity(EffectKind.Frozen));
+
+    public static IEnumerable<Piece> DriestFirst(IEnumerable<Piece> pieces) =>
+        pieces.OrderBy(p => WaterOf(p).Stiff).ThenBy(p => WaterOf(p).WetLevel).ThenBy(p => WaterOf(p).FrozenLevel).ThenBy(p => p.Kg);
 
     public static bool TooWetToLight(double wet) => wet >= Def.TinderLightsBelowLevel;
 

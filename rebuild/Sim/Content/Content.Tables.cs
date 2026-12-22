@@ -196,7 +196,7 @@ public static partial class Content
         // Then references, shapes and ranges.
         problems.AddRange(LocationProblems(locations, loot, items.Gear, kinds, terrains, speciesRows));
         problems.AddRange(ItemProblems(items, resources, slots, packKg));
-        problems.AddRange(FireProblems(fuels, pits, fire.Deterrence));
+        problems.AddRange(FireProblems(resources, fuels, pits, fire.Deterrence));
         problems.AddRange(SpeciesProblems(species, speciesRows));
         problems.AddRange(DietProblems(diets, resources));
         problems.AddRange(EffectProblems(effectRows, effectFunctions, bodyFunctionMasks, coreTempMasks, fadeFactors, resources));
@@ -602,12 +602,12 @@ public static partial class Content
                 yield return $"{at}: a station-worked recipe with no input melts the tile's snow (Stations.FromSnow): it makes grams of Water, up to a capG of at least its g";
             yield break;
         }
-        else if (materials[0] is not { AnyOf.Count: 1 } m || (resources[m.AnyOf[0]].Discrete ? m.Count != 1 : m.Kg <= 0))
-            yield return $"{at}: a station-worked recipe's input is one piece of one discrete resource, or up to some grams of one continuous one";
+        else if (materials[0] is not { AnyOf.Count: 1 } m || (resources[m.AnyOf[0]].Discrete ? m.Count < 1 : m.Kg <= 0))
+            yield return $"{at}: a station-worked recipe's input is some pieces of one discrete resource, or up to some grams of one continuous one";
         if (materials.Count == 1 && materials[0] is { AnyOf.Count: 1 } inp
             && (row.Result.Resource is not Resource made || (resources[made].Discrete && !resources[inp.AnyOf[0]].Discrete)
-            || row.Result.Count != (resources[made].Discrete ? 1 : 0) || row.Result.SharePct is <= 0 or > 1 || row.Result.G != 0 || row.Result.Kg != 0))
-            yield return $"{at}: a station-worked recipe makes, as a sharePct (0-1] of its input, one piece of a discrete resource from a piece, an amount from an amount, or a share of its weight in a continuous one from a piece";
+            || row.Result.Count != (resources[made].Discrete ? inp.Count : 0) || row.Result.SharePct is <= 0 or > 1 || row.Result.G != 0 || row.Result.Kg != 0))
+            yield return $"{at}: a station-worked recipe makes, as a sharePct (0-1] of its input, a piece of a discrete resource from each piece, an amount from an amount, or a share of its weight in a continuous one from a piece";
     }
 
     /// An outcome never leaves a fraction of a piece: waste or saving on a discrete input is whole pieces, no
@@ -809,12 +809,13 @@ public static partial class Content
             yield return "items.json: two starting clothes on one slot";
     }
 
-    static IEnumerable<string> FireProblems(Dictionary<Resource, FuelProps> fuels, Dictionary<PitType, PitProps> pits, DeterrenceProps deterrence)
+    static IEnumerable<string> FireProblems(IReadOnlyDictionary<Resource, ResourceDef> resources, Dictionary<Resource, FuelProps> fuels, Dictionary<PitType, PitProps> pits, DeterrenceProps deterrence)
     {
         if (deterrence.FireFear < 0 || deterrence.TorchIntensityPct is < 0 or > 1 || deterrence.FullIntensityHeatF <= 0 || deterrence.FullWithinM <= 0)
             yield return "fire.json deterrence: out of range";
         foreach (var (r, p) in fuels)
         {
+            if (!resources[r].Discrete) yield return $"fire.json fuels {r}: fuel goes on a fire piece by piece, and {r} is continuous (items.json)";
             if (p.PeakTempF <= 0 || p.BurnRateKgPerHour <= 0 || p.MinFireTempF < 0) yield return $"fire.json fuels {r}: temperatures and burn rate";
             if (p.MinFireTempF >= p.PeakTempF) yield return $"fire.json fuels {r}: minFireTempF {p.MinFireTempF} is not below peakTempF {p.PeakTempF}";
             if (p.IgnitionBonusPct is < 0 or > 1) yield return $"fire.json fuels {r}: ignitionBonusPct {p.IgnitionBonusPct}";
@@ -1149,7 +1150,8 @@ public static partial class Content
     static string? ForageRefProblem(ForageRef r, IReadOnlyDictionary<string, ForageTable> forage) =>
         !forage.ContainsKey(r.Table) ? $"no forage table '{r.Table}'" : r.Density <= 0 ? $"forage density {r.Density}" : null;
 
-    /// Every table that yields a discrete resource yields whole pieces inside its kind's range.
+    /// Every table that yields a discrete resource yields no less than its least piece, and what comes at once and heavier than
+    /// its largest splits into pieces inside its range; felled wood and the starting pack are single pieces.
     static IEnumerable<string> PieceProblems(IReadOnlyDictionary<Resource, ResourceDef> resources, IReadOnlyDictionary<string, ForageTable> forage,
         IReadOnlyList<LocationDef> locations, DiscoveriesFile discoveries, IReadOnlyDictionary<string, IReadOnlyList<LootRoll>> loot, FellingFile felling,
         Dictionary<Resource, double> firewoodKg, Dictionary<Resource, IReadOnlyList<double>> packKg,
@@ -1158,24 +1160,26 @@ public static partial class Content
         IEnumerable<string> Range(string at, Resource r, double lo, double hi) =>
             resources[r] is { Discrete: true } d && (lo < d.MinPieceKg - 1e-9 || hi > d.MaxPieceKg + 1e-9)
                 ? [$"{at}: a piece of {r} at {lo}-{hi} kg is outside its range, {d.MinPieceKg}-{d.MaxPieceKg} kg (items.json)"] : [];
+        IEnumerable<string> Splits(string at, Resource r, double lo, double hi) =>
+            resources[r] is { Discrete: true } d && d.MaxPieceKg >= 2 * d.MinPieceKg ? Range(at, r, lo, Math.Min(hi, d.MaxPieceKg)) : Range(at, r, lo, hi);
         foreach (var (table, rows) in forage)
-            foreach (var i in rows.Items) foreach (var p in Range($"forage.json {table}", i.Resource, i.MinKg, i.MaxKg)) yield return p;
+            foreach (var i in rows.Items) foreach (var p in Splits($"forage.json {table}", i.Resource, i.MinKg, i.MaxKg)) yield return p;
         foreach (var l in locations)
             foreach (var f in l.All)
                 switch (f)
                 {
-                    case SiteForage fo: foreach (var i in fo.Items) foreach (var p in Range($"locations.json {l.Id} forage", i.Resource, i.MinKg, i.MaxKg)) yield return p; break;
-                    case SiteStock { Items: { } stock }: foreach (var i in stock) foreach (var p in Range($"locations.json {l.Id} {f.GetType().Name}", i.Resource, i.KgPerUnit, i.KgPerUnit)) yield return p; break;
+                    case SiteForage fo: foreach (var i in fo.Items) foreach (var p in Splits($"locations.json {l.Id} forage", i.Resource, i.MinKg, i.MaxKg)) yield return p; break;
+                    case SiteStock { Items: { } stock }: foreach (var i in stock) foreach (var p in Splits($"locations.json {l.Id} {f.GetType().Name}", i.Resource, i.KgPerUnit, i.KgPerUnit)) yield return p; break;
                 }
         IEnumerable<FindItem> Flat(IEnumerable<FindItem> items) => items.SelectMany(i => i.Shuffle is { } s ? Flat(s) : [i]);
         foreach (var (name, d) in discoveries.Finds.Concat(discoveries.Details))
             foreach (var i in Flat(d.Items ?? []))
                 foreach (var r in i.AnyOf ?? (i.Resource is Resource one ? [one] : []))
-                    foreach (var p in Range($"discoveries.json {name}", r, i.KgPerUnit, i.KgPerUnitMax ?? i.KgPerUnit)) yield return p;
+                    foreach (var p in Splits($"discoveries.json {name}", r, i.KgPerUnit, i.KgPerUnitMax ?? i.KgPerUnit)) yield return p;
         IEnumerable<LootRoll> Rolls(IEnumerable<LootRoll> rolls) => rolls.SelectMany(x => x.Of is { } of ? Rolls(of).Prepend(x) : [x]);
         foreach (var (name, rolls) in loot)
             foreach (var x in Rolls(rolls))
-                if (x.Resource is Resource r && x.Kg is [var lo, var hi]) foreach (var p in Range($"loot.json {name}", r, lo, hi)) yield return p;
+                if (x.Resource is Resource r && x.Kg is [var lo, var hi]) foreach (var p in Splits($"loot.json {name}", r, lo, hi)) yield return p;
         foreach (var (wood, kg) in firewoodKg) foreach (var p in Range("terrain.json felling firewoodKg", wood, kg * (1 - felling.FirewoodKgSpreadPct), kg * (1 + felling.FirewoodKgSpreadPct))) yield return p;
         foreach (var (r, pieces) in new[] { (Resource.Stick, felling.Sticks), (Resource.Tinder, felling.Tinder) })
             if (pieces.Kg is [var lo, var hi]) foreach (var p in Range($"terrain.json felling {r}", r, lo, hi)) yield return p;

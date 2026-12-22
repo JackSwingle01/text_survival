@@ -128,12 +128,22 @@ internal sealed partial class Deciding
     /// Who stands at a place it is not at is for its threat memory, not its plan.
     bool Barred(LocationFeature f) => f.Tile == Here ? Conditions.Blocked(world, Id, f) : Conditions.BlockedFromAfar(world, Id, f);
 
+    static ChosenPieces Driest(Inventory pile, Resource r, double kg)
+    {
+        var taken = new Inventory();
+        Items.Move(Items.CopyResources(pile), taken, r, kg, order: Wetness.DriestFirst);
+        return new([.. Items.PiecesOf(taken, r)]);
+    }
+
+    static ItemWater DriestWater(Inventory pile, Resource r) =>
+        Items.IsDiscrete(r) ? Wetness.WaterOf(Wetness.DriestFirst(Items.PiecesOf(pile, r)).FirstOrDefault()) : Wetness.WaterOf(pile, r);
+
     IEnumerable<Leaf> Offers(TileId t, Req req, double want, int startIn, TileId? site)
     {
         var seen = memory.Place(world, t);
         double unsure = t == Here ? 0 : Memories.PilePrecisionKg / 2;
         var pile = t == Here ? (PileHere is { } p1 ? Items.KgByResource(p1) : null) : seen?.Pile;
-        bool Soaked(Resource r) => req.Dry && !Wetness.TakesASpark(t == Here ? Wetness.WaterOf(PileHere!, r) : new(seen?.PileWet?.GetValueOrDefault(r) ?? 0));
+        bool Soaked(Resource r) => req.Dry && !Wetness.TakesASpark(t == Here ? DriestWater(PileHere!, r) : new(seen?.PileWet?.GetValueOrDefault(r) ?? 0));
         if (t != site && pile != null && !(LocationFeatures.PileAt(world, t) is { } heap && Barred(heap)))
             foreach (var r in req.AnyOf.Where(r => pile.GetValueOrDefault(r) - unsure > DustKg && !Soaked(r) && !Failed(Via.PickUp, t, (int)r)))
             {
@@ -248,7 +258,8 @@ internal sealed partial class Deciding
     /// A full pack (room for less than dust) makes room first, by MakeRoom's rule.
     Next? Take(Resource r, double kg, IEnumerable<Resource> wanted)
     {
-        if (Pick<PickUp>(p => p.Resource == r && p.From == null, p => p with { Kg = kg }) is not var (take, refused)) return null;
+        var pieces = Fire.IsTinder(r) && PileHere is { } from ? Driest(from, r, kg) : null;
+        if (Pick<PickUp>(p => p.Resource == r && p.From == null, p => p with { Kg = kg, Pieces = pieces }) is not var (take, refused)) return null;
         if (Items.InContainers(r) && PileHere is { } pile && MixesStagnant(pile))
             return refused == null || refused.Missing is MissingState { Lack: Lack.WaterRoomKg } ? PourStagnantFor(pile) : null;
         return WantsRoom(r, refused) switch

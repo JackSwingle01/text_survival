@@ -35,7 +35,7 @@ public class SnareTests
         pack.Gear.Add(Items.Make("flint_knife"));
         TestKit.GivePieces(pack, Resource.Stick, 1);
         if (binding == Resource.Sinew) TestKit.GivePieces(pack, Resource.Sinew, 1);
-        else TestKit.Give(pack, Resource.PlantFiber, 0.03);
+        else TestKit.GivePieces(pack, Resource.PlantFiber, 1);
         var step = Sim.Step(w, new Make(P, kind), Verbs.UntilDoneMinutes);
         Assert.Equal(kind, Assert.Single(step.Events.OfType<Made>()).Recipe);
         Assert.Equal(minutes, step.MinutesElapsed);

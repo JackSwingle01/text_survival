@@ -54,10 +54,10 @@ public class DraughtTests
         var w = MakeTests.Noon(out var pack, tempC: 20);
         var body = w.Agent(P).Body;
         Effects.Set(body, EffectKind.Pain, 0.9);
-        TestKit.Give(pack, Resource.WillowBark, 0.1);
+        TestKit.GivePieces(pack, Resource.WillowBark, 2);
         var verb = Drink(w, Resource.WillowBark);
         Assert.StartsWith("Chew", verb.Label);
-        Assert.Equal(0.07, Items.Have(pack, Resource.WillowBark), 9);
+        Assert.Equal(1, Items.Count(pack, Resource.WillowBark));
         Assert.Equal("eased for 3 h at 50%", Names.Remedy(verb.Remedy!));
         Sim.Step(w, new Wait(P), 3 * 60 - 10);
         Assert.Equal(0.5, Effects.Severity(body, EffectKind.Eased));

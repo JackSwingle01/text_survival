@@ -392,7 +392,7 @@ public static class Making
     {
         if (!r.Requires.Contains(Requirement.DryMaterials)) return null;
         var wet = Draws(from, r, prefer)
-            .SelectMany(d => d.Pieces?.Select(p => new ItemWater(p.Severity(EffectKind.Wet), p.Severity(EffectKind.Frozen))) ?? [Wetness.WaterOf(d.Store, d.Resource)], (d, water) => (d.Resource, Wet: water.WetLevel, water.Stiff, water.FrozenLevel))
+            .SelectMany(d => d.Pieces?.Select(Wetness.WaterOf) ?? [Wetness.WaterOf(d.Store, d.Resource)], (d, water) => (d.Resource, Wet: water.WetLevel, water.Stiff, water.FrozenLevel))
             .FirstOrDefault(x => x.Stiff || Wetness.TooWetToWork(x.Wet));
         if (wet.Stiff) return new($"the {Names.Of(wet.Resource)} is frozen stiff: thaw it", new MissingState(Lack.DryMaterial, ItemEffects.Freezing.StiffFromLevel, wet.FrozenLevel));
         return wet.Wet > 0
@@ -590,7 +590,7 @@ public static class Making
                 if (discrete)
                 {
                     int used = usedPieces.GetValueOrDefault((store, res));
-                    var pieces = Items.PiecesOf(store, res).Skip(used).Take(left).ToList();
+                    var pieces = Wetness.DriestFirst(Items.PiecesOf(store, res)).Skip(used).Take(left).ToList();
                     if (pieces.Count == 0) continue;
                     usedPieces[(store, res)] = used + pieces.Count;
                     left -= pieces.Count;
@@ -615,7 +615,7 @@ public static class Making
         foreach (var d in Draws(from, r, prefer))
             if (d.FromPile)
                 Items.TakeFrom(world, agent.Id, null, d.Resource, d.Kg, events, into, chosen: d.Pieces is { } pieces ? new ChosenPieces(pieces) : null);
-            else if (d.Pieces is { } pieces) Items.MovePieces(d.Store, into, d.Resource, pieces.Count);
+            else if (d.Pieces is { } pieces) Items.Move(d.Store, into, d.Resource, d.Kg, chosen: new ChosenPieces(pieces));
             else
             {
                 double took = Items.Take(d.Store, d.Resource, d.Kg, out var effects);

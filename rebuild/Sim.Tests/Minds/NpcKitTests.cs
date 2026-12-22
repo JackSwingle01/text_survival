@@ -8,7 +8,7 @@ public class NpcKitTests(ITestOutputHelper output)
 {
     /// A bare world with only the NPC, at camp by day, its pack emptied, the camp's water and food stores full, and one place it
     /// knows of to fetch from.
-    static (World World, Agent Npc, TileId Camp) Alone(PoolDef source)
+    internal static (World World, Agent Npc, TileId Camp) Alone(PoolDef source)
     {
         var w = ConservationWorlds.Bare(0);
         w.Agents.Remove(AgentId.Player);
@@ -29,7 +29,7 @@ public class NpcKitTests(ITestOutputHelper output)
         return (w, npc, camp);
     }
 
-    static ForagePool Sticks => new("forage", 1.0, [new(Resource.Stick, 1, 0.1, 0.5)]);
+    internal static ForagePool Sticks => new("forage", 1.0, [new(Resource.Stick, 1, 0.1, 0.5)]);
 
     static void Give(Agent npc, params string[] gear) => MindOf(npc).Pack.Gear.AddRange(gear.Select(k => Items.Make(k)));
 
@@ -42,6 +42,8 @@ public class NpcKitTests(ITestOutputHelper output)
         Assert.NotEqual(camp, npc.Tile);
         return log;
     }
+
+    static double HandfulKcal(Resource r) => Items.Resources[r].MaxPieceKg * Items.Resources[r].KcalPerKg;
 
     static double Kcal(Inventory inv) => Items.KgByResource(inv).Sum(x => x.Value * Items.Resources[x.Key].KcalPerKg);
 
@@ -63,7 +65,7 @@ public class NpcKitTests(ITestOutputHelper output)
         Assert.Equal(["fire_striker", "flint_knife", "flint_tipped_spear"], pack.Gear.Select(g => g.Kind).Order());
         Assert.Equal(["hand_drill", "staff"], pile.Gear.Select(g => g.Kind).Order());
         Assert.InRange(Items.Have(pack, Resource.Water), 0, 1.5 + 1e-9);
-        Assert.InRange(Kcal(pack), 0, 500 + 1e-6);
+        Assert.InRange(Kcal(pack), 0, 500 + HandfulKcal(Resource.Berries)); // whole handfuls: the last may run over
         Assert.True(Items.Have(pack, Resource.Nuts) > 0, "the densest food is the kit's");
         Assert.Equal(5 * Verbs.TinderKg, Items.Have(pack, Resource.Tinder), 6);
         Assert.Equal(0, Items.Have(pack, Resource.Stick));
@@ -119,7 +121,7 @@ public class NpcKitTests(ITestOutputHelper output)
         output.WriteLine(string.Join("\n", log.Where(e => e is PutOnPile or PickedUp or Moved or NeedDropped)));
         Assert.Contains(log, e => e is PutOnPile { Resource: Resource.Berries } p && p.Tile == pileAt);
         Assert.Contains(log, e => e is PickedUp { Resource: Resource.Stick });
-        Assert.Equal(500, Items.Have(pack, Resource.Berries) * Items.Resources[Resource.Berries].KcalPerKg, 1);
+        Assert.InRange(Items.Have(pack, Resource.Berries) * Items.Resources[Resource.Berries].KcalPerKg, 500 - 1e-6, 500 + HandfulKcal(Resource.Berries));
     }
 
     /// The make-room detour: setting out for sticks on a pile, its pack is full by the time it gets there. A make-room step goes

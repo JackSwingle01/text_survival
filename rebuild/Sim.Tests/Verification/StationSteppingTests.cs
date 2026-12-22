@@ -58,7 +58,7 @@ public class StationSteppingTests
         if (s.PineKg > 0.01) f.UnburnedKg[Resource.PineFirewood] = s.PineKg;
         w.Fires[new FireId(w.NextFireId++)] = f;
         var rack = Stations.Build(w, camp);
-        Items.Add(Items.Pack(w, P), Resource.Berries, 0.5);
+        TestKit.Give(Items.Pack(w, P), Resource.Berries, 0.5);
         Assert.Equal(1, Sim.Step(w, new PutOn(P, "dry_berries", rack), 1).MinutesElapsed);
         if (!reference && !s.Present) w.Agent(P).Tile = Map.Step(Map.Step(Map.Step(camp, Direction.West), Direction.West), Direction.West);
 

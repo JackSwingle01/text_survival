@@ -67,7 +67,7 @@ public class HaulReportTests
     }
 
     /// Every food row gives FoodFactor times its pre-#152 kg an hour: the one factor that feeds the day. Its finds
-    /// come more often and smaller since #1078, each find's bounds shrinking by what its abundance grew.
+    /// come more often and smaller since #1078, each find's middle shrinking by what its abundance grew.
     const double FoodFactor = 2.16;
 
     [Fact]
@@ -85,8 +85,7 @@ public class HaulReportTests
             {
                 var old = before[where].Single(i => i.Resource == item.Resource);
                 Assert.True(item.Abundance > old.Abundance, $"{where} {item.Resource}: finds no more often than before");
-                Assert.Equal(old.Abundance * old.MinKg * FoodFactor, item.Abundance * item.MinKg, 5);
-                Assert.Equal(old.Abundance * old.MaxKg * FoodFactor, item.Abundance * item.MaxKg, 5);
+                Assert.Equal(old.Abundance * (old.MinKg + old.MaxKg) * FoodFactor, item.Abundance * (item.MinKg + item.MaxKg), 4);
                 food++;
             }
         Assert.True(food > 0);
@@ -103,7 +102,8 @@ public class HaulReportTests
     }
 }
 
-/// The forage tables and site rows as they were before #152 (Fixtures/forage-before-152, copied from main then).
+/// The forage tables and site rows as they were before #152 (Fixtures/forage-before-152, copied from main then,
+/// each row's least find raised to a whole piece at the same yield).
 /// Dropped once the animals are retuned to the new forage.
 static class BeforeTables
 {

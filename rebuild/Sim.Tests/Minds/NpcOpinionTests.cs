@@ -25,12 +25,17 @@ public class NpcOpinionTests
         var camp = Map.Of(w).Camp;
         var companion = Assert.Single(w.Agents.Values, a => TestKit.IsNpc(a));
         double takenFromCampKg = 0;
+        var litWhileHeld = new HashSet<TileId>(); // kept going there after the threat has gone
         for (int m = 0; m < 24 * 60 && Sim.IsAlive(companion); m++)
         {
             foreach (var e in Sim.Advance(w, 1))
             {
-                if (e is FireLit lit) Assert.True(lit.Tile == camp || MindOf(companion).Plan?.Goal == Goal.Food || CampHeld(companion, camp),
-                    $"minute {w.Minute}: a fire lit at {lit.Tile}, off camp, on no food plan, the camp free of threats");
+                if (e is FireLit lit)
+                {
+                    if (CampHeld(companion, camp)) litWhileHeld.Add(lit.Tile);
+                    Assert.True(lit.Tile == camp || MindOf(companion).Plan?.Goal == Goal.Food || litWhileHeld.Contains(lit.Tile),
+                        $"minute {w.Minute}: a fire lit at {lit.Tile}, off camp, on no food plan, the camp free of threats");
+                }
                 if (e.Tile != camp) continue;
                 if (e is PickedUp up && up.Who == companion.Id && Firewood.Contains(up.Resource)) takenFromCampKg += up.Kg;
                 if (e is PutOnPile down && down.Who == companion.Id && Firewood.Contains(down.Resource)) takenFromCampKg = Math.Max(0, takenFromCampKg - down.Kg);
