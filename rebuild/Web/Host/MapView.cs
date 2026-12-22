@@ -177,7 +177,8 @@ static class MapView
                 SignKind.Grazed => u with { Grazed = Math.Max(u.Grazed, l) },
                 SignKind.Felled => u with { Felled = Math.Max(u.Felled, l) },
                 SignKind.Picked => u with { Picked = Math.Max(u.Picked, l) },
-                _ => u,
+                SignKind.Body or SignKind.Carcass or SignKind.Pile or SignKind.FirePit or SignKind.Shelter or SignKind.Prints or SignKind.Trail
+                    or SignKind.Bones or SignKind.Trodden or SignKind.Bedding or SignKind.Grave => u,
             };
         }
         return u;
