@@ -20,6 +20,7 @@ import {
   packFill,
 } from './body-fx.js';
 import { createSky } from './sky.js';
+import { createDarkness, flamesSeen, POOL_RADIUS_TILES } from './darkness.js';
 import { deathAt, beatsIn, washOf } from './death.js';
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -62,7 +63,8 @@ export function createMap(canvas, state, { onHover, onClick, onBody = () => {} }
     blink = createBlink(),
     sleep = createSleep(),
     bob = createBob();
-  const sky = createSky();
+  const sky = createSky(),
+    darkness = createDarkness();
   // A death: where the walker stood when it came, and how many ms into it the last frame was.
   let heldAt = null,
     dyingBeforeMs = 0;
@@ -88,12 +90,15 @@ export function createMap(canvas, state, { onHover, onClick, onBody = () => {} }
     ctx.imageSmoothingEnabled = false;
     ctx.drawImage(im, px, py, size, size);
     ctx.globalAlpha = 1;
+    darkness.icon(im, px, py, size);
   };
   function label(text, px, py, color = '#eadfc8') {
     ctx.font = '600 15px "Barlow Semi Condensed", "Arial Narrow", sans-serif';
-    const w = ctx.measureText(text).width + 10;
+    const w = ctx.measureText(text).width + 10,
+      plate = [Math.round(px - w / 2), Math.round(py - 10), Math.round(w), 20];
     ctx.fillStyle = 'rgba(22,17,13,.88)';
-    ctx.fillRect(Math.round(px - w / 2), Math.round(py - 10), Math.round(w), 20);
+    ctx.fillRect(...plate);
+    darkness.box(...plate);
     ctx.fillStyle = color;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
@@ -115,8 +120,13 @@ export function createMap(canvas, state, { onHover, onClick, onBody = () => {} }
       [px, py + TS, 1, -1],
       [px + TS, py + TS, -1, -1],
     ]) {
-      ctx.fillRect(sx > 0 ? a : a - L, sy > 0 ? b : b - k, L, k);
-      ctx.fillRect(sx > 0 ? a : a - k, sy > 0 ? b : b - L, k, L);
+      for (const bar of [
+        [sx > 0 ? a : a - L, sy > 0 ? b : b - k, L, k],
+        [sx > 0 ? a : a - k, sy > 0 ? b : b - L, k, L],
+      ]) {
+        ctx.fillRect(...bar);
+        darkness.box(...bar);
+      }
     }
   }
 
@@ -130,7 +140,7 @@ export function createMap(canvas, state, { onHover, onClick, onBody = () => {} }
     const r = canvas.getBoundingClientRect(),
       w = r.width,
       h = r.height;
-    if (!v || canvas.hidden || w === 0) return;
+    if (!v || canvas.hidden || w === 0 || h === 0) return;
     const m = v.map,
       W = m.width,
       H = m.height;
@@ -205,6 +215,11 @@ export function createMap(canvas, state, { onHover, onClick, onBody = () => {} }
     // A blow shakes the world's drawing only: the camera, and what a tap picks, stay where they are.
     const jolt = shake.at(now, reduce);
     ctx.translate(jolt.x / z, jolt.y / z);
+    // the light, eased across the minutes a verb plays
+    const light = sky.at(v.clock, v.minute, S.displayMinute);
+    darkness.begin(ctx, light.night);
+    for (const { x, y } of flamesSeen(v, pos, inSight))
+      darkness.pool(ox + (x + 0.5) * TS, oy + (y + 0.5) * TS, POOL_RADIUS_TILES * TS);
 
     // ground: only what is known is drawn at all
     ground.see(m);
@@ -212,6 +227,7 @@ export function createMap(canvas, state, { onHover, onClick, onBody = () => {} }
     for (let y = y0; y <= y1; y++)
       for (let x = x0; x <= x1; x++) {
         const [px, py] = at(x, y);
+        if (!inSight(x, y)) darkness.outOfSight(px, py, TS);
         if (!known(x, y)) {
           ctx.fillStyle = 'rgba(13,18,22,.96)';
           ctx.fillRect(px, py, TS, TS);
@@ -320,13 +336,8 @@ export function createMap(canvas, state, { onHover, onClick, onBody = () => {} }
       brackets(px, py, '#eadfc8');
     }
 
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); // the light, the snow and the vignette cover the canvas, not the world
-    // the light, eased across the minutes a verb plays
-    const light = sky.at(v.clock, v.minute, S.displayMinute);
-    if (light.night > 0) {
-      ctx.fillStyle = `rgba(14,22,40,${light.night})`;
-      ctx.fillRect(0, 0, w, h);
-    }
+    darkness.lay(ctx);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); // the tints, the snow and the vignette cover the canvas, not the world
     if (light.dusk > 0) {
       ctx.fillStyle = `rgba(140,80,50,${light.dusk})`;
       ctx.fillRect(0, 0, w, h);

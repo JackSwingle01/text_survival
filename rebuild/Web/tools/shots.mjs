@@ -89,6 +89,26 @@ const ASLEEP_DARK = `(async () => {
   return true;
 })()`;
 
+/** At night, bare ground in sight is over twice as bright as the same terrain only remembered, each averaged over its
+ *  tiles with nothing drawn on them. The page logs both. */
+const NIGHT_SPARES_SIGHT = `(() => {
+  const { S, map } = window.ui, m = S.view.map, c = document.getElementById('world'), k = c.width / c.getBoundingClientRect().width;
+  const taken = new Set([S.view.place, ...m.places, ...m.sightings, ...m.named].flatMap(p => [p.x + ',' + p.y, p.x + ',' + (p.y + 1), p.x + ',' + (p.y - 1)]));
+  const sums = { seen: [0, 0, 0, 0], remembered: [0, 0, 0, 0] };
+  for (let y = 0; y < m.height; y++) for (let x = 0; x < m.width; x++) {
+    if (m.known[y * m.width + x] !== 'F' || taken.has(x + ',' + y)) continue;
+    const at = map.screenOf(x, y), sum = sums[map.inSight(x, y) ? 'seen' : 'remembered'];
+    if (at.x < 0 || at.y < 0 || (at.x + at.size) * k > c.width || (at.y + at.size) * k > c.height) continue;
+    const d = c.getContext('2d').getImageData(at.x * k, at.y * k, at.size * k, at.size * k).data;
+    for (let i = 0; i < d.length; i += 4) { for (let j = 0; j < 3; j++) sum[j] += d[i + j]; sum[3]++; }
+  }
+  const [seen, remembered] = Object.values(sums).map(([r, g, b, n]) => { if (!n) throw new Error('no bare forest tile to read'); return [r / n, g / n, b / n]; });
+  const luma = ([r, g, b]) => 0.2126 * r + 0.7152 * g + 0.0722 * b, words = rgb => 'rgb(' + rgb.map(Math.round) + '), luma ' + luma(rgb).toFixed(1);
+  console.log('forest in sight ' + words(seen) + '; remembered ' + words(remembered));
+  if (luma(seen) < 2 * luma(remembered)) throw new Error('at night a tile in sight is hardly brighter than a remembered one: ' + words(seen) + ' to ' + words(remembered));
+  return true;
+})()`;
+
 /** On a phone, the page fits the screen: it never scrolls; every verb is in the window or in a
  *  scroller of its own that brings it there; the sheet buttons are in the window with no scrolling; and an
  *  open drawer leaves a third of the map uncovered by it and the status strip. Returns the problems. */
@@ -604,6 +624,8 @@ const STATES = {
   winter: { scenario: 'winter', steps: [] },
   dusk: { scenario: 'dusk', steps: [] },
   nightfire: { scenario: 'nightfire', steps: [] },
+  night: { scenario: 'freezing', steps: [NIGHT_SPARES_SIGHT] },
+  torchlight: { scenario: 'torchlight', steps: [] },
   // The desktop's left panels after a wait, so the trend arrows have two samples to read, #1054: warming by
   // a fire, cooling on a winter night with no fire, waited long enough for the clothing's store to give out, a fire with minutes left, and a shallow and a deep cut.
   'panels-warming': { scenario: 'warming', steps: [WAITED()] },
@@ -1591,6 +1613,16 @@ const SCENES = [
       ['close the wash', ['press?', X]],
     ],
   },
+  // The light going and gone, with no fire: the map looked over in the dark.
+  ...['dusk', 'freezing'].map((scene) => ({
+    scene,
+    steps: [
+      ['sit still', ['pause', 3000]],
+      ['tap the tile beside', ['tile', 1]],
+      ['zoom in', ['zoom', 1]],
+      ['drag the map', ['drag', 60, 30]],
+    ],
+  })),
   {
     scene: 'fight',
     steps: [
