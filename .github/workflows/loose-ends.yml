@@ -139,7 +139,7 @@ jobs:
       - name: Sweep
         id: sweep
         if: steps.prs.outputs.prs != ''
-        uses: anthropics/claude-code-action@d305b0f28abc435c6c13fb5a49abec683fbfc74f # v1, 2026-11-20
+        uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1, 2026-11-20
         env:
           CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: "1"
         with:
@@ -168,7 +168,7 @@ jobs:
             item count per class; for nothing_open, the PRs read and, in a few words each, why their
             candidates were dropped.
           claude_args: >-
-            --model claude-sonnet-5-5
+            --model claude-sonnet-5-6
             --allowedTools "Read,Glob,Grep,Skill,Agent,Task,Write,Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh issue view:*),Bash(gh run list:*),Bash(gh run view:*),Bash(git log:*),Bash(git show:*),Bash(git diff:*),Bash(git grep:*),Bash(cat:*),Bash(ls:*),Bash(grep:*)"
             --json-schema '{"type":"object","additionalProperties":false,
             "required":["outcome","note"],

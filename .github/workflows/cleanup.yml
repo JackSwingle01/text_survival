@@ -119,7 +119,7 @@ jobs:
         id: probe
         if: steps.gate.outputs.go == 'true'
         continue-on-error: true
-        uses: anthropics/claude-code-action@d305b0f28abc435c6c13fb5a49abec683fbfc74f # v1, 2026-11-20
+        uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1, 2026-11-20
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           allowed_bots: github-actions
@@ -184,7 +184,7 @@ jobs:
         if: steps.headroom.outputs.headroom == 'true'
         continue-on-error: true
         timeout-minutes: 200
-        uses: anthropics/claude-code-action@d305b0f28abc435c6c13fb5a49abec683fbfc74f # v1, 2026-11-20
+        uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1, 2026-11-20
         env:
           CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: "1"
           BASH_MAX_TIMEOUT_MS: "3600000"
@@ -253,7 +253,7 @@ jobs:
             Answer through the structured output. `concept` is the PR's or the issue's one concept, or why
             there is none; `class` is the proof's class.
           claude_args: >-
-            --model claude-opus-5-5
+            --model claude-opus-5-6
             --allowedTools "Bash,Read,Write,Edit,MultiEdit,Glob,Grep,TodoWrite,Skill"
             --json-schema '{"type":"object","additionalProperties":false,
             "required":["outcome","concept","class"],
