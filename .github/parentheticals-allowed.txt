@@ -292,7 +292,7 @@
 2 rebuild/Sim/Things/Remains.cs
 12 rebuild/Sim/Things/SmallGame.cs
 6 rebuild/Sim/Things/Snares.cs
-15 rebuild/Tools/SimReplay/README.md
+14 rebuild/Tools/SimReplay/README.md
 1 rebuild/Tools/SonarConfig/SonarConfig.cs
 1 rebuild/Tools/Tune.Tests/ProgressTests.cs
 1 rebuild/Tools/Tune.Tests/RunTests.cs
