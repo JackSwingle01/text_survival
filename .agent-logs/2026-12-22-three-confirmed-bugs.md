@@ -10,3 +10,4 @@ Revised: `Decision.Dropped` would be a second copy of what the mind now saves �
 Revised: every enum switch in Host already named its values but four → CS8509 is an error for all of Host, and `EnumCatchAllTests` reads Host too, with no new exception
 Follow-up: the CLI's `look` prints a person's Wants, Camp and Plan as raw `SheetEntryDto { ... }` records
 Follow-up: `LiveView` reads `Mind.LastDecision`, still not saved, so the dev live view says "undecided" after a load until the agent next decides
+Revised: #1148 merged first with the two gift lines and their test → kept its wording and test; this PR removes only the catch-alls and turns the build check on

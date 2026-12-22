@@ -121,7 +121,6 @@ static class TileSheet
         // Whose it is is learned only by one who knew them, as their body's is.
         SignKind.Grave => new(new("ui/burial", "Grave"), [new("ui/clock", "Dug", null, sign.MadeMinute)]),
         SignKind.Felled => new(new("forest", "Felled trees"), [new("ui/inspect", "Stumps", sign.Stumps!.Value.ToString(System.Globalization.CultureInfo.InvariantCulture))]),
-        _ => throw new ArgumentOutOfRangeException(nameof(sign), sign.Kind, null),
     };
 
     /// A pile by its weight, in four parts that are always there, so the sheet keeps its height as its goods change: its food by
@@ -203,7 +202,6 @@ static class TileSheet
             OpinionCause.GaveWhatINeeded => ("ui/give", $"You gave {p.Them} what was needed"),
             OpinionCause.GaveMe => ("ui/give", $"You gave {p.Them} something"),
             OpinionCause.TimeTogether => throw new ArgumentOutOfRangeException(nameof(c), c.What, "time together is never kept as a cause"),
-            _ => throw new ArgumentOutOfRangeException(nameof(c), c.What, null),
         };
         return new(icon, line, null, c.Minute);
     }
@@ -222,7 +220,6 @@ static class TileSheet
         SnareFound.Empty => "Empty",
         SnareFound.Catch => "Took a catch",
         SnareFound.Broken => $"Broken by {Names.A(Names.Of(seen.By ?? throw new ArgumentException("a broken snare is remembered with its breaker", nameof(seen))))}",
-        _ => throw new ArgumentOutOfRangeException(nameof(seen), seen.Found, null),
     };
 
     static List<SheetEntryDto> Forage(TileMemory? mem, bool underfoot)

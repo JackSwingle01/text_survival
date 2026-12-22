@@ -306,7 +306,6 @@ public sealed class GameHost
         ChangeKind.Pile => "ui/storage",
         ChangeKind.Carcass => "carcass",
         ChangeKind.Shelter => "shelter",
-        _ => throw new ArgumentOutOfRangeException(nameof(c), c.Kind, null),
     };
 
     // ---- the view ----

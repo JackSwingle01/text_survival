@@ -1,4 +1,4 @@
-Last modified: 2026-12-15
+Last modified: 2026-12-22
 
 # Ratchets
 
@@ -76,7 +76,7 @@ Where every named value already has an arm without `when` (the catch-all only th
 the enum's names), delete the catch-all. Change no other arm. Behaviour is
 unchanged for every named value; the only difference is that a value outside the enum's names now
 throws `SwitchExpressionException`, which is accepted (`rebuild/Sim/Sim.csproj` keeps CS8524 quiet for
-this reason). The build proves every named value is covered (CS8509 is an error in Sim; CS8510 flags a
+this reason). The build proves every named value is covered (CS8509 is an error in Sim and the web host; CS8510 flags a
 value listed twice). `EnumSwitches_HaveNoCatchAllArm` passes
 (`dotnet test rebuild/Sim.Tests -c Release --filter "FullyQualifiedName~EnumCatchAllTests"`), and the
 fast suite (`dotnet test rebuild/Sim.Tests -c Release --filter "Category!=Slow&Category!=LongRun"`)
