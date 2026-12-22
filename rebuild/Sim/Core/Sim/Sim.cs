@@ -2,56 +2,46 @@ using System.Text.Json.Serialization;
 
 namespace Survival;
 
-/// How a step ended. Refused: no time passed.
+/// How a step ended. Finished: the activity ran its course, its minutes run out or its aim met.
+/// Refused: it could not start, or a fight round's action the fight had moved past, and no time
+/// passed. Interrupted: something stopped it short.
 public enum StepOutcome { Finished, Refused, Interrupted }
 
-/// What one Sim.Step did. Reason is null only for a step that finished by running the minutes it was given.
+/// What one Sim.Step did. Reason is the stop in the system's own words, for display, whatever the
+/// outcome: null only for a step that finished by running the minutes it was given.
+/// Work: the step's work session, ended or held, for a screen that shows what it turned up.
+/// Stop: why the activity stopped, when it ran; a refusal has none.
 public sealed record StepResult(List<WorldEvent> Events, int MinutesElapsed, StepOutcome Outcome, string? Reason, WorkSession? Work = null, StopReason? Stop = null);
 
-/// An activity under way. Saved on the agent, so a load resumes it mid-way.
-public sealed class Doing
-{
-    /// The activity, when it is not work: a work session carries its own, and one record held in
-    /// two places would load as two.
-    public Activity? Plain { get; init; }
-    public WorkSession? Work { get; init; }
-    [JsonIgnore] public Activity Activity => Work?.Activity ?? Plain!;
-    public required int MinutesLeft { get; set; }
-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int Lived { get; set; }
-    public StopReason? Acted { get; init; }
-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool Held { get; set; }
-    /// The activity's declaration, looked up once: Live reads it every minute.
-    [JsonIgnore] internal ActivityDef Def => _def ??= Activities.Of(Activity);
-    ActivityDef? _def;
-}
-
-/// A non-player agent's mind turned an activity down this minute; it waits a minute and decides again.
-public sealed record PlanRefused(long Minute, AgentId Who, TileId Tile, string Activity, string Reason) : WorldEvent(Minute, Tile);
-
-/// An NPC's mind passed over a goal at Need or Critical, and why. Not filed in tile journals, so never saved.
+/// An NPC's mind passed over a goal at Need or Critical, and why: what it lacks and cannot look for, what makes it
+/// impossible, or what it chose first. Not filed in tile journals, so never saved.
 public sealed record NeedDropped(long Minute, AgentId Who, TileId Tile,
     Goal Goal,
     [property: JsonConverter(typeof(JsonStringEnumConverter<Priority>))] Priority Priority, string Reason) : WorldEvent(Minute, Tile);
 
-/// An NPC's pursuit of a goal at Need or Critical gave no step and no reason: a hole in the mind. Not filed, so never saved.
+/// An NPC's pursuit of a goal at Need or Critical gave no step, named nothing it lacks, and gave no reason it is
+/// impossible: a hole in the mind. It explores instead. Plan is the plan it held. Not filed, so never saved.
 public sealed record NeedStuck(long Minute, AgentId Who, TileId Tile,
     Goal Goal,
     [property: JsonConverter(typeof(JsonStringEnumConverter<Priority>))] Priority Priority, Plan? Plan) : WorldEvent(Minute, Tile);
 
+/// A person's asked goal met, and let go: its store at its line, its kills home, its build up, or its ground all seen. Not filed.
 public sealed record GoalMet(long Minute, AgentId Who, TileId Tile, Goal Goal) : WorldEvent(Minute, Tile);
 
 public static class Sim
 {
-    /// A refused activity returns at once. Every minute it lives, every other agent lives too, so the world moves
-    /// with the clock however the caller chunks its steps.
-    /// more: the caller will step this activity again, so work is held, not ended: one search and one tally however it is cut.
+    /// Runs an activity minute by minute until done or interrupted. A refused activity returns at
+    /// once: no time passes. Every minute it lives, every other agent with a mind of its own lives
+    /// that minute too, so the world moves with the clock however the caller chunks its steps.
+    /// more: the caller will step this same activity again, so work is held at the end of the minutes rather than
+    /// ended: one search and one tally however many steps the activity is cut into. Finish ends it.
     public static StepResult Step(World world, Activity activity, int minutes, bool more = false)
     {
         if (minutes <= 0) throw new ArgumentOutOfRangeException(nameof(minutes), minutes, "Step needs at least one minute");
         var agent = world.Agent(activity.Who);
         if (!IsAlive(agent)) throw new InvalidOperationException($"{agent.Id} is dead and cannot act");
         var events = new List<WorldEvent>();
-        int filed = 0;
+        int filed = 0; // how far into events the tile journals have read
         WorkSession? work = null;
         StepResult Result(int elapsed, StepOutcome outcome, string? reason)
         {
@@ -474,71 +464,6 @@ public static class Sim
     }
 }
 
-/// The air a person feels, and what makes it: "Air" first, then each term that moves it; they add up to FeltF.
+/// The air a person feels, and what makes it. Terms: "Air" first, then each term that
+/// moves it; they add up to FeltF.
 public sealed record Feeling(double FeltF, IReadOnlyList<(string Factor, double DeltaF)> Terms, Exposure Exposure);
-
-/// Runs once for each minute the world lives, after the clock moves, whoever's step is living it, so a save and load between steps give the same world.
-public static class Scheduler
-{
-    public static void Minute(World world, AgentId? actor, List<WorldEvent> events)
-    {
-        // Settled on the clock before anyone lives the minute, so every way of stepping the world agrees.
-        Shelters.Melt(world, events);
-        var wentOut = Fire.Minute(world, events);
-        Stations.Minute(world, wentOut, events);
-        ItemEffects.Minute(world);
-        Remains.Minute(world);
-        Remains.Hour(world);
-        Population.Renew(world, events);
-        Snares.Minute(world, events);
-        Tracks.RecordActivity(world);
-        if (world.Minute % Opinion.LookEveryMinutes == 0)
-        {
-            Opinion.Look(world);
-            Travelling.EndWhereBroken(world);
-        }
-        foreach (var id in world.Agents.Keys.ToList())
-        {
-            if (id == actor || !world.Agents.TryGetValue(id, out var agent) || agent.Mind.FromInput) continue;
-            if (Sim.LivesTheFullBody(agent.Species) && !Sim.IsAlive(agent)) continue;
-            // A fight holds its fighters' activities, not their bodies:
-            // they live the minute where they stand. A fled fighter is out of it and lives on its own mind.
-            // Dead to the last, off the field of a fight it has not left: Fauna.Tick keeps its dead for
-            // that fight's aftermath, whose units name members by index, so until then it plans nothing.
-            if (!Sim.LivesTheFullBody(agent.Species) && !Sim.IsAlive(agent) && Combat.EncounterOf(world, id) != null) continue;
-            if (Sim.Held(world, id)) { Sim.LiveBodies(world, agent, new Fight(id, CombatAction.Wait), events); continue; }
-            if (agent.Doing == null && !Plan(world, agent, events)) continue;
-            var doing = agent.Doing!;
-            var stop = Sim.Live(world, agent, doing, events);
-            bool looked = false, nearer = Sim.IsAlive(agent) && Sim.Looks(agent, doing.Activity) && Memories.Watch(world, agent, events, out looked);
-            if (stop == null && nearer) stop = Sim.PredatorInSight;
-            if (stop == null && Sim.IsAlive(agent) && Minds.Worsened(world, agent)) stop = Sim.WorsePriority;
-            if (stop == null && looked && Sim.IsAlive(agent) && Minds.SawSomethingToGoFor(world, agent)) stop = Sim.SomethingToGoFor;
-            if (stop == null) continue;
-            if (world.Agents.ContainsKey(id)) Sim.Stop(world, agent, doing, events);
-            if (agent.Doing == doing) agent.Doing = null;
-        }
-    }
-
-    /// A whole body dies at once; the members of any other leave the agent as they die, so it is gone when none are left.
-    static bool Gone(Agent agent) => Sim.LivesTheFullBody(agent.Species) ? !Sim.IsAlive(agent) : agent.Members.Count == 0;
-
-    static bool Plan(World world, Agent agent, List<WorldEvent> events)
-    {
-        // A body asleep where it dropped sleeps a minute at a time, its mind not asked, since deciding could
-        // start a hunt; once awake, slept out or woken by a blow, the mind decides again.
-        var (activity, minutes) = agent.Members is [var body] && Body.IsAsleep(body)
-            ? (new Sleep(agent.Id), 1)
-            : Minds.Decide(world, agent, events);
-        if (!world.Agents.ContainsKey(agent.Id) || Gone(agent)) return false;
-        if (activity.Who != agent.Id) throw new InvalidOperationException($"{agent.Id}'s mind chose an activity for {activity.Who}");
-        if (Sim.Start(world, activity, minutes, events, out var doing) is { } refused)
-        {
-            events.Add(new PlanRefused(world.Minute, agent.Id, agent.Tile, activity.GetType().Name, refused.Reason));
-            Sim.Start(world, new Wait(agent.Id), 1, events, out doing);
-        }
-        if (!world.Agents.ContainsKey(agent.Id) || Gone(agent)) return false;
-        agent.Doing ??= doing;
-        return true;
-    }
-}

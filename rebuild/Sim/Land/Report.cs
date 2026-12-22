@@ -5,10 +5,10 @@ namespace Survival;
 
 public enum FindCategory { DeadMatter, Resource, Structure, Sign, Agent }
 
-/// One thing a player could find in the world today. Cause is the sign's (Signs.At), null where none is kept.
+/// One thing a player could find in the world today. Cause is the sign's, null where none is kept.
 public sealed record FindRow(TileId Tile, int RegionX, int RegionY, string Kind, FindCategory Category, long? AgeMinutes, string? Cause, string Text);
 
-/// FuelFireHours is what bare hands gather (the floor reads it); FelledFireHours what an axe adds.
+/// FuelFireHours is what bare hands gather; FelledFireHours what an axe adds.
 public sealed record RegionRow(int X, int Y, int PassableTiles, int[] Counts, bool Water, bool Fuel, bool Shelter, double FuelFireHours, double FelledFireHours)
 {
     public int Total => Counts.Sum();
@@ -24,7 +24,7 @@ public sealed record DistributionReport(IReadOnlyList<RegionRow> Regions, int[] 
     public bool TooMany(RegionRow r) => r.Total > MedianFinds * Report.MaxRegionFactor;
 }
 
-/// Ground: a terrain, or CaveEntrance or CaveFloor (Report.HaulGrounds).
+/// Ground: one of Report.HaulGrounds.
 public sealed record HaulTarget(Resource Resource, string Ground, double Kg);
 
 public sealed record HaulRow(string Ground, Resource Resource, double HourKg, double SampledHourKg, double DayKg, double? TargetKg)
@@ -56,10 +56,10 @@ public sealed record HaulNeedRow(HaulNeed Need, double Hours, string Ground, IRe
 public sealed record PopulationRow(Species Species, int Herds, int Animals);
 public sealed record CurvePoint(int Day, IReadOnlyList<PopulationRow> Populations);
 
-/// QA instruments over a world (emergent-world-design §8). Reads only; Curve is the one thing here that runs the sim,
+/// QA instruments over a world. Reads only; Curve is the one thing here that runs the sim,
 /// and the haul's sample searches a scratch world of its own.
 /// Ambient forage and standing timber are on nearly every tile, so they are the survivable
-/// skeleton (the floors), not finds: they appear as rows only once something has worked them.
+/// skeleton, not finds: they appear as rows only once something has worked them.
 public static class Report
 {
     public const int RegionTiles = 10;
@@ -173,7 +173,7 @@ public static class Report
                     Add(t, "tracks", FindCategory.Sign, age,
                         Invariant($"{Names.Of(p.Maker)} prints, traffic {p.Traffic}, {p.Pattern} {p.Heading}, {Names.Pct(p.FreshnessPct)} fresh"), sign.Cause);
                     break;
-                // An edge's one ref is named from its first tile (EdgeId.A), whose other end is east or south.
+                // An edge's one ref is named from its first tile, whose other end is east or south.
                 case SignKind.Trail:
                     var to = Map.Step(t, sign.LocationFeature.TrailDirection!.Value);
                     Add(t, "trail", FindCategory.Sign, age, $"{Tracks.TierOf(w, t, to)} to {TileIdConverter.Format(to)}", sign.Cause);
@@ -259,7 +259,7 @@ public static class Report
 
     public static DistributionReport Distribution(World w) => Distribution(w, Finds(w));
 
-    /// Regions with no passable ground (the mountain wall) are left out: nothing can be there.
+    /// Regions with no passable ground are left out: nothing can be there.
     public static DistributionReport Distribution(World w, IReadOnlyList<FindRow> finds)
     {
         var m = Map.Of(w);
@@ -297,14 +297,14 @@ public static class Report
         return new DistributionReport(regions, totals, Median(regions.Select(r => (double)r.Total)));
     }
 
-    /// The fuel floor (§8): hours of fire an hour's work by hand on each tile of a region must bring in.
-    /// The player starts with no axe, so standing trees (and stock that needs one) count apart as
+    /// The fuel floor: hours of fire an hour's work by hand on each tile of a region must bring in.
+    /// The player starts with no axe, so standing trees and stock that needs one count apart as
     /// felled fuel and do not hold a region up. Open plain gives about 0.02 an hour, rock less.
     // 12 is a night: a fire kept through twelve dark hours at about a kilo an hour.
     public const double MinFuelFireHours = 12;
 
     /// Hours of fire an hour's work here brings in now. By hand: forage and stock anyone can take;
-    /// with an axe: the trees, and stock that needs a tool (content's only one is an axe).
+    /// with an axe: the trees, and stock that needs a tool.
     public static (double ByHand, double WithAxe) WorkHourTableHours(World w, TileId t)
     {
         var pools = Pools.At(w, t);
@@ -345,7 +345,7 @@ public static class Report
 
     static readonly System.Runtime.CompilerServices.ConditionalWeakTable<ForagePool, System.Runtime.CompilerServices.StrongBox<double>> FireFactors = new();
 
-    /// One felled tree's fire: Pools.Chop's yield at the middle of each of its draws (Pools.Felled).
+    /// One felled tree's fire: Pools.Chop's yield at the middle of each of its draws.
     internal static double TreeTableHours(Resource? wood)
     {
         var f = Pools.Felled;
@@ -386,7 +386,7 @@ public static class Report
 
     static string Flag(bool ok) => ok ? "y" : "N";
 
-    /// A first hour on fresh good ground should bring in about this much of these (the recipes spec's Foraging).
+    /// A first hour on fresh good ground should bring in about this much of these.
     public static readonly IReadOnlyList<HaulTarget> HaulTargets =
     [
         new(Resource.PlantFiber, "Forest", 0.300), new(Resource.BirchBark, "Forest", 0.200), new(Resource.WillowBark, "Marsh", 0.100),
@@ -410,7 +410,7 @@ public static class Report
     static ForagePool Pool(ForageRef f) => Pools.Pool(f.Density, Content.Tables.Forage[f.Table]);
 
     /// What a first hour and a day bring in of each thing on each ground, fresh, General focus, a healthy unskilled
-    /// searcher: the forecast (Pools.ExpectedForageByMinute) and a sample of hours on the seed's own draws.
+    /// searcher: the forecast and a sample of hours on the seed's own draws.
     public static IReadOnlyList<HaulRow> Haul(int seed)
     {
         var rows = new List<HaulRow>();
@@ -471,7 +471,7 @@ public static class Report
             Kcal(SampledHour(pool, seed, nameof(Terrain.Forest), ForageFocus.Food)), burnKcal);
     }
 
-    /// Everyday things and camp comforts: recipe inputs (first alternatives), or the spec's where no recipe is yet.
+    /// Everyday things and camp comforts: each recipe input's first alternative, or the spec's where no recipe is yet.
     public static IReadOnlyList<HaulNeed> HaulNeeds()
     {
         HaulNeed FromRecipe(string id, double budget)
