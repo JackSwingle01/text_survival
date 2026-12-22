@@ -43,6 +43,46 @@ public class NpcKitTests(ITestOutputHelper output)
         return log;
     }
 
+    static int Lights(Inventory inv) => Items.PiecesOf(inv, Resource.Tinder).Count(p => !Conditions.Blocked(Wetness.WaterOf(p), ItemUse.Spark));
+
+    /// Alone at camp in a hard frost with a striker and only soaked, frozen tinder, a well-fed fire beside it or none.
+    static (World World, Agent Npc, TileId Camp) WithSoakedTinder(bool byAFire)
+    {
+        var (w, npc, camp) = Alone(Sticks);
+        w.FixedWeather = new WeatherSample(0, WeatherCondition.Clear, -12, 0, 0, 0.1, WindDirection.Calm);
+        Give(npc, "fire_striker", "flint_knife");
+        for (int i = 0; i < 5; i++) Items.AddKg(MindOf(npc).Pack, Resource.Tinder, Verbs.TinderKg, [new(EffectKind.Wet, 0.8, false), new(EffectKind.Frozen, 1, false)]);
+        if (byAFire) IdleTierTests.Burning(w, camp);
+        return (w, npc, camp);
+    }
+
+    [Fact]
+    public void SettingOutFromAFire_ItDriesItsSoakedTinderFirst()
+    {
+        var (w, npc, camp) = WithSoakedTinder(byAFire: true);
+        Assert.Equal(0, Lights(MindOf(npc).Pack));
+        SetOut(w, npc, camp);
+        Assert.Equal(5, Lights(MindOf(npc).Pack));
+    }
+
+    [Fact]
+    public void WithNothingToDryItBy_ItSetsOutWithTheTinderItHas()
+    {
+        var (w, npc, camp) = WithSoakedTinder(byAFire: false);
+        SetOut(w, npc, camp);
+        Assert.Equal(0, Lights(MindOf(npc).Pack));
+    }
+
+    [Fact]
+    public void WithDryTinderOnThePile_ItTakesThat_AndLeavesTheSoaked()
+    {
+        var (w, npc, camp) = WithSoakedTinder(byAFire: false);
+        TestKit.Give(Items.PileAt(w, camp), Resource.Tinder, 1);
+        SetOut(w, npc, camp);
+        Assert.Equal(5, Lights(MindOf(npc).Pack));
+        Assert.Equal(5, Items.PiecesOf(MindOf(npc).Pack, Resource.Tinder).Count());
+    }
+
     static double HandfulKcal(Resource r) => Items.Resources[r].MaxPieceKg * Items.Resources[r].KcalPerKg;
 
     static double Kcal(Inventory inv) => Items.KgByResource(inv).Sum(x => x.Value * Items.Resources[x.Key].KcalPerKg);
@@ -71,6 +111,35 @@ public class NpcKitTests(ITestOutputHelper output)
         Assert.Equal(0, Items.Have(pack, Resource.Stick));
         Assert.Equal(5, Items.Have(pile, Resource.Stick), 6);
         Assert.Equal(3 - Items.Have(pack, Resource.Water), Items.Have(pile, Resource.Water) - pileWater, 6);
+    }
+
+    /// Snow over a source is only more work with a shovel: the trip counts the digging, keeps the shovel, digs, then gathers.
+    [Fact]
+    public void ATripToABuriedStock_KeepsTheShovel_DigsItOut_ThenGathers()
+    {
+        var stock = new StockPool("Deadfall", "Gather deadwood", StockKind.Harvest, 5, [new StockItem(Resource.Stick, 8, 0.4, 168)], RevealAtHours: 1);
+        var (w, npc, camp) = Alone(stock);
+        w.FixedWeather = new WeatherSample(0, WeatherCondition.Clear, -12, 0, 0, 0.1, WindDirection.Calm);
+        var at = new TileId(camp.X - 3, camp.Y);
+        var source = new LocationFeature(LocationFeatureKind.Pool, at, 0);
+        Memory.Of(npc).Discovered.Add(new PoolId(at, 0)); // only a find is set down in the snow, to be buried
+        TestKit.EditGround(w, at, (g, sub) => new Ground.Column(g, sub).AddSnow((stock.PlacementHeightM + 0.2) / Ground.FreshSnowDepthM(1)));
+        Give(npc, "flint_knife", "fire_striker");
+        TestKit.Give(MindOf(npc).Pack, Resource.Tinder, 0.25);
+        Assert.Null(Conditions.ClearMinutes(w, npc.Id, source));
+        Give(npc, "bone_shovel");
+        Assert.Equal(Work.DigMinutes(w, at), Conditions.ClearMinutes(w, npc.Id, source));
+        SetOut(w, npc, camp);
+        Assert.Contains(MindOf(npc).Pack.Gear, g => g.Kind == "bone_shovel");
+        var did = new List<Activity>();
+        for (int i = 0; i < 400 && !did.Any(a => a is Gather); i++)
+        {
+            Sim.Advance(w, 1);
+            if (npc.Mind.Choice is { } now && did.LastOrDefault() != now) did.Add(now);
+        }
+        output.WriteLine(string.Join("\n", did));
+        int dug = did.FindIndex(a => a is DigOut), gathered = did.FindIndex(a => a is Gather);
+        Assert.True(dug >= 0 && gathered > dug, string.Join("\n", did));
     }
 
     /// The same trip for logs off a stand of trees keeps an axe that a trip for sticks leaves on the pile.

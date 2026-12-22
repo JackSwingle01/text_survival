@@ -26,7 +26,6 @@ public class EnumCatchAllTests
         ["Shelter.cs:Level"] = (1, "ShelterStat"),
         ["Sim.cs:FallingName"] = (1, "Precipitation"),
         ["Stations.cs:SlowedBy"] = (1, "Precipitation"),
-        ["Verbs.cs:At"] = (1, "ConditionKind"),
         ["Weather.cs:PhaseOf"] = (1, "WeatherCondition"),
         ["Weather.cs:Precipitation"] = (1, "WeatherCondition"),
         ["Weather.cs:SeasonalRanges"] = (1, "Season"),

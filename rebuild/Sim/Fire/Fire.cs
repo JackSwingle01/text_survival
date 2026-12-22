@@ -574,10 +574,7 @@ public static class Fire
                 if (StrikePiece(pack, a.Tinder) is not { } driest) return new($"no {Names.Of(a.Tinder)}", new MissingResource(a.Tinder, a.TinderKg));
                 if (NotHeld(pack, a.Tinder, a.Pieces) is { } tinderGone) return tinderGone;
                 var tinderWater = a.Pieces != null ? Wetness.WaterOf(pack, a.Tinder, a.Pieces) : Wetness.WaterOf(driest);
-                if (tinderWater.Stiff)
-                    return new($"the {Names.Of(a.Tinder)} is frozen: thaw it or dry it", new MissingState(Lack.DryMaterial, ItemEffects.Freezing.StiffFromLevel, tinderWater.FrozenLevel));
-                if (Wetness.TooWetToLight(tinderWater.WetLevel))
-                    return new($"the {Names.Of(a.Tinder)} is too wet to take a spark: let it dry", new MissingState(Lack.DryMaterial, Wetness.Def.TinderLightsBelowLevel, tinderWater.WetLevel));
+                if (Conditions.Refusal(a.Tinder, tinderWater, ItemUse.Spark) is { } damp) return damp;
                 if (Items.Have(pack, Resource.Stick) < a.KindlingKg - 1e-9)
                     return new("not enough sticks", new MissingResource(Resource.Stick, a.KindlingKg - Items.Have(pack, Resource.Stick)));
                 return null;
@@ -834,7 +831,7 @@ public static class Fire
     /// What a strike takes unless told otherwise: one piece, the driest. Null with none held.
     public static Piece? StrikePiece(Inventory held, Resource tinder) => Wetness.DriestFirst(Items.PiecesOf(held, tinder)).Cast<Piece?>().FirstOrDefault();
 
-    static bool Lights(Inventory held, Resource tinder) => StrikePiece(held, tinder) is { } p && Wetness.TakesASpark(Wetness.WaterOf(p));
+    static bool Lights(Inventory held, Resource tinder) => StrikePiece(held, tinder) is { } p && !Conditions.Blocked(Wetness.WaterOf(p), ItemUse.Spark);
 
     /// The one fire forecast: what fire can be had, if whoever asks strikes a cold pit, or lays tinder on embers too cool
     /// for wood, and then puts on NextFuel each minute. Needs no body and no mind: a strike's odds are read from the level and dexterity given.
