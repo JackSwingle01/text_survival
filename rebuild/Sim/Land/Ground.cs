@@ -156,7 +156,8 @@ public static class Ground
 
     /// The water in a thing found lying loose here: as if it had lain here through all the weather this ground has had.
     public static ItemWater FoundWater(World world, TileId tile, Resource r, double kg) =>
-        !Items.Resources[r].GetsWet ? default : At(world, tile).Litter.Found(Wetness.PaceFactor(r, kg), Ashore(world, tile));
+        Items.Resources[r].Freezes ? new(0, At(world, tile).Litter.FoodFrozenLevel)
+        : !Items.Resources[r].GetsWet ? default : At(world, tile).Litter.Found(Wetness.PaceFactor(r, kg), Ashore(world, tile));
 
     static GroundClass ClassOf(GeneratedMap m, TileId tile, SubstrateProfile sub) =>
         new(sub, Map.OverheadCover(m, tile), Map.TemperatureDeltaF(m, tile), Map.WindFactor(m, tile));

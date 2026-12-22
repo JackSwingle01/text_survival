@@ -1,9 +1,9 @@
 namespace Survival;
 
 /// How wet the wood lying loose on a ground is. A stick and a log stand for all of it; the rest are read between them.
-public readonly record struct LitterWet(double StickLevel, double LogLevel, double StickFrozenLevel = 0, double LogFrozenLevel = 0)
+public readonly record struct LitterWet(double StickLevel, double LogLevel, double StickFrozenLevel = 0, double LogFrozenLevel = 0, double FoodFrozenLevel = 0)
 {
-    const double StickKg = 0.3, LogKg = 2.5;
+    const double LogKg = 2.5;
     static readonly double LogPaceFactor = Wetness.PaceFactor(Resource.PineBranch, LogKg);
 
     const double BuriedAtDepthM = 0.02;
@@ -19,9 +19,10 @@ public readonly record struct LitterWet(double StickLevel, double LogLevel, doub
         {
             SoakPerMinute = ground.LyingWettingRate + Math.Max(0, ground.DampnessLevel - water.WetLevel) * SoilWettingPerHour / 60,
         }, minutes, r, kg);
-        var stick = Step(new(StickLevel, StickFrozenLevel), Resource.Stick, StickKg);
+        var stick = Step(new(StickLevel, StickFrozenLevel), Resource.Stick, Wetness.StickKg);
         var log = Step(new(LogLevel, LogFrozenLevel), Resource.PineBranch, LogKg);
-        return new(stick.WetLevel, log.WetLevel, stick.FrozenLevel, log.FrozenLevel);
+        return new(stick.WetLevel, log.WetLevel, stick.FrozenLevel, log.FrozenLevel,
+            ItemEffects.FrozenNext(FoodFrozenLevel, lying, Wetness.StickKg, minutes));
     }
 
     public ItemWater Found(double paceFactor, Surface ground)

@@ -44,7 +44,7 @@ public static class Wetness
         return Math.Clamp(wet + (ItemWettingPerMinute(e) - dryingPerHour / 60) * paceFactor * minutes, 0, 1);
     }
 
-    const double StickKg = 0.3;
+    internal const double StickKg = 0.3;
 
     /// Through its thickness, as cold does: by weight to the two thirds.
     public static double PaceFactor(Resource r, double kg) =>

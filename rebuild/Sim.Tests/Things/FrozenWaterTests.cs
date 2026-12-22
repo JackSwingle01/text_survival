@@ -72,6 +72,16 @@ public class FrozenWaterTests
     }
 
     [Fact]
+    public void BerriesForagedInAFrost_ComeUpFrozen_AndInTheSummerWarmDoNot()
+    {
+        var w = TestWorlds.Bare(17);
+        var camp = Map.Of(w).Camp;
+        double At(int day) { w.Minute = day * 1440; return Ground.FoundWater(w, camp, Resource.Berries, 0.3).FrozenLevel; }
+        Assert.Contains(Enumerable.Range(0, 5).Select(At), f => f == 0);
+        Assert.Contains(Enumerable.Range(150, 5).Select(At), f => f == 1);
+    }
+
+    [Fact]
     public void Berries_Freeze_AndCostTheTimeAndHeatFrozenFoodDoes()
     {
         var w = MakeTests.Noon(out var pack, -18);

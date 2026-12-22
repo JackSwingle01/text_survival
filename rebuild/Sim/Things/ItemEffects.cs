@@ -98,6 +98,9 @@ public static class ItemEffects
         return growths.Count == 0 ? NoGrowth : [.. growths];
     }
 
+    internal static double FrozenNext(double frozen, StandingExposure e, double kg, int minutes) =>
+        Math.Clamp(frozen + Effects.FreezingPerMinute(Freezing, e.HeatedAirF, FreezingRate(kg, e.InsulationLevel)) * minutes, 0, 1);
+
     internal static double FreezingRate(double kg, double insulationLevel) =>
         (1 - Math.Clamp(insulationLevel, 0, Exposure.MaxInsulationLevel)) / Math.Pow(Math.Max(kg, 1e-3) / Freezing.AtKg, 2.0 / 3);
 

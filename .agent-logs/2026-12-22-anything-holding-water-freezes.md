@@ -10,3 +10,4 @@ Revised: frozen wood was to wait on the fire in a state of its own → it goes o
 Follow-up: racks dry frozen meat at the recipe's full speed, which is far quicker than real freeze-drying
 Follow-up: worn clothes and carried water do not freeze
 Follow-up: a person remembers how wet a far pile was, not that it was frozen, so may walk back for tinder that will not light
+Revised (review): berries and roots came up thawed from frozen ground → the ground keeps how frozen its food is, as it does its wood
