@@ -58,7 +58,7 @@ public class ContentStrictTests
     [InlineData("items.json", "\"Stone\": { \"category\": \"Material\", \"form\": \"Discrete\", \"pieceKg\": [0.08, 1.5] }", "\"Stone\": { \"category\": \"Material\" }", "Stone is neither discrete nor continuous")]
     [InlineData("items.json", "\"Stone\": { \"category\": \"Material\", \"form\": \"Discrete\", \"pieceKg\": [0.08, 1.5] }", "\"Stone\": { \"category\": \"Material\", \"form\": \"Discrete\" }", "discrete Stone needs pieceKg")]
     [InlineData("items.json", "\"Stone\": { \"category\": \"Material\", \"form\": \"Discrete\", \"pieceKg\": [0.08, 1.5] }", "\"Stone\": { \"category\": \"Material\", \"form\": \"Discrete\", \"pieceKg\": [0.5, 0.2] }", "discrete Stone needs pieceKg")]
-    [InlineData("items.json", "\"Water\": { \"category\": \"Water\", \"hydrationMlPerKg\": 1000, \"form\": \"Continuous\" }", "\"Water\": { \"category\": \"Water\", \"hydrationMlPerKg\": 1000, \"form\": \"Continuous\", \"pieceKg\": [1, 2] }", "continuous Water has no pieces")]
+    [InlineData("items.json", "\"Water\": { \"category\": \"Water\", \"hydrationMlPerKg\": 1000, \"waterPct\": 1, \"form\": \"Continuous\" }", "\"Water\": { \"category\": \"Water\", \"hydrationMlPerKg\": 1000, \"form\": \"Continuous\", \"pieceKg\": [1, 2] }", "continuous Water has no pieces")]
     [InlineData("fire.json", "\"Charcoal\": {", "\"Tallow\": {", "fuel goes on a fire piece by piece, and Tallow is continuous")]
     [InlineData("recipes.json", "{ \"of\": \"Stone\", \"count\": 1 }", "{ \"of\": \"Stone\", \"g\": 300 }", "Stone is discrete: a count of pieces, never a weight")]
     [InlineData("recipes.json", "{ \"of\": \"Stone\", \"count\": 1 }", "{ \"of\": \"Stone\", \"count\": 1, \"kg\": 0.3 }", "Stone names kg")]
@@ -162,7 +162,7 @@ public class ContentStrictTests
     [InlineData("effects.json", "\"Bloody\": { \"severityPerHour\": 0, \"treatmentAboveSeverity\": null, \"holders\": [\"Body\"]", "\"Bloody\": { \"severityPerHour\": 0, \"treatmentAboveSeverity\": null", "holders")]
     [InlineData("effects.json", "\"Pain\": { \"severityPerHour\": -0.15, \"treatmentAboveSeverity\": null,", "\"Pain\": { \"severityPerHour\": -0.15,", "treatmentAboveSeverity")]
     [InlineData("effects.json", "\"Fever\": { \"severityPerHour\": 0, \"treatmentAboveSeverity\": null, ", "\"Fever\": { \"severityPerHour\": 0, ", "treatmentAboveSeverity")]
-    [InlineData("items.json", "\"Water\": { \"category\": \"Water\", \"hydrationMlPerKg\": 1000, \"form\": \"Continuous\" }", "\"Water\": { \"category\": \"Water\", \"form\": \"Continuous\" }", "water Water needs its hydrationMlPerKg")]
+    [InlineData("items.json", "\"Water\": { \"category\": \"Water\", \"hydrationMlPerKg\": 1000, \"waterPct\": 1, \"form\": \"Continuous\" }", "\"Water\": { \"category\": \"Water\", \"form\": \"Continuous\" }", "water Water needs its hydrationMlPerKg")]
     [InlineData("items.json", "\"maxDurability\": 3, ", "", "maxDurability")]
     // An axe that left its speed out would chop at some unstated rate (#145).
     [InlineData("items.json", "\"tool\": \"Axe\", \"chopFactor\": 1.5, ", "\"tool\": \"Axe\", ", "flint_axe: axes, and only axes, state their chopFactor")]

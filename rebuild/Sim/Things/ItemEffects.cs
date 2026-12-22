@@ -26,7 +26,7 @@ public static class ItemEffects
         foreach (var agent in world.Agents.Values)
             if (Items.PackOf(agent) is { } pack)
             {
-                Func<StandingExposure> packed = () => Exposure.At(world, agent.Tile, Cover.Packed(agent.Id)).Packed;
+                Func<StandingExposure> packed = () => Exposure.At(world, agent.Tile, Cover.Packed(agent.Id)).Packed(Sim.FireProximityFactor(world, agent));
                 Step(pack, packed, packed: true);
                 foreach (var project in pack.Projects ?? [])
                     Step(project.Materials, packed, packed: true);
@@ -126,6 +126,19 @@ public static class ItemEffects
     public static double FrozenSlowing(double factor, double frozen) => 1 + (factor - 1) * frozen;
 
     public static double FrozenKg(Inventory inv, Resource r) => Items.Have(inv, r) * Effects.Severity(Items.MixedEffects(inv, r), EffectKind.Frozen);
+
+    public static double LiquidWaterKg(Inventory inv) => Items.Have(inv, Resource.Water) - FrozenKg(inv, Resource.Water);
+
+    /// Water runs out from around its ice, so what is liquid comes away first. Ice: how much of what was taken was frozen.
+    internal static (double Kg, double IceKg) TakeWater(Inventory inv, double kg)
+    {
+        double ice = FrozenKg(inv, Resource.Water), iceTaken = Math.Clamp(kg - LiquidWaterKg(inv), 0, ice);
+        double taken = Items.Take(inv, Resource.Water, kg), left = Items.Have(inv, Resource.Water);
+        if (ice > 0 && left > 0)
+            Items.SetAmountEffects(inv, Resource.Water, [.. Items.AmountEffectsOf(inv, Resource.Water)
+                .Select(e => e.Kind == EffectKind.Frozen ? e with { Severity = Math.Clamp((ice - iceTaken) / left, 0, 1) } : e).Where(e => e.Severity > 0)]);
+        return (taken, iceTaken);
+    }
 
     internal static HeldEffect[]? EffectsOrNull(IEnumerable<HeldEffect> effects) => effects.ToArray() is { Length: > 0 } a ? a : null;
 
