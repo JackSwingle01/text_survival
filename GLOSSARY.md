@@ -80,11 +80,13 @@ has a step, the **idle tier** chooses.
 _Avoid_: optional, luxury
 
 **Want pick**:
-How a mind with nothing at Need or worse chooses among its Wants: one is drawn at random, as likely as its goal's fixed
+How a mind with nothing at Need or worse chooses among its Wants. A **job** with a step comes first. With none, one of
+its own is drawn at random, as likely as its goal's fixed
 weight is of theirs together, and planned; a Want its planner has no step for drops out and the draw is made again
 from the rest, so each planner runs at most once. Water and food, and the camp's water, food and fuel stores, weigh 2, upkeep 0.5, and every other
-goal, a job included, 1. The draw is
-on the agent's own stream, so a run replays; a plan drawn holds until it ends, as every plan does. In code
+goal 1. The draw is
+on the agent's own stream, so a run replays; a plan drawn holds until it ends, and no other Want of its own ends it, only
+something worse or a job. In code
 `Deciding.WantPick` and `Priorities.WantWeight`.
 _Avoid_: roulette, random Want
 
@@ -133,8 +135,10 @@ A **goal** another asked of a person: a band's leader at dawn, or one who asked 
 a store of water, food, fuel or materials stocked at the asker's camp, food by hunting or snares only, a recipe made, the
 racks fed, **explore**, or **come along**. The asker chooses how much: litres, kcal, kilograms, kills or new tiles,
 the default a store full for the camp's people, fuel for three nights, one kill or thirty tiles, listed in
-`AskableJobs`. It sits on the ladder at Want, goes through the **Want pick** at the normal weight, and is met at its
-amount, when it is let go. Any Need of the person's own outranks it. Nothing ends it at dusk: unmet, it carries on the
+`AskableJobs`. It sits on the ladder at Want, comes before the person's own Wants in the **Want pick**, ends a plan for one
+of them, and is met at its amount, when it is let go. A job
+already held whose next step is only the walk back to its camp ends none, as it may only wait there. Any
+Need of the person's own outranks it. Nothing ends it at dusk: unmet, it carries on the
 next day, and the dusk report says how far it has come. A person holds one at a time; asking another replaces it,
 asking the same again carries it on. Its takings go to the asker's camp; the person's own camp stays where it was. In
 code, `Mind.AskedGoal`.
@@ -142,9 +146,10 @@ _Avoid_: duty, order, assignment
 
 **Explore**:
 A job with no destination: the explorer goes for ground it has never seen, one leg at a time. Each leg is a walk to
-the nearest **frontier** tile from which it can still walk back to camp before dusk, and from which it would find its
+the nearest **frontier** tile from which it can still walk back to camp before dusk, and before its stomach, its water and
+what it carries of each run down to hunger or thirst, and from which it would find its
 way home; on arrival it picks the next. When no frontier tile leaves that time, the leg is home. It is met once it has
-seen the new tiles asked, or at camp with no frontier within a day's walk. The dusk report says what each member found on ground new to them: kinds of
+seen the new tiles asked, or at camp with no frontier within a day's walk, or within what a full stomach and a packed kit last. The dusk report says what each member found on ground new to them: kinds of
 ground new to the band's list, water, herds, and the sign of what hunts. In band play a leader sets it at dawn; in the
 game a person is asked it through "would you...?".
 _Avoid_: scout, survey, wander
@@ -590,9 +595,10 @@ _Avoid_: herding instinct, sociality
 
 **Come along**:
 The job of travelling together, held by one person: asked "come with me" and agreed, it follows the one who asked
-until released. It is company with the one who asked, so unlike every other job it rises to Need once the one it follows
-is on the move away from it, which interrupts any plan of its own, asleep or not, and holds until it is beside them
-again; one standing still pulls it from nothing. It is never met: only a release ends it. Its
+until released. It is company with the one who asked, a Want as every job is, from when the one it follows
+moves away from it until it is beside them
+again; one standing still pulls it from nothing. Their setting out stops what it is doing, asleep or not, and it then
+drops any Want of its own to follow. It is never met: only a release ends it. Its
 company is the plain stat. Any Need of its own is seen to first. It ends when either thinks less than
 nothing of the other, when one dies or leaves the world, or when either ends it. Sharing a camp
 is not travelling together.

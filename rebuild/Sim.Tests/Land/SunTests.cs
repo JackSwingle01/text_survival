@@ -1,6 +1,6 @@
 namespace Survival.Tests;
 
-/// One sun: light, warmth, the air's swing and twilight all follow its height.
+/// One sun: light, warmth, the air's swing and animals' hours all follow its height.
 public class SunTests
 {
     const int MidSummer = 172, MidWinter = 355, Equinox = 80;
@@ -53,14 +53,24 @@ public class SunTests
     }
 
     [Theory]
-    [InlineData(MidSummer)]
-    [InlineData(MidWinter)]
-    public void Twilight_HoldsSunriseAndSunset_AndNotNoon(int dayOfYear)
+    [InlineData(MidSummer, 13.3)]
+    [InlineData(MidWinter, 13.3)]
+    [InlineData(Equinox, 10.5)]
+    public void TheSun_IsNearTheHorizon_AboutHalfOfEveryDay_AndAsItRisesAndSets(int dayOfYear, double hours)
     {
         var minutes = MinutesOf(dayOfYear).ToList();
+        Assert.InRange(minutes.Count(Sun.IsNearHorizon) / 60.0, hours - 0.3, hours + 0.3);
         for (int i = 1; i < minutes.Count; i++)
-            if (Sun.HeightDeg(minutes[i]) > 0 != Sun.HeightDeg(minutes[i - 1]) > 0) Assert.True(Sun.IsTwilight(minutes[i]));
-        Assert.False(Sun.IsTwilight(Midnight(dayOfYear) + Sun.NoonMinuteOfDay));
+            if (Sun.HeightDeg(minutes[i]) > 0 != Sun.HeightDeg(minutes[i - 1]) > 0) Assert.True(Sun.IsNearHorizon(minutes[i]));
+    }
+
+    [Fact]
+    public void ALowSun_LastsAllWintersDay_AndAllSummersNight()
+    {
+        bool AtNoon(int day) => Sun.IsNearHorizon(Midnight(day) + Sun.NoonMinuteOfDay);
+        bool AtMidnight(int day) => Sun.IsNearHorizon(Midnight(day));
+        Assert.Equal((true, false), (AtNoon(MidWinter), AtMidnight(MidWinter)));
+        Assert.Equal((false, true), (AtNoon(MidSummer), AtMidnight(MidSummer)));
     }
 
     [Theory]

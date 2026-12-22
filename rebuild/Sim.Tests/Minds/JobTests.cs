@@ -171,6 +171,46 @@ public class JobTests
         Assert.Equal(0, MindOf(person).AskedDone);
     }
 
+    /// A snare off the camp's pile is carried to the ground and set there, once; from then the job waits for the next day's check.
+    [Fact]
+    [Trait("Category", TestCategories.LongRun)]
+    public void ATrapJob_SetsTheCampsSnare_ThenWaitsForTheNextDay()
+    {
+        var (w, person, _) = Morning();
+        var camp = Map.Of(w).Camp;
+        Items.PileAt(w, camp).Gear.Add(Items.Make("simple_snare"));
+        TestKit.Observe(w, person);
+        var asked = Ask(w, person, Job(w, "trap", amount: 100_000));
+        var log = LiveUntil(w, person, 6 * 60, () => w.Snares.Count > 0);
+        Assert.True(w.Snares.Count > 0, $"no snare set; at {person.Tile}, plan {MindOf(person).Plan?.Goal}; {Told(log)}");
+        LiveUntil(w, person, Snares.SetMinutes + 5, () => false);
+        Assert.NotEqual(asked, MindOf(person).Plan?.Goal);
+        Assert.Equal(asked, MindOf(person).AskedGoal);
+    }
+
+    /// With no small game in reach there is nowhere to set the snare on the pile: it is not taken up only to be packed away
+    /// again on every setting out, and they see to a chore of their own from end to end.
+    [Fact]
+    public void ATrapJob_WithNowhereToSetASnare_LeavesThemToTheirChores()
+    {
+        var (w, person) = NpcStockTests.Met();
+        var camp = Map.Of(w).Camp;
+        w.Minute = Weather.MinuteOn(282); // past the breeding season: ground hunted out stays so
+        foreach (var t in Trip.Routes(w, person.Id).Reached)
+        {
+            if (!w.Tiles.TryGetValue(t, out var state)) w.Tiles[t] = state = new TileState();
+            state.SmallGame = new SmallGameStock(1, w.Minute);
+        }
+        var pile = Items.PileAt(w, camp);
+        TestKit.Give(pile, Resource.Water, Npc.WaterStockL);
+        pile.Gear.Add(Items.Make("simple_snare"));
+        NpcStockTests.Remember(w, person, NpcStockTests.East(w, camp, 3), (Resource.Berries, 40));
+        TestKit.Observe(w, person);
+        Ask(w, person, Job(w, "trap", amount: 100_000));
+        LiveUntil(w, person, 4 * 60, () => Items.Have(pile, Resource.Berries) > 0);
+        Assert.True(Items.Have(pile, Resource.Berries) > 0, $"no berries home; at {person.Tile}, plan {MindOf(person).Plan?.Goal}");
+    }
+
     /// The camp with a fire burning and a rack, a piece of raw meat on the pile.
     static (World World, Agent Person) Butchered()
     {
@@ -484,6 +524,27 @@ public class JobTests
         var log = LiveUntil(w, person, 8 * 60, () => MindOf(person).AskedGoal == null);
         Assert.Equal(asked, Assert.Single(log.OfType<GoalMet>()).Goal);
         Assert.True(Memory.Of(person).Explored!.Count >= knew + 30);
+    }
+
+    /// The nearest new ground a longer walk than a full stomach, a full skin and the kit's food last there and back: the job is
+    /// over, as when none is within a day, and not held for ever at camp.
+    [Fact]
+    public void AnExploreJob_IsLetGo_WhenNoNewGroundIsWithinAFullStomachsReach()
+    {
+        var (w, person, _) = Morning();
+        var m = Map.Of(w);
+        var explored = Memory.Of(person).Explored!;
+        double ThereAndBack() => NearestFrontier(w, person) is TileId t ? 2 * Trip.Routes(w, person.Id).MinutesTo(t) : 0;
+        for (int known = 1; known < m.Width + m.Height && ThereAndBack() < 520; known++)
+            for (int x = 0; x < m.Width; x++)
+                for (int y = 0; y < m.Height; y++)
+                    if (new TileId(x, y) is var t && MapGen.Manhattan(t, m.Camp) == known) explored.Remember(t, SeenSurface.Of(Ground.Within(w, t)), w.Minute);
+        Assert.InRange(ThereAndBack(), 520, 600);
+        Ask(w, person, Job(w, "explore"));
+        var events = new List<WorldEvent>();
+        Minds.Decide(w, person, events);
+        Assert.Single(events.OfType<GoalMet>());
+        Assert.Null(MindOf(person).AskedGoal);
     }
 
     static TileId Unseen(World w, Agent person, Func<TileId, bool> also) =>

@@ -1,4 +1,4 @@
-Last modified: 2026-12-13
+Last modified: 2026-12-22
 
 # A job is a goal
 
@@ -12,3 +12,6 @@ Want of the person's own and closed each night whatever it had done; the plans w
 and half the job reports in explore runs said "still at it when night fell". Making it a goal removes that second
 machine and lets an asked goal and the person's own share one pick. Decided with Jack on #975, 2026-12-13; the target
 design is the spec 2026-12-13 decide-loop-goals.
+
+Amended 2026-12-22: a job no longer goes through the Want pick with the normal weights. It comes before the person's own
+Wants, by [A job comes before a person's own chores](2026-12-22-a-job-comes-before-chores.md); the rest stands.

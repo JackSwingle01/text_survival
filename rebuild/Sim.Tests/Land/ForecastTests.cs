@@ -772,6 +772,29 @@ public class ForecastTests
         }, iter: 20);
     }
 
+    /// Walking with nothing carried, the first of hunger and thirst comes about when forecast; food and water carried put it off.
+    [Theory]
+    [InlineData(0.9, 0.6)]
+    [InlineData(0.4, 0.9)]
+    public void TheProvisionsForecast_AgreesWithWhenHungerOrThirstSetsIn(double caloriesPct, double hydrationPct)
+    {
+        var w = Bare(-5);
+        var body = Me(w).Body;
+        body.CaloriesKcal = caloriesPct * Body.CaloriesCapacityKcal(body);
+        body.HydrationMl = hydrationPct * Body.MaxHydrationMlOf(body);
+        double kcalPerMinute = Traversal.KcalPerMinute(w, Me(w));
+        double forecast = Body.MinutesFedAndWatered(body, body.CaloriesKcal, body.HydrationMl, kcalPerMinute);
+        Assert.True(Body.MinutesFedAndWatered(body, body.CaloriesKcal + 500, body.HydrationMl + 500, kcalPerMinute) > forecast);
+        var walking = new SurvivalContext { AirTempF = 50, ClothingClo = 1, ActivityFactor = Sim.ActivityFactor(w, Camp(w), new Travel(P, Direction.North)) };
+        int minutes = 0;
+        for (; body.CaloriesPct >= Deprivations.HungerOnsetPct && body.HydrationMl / Body.MaxHydrationMlOf(body) >= Deprivations.ThirstOnsetPct; minutes++)
+        {
+            body.CoreTempF = Body.BaseCoreTempF; // sweat is no part of the forecast
+            Body.Update(body, walking, w.Rng("provisions", P));
+        }
+        Assert.InRange(minutes, 0.9 * forecast, 1.1 * forecast + 1);
+    }
+
     // ---- refusals name what is missing ----
 
     [Fact]
