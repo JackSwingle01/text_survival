@@ -41,8 +41,10 @@ public class NpcFireTests(ITestOutputHelper output)
         return Fire.Forecast(new FireAsk(Fire.CurrentPitAt(w, camp), PitType.Open, fuel, starter, hours));
     }
 
+    /// Each has looked about by day first: the dark shows a person none of the ground they do not already know.
     static void Nightfall(World w)
     {
+        foreach (var a in w.Agents.Values) Memories.Glance(w, a);
         while (!Weather.IsDarkOut(w, w.Minute)) w.Minute += 30;
     }
 
@@ -210,7 +212,7 @@ public class NpcFireTests(ITestOutputHelper output)
         var plan = MindOf(npc).Plan;
         Assert.Equal(Goal.Warmth, plan?.Goal);
         Assert.NotEqual(camp, TargetOf(npc));
-        if (a is Gather g) Assert.Equal(ForageFocus.Fuel, g.Focus);
+        if (a is Gather g) Assert.True(g.Focus == ForageFocus.Fuel || Pools.Def(w, new PoolId(npc.Tile, g.Pool)) is TreePool, $"{a} is no fuel"); // the fire lights a tree here
         else Assert.Equal(Direction.West, Assert.IsType<Travel>(a).Dir); // toward the plan's tile, between here and camp
     }
 

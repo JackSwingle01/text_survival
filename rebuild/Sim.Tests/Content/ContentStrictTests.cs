@@ -146,6 +146,7 @@ public class ContentStrictTests
     // A species with no nose or no scent of its own would smell nothing, or never be smelled (spec "Scent").
     [InlineData("species.json", "\"smellFactor\": 2.5, \"baseScent\": 1.2, ", "\"baseScent\": 1.2, ", "smellFactor")]
     [InlineData("species.json", "\"smellFactor\": 2.5, \"baseScent\": 1.2, ", "\"smellFactor\": 2.5, ", "baseScent")]
+    [InlineData("species.json", "\"baseScent\": 1.2, \"darkSightPct\": 0.5, ", "\"baseScent\": 1.2, ", "darkSightPct")]
     public void Loader_RefusesAStructRow_MissingAField(string file, string from, string to, string named) =>
         Assert.Contains(named, BrokenIn(file, from, to));
 
@@ -193,6 +194,7 @@ public class ContentStrictTests
     [InlineData("species.json", "\"boldness\": 1.3,", "\"boldness\": -1.3,", "boldness and cohesion not below 0")]
     [InlineData("species.json", "\"smellFactor\": 2.5, \"baseScent\": 1.2", "\"smellFactor\": 0, \"baseScent\": 1.2", "smellFactor and baseScent above 0")]
     [InlineData("species.json", "\"smellFactor\": 2.5, \"baseScent\": 1.2", "\"smellFactor\": 2.5, \"baseScent\": 0", "smellFactor and baseScent above 0")]
+    [InlineData("species.json", "\"baseScent\": 1.2, \"darkSightPct\": 0.5", "\"baseScent\": 1.2, \"darkSightPct\": 1.5", "darkSightPct in 0-1")]
     [InlineData("items.json", "\"kcalPerKg\": 1500, \"scentLevel\": 0.6", "\"kcalPerKg\": 1500, \"scentLevel\": -0.6", "RawMeat scentLevel -0.6 is not in 0-1")]
     [InlineData("items.json", "\"damage\": 4.84, \"class\": \"Pierce\"", "\"damage\": -4.84, \"class\": \"Pierce\"", "weapon damage -4.84 (above 0)")]
     [InlineData("items.json", "\"reachM\": 1.2,", "\"reachM\": -1.2,", "reachM -1.2")]

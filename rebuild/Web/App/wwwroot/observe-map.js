@@ -146,7 +146,7 @@ export function createObserverMap(canvas, get) {
       if (p.x < x0 - 1 || p.x > x1 + 1 || p.y < y0 - 1 || p.y > y1 + 1) continue;
       const px = sx(p.x),
         py = sy(p.y);
-      if (p.fireBurns) {
+      if (p.fireLightTiles) {
         const g = ctx.createRadialGradient(px + s / 2, py + s / 2, 1, px + s / 2, py + s / 2, Math.max(4, s * 1.4));
         g.addColorStop(0, 'rgba(255,170,60,.5)');
         g.addColorStop(1, 'rgba(255,120,30,0)');

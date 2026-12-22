@@ -329,7 +329,7 @@ public static class Work
 
     /// Dim light slows work that needs to see by the body's own curve, what is seen standing for the share:
     /// nearly twice as long at the edge of dark. A modifying condition; only the dark refuses.
-    public static double LightTimeFactor(World world, TileId tile) => TimeFactor(Weather.SeeingPct(Weather.LightLevel(world, tile)));
+    public static double LightTimeFactor(World world, TileId tile) => TimeFactor(Weather.SeeingPct(world, tile));
 
     public static double BuildTimeFactor(Agent agent) => TimeFactor(agent, Faculty.Speed, Faculty.Dexterity);
 

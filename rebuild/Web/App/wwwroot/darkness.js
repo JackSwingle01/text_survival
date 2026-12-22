@@ -3,9 +3,6 @@
 
 /** What the full dark multiplies the world by. */
 export const NIGHT_RGB = [58, 74, 128];
-/** How far a burning fire or a lit torch shows the ground's own colour, in tiles from its middle. The Sim's lit radius
- *  replaces it when darkness comes to cut sight. */
-export const POOL_RADIUS_TILES = 1.75;
 /** How much of the dark an icon is spared, to be read against its ground. */
 const ICON_LIT_LEVEL = 0.6;
 /** How much darker still the full dark leaves a tile out of sight. */
@@ -14,11 +11,14 @@ const OUT_OF_SIGHT_LEVEL = 0.25;
 /** The multiplier for a night this deep: 0 full light, white; 1 the full dark. */
 export const nightRGB = (night) => NIGHT_RGB.map((c) => Math.round(255 + (c - 255) * night));
 
-/** Where the player sees a flame, in cells: burning fires, and lit torches at whoever carries them, the player's at pos. */
-export function flamesSeen(v, pos, inSight) {
-  const fires = v.map.places.filter((p) => p.fireBurns && inSight(p.x, p.y)),
-    torches = v.map.sightings.filter((s) => s.holdsLitTorch);
-  return [...fires, ...torches, ...(v.holdsLitTorch ? [pos] : [])].map(({ x, y }) => ({ x, y }));
+/** Where the player sees a flame, in cells, and how many tiles off the Sim says it lights: burning fires, and lit torches at
+ *  whoever carries them, the player's at pos. */
+export function flamesSeen(v, pos) {
+  return [
+    ...v.map.places.map(({ x, y, fireLightTiles }) => ({ x, y, tiles: fireLightTiles })),
+    ...v.map.sightings.map(({ x, y, torchLightTiles }) => ({ x, y, tiles: torchLightTiles })),
+    { x: pos.x, y: pos.y, tiles: v.torchLightTiles },
+  ].filter((flame) => flame.tiles > 0);
 }
 
 /** One frame's darkness, in the world's own coordinates: begin, the pools, the tiles out of sight, which no pool lights, then
@@ -45,7 +45,7 @@ export function createDarkness() {
       g.globalCompositeOperation = 'destination-out';
       g.imageSmoothingEnabled = false;
     },
-    /** A flame's pool: the ground's own colour at its middle, the night at radius r. */
+    /** A flame's pool: the ground's own colour at its middle, the night at radius r, where the flame's light ends. */
     pool(x, y, r) {
       if (!dark) return;
       const edge = g.createRadialGradient(x, y, 0, x, y, r);

@@ -59,7 +59,7 @@ sealed class ViewBuilder(World world, int gen, AgentId? who = null)
             Alerts: Alerts(body, priorities, sky),
             Place: Place(),
             Fire: FireHere(),
-            HoldsLitTorch: Survival.Fire.HoldsLitTorch(world, AgentId.Player),
+            TorchLightTiles: Survival.Fire.TorchLightTiles(world, AgentId.Player),
             LocationFeatures: features, Walk: walk, Tile: tile, PackVerbs: carried, Make: make,
             Pack: Pack(),
             Body: BodyOf(body),

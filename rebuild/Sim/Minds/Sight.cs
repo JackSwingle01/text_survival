@@ -5,22 +5,27 @@ public static class Sight
 {
     public const int OpenGroundTiles = 11, MaxVantageBonusTiles = 8, CaveTiles = 6;
     public const int MaxTiles = OpenGroundTiles + MaxVantageBonusTiles;
+    /// What whole eyes always see, whatever the light, weather or trees: the eight tiles around.
+    public const double FloorTiles = 1.5;
 
     /// Every tile in view of this person now, from the view their memory keeps.
     public static IReadOnlyList<TileId> InView(World world, Agent agent) => ViewOf(world, agent).Tiles;
 
     public static bool InSight(World world, Agent agent, TileId tile) => ViewOf(world, agent).Set.Contains(tile);
 
-    /// Cast again only when tile, budget, whether it sees at all, or the season change.
+    /// Cast again only when the tile, the reach, whether it sees at all, the season or the light around change.
     internal static SightView ViewOf(World world, Agent agent)
     {
         double vision = Body.Vision(agent.Body);
-        double budget = BudgetTiles(world, agent.Tile, vision);
+        var reach = ReachFrom(world, agent.Tile, vision, agent.Species);
+        var light = Weather.LightNow(world);
+        var around = light.Around(agent.Tile, reach.MostTiles);
         var memory = agent.Mind.Memory as Memory;
         bool ice = Map.IsIceSeason(world.Minute), sees = vision > 0;
-        if (memory?.View is { } kept && kept.From == agent.Tile && kept.BudgetTiles == budget && kept.Sees == sees && kept.IceSeason == ice)
+        if (memory?.View is { } kept && kept.From == agent.Tile && kept.Reach == reach && kept.Sees == sees && kept.IceSeason == ice
+            && kept.SkyPct == around.SkyPct && kept.Flames.SequenceEqual(around.Flames))
             return kept;
-        var view = new SightView(agent.Tile, budget, sees, ice, Visible(world, agent.Tile, vision));
+        var view = new SightView(agent.Tile, reach, sees, ice, around.SkyPct, around.Flames, sees ? Visible(world, agent.Tile, reach, light) : []);
         if (memory != null) memory.View = view;
         return view;
     }
@@ -42,24 +47,38 @@ public static class Sight
     public static double BudgetTiles(World world, TileId from, double vision = 1) =>
         RangeTiles(Map.Of(world), from, vision) * Weather.At(world, world.Minute).VisibilityFactor;
 
-    /// Every tile in view, by column then row. At vision zero, blind or out cold, nothing is, the tile underfoot included.
-    public static IReadOnlyList<TileId> Visible(World world, TileId from, double vision = 1)
+    public static SightReach ReachFrom(World world, TileId from, double vision, Species kind) =>
+        new(BudgetTiles(world, from, vision), FloorTiles * Math.Clamp(vision, 0, 1), SpeciesTable.Of(kind).DarkSightPct);
+
+    /// Every tile a person here has in view, by column then row. At vision zero, blind or out cold, nothing is, the tile underfoot included.
+    public static IReadOnlyList<TileId> Visible(World world, TileId from, double vision = 1) =>
+        vision <= 0 ? [] : Visible(world, from, ReachFrom(world, from, vision, Species.Human), Weather.LightNow(world));
+
+    static List<TileId> Visible(World world, TileId from, SightReach reach, LightNow light)
     {
-        if (vision <= 0) return [];
         var m = Map.Of(world);
-        double budget = BudgetTiles(world, from, vision);
-        int range = (int)Math.Ceiling(budget);
+        int range = (int)Math.Ceiling(reach.MostTiles);
         var seen = new List<TileId>();
         for (int x = Math.Max(0, from.X - range); x <= Math.Min(m.Width - 1, from.X + range); x++)
             for (int y = Math.Max(0, from.Y - range); y <= Math.Min(m.Height - 1, from.Y + range); y++)
             {
                 var t = new TileId(x, y);
-                if (CanSee(m, from, t, budget)) seen.Add(t);
+                if (Sees(world, from, t, reach, light)) seen.Add(t);
             }
         return seen;
     }
 
-    public static bool Sees(World world, TileId from, TileId to, double budgetTiles) => CanSee(Map.Of(world), from, to, budgetTiles);
+    /// By the light on the tile looked at, not on the watcher; within the floor, only a wall hides it.
+    public static bool Sees(World world, TileId from, TileId to, SightReach reach, LightNow light)
+    {
+        if (to == from) return true;
+        double tiles = MapGen.StraightLine(from, to);
+        if (tiles > reach.MostTiles) return false;
+        var m = Map.Of(world);
+        return CanSee(m, from, to, reach.BudgetAt(light.ShownPct(to))) || tiles <= reach.FloorTiles && NoWallBetween(m, from, to);
+    }
+
+    internal static bool NoWallBetween(GeneratedMap m, TileId from, TileId to) => CanSee(m, from, to, double.MaxValue);
 
     static bool InCave(GeneratedMap m, TileId t) => m.CaveAt(t) == Cave.Floor;
 
@@ -110,13 +129,15 @@ public static class Sight
     }
 }
 
-sealed class SightView(TileId from, double budgetTiles, bool sees, bool iceSeason, IReadOnlyList<TileId> tiles)
+sealed class SightView(TileId from, SightReach reach, bool sees, bool iceSeason, double skyPct, IReadOnlyList<Firelight> flames, IReadOnlyList<TileId> tiles)
 {
     public bool IceSeason { get; } = iceSeason;
-    /// At a budget of none a body still sees its own tile; out cold it sees nothing.
+    /// At a reach of none a body still sees its own tile; out cold it sees nothing.
     public bool Sees { get; } = sees;
     public TileId From { get; } = from;
-    public double BudgetTiles { get; } = budgetTiles;
+    public SightReach Reach { get; } = reach;
+    public double SkyPct { get; } = skyPct;
+    public IReadOnlyList<Firelight> Flames { get; } = flames;
     public IReadOnlyList<TileId> Tiles { get; } = tiles;
     public HashSet<TileId> Set { get; } = [.. tiles];
     public HashSet<TileId>? TreesOrWater;

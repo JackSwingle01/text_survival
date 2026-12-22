@@ -178,6 +178,29 @@ public class ForecastTests
         }, iter: 40);
     }
 
+    /// The same by the light of a pit some tiles off, whose light falls short before its flame is out, or grows as it catches.
+    [Fact]
+    public void TheDarknessForecast_ByANeighbouringFire_IsTheMinuteItsLightFallsShort()
+    {
+        Gen.Select(Gen.Int[1, 4], Gen.Double[0.2, 6], Gen.Bool).Check(c =>
+        {
+            var (tiles, kg, asked) = c;
+            var w = NoticingTests.Plain();
+            w.Minute = 15 * 60;
+            var me = NoticingTests.Person(w, NoticingTests.East(tiles));
+            var pit = w.Fires[PitWith(w, Resource.Stick, kg)];
+            pit.Tile = NoticingTests.Centre;
+            int forecast = Work.MinutesUntilTooDark(w, me);
+            for (int minute = 0; minute < forecast; minute++)
+            {
+                Assert.False(Work.TooDarkToWork(w, me), $"dark at minute {minute} of {forecast}");
+                if (asked) Assert.Equal(forecast - minute, Work.MinutesUntilTooDark(w, me));
+                Fire.Tick(pit, default, w.Minute++, []);
+            }
+            Assert.True(Work.TooDarkToWork(w, me), $"still lit at minute {forecast}");
+        }, iter: 60);
+    }
+
     // ---- Pools and Work: expected yield ----
 
     static ForagePool Forage(double density) => new("forage", density, Pools.MixedForest);

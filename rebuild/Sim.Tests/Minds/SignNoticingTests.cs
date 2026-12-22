@@ -104,11 +104,11 @@ public class SignNoticingTests
             bool Noticed(int count, bool searching = false, bool snow = false, bool dark = false)
             {
                 var w = NoticingTests.Plain(snow ? Snowing : null);
-                long made = dark ? 12 * 60 : 0; // 09:00 or 21:00, read the same age after
+                long read = 4 * 1440 + (dark ? 15 : 3) * 60, made = read - ageHours * 60; // read at midnight or noon, the same age
                 w.Minute = made;
                 var me = NoticingTests.Person(w, Centre);
                 Walk(w, East(tiles), Species.Wolf, count);
-                w.Minute = made + ageHours * 60;
+                w.Minute = read;
                 if (searching) Forage(w, me);
                 return Signs.At(w, East(tiles)).FirstOrDefault(s => s.Kind == SignKind.Prints) is { } s && Noticing.Of(w, me).Notices(s);
             }

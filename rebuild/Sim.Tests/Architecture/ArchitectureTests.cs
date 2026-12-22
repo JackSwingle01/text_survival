@@ -203,6 +203,7 @@ public class ArchitectureTests
         (@"\bScent\.OfCache\(", "reads a cache's scent", []),
         (@"\bCarcasses\.Scent\(", "reads a carcass's scent", []),
         (@"\.SmellFactor\b", "reads a nose", SpeciesLoading),
+        (@"\.DarkSightPct\b", "reads eyes for the dark", [.. SpeciesLoading, ("Sight.cs", "ReachFrom", "how far eyes reach, which noticing starts from")]),
         (@"\.PerceptionFactor\b", "reads a sight's perception",
             [.. SpeciesLoading, ("Food.cs", "RoamTiles", "how far an animal roams, not noticing")]),
         (@"\.StealthFactor\b", "reads a target's stealth",

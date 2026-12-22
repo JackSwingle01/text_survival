@@ -359,7 +359,7 @@ public class ScentTests
     }
 
     /// A caribou eight tiles across and seven down is fifteen steps off but within a wolf's eleven tiles of sight in a
-    /// straight line, on open ground in calm air, so the pack's scan for quarry reaches it and the pack has it.
+    /// straight line, on open ground in calm air by day, so the pack's scan for quarry reaches it and the pack has it.
     [Fact]
     public void APack_HasAQuarryHerdInStraightLineSight_ThoughManySteps_Away()
     {
@@ -367,6 +367,7 @@ public class ScentTests
         var pack = StarvingPack(w, new TileId(10, 2));
         var at = new TileId(18, 9);
         var caribou = PlannerTests.Animal(w, Species.Caribou, at);
+        w.Minute = 1440;
         TestKit.ToActiveHours(w, Species.Wolf);
         Assert.True(MapGen.Manhattan(pack.Tile, at) > Sight.OpenGroundTiles, "within sight measured in steps");
         Assert.True(Noticing.Of(w, pack).Notices(caribou));
@@ -402,8 +403,8 @@ public class ScentTests
         Assert.True(Noticing.Of(w, pack).Notices(person));
     }
 
-    /// In a whiteout among trees a caribou cannot see the next tile, its sight cut to less than it costs to see out
-    /// of its own forest tile, so it has only its nose: a person upwind it smells 6.4 tiles off, one downwind only
+    /// In a whiteout among trees a caribou sees the next tile and no farther, its sight cut to less than it costs to see out
+    /// of its own forest tile, so past that it has only its nose: a person upwind it smells 6.4 tiles off, one downwind only
     /// 1.6. With nothing to eat anywhere it has no plan holding it, so it gives way from a threat it senses beside it, from either side.
     [Theory]
     [InlineData(true, 3, true)]
@@ -417,7 +418,8 @@ public class ScentTests
         var caribou = PlannerTests.Animal(w, Species.Caribou, T(20));
         TestKit.SetHunger(caribou, 0.85); // hungry enough to weigh food it cannot find
         var person = w.Agent(Npc.Spawn(w, T(fromUpwind ? 20 - tiles : 20 + tiles)));
-        Assert.False(Noticing.Of(w, caribou).Sees(T(21)));
+        Assert.True(Noticing.Of(w, caribou).Sees(T(21)));
+        Assert.False(Noticing.Of(w, caribou).Sees(T(22)));
         var (activity, _) = Minds.Decide(w, caribou, []);
         Assert.Equal(senses, TestKit.Knows(caribou, Species.Human, person.Tile));
         if (tiles == 1) Assert.True(activity is Travel, $"it chose {activity} with a person beside it");

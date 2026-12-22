@@ -16,8 +16,9 @@ public class OneMemoryTests(Xunit.Abstractions.ITestOutputHelper output)
     public void AnAnimalAndAPerson_ThatSawAPredator_KeepOffItsTile(bool person, bool saw)
     {
         var w = PlannerTests.Strip(rows: 7, water: [Water]);
-        w.Minute = 12 * 60;
         var agent = person ? w.Agent(Npc.Spawn(w, Start)) : PlannerTests.Animal(w, Species.Caribou, Start);
+        Memories.Glance(w, agent); // the ground and the water seen by day, before the dark
+        w.Minute = 12 * 60;
         agent.Body.HydrationMl = 0.3 * Body.MaxHydrationMlOf(agent.Body);
         Memories.Glance(w, agent);
         agent.Mind.Memory.LookedFrom = agent.Tile;

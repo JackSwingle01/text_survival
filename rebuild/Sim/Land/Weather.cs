@@ -209,11 +209,20 @@ public static class Weather
         Map.IsDark(Map.Of(world), tile) ? 0 : DaylightLevel(world, minute);
 
     /// Now only: a later minute's flames are the fire's forecast.
-    public static double LightLevel(World world, TileId tile)
+    public static double LightLevel(World world, TileId tile) => LightNow(world).On(tile);
+
+    public static LightNow LightNow(World world) => new(world);
+
+    public static double SeeingPct(World world, TileId tile)
     {
-        double sky = SkyLightLevel(world, tile, world.Minute);
-        return Fire.FlameOn(world, tile) ? 1 - (1 - sky) * (1 - FlameLightLevel) : sky;
+        double sky = SeeingPct(SkyLightLevel(world, tile, world.Minute));
+        return sky >= 1 ? 1 : SeeingPct(LightLevel(world, tile));
     }
+
+    internal static double FlameLevel(double reachTiles, double tiles) =>
+        FlameLightLevel * Math.Clamp((reachTiles - tiles) / (reachTiles * (1 - WholeFlameReachPct)), 0, 1);
+
+    const double WholeFlameReachPct = 0.25;
 
     /// A forecast, reading the weather as it will be.
     public static int MinutesUntilDark(World world, long minute)
