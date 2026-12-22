@@ -111,6 +111,8 @@ internal sealed partial class Deciding
         // Fuel goes on a fire still lit: the strike's tinder the forecast asks of a new pit is never lacked.
         if (lit && pit == null && FireForecasts.GetValue(mind, _ => new()).Of(ask with { HoursWanted = 1 }).Missing.FirstOrDefault(n => n.Kind == FireNeedKind.Tinder) is { } tinder)
             Items.AddKg(fuel, tinder.AnyOf[0], tinder.Kg);
+        // Tinder burns up in minutes and lights the next fire: flames are never fed it.
+        if (pit != null && Fire.IsActive(pit)) DropAll(fuel, Fire.IsTinder);
         return forecasts[(site, hoursWanted, withPack)] = (FireForecasts.GetValue(mind, _ => new()).Of(ask), lit);
     }
 
@@ -135,15 +137,19 @@ internal sealed partial class Deciding
     Inventory Carried(bool withPack)
     {
         var all = Items.CopyResources(pack);
-        if (!withPack)
-            foreach (var r in Items.KgByResource(all).Keys.Where(r => !Fire.IsTinder(r)).ToList())
-            {
-                all.Amounts.Remove(r);
-                all.Pieces.Remove(r);
-                all.AmountEffects?.Remove(r);
-                all.PieceEffects?.Remove(r);
-            }
+        if (!withPack) DropAll(all, r => !Fire.IsTinder(r));
         return all;
+    }
+
+    static void DropAll(Inventory from, Func<Resource, bool> which)
+    {
+        foreach (var r in Items.KgByResource(from).Keys.Where(which).ToList())
+        {
+            from.Amounts.Remove(r);
+            from.Pieces.Remove(r);
+            from.AmountEffects?.Remove(r);
+            from.PieceEffects?.Remove(r);
+        }
     }
 
     /// The pack with a pile as remembered, its weights in the pieces they would be fetched in.

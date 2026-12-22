@@ -169,6 +169,45 @@ public class NpcTests(ITestOutputHelper output)
             Assert.False(moves[i].To == moves[i - 2].To && !moves[i - 1].Worked && moves[i].Goal == moves[i - 1].Goal, $"turned straight back at {moves[i - 1].To}");
     }
 
+    /// Tinder burns up in minutes and is what lights the next fire: a fire already lit is never fed it.
+    [Fact]
+    public void TendingAFireShortOfTheNight_ItKeepsItsTinderForTheNextOne()
+    {
+        var (w, npc) = Alone(-30);
+        var camp = Map.Of(w).Camp;
+        var pack = MindOf(npc).Pack;
+        foreach (var t in Fire.Tinders) TestKit.Remove(pack, t);
+        TestKit.Give(pack, Resource.Tinder, 0.3);
+        w.Minute = 12 * 60;
+        npc.Body.CoreTempF = 95;
+        Pit(w, camp, Resource.BirchFirewood, 3);
+        for (int minutes = 0; minutes < 60;)
+        {
+            var (a, m) = Decide(w, npc);
+            minutes += Sim.Step(w, a, Math.Min(m, 60)).MinutesElapsed;
+        }
+        double left = Items.Have(pack, Resource.Tinder) + (w.Tiles.GetValueOrDefault(camp)?.Pile is { } pile ? Items.Have(pile, Resource.Tinder) : 0);
+        Assert.True(left >= 0.3 - 1e-6, $"{left} kg of tinder left");
+    }
+
+    /// A cold body by a fire with ten minutes left: it looks again as the fire dies, not half an hour on with its hands gone numb.
+    [Fact]
+    public void RestingByAFire_ItRestsNoLongerThanTheFireBurns()
+    {
+        var (w, npc) = Alone(-30);
+        var camp = Map.Of(w).Camp;
+        var pack = MindOf(npc).Pack;
+        foreach (var t in Fire.Tinders) TestKit.Remove(pack, t);
+        TestKit.Remove(pack, Resource.Stick);
+        w.Minute = 12 * 60;
+        npc.Body.CoreTempF = 94;
+        var pit = Pit(w, camp, Resource.Stick, 0.3);
+        while (Fire.HoursItWillBurn(pit) > 10 / 60.0) Fire.Tick(pit, default, w.Minute, []);
+        var (act, rest) = Decide(w, npc);
+        Assert.IsType<Rest>(act);
+        Assert.InRange(rest, 1, 11);
+    }
+
     /// Two sources alike but for the walk: it goes to the nearer.
     [Fact]
     public void OfTwoEqualSources_ItGoesToTheNearer()

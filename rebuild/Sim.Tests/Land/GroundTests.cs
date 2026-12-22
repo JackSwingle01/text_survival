@@ -292,6 +292,18 @@ public class GroundTests
         Assert.True(tall > flat && tall < 1);
     }
 
+    /// A marsh under a metre of dry snow: the water wets the boots that reach it, and the snow above it nothing.
+    [Theory]
+    [InlineData(0, 0.09, 0.1)]
+    [InlineData(0.5, 0.49, 0.5)]
+    [InlineData(1, 0.99, 1)]
+    public void DeepSnow_SoaksYouOnlyAsFarAsItIsSlush(double slushLevel, double stillWetting, double soaked)
+    {
+        var s = new Surface(0.9, 0, slushLevel, 0, 0, 0.8, 0.036, 0, false, 0.9);
+        Assert.True(s.ContactWettingRate(stillWetting) > 0);
+        Assert.Equal(0, s.ContactWettingRate(soaked));
+    }
+
     [Fact]
     public void ContactCeiling_StopsWettingOnceTheGroundHasSoakedYouAsFarAsItReaches()
     {

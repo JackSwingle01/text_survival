@@ -79,7 +79,7 @@ public readonly record struct Surface(
         return 1 - Math.Clamp(cover / extent, 0, 1) * (1 - Floor);
     }
 
-    /// A body's, per minute, however it is held: hip-deep (0.9 m) wets you all over, wet ground only your boots; frozen, nothing.
+    /// A body's, per minute, however it is held: hip-deep (0.9 m) in water or slush wets you all over, wet ground only your boots; dry snow or ice, nothing.
     public double ContactWettingRate(double currentWetnessPct)
     {
         double source = Math.Clamp(PondAndSlush + DampnessLevel * 0.05, 0, 1);
@@ -94,5 +94,5 @@ public readonly record struct Surface(
 
     const double BodyRate = 0.12, LyingRate = 0.10;
 
-    double ContactCeiling => Math.Clamp(Math.Max(StandingLiquidM, SnowDepthM) / 0.9, 0.1, 1);
+    double ContactCeiling => Math.Clamp(Math.Max(StandingLiquidM, SnowDepthM * SlushLevel) / 0.9, 0.1, 1);
 }
