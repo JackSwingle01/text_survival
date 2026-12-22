@@ -282,7 +282,6 @@
 11 rebuild/Sim/Minds/Priorities.cs
 3 rebuild/Sim/Minds/Proposals.cs
 2 rebuild/Sim/Minds/SeenFood.cs
-7 rebuild/Sim/Minds/Sight.cs
 4 rebuild/Sim/Minds/StepWork.cs
 1 rebuild/Sim/Minds/Travelling.cs
 6 rebuild/Sim/Text/Names.cs

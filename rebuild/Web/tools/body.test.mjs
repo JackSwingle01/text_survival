@@ -121,10 +121,29 @@ const canvas = () => {
 };
 
 test('every layer has a name and paints nothing for a body that feels nothing', () => {
-  assert.ok(LAYERS.length >= 7);
+  assert.ok(LAYERS.length > 0);
   for (const l of LAYERS) assert.equal(typeof l.name, 'string');
   const c = canvas();
   drawBody(c, 800, 600, NOTHING, 0);
+  assert.equal(c.painted, 0);
+});
+
+test('hunger and thirst at their worst leave the map in full colour: no layer paints for them', () => {
+  const c = canvas();
+  drawBody(
+    c,
+    800,
+    600,
+    feelOf(
+      view({
+        effects: [
+          ['Hungry', 1],
+          ['Thirsty', 1],
+        ],
+      }),
+    ),
+    0,
+  );
   assert.equal(c.painted, 0);
 });
 

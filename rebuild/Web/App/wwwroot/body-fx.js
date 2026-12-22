@@ -24,23 +24,6 @@ function blend(ctx, op, paint) {
 
 export const LAYERS = [
   {
-    name: 'Hunger drains the whole picture',
-    from: 'starve',
-    paint: (ctx, w, h, k) =>
-      blend(ctx, 'saturation', () => {
-        ctx.fillStyle = `rgba(128,128,128,${0.85 * k})`;
-        ctx.fillRect(0, 0, w, h);
-      }),
-  },
-  {
-    name: 'Thirst drains the edges',
-    from: 'thirst',
-    paint: (ctx, w, h, k) =>
-      blend(ctx, 'saturation', () =>
-        ramp(ctx, w, h, 1.35 - 1.05 * k, 1.45 - 0.5 * k, 'rgba(128,128,128,0)', `rgba(128,128,128,${k})`),
-      ),
-  },
-  {
     name: 'Deep cold turns the world blue',
     from: 'severe',
     paint: (ctx, w, h, k) =>
