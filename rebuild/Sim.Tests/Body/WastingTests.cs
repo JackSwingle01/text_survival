@@ -158,13 +158,13 @@ public class WastingTests
     public void AWastedBody_FedPastAFullStore_RegainsItsMuscle_AndNoMore(Species kind)
     {
         var b = SpeciesTable.Average(kind);
-        double fresh = b.MuscleKg, fatShare = 10.4 * SpeciesTable.Of(kind).WeightKg / 68;
+        double fresh = b.MuscleKg, constantKg = 10.4 * SpeciesTable.Of(kind).WeightKg / 68;
         (b.CaloriesKcal, b.MuscleKg, b.FatKg) = (Body.CaloriesCapacityKcal(b), fresh * 0.7, b.FatKg * 0.3);
         double fat = b.FatKg, muscle = b.MuscleKg;
         b.CaloriesKcal = Body.CaloriesCapacityKcal(b);
         Body.Eat(b, kind, 10);
         double muscleGained = b.MuscleKg - muscle, fatGained = b.FatKg - fat;
-        Assert.Equal(fatShare / (fatShare + fat), muscleGained / (muscleGained + fatGained), 6);
+        Assert.Equal(constantKg / (constantKg + fat), muscleGained / (muscleGained + fatGained), 6);
         Assert.Equal(10, muscleGained * Body.KcalPerKgMuscle + fatGained * Body.KcalPerKgFat, 6);
         for (int meal = 0; meal < 2000; meal++) Body.Eat(b, kind, 100);
         Assert.Equal(fresh, b.MuscleKg, 6);

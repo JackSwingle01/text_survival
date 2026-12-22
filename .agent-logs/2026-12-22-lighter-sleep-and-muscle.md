@@ -9,3 +9,4 @@ Revised: `NpcNeedTests.ANeedPassedOverAgain_ForTheSameReason_IsToldOnce` woke it
 Revised: `PileFeedingTests.AnAnimal_EatsToFull_AndTheRestStaysInThePile` read hunger at the end, when the wolf had been woken to eat again → it reads the least hunger reached
 Revised: the page and CLI run a sleep in ten-minute steps, each its own `Sim.Step`, so the line was told every ten minutes → tried holding the sleep open between steps, as foraging is, but a view drawn mid-sleep then showed others' last seen activity → `GameHost` keeps the line until the whole sleep ends
 Follow-up: only surplus food regrows muscle; nothing makes an animal or a person eat more because its muscle is short
+Revised (review): a lone first chunk of a sleep was told at its end even when company came or the sleeper died → the last chunk decides

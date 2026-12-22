@@ -209,7 +209,7 @@ public sealed class GameHost
         /// How it ended (Sim's StepOutcome, or stopped by the client), once it has.
         public string? Outcome { get; private set; }
         public string? Reason { get; private set; }
-        /// Told once, as the whole sleep ends: Sim ends a sleep with each of the client's chunks.
+        /// The last chunk's, told once the whole sleep ends: Sim ends a sleep with each of the client's chunks.
         public SleptLightly? SleptLightly { get; set; }
         /// How the fight ended, when a step of it ended one: said in place of Sim's bare "fight over".
         public string? EncounterEnding { get; set; }
@@ -284,7 +284,7 @@ public sealed class GameHost
         underway.Done += r.MinutesElapsed;
         foreach (var n in r.Events.OfType<Noticed>().Where(n => n.Who == AgentId.Player && Woke(underway, n)))
             _receipt = Morning(n.Receipt);
-        underway.SleptLightly = r.Events.OfType<SleptLightly>().LastOrDefault(e => e.Who == AgentId.Player) ?? underway.SleptLightly;
+        underway.SleptLightly = r.Events.OfType<SleptLightly>().LastOrDefault(e => e.Who == AgentId.Player);
         foreach (var line in Narration.Heard(W, r.Events).Where(l => l.Event is not SleptLightly))
         {
             _log.Add(Words.Log(line));

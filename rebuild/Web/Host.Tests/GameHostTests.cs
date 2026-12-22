@@ -995,6 +995,23 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         Assert.Equal(1, Told(view));
     }
 
+    /// Company found while asleep: only the sleep's end says whether it was a lone one.
+    [Fact]
+    public void A_sleep_that_begins_alone_and_ends_in_company_is_not_told_as_a_lone_one()
+    {
+        var h = new GameHost();
+        h.NewGame(new NewGameDto(CalmSeed, Camp: 0));
+        var body = h.World.Agent(AgentId.Player).Body;
+        (body.SleepDebtMinutes, body.CompanyPct) = (48 * 60, 0);
+        Act(h, Find(Parse(h.View()), x => x.Kind == "sleep", "sleep").Id);
+        h.Act("""{"advance":10}""");
+        body.CompanyPct = 1;
+        h.Act("""{"advance":10}""");
+        var view = Parse(h.Act("""{"stop":true}"""));
+        Assert.True(view.Underway is { Finished: true });
+        Assert.DoesNotContain(view.Log, l => l.Text == "You slept more lightly, being alone.");
+    }
+
     /// Back at camp after a trip, the page shows the camp as it is: no receipt of what happened or changed while away.
     [Fact]
     public void Coming_back_to_camp_after_a_trip_shows_no_receipt()
