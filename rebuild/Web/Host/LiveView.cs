@@ -86,7 +86,7 @@ public static class LiveView
         lines.Add($"Water: {PriorityOf(w, a, Stat.Water)}");
         lines.Add($"Hydration: {Names.Pct(b.HydrationPct)}");
         lines.Add($"Rest: {PriorityOf(w, a, Stat.Rest)}");
-        lines.Add($"Rested: {Names.Pct(ViewBuilder.Rested(b))}");
+        lines.Add($"Rested: {Names.Pct(ViewBuilder.RestedPct(b))}");
         foreach (var (kind, severity) in Deprivations.Of(b).Where(d => d.Severity > 0.01)) lines.Add($"{Names.Title(kind)} {Names.Pct(severity)}");
         foreach (var e in b.Effects.Where(e => e.Severity > 0.01)) lines.Add($"{Names.Title(e.Kind)} {Names.Pct(e.Severity)}");
         if (Bleeding.Level(b) is var bleeding and > 0.01) lines.Add($"Bleeding {Names.Pct(bleeding)}");
