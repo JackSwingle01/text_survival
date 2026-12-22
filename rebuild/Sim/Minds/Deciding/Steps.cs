@@ -165,14 +165,17 @@ internal sealed partial class Deciding
     bool Failed(Via via, TileId t, int index) => Runner.Failed(VerbOf(via), t, index);
 
     IReadOnlyList<(Goal Goal, Priority Priority)> ranked = [];
-    Dictionary<Goal, (Priority Priority, string Reason)>? dropped;
+    List<PassedOver>? dropped;
+
+    bool IsDropped(Goal goal) => dropped?.Exists(d => d.Goal == goal) == true;
 
     /// Told once: passed over again at the same priority for the same reason as at the last decision is no news.
     void Drop(Goal goal, Priority priority, string reason)
     {
-        if ((dropped ??= []).ContainsKey(goal)) return;
-        dropped[goal] = (priority, reason);
-        if (mind.LastDecision?.Dropped.GetValueOrDefault(goal) != (priority, reason))
+        if (IsDropped(goal)) return;
+        var over = new PassedOver(goal, priority, reason);
+        (dropped ??= []).Add(over);
+        if (mind.PassedOver?.Contains(over) != true)
             events.Add(new NeedDropped(world.Minute, Id, Here, goal, priority, reason));
     }
 
@@ -183,17 +186,16 @@ internal sealed partial class Deciding
 
     static string Words(Goal goal) => (goal.Asked ? $"asked {goal}" : goal.ToString()).ToLowerInvariant();
 
-    static readonly Dictionary<Goal, (Priority, string)> NoneDropped = [];
-
     Next Chose(Next next, Goal? serves, string? reason)
     {
         foreach (var (goal, priority) in ranked)
         {
             if (goal == serves) break;
-            if (priority >= Priority.Need && dropped?.ContainsKey(goal) != true)
+            if (priority >= Priority.Need && !IsDropped(goal))
                 Drop(goal, priority, Skips(goal) ? Pursuit.Skip(KnowsNone).Reason! : reason ?? throw new InvalidOperationException($"{Id} passes over {goal} at {priority} with no reason"));
         }
-        mind.LastDecision = new Decision(world.Minute, serves, ranked, dropped ?? NoneDropped);
+        mind.LastDecision = new Decision(world.Minute, serves, ranked);
+        mind.PassedOver = dropped;
         return next;
     }
 
@@ -259,8 +261,8 @@ internal sealed partial class Deciding
     /// Whatever its priority: no plan is made into a threat's reach, so this one cannot be made again.
     bool ThreatWhereItWasGoing() => Head() is { } head && View.Threat(head.At);
 
-    /// A worse goal with no step (nowhere to look, nothing to do) makes no plan, so it ends none: ending it each minute flips between Wants.
-    bool HasAStepFor(Goal goal) => PlanFor(goal, PrioritiesNow[goal]).Step != null;
+    /// A goal that displaces the plan ends it only with a step to go on to, a held job's not just the walk back: else it flips between them.
+    bool DropsItsPlanFor(Goal goal) => PlanFor(goal, PrioritiesNow[goal]).Step is { } step && (JobIsNews || !OnlyBackToTheDropOff(goal, step.At));
 
     /// Ranked once for the priorities it holds: they are kept until news ends a plan.
     List<(Goal Goal, Priority Priority)> Ranking()

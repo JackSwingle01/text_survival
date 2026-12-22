@@ -47,8 +47,10 @@ For the clean-room rebuild, in `rebuild/`:
   is in `rebuild/Sim/Sonar.globalconfig`.
 - `NpcBenchReport` and `FoodBenchReport` report who kills and eats what over seeds, and never gate; they
   run only with `NPC_BENCH=1` and `FOOD_BENCH=1`.
-- Main's numbers are measured nightly and kept on the `baselines` branch: the NPC bench, the food chain bench and the cohesion gate's lines. `git fetch origin
-  baselines`, then `git show FETCH_HEAD:npc-bench.txt`, `FETCH_HEAD:food-bench.txt` or `FETCH_HEAD:cohesion-gate.txt`. Compare with those, not a "before" run.
+- `DesignGoalTests` hold what play should be like whether or not it is yet, such as that rushing the pass fails. A failure is a
+  balance to-do and never gates; they run only with `DESIGN_GOALS=1`, and nightly.
+- Main's numbers are measured nightly and kept on the `baselines` branch: the NPC bench, the food chain bench, the design goals and the cohesion gate's lines. `git fetch origin
+  baselines`, then `git show FETCH_HEAD:npc-bench.txt`, `FETCH_HEAD:food-bench.txt`, `FETCH_HEAD:design-goals.txt` or `FETCH_HEAD:cohesion-gate.txt`. Compare with those, not a "before" run.
 - Agents choosing which checks to run or add use the `mp:verification` skill.
 - A quick test takes under 5 s on CI's runner: a PR's CI warns about one that doesn't, and the nightly
   run fails it, in the `quick-durations` check. Make it quicker, or, if it
@@ -88,7 +90,7 @@ a test run is not this check.
   `BALANCE_REPORT=1 dotnet test rebuild/Sim.Tests -c Release --filter "FullyQualifiedName=BalanceReport.Print" --logger "console;verbosity=detailed"`
   prints reference bodies, deprivation timelines and death by starvation. The others are named in their
   test classes: `NPC_BENCH` runs `NpcBenchReport`, compare with `npc-bench.txt` on `baselines`;
-  `FOOD_BENCH` runs `FoodBenchReport`; `HAUL_REPORT`, `GRAZE_MOVES`, `SMALL_GAME_REPORT` and `RAW_MEALS`
+  `FOOD_BENCH` runs `FoodBenchReport`; `HAUL_REPORT`, `GRAZE_MOVES`, `SMALL_GAME_REPORT`, `RAW_MEALS` and `JOB_TIME`
   run the reports their names say; `ANIMAL_DECIDES` runs `AnimalDecidesReport`, how often animals decide
   and regroup and how close herds keep. Show before on main and after. Where no report shows the change, use the CLI.
 - **Animal behaviour you want to watch: the sim replay.** `SIM_REPLAY` runs `SimReplayRecorder`, which records the valley's

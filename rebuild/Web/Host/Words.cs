@@ -30,7 +30,6 @@ static class Words
         CombatAction.CallHelp => "ui/call-help",
         CombatAction.CallRetreat => "ui/call-retreat",
         CombatAction.Move or CombatAction.Turn or CombatAction.PickUp or CombatAction.Chase => "ui/target",
-        _ => throw new ArgumentOutOfRangeException(nameof(a), a, "No icon for this move"),
     };
 
     /// The icon beside what a herd or a person was seen doing, on the map's hover and the tile sheet: by the
@@ -57,7 +56,6 @@ static class Words
         StepVerb.Stanch => "ui/medicine",
         StepVerb.InHand => "ui/backpack",
         StepVerb.Work => "ui/clock",
-        _ => throw new ArgumentOutOfRangeException(nameof(step), step, "No icon for this step"),
     };
 
     /// By the activity's save key, as names.json Activity names it.
@@ -92,7 +90,6 @@ static class Words
         Species.Caribou or Species.Megaloceros or Species.Bison or Species.Mammoth => "hoof",
         Species.Hare or Species.GroundSquirrel => "hare",
         Species.Raven or Species.Ptarmigan => "bird",
-        _ => throw new ArgumentOutOfRangeException(nameof(s), s, null),
     };
 
     public static string TrackIcon(Species s) => $"tracks/{PrintOf(s)}";
@@ -102,22 +99,21 @@ static class Words
 
     /// A resource's icon where a station shows it, on the sheet and the map. The map draws it as pixel art, so each name
     /// here is shipped in App.csproj.
-    public static string ResourceIcon(Resource r) => r switch
-    {
-        Resource.Hide or Resource.ScrapedHide or Resource.CuredHide or Resource.MammothHide or Resource.ScrapedMammothHide or Resource.CuredMammothHide => "ui/hide",
-        _ => Items.Resources[r].Category switch
-        {
-            ResourceCategory.Water => "ui/water",
-            ResourceCategory.Food => "ui/meat",
-            ResourceCategory.Medicine => "ui/medicine",
-            ResourceCategory.Fuel => "ui/sticks",
-            _ => "ui/materials",
-        },
-    };
+    public static string ResourceIcon(Resource r) =>
+        r is Resource.Hide or Resource.ScrapedHide or Resource.CuredHide or Resource.MammothHide or Resource.ScrapedMammothHide or Resource.CuredMammothHide
+            ? "ui/hide"
+            : Items.Resources[r].Category switch
+            {
+                ResourceCategory.Water => "ui/water",
+                ResourceCategory.Food => "ui/meat",
+                ResourceCategory.Medicine => "ui/medicine",
+                ResourceCategory.Fuel => "ui/sticks",
+                ResourceCategory.Material => "ui/materials",
+            };
 
     static string Icon(WorldEvent e) => e switch
     {
-        EffectStarted or EffectEnded or BleedingStarted or BleedingStopped or DeprivationStarted or DeprivationEnded => "ui/effects",
+        EffectStarted or EffectEnded or BleedingStarted or BleedingStopped or Frostbitten or DeprivationStarted or DeprivationEnded => "ui/effects",
         FoundRemains { Remains: SignKind.Grave } => "ui/burial",
         Died or FoundRemains => "body",
         Exhausted or FullyRested or SleptBadly => "ui/energy",

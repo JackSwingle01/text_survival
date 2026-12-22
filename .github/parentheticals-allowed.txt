@@ -140,7 +140,7 @@
 1 rebuild/Sim.Tests/Reports/KillChanceTableReport.cs
 2 rebuild/Sim.Tests/Reports/NpcBench.cs
 3 rebuild/Sim.Tests/Reports/NpcBenchReport.cs
-7 rebuild/Sim.Tests/Reports/SettlingReplayRecorder.cs
+6 rebuild/Sim.Tests/Reports/SettlingReplayRecorder.cs
 6 rebuild/Sim.Tests/Reports/SimReplayRecorder.cs
 10 rebuild/Sim.Tests/Reports/SmallGameReport.cs
 1 rebuild/Sim.Tests/Things/BladeWearTests.cs
@@ -259,7 +259,7 @@
 1 rebuild/Sim/Minds/Deciding/Moving.cs
 2 rebuild/Sim/Minds/Deciding/Offered.cs
 2 rebuild/Sim/Minds/Deciding/Rest.cs
-10 rebuild/Sim/Minds/Deciding/Steps.cs
+9 rebuild/Sim/Minds/Deciding/Steps.cs
 1 rebuild/Sim/Minds/Deciding/View.cs
 5 rebuild/Sim/Minds/Deciding/Warmth.cs
 1 rebuild/Sim/Minds/Deciding/Wash.cs
@@ -292,7 +292,7 @@
 2 rebuild/Sim/Things/Remains.cs
 12 rebuild/Sim/Things/SmallGame.cs
 6 rebuild/Sim/Things/Snares.cs
-15 rebuild/Tools/SimReplay/README.md
+14 rebuild/Tools/SimReplay/README.md
 1 rebuild/Tools/SonarConfig/SonarConfig.cs
 1 rebuild/Tools/Tune.Tests/ProgressTests.cs
 1 rebuild/Tools/Tune.Tests/RunTests.cs

@@ -1,4 +1,4 @@
-Last modified: 2026-11-27
+Last modified: 2026-12-22
 
 # Deprivation wears through the body
 
@@ -18,6 +18,9 @@ We turned down three things.
   plus thirst and tiredness made a body unable to walk to water, and the refusal blamed the leg.
 - **A flat energy store that empties every waking day**: every normal day ended at about half speed.
 - **Burning all fat before any muscle**: a month of starving cost about 5%.
+
+Since 2026-12-22 vitality reads thirst's thinned blood too, so it falls to 70% at no water: a player at 12% water
+saw a full health bar. It lowers vitality and cannot end it, and the blood loss that kills stays where it was.
 
 It costs two things we accept. A severely tired or thirsty body can still walk and lift while it can
 barely think, which is right for people and matters to anyone who reads speed alone. And a body with

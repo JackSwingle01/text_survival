@@ -309,7 +309,7 @@ public static class Tracks
         _ => TrailTier.None,
     };
 
-    public static TrailTier TierOf(World world, TileId a, TileId b) => TierFor(TroddenAt(world, a, b));
+    public static TrailTier TierOf(World world, TileId a, TileId b) => IsTrodden(world, a, b) ? TierFor(TroddenAt(world, a, b)) : TrailTier.None;
 
     /// In any season, beside the snow it packs: the share of terrain hazard, mud and water's slowdown an edge takes off a crossing.
     public static (double EaseLevel, int ShortestMinutes) Eases(TrailTier tier) => tier switch

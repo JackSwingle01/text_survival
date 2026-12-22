@@ -6,7 +6,7 @@ namespace Survival.Web;
 /// of the boundary a player's client uses; the page calls it only for ?scenario=.
 public static class Scenarios
 {
-    public static readonly IReadOnlyList<string> Names = ["supplied", "fight", "dead", "won", "winter", "trails", "bleeding", "wounds", "frostbite", "fall", "nauseous", "teas", "sore", "cough", "cuts", "wet", "carcass", "frozen", "dusk", "nightfire", "freezing", "warming", "lowfire", "buried", "frozenin", "occupied", "dead-body", "fed", "sheet", "remains", "found", "used", "used-winter", "opinion", "asked", "cold", "spent", "deprived", "working", "prowler", "body", "den", "melted", "lonely"];
+    public static readonly IReadOnlyList<string> Names = ["supplied", "fight", "dead", "won", "winter", "trails", "bleeding", "wounds", "frostbite", "fall", "nauseous", "teas", "sore", "cough", "cuts", "wet", "carcass", "frozen", "dusk", "nightfire", "freezing", "torchlight", "warming", "lowfire", "buried", "frozenin", "occupied", "dead-body", "fed", "sheet", "remains", "found", "used", "used-winter", "opinion", "asked", "cold", "spent", "deprived", "working", "prowler", "body", "den", "melted", "lonely"];
 
     /// Prints laid for a scenario lie this near the player, where a few animals' fresh prints are noticed.
     const double PrintsNoticedTiles = 2;
@@ -309,6 +309,14 @@ public static class Scenarios
                 {
                     ToWinter(w);
                     w.Minute += 10 * 60;
+                    Sim.Step(w, new Wait(AgentId.Player), 1);
+                    break;
+                }
+            // The freezing's night with no fire, the player holding a lit torch.
+            case "torchlight":
+                {
+                    Apply(host, "freezing");
+                    w.Fires[new FireId(w.NextFireId++)] = new FireState { Tile = p.Tile, CarriedBy = p.Id, TorchMinutesLeft = 240 };
                     Sim.Step(w, new Wait(AgentId.Player), 1);
                     break;
                 }

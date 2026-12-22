@@ -7,6 +7,9 @@
     <!-- Which Sim to build against. Override to build against a clean extract of HEAD while the
          working tree's Sim is mid-change: -p:SimProject=/tmp/head/rebuild/Sim/Sim.csproj (README). -->
     <SimProject Condition="'$(SimProject)' == ''">$(MSBuildThisFileDirectory)../../Sim/Sim.csproj</SimProject>
+    <!-- As in Sim.csproj: a switch expression that misses an enum value does not build. -->
+    <WarningsAsErrors>$(WarningsAsErrors);CS8509</WarningsAsErrors>
+    <NoWarn>$(NoWarn);CS8524</NoWarn>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="$(SimProject)" />

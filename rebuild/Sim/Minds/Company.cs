@@ -35,9 +35,9 @@ public static class Company
     public static TileId Headed(Agent agent) => Destination(agent) ?? (agent.Crossing is { } c ? Map.Step(agent.Tile, c.Dir) : agent.Tile);
 
     /// The root of what it thinks of each of its kind there, summed: many strangers or a few it thinks well of both add up.
-    public static double FillsAt(World world, Agent me, TileId tile) => Fill(me, Beside(world, me, tile, k => FillsMe(me, k)));
+    public static double FillsAt(World world, Agent me, TileId tile) => Fill(me, Beside(world, me, tile, FillsMe));
 
-    public static double Fill(Agent me, IEnumerable<Agent> beside)
+    public static double Fill(Agent me, List<Agent> beside)
     {
         double opinions = 0;
         foreach (var k in beside) opinions += Math.Max(0, Opinion.Of(me, k));
@@ -49,10 +49,11 @@ public static class Company
     public static List<Agent> FillersNear(World world, Agent me) => Nearby.Within(world, me.Tile, SenseTiles).Where(k => k.Id != me.Id && FillsMe(me, k)).ToList();
 
     /// Company on the tile, the 8 around it, or crossing onto one: a herd spread while it grazes is one; a crossing stands on its start.
-    public static bool CompanyAt(World world, Agent me, TileId tile) => Beside(world, me, tile, k => KeepsWith(me, k)).Any();
+    public static bool CompanyAt(World world, Agent me, TileId tile) => Beside(world, me, tile, KeepsWith).Count > 0;
 
-    static IEnumerable<Agent> Beside(World world, Agent me, TileId tile, Func<Agent, bool> keeps)
+    static List<Agent> Beside(World world, Agent me, TileId tile, Func<Agent, Agent, bool> keeps)
     {
+        var beside = new List<Agent>();
         for (int dx = -2; dx <= 2; dx++)
             for (int dy = -2; dy <= 2; dy++)
             {
@@ -60,11 +61,12 @@ public static class Company
                 for (int i = 0; i < standing.Count; i++)
                 {
                     var k = standing[i];
-                    if (k.Id == me.Id || !keeps(k)) continue;
+                    if (k.Id == me.Id) continue;
                     var at = k.Crossing is { } c ? Map.Step(c.From, c.Dir) : k.Tile;
-                    if (MapGen.Chebyshev(at, tile) <= 1) yield return k;
+                    if (MapGen.Chebyshev(at, tile) <= 1 && keeps(me, k)) beside.Add(k);
                 }
             }
+        return beside;
     }
 
     public static bool IsCompany(Agent me, Agent other) =>

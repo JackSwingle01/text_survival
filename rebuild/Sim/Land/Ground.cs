@@ -6,8 +6,7 @@ namespace Survival;
 /// liquid; ice is the frozen fraction of whatever holds the water.
 public enum SurfaceMaterial { Ground, Snow, Water }
 
-/// One layer of a tile's ground, stored bottom-to-top. Saturation counts liquid and
-/// frozen pore water together, so freezing cannot conjure free space a thaw would un-conjure.
+/// One layer of a tile's ground, stored bottom-to-top. Saturation counts liquid and frozen pore water together, so freezing cannot conjure free space a thaw would un-conjure.
 public sealed class SurfaceLayer
 {
     public SurfaceMaterial Material { get; set; }
@@ -52,6 +51,8 @@ public sealed record SubstrateProfile(
     bool HoldsStandingWater)
 {
     public double PoreVolumeM => ThicknessM * PoreCapacityPct;
+
+    public override int GetHashCode() => HashCode.Combine(ThicknessM, PoreCapacityPct); // two fields tell them apart, and every read of the ground hashes one
 
     public static SubstrateProfile Rock => Named("rock");
     public static SubstrateProfile Shore => Named("loam");

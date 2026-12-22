@@ -86,7 +86,7 @@ public static class Signs
         if (world.Tiles.TryGetValue(tile, out var s) && MayHold(s) || world.Shelters.ContainsKey(tile) || world.Beddings.ContainsKey(tile))
             return true;
         foreach (var (dx, dy) in MapGen.NeighborSteps)
-            if (world.Trails.ContainsKey(new EdgeId(tile, new TileId(tile.X + dx, tile.Y + dy)))) return true;
+            if (Tracks.IsTrodden(world, tile, new TileId(tile.X + dx, tile.Y + dy))) return true;
         foreach (var g in world.Graves.Values)
             if (g.Tile == tile) return true;
         foreach (var a in Nearby.At(world, tile))

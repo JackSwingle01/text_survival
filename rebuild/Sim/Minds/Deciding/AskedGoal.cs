@@ -2,8 +2,8 @@ using static Survival.Priorities;
 
 namespace Survival;
 
-/// GLOSSARY: Job. The goal another asked of this person: at Want until met, through the Want pick like any of its own, its
-/// takings to the asker's camp.
+/// GLOSSARY: Job. The goal another asked of this person: at Want until met, before any Want of its own by decision
+/// record 2026-12-22-a-job-comes-before-chores, its takings to the asker's camp.
 internal sealed partial class Deciding
 {
     const int HuntStintMinutes = 30;
@@ -14,13 +14,13 @@ internal sealed partial class Deciding
     /// The ground an explorer looks for: a leg out and back within this, from camp, or the ground near enough is all seen.
     const int DayReachMinutes = 10 * 60;
 
-    /// Want while unmet, so it never outranks a Need of the person's own. Come along is company with the asker, at Need while they
-    /// move off and until beside them: at Want, any plan of its own in force would leave them behind. One standing still pulls nothing.
+    /// Want while unmet, so it never outranks a Need of the person's own. Come along is company with the asker, from when they
+    /// move off until beside them: one standing still pulls nothing.
     Priority AskedPriority()
     {
         if (!Hands || mind.AskedGoal is not { } goal) return Priority.None;
         if (goal.Kind == GoalKind.Company)
-            return Lead(goal) is { } lead && !Beside(lead) && (lead.Crossing != null || mind.Plan?.Goal == goal) ? Priority.Need : Priority.None;
+            return Lead(goal) is { } lead && !Beside(lead) && (lead.Crossing != null || mind.Plan?.Goal == goal) ? Priority.Want : Priority.None;
         return AskedMet(goal) ? Priority.None : Priority.Want;
     }
 
@@ -63,7 +63,6 @@ internal sealed partial class Deciding
     /// The truth of an asked store's pile, for the dusk report: the mind reads its own memory of it.
     internal static double StoreHeld(World world, Goal goal) => Units(StoreReq(goal), world.Tiles.GetValueOrDefault(goal.For!.Value)?.Pile is { } pile ? Items.KgByResource(pile) : null);
 
-    /// No step names why, so the Want pick passes it over.
     Pursuit ForAsked(Goal goal)
     {
         if (goal.Kind == GoalKind.Company) return Lead(goal) is { } lead ? FollowStep(lead, Company.Headed(lead)) : Pursuit.Cannot("no one to come along with");
@@ -73,15 +72,18 @@ internal sealed partial class Deciding
             GoalKind.Store => goal.How switch
             {
                 How.Hunting => Hunt(goal),
-                How.Snares => Trap(goal),
+                How.Snares => Trap(),
                 How.Any => StockCamp(StoreReq(goal), goal),
             },
             GoalKind.Make => goal.Recipe is { } recipe ? Build(recipe) : Process(),
-            GoalKind.Explore => ExploreLeg(goal),
+            GoalKind.Explore => ExploreLeg(),
             GoalKind.Warmth or GoalKind.Water or GoalKind.Food or GoalKind.Rest or GoalKind.Dirty or GoalKind.Health or GoalKind.Company or GoalKind.Upkeep
                 or GoalKind.March or GoalKind.Kit => throw new ArgumentOutOfRangeException(nameof(goal), goal.Kind, "Not a goal that is asked"),
         });
     }
+
+    /// Nothing to drop a chore for: once there the job may only wait, as it did when the chore was begun.
+    bool OnlyBackToTheDropOff(Goal goal, TileId? next) => goal.Asked && next is TileId to && to == goal.For && to != Here;
 
     /// The asked work reads its drop-off as the camp, so its takings go there; the person's own camp is untouched.
     T AtTheDropOff<T>(Goal goal, Func<T> work)
@@ -100,23 +102,35 @@ internal sealed partial class Deciding
 
     TileId? jobsCamp;
 
-    Pursuit LetGo(Goal goal, string why)
+    void LetGo(Goal goal)
     {
         mind.AskedGoal = null;
         mind.AskedDone = 0;
         events.Add(new GoalMet(world.Minute, Id, Here, goal));
-        return Pursuit.Cannot(why);
     }
 
-    /// A frontier it can be back from by dusk, else home; at camp with none a day's walk off, the ground near enough is all seen.
-    Pursuit ExploreLeg(Goal goal)
+    /// Out only as far as it can be back from by dusk and before hunger or thirst.
+    Pursuit ExploreLeg()
     {
-        double minutesLeft = Weather.MinutesUntilDark(world, world.Minute) - DuskSlackMinutes;
+        double minutesLeft = Math.Min(Weather.MinutesUntilDark(world, world.Minute) - DuskSlackMinutes, ProvisionedMinutes());
         if (!Weather.IsDarkOut(world, world.Minute) && Frontier.Next(world, memory, Here, FromHere(), ToSite(Camp), minutesLeft) is TileId leg) return GoFor(leg, "no way there");
         if (!AtCamp) return GoFor(Camp, "no way back to camp");
-        if (Frontier.Next(world, memory, Here, FromHere(), ToSite(Camp), DayReachMinutes) == null) return LetGo(goal, "no new ground within a day's reach");
-        return Pursuit.Cannot("waits: no new ground near enough to be back by dusk");
+        if (Frontier.Next(world, memory, Here, FromHere(), ToSite(Camp), Math.Min(DayReachMinutes, FullyProvisionedMinutes())) == null) return Pursuit.NoMore("no new ground within a day's reach");
+        return Pursuit.Cannot("waits: no new ground near enough to be back from by dusk, or before hunger or thirst");
     }
+
+    /// Hungry or thirsty far out it would see to that where it stood, past dusk if it took that long. Leaving camp packs down to the kit.
+    double ProvisionedMinutes()
+    {
+        var carried = AtCamp ? KitKg() : StockableKg();
+        return FedAndWateredMinutes(Body.CaloriesKcal + carried.Where(x => FoodResources.Contains(x.Key) && !Cookable(x.Key)).Sum(x => x.Value * Items.Resources[x.Key].KcalPerKg),
+            Body.HydrationMl + 1000 * carried.GetValueOrDefault(Resource.Water));
+    }
+
+    double FullyProvisionedMinutes() =>
+        FedAndWateredMinutes(Survival.Body.CaloriesCapacityKcal(Body) + KitFoodKcal, Survival.Body.MaxHydrationMlOf(Body) + 1000 * KitWaterL);
+
+    double FedAndWateredMinutes(double kcal, double waterMl) => Survival.Body.MinutesFedAndWatered(Body, kcal, waterMl, Traversal.KcalPerMinute(world, agent));
 
     Pursuit GoFor(TileId to, string noWay)
     {
@@ -128,11 +142,11 @@ internal sealed partial class Deciding
 
     const int GroundStintMinutes = 120, GroundWalkMinutes = 120;
 
-    TileId? HuntingGround()
+    TileId? HuntingGround(Func<TileId, bool>? worthIt = null)
     {
         TileId? best = null;
         double bestRate = 0;
-        foreach (var (t, minutes) in FromHere().Minutes.Where(x => x.Value <= GroundWalkMinutes && !View.RefusesSource(x.Key, Here)).OrderBy(x => x.Key))
+        foreach (var (t, minutes) in FromHere().Minutes.Where(x => x.Value <= GroundWalkMinutes && !View.RefusesSource(x.Key, Here) && worthIt?.Invoke(x.Key) != false).OrderBy(x => x.Key))
         {
             double rate = SmallGame.HuntForecastAt(world, agent, t, GroundStintMinutes, (int)minutes).Kcal / (2 * minutes + GroundStintMinutes);
             if (rate > bestRate) (best, bestRate) = (t, rate);
@@ -140,7 +154,6 @@ internal sealed partial class Deciding
         return best;
     }
 
-    /// Each kill butchered where it fell; the catch home when the kills asked are taken or the pack is full.
     Pursuit Hunt(Goal goal)
     {
         if (Allowed<Butcher>(b => b.Mode == ButcherMode.QuickStrip) is { } butcher) return new Next(butcher, Verbs.UntilDoneMinutes, Verbs.UntilDoneMinutes);
@@ -164,18 +177,23 @@ internal sealed partial class Deciding
         : Allowed<Make>(m => m.Target == null && m.Prefer == null && Recipes.Get(m.Recipe).Result.Gear is string kind && Items.GearKinds[kind].Tool == ToolType.Snare) is { } make
             ? new(make, Verbs.UntilDoneMinutes, Recipes.Get(make.Recipe).Minutes) : null;
 
-    /// A snare taken or made at camp and set on the best ground; each there checked once a day, the catch carried home.
-    Pursuit Trap(Goal goal)
+    /// A snare of its own there not looked at today, or, with one to set, none standing there.
+    bool SnareWork(TileId ground, bool oneToSet) => StandingSnare(ground) is { } snare ? snare.Minute < world.Minute - Weather.MinuteOfDay(world.Minute) : oneToSet;
+
+    SnareSeen? StandingSnare(TileId ground) => memory.Place(world, ground)?.Snare is { Found: not SnareFound.Broken } snare ? snare : null;
+
+    /// A snare taken or made at camp and set on the best ground with none; each checked once a day, the catch carried home.
+    Pursuit Trap()
     {
+        if (!Able(Snares.Needs)) return Pursuit.Cannot("no hands fit to work a snare");
         if (CarriesCatch()) return HomeWithTheCatch();
         if (Weather.IsDarkOut(world, world.Minute)) return Pursuit.Cannot("waits for light to see to the snares by");
-        if (AtCamp && !pack.Gear.Any(IsSnare) && SnareToTake() is { } snare) return snare;
-        if (HuntingGround() is not TileId ground) return Pursuit.Cannot("no ground known for small game");
+        bool carriesOne = pack.Gear.Any(IsSnare);
+        var toTake = AtCamp && !carriesOne ? SnareToTake() : null;
+        if (HuntingGround(t => SnareWork(t, oneToSet: carriesOne || toTake != null)) is not TileId ground) return Pursuit.Cannot("waits: no ground known with a snare to look at or room to set one");
+        if (toTake is { } take && StandingSnare(ground) == null) return take;
         if (Here != ground) return GoFor(ground, "no way there");
-        bool checkedToday = memory.Place(world, Here)?.Snare is { } seen && seen.Minute >= world.Minute - Weather.MinuteOfDay(world.Minute);
-        if (!checkedToday && Allowed<CheckSnare>() is { } check) return new Next(check, Snares.CheckMinutes, Snares.CheckMinutes);
-        if (pack.Gear.Any(IsSnare)) return Do<SetSnare>(_ => true, Snares.SetMinutes);
-        return Pursuit.Cannot($"waits: the snares seen to today, the {StoreReq(goal).Name} store short");
+        return Allowed<CheckSnare>() is { } check ? new Next(check, Snares.CheckMinutes, Snares.CheckMinutes) : Do<SetSnare>(_ => true, Snares.SetMinutes);
     }
 
     /// The recipe worked at the drop-off until it stands, what it lacks fetched first, by daylight.

@@ -22,6 +22,15 @@ public readonly record struct GoalPriorities(StatPriorities Stats, Priority Wate
         GoalKind.Make or GoalKind.Explore or GoalKind.Kit => Priority.None,
     };
 
+    /// Whether any goal then at less has risen to Need or past it: asked of every agent every minute it lives.
+    public bool RoseToNeed(GoalPriorities then) =>
+        Rose(Stats.Health, then.Stats.Health) || Rose(Stats.Warmth, then.Stats.Warmth) || Rose(Stats.Water, then.Stats.Water)
+        || Rose(Stats.Rest, then.Stats.Rest) || Rose(Stats.Food, then.Stats.Food) || Rose(Stats.Company, then.Stats.Company)
+        || Rose(Stats.Dirty, then.Stats.Dirty) || Rose(WaterStore, then.WaterStore) || Rose(FoodStore, then.FoodStore) || Rose(FuelStore, then.FuelStore)
+        || Rose(Upkeep, then.Upkeep) || Rose(March, then.March) || Asked is { } asked && Rose(AskedPriority, then[asked]);
+
+    static bool Rose(Priority now, Priority then) => now >= Priority.Need && now > then;
+
     /// Every goal held, in the ladder's order of kinds; an asked goal after the person's own of its kind.
     [JsonIgnore]
     public IEnumerable<Goal> Goals
@@ -55,4 +64,7 @@ public readonly record struct GoalPriorities(StatPriorities Stats, Priority Wate
     }
 
     [JsonIgnore] public Priority Worst => Stats.Worst;
+
+    /// The job asked, up since then: just asked, or the one they come along with setting out.
+    public bool JobRisenSince(GoalPriorities? then) => Asked is { } job && AskedPriority > (then?[job] ?? Priority.None);
 }

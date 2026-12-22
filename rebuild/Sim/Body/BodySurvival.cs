@@ -23,6 +23,13 @@ public static partial class Body
     public static double WaterLossMlPerMinute(BodyState body, bool sleeping) =>
         BaseWaterLossMlPerDay / 1440 * MaxHydrationMlOf(body) / MaxHydrationMl * (sleeping ? SleepWaterLossFactor : 1.0);
 
+    static double WaterLostMlPerMinute(BodyState body, bool sleeping) => WaterLossMlPerMinute(body, sleeping) + Effects.WaterLossMlPerHour(body) / 60;
+
+    /// Awake, until hunger or thirst sets in, on this much in the stomach and the skin with what is carried; sweat left out.
+    public static double MinutesFedAndWatered(BodyState body, double kcal, double waterMl, double burnKcalPerMinute) => Math.Max(0, Math.Min(
+        (kcal - Deprivations.HungerOnsetPct * CaloriesCapacityKcal(body)) / burnKcalPerMinute,
+        (waterMl - Deprivations.ThirstOnsetPct * MaxHydrationMlOf(body)) / WaterLostMlPerMinute(body, sleeping: false)));
+
     /// An animal's ProcessLethal, without warmth; sleepFactor is how deep the sleep is where it lies.
     public static void LiveNeeds(BodyState body, Species species, bool sleeping, double sleepFactor, Rng rng)
     {
@@ -167,7 +174,7 @@ public static partial class Body
         double burnKcalPerMinute = BurnKcalPerHour(body, ctx.ActivityFactor) / 60.0;
         d.CaloriesDeltaKcal = -burnKcalPerMinute * minutes;
         d.SleepDebtDeltaMinutes = SleepDebt.DeltaPerMinute(Person, body.SleepDebtMinutes, ctx.IsSleeping, CoughSleepPct(body) * AloneSleepPct(body)) * minutes;
-        d.HydrationDeltaMl = -(WaterLossMlPerMinute(body, ctx.IsSleeping) + Effects.WaterLossMlPerHour(body) / 60) * minutes;
+        d.HydrationDeltaMl = -WaterLostMlPerMinute(body, ctx.IsSleeping) * minutes;
 
         ProcessTemperature(body, ctx, minutes, d);
         if (body.Kind == BodyKind.Human)
@@ -472,6 +479,7 @@ public static partial class Body
     /// A forecast, healing awake as now and nothing else changing; bleeding that never stops is followed for a day.
     public static double LowestBloodPct(BodyState body)
     {
+        if (!Bleeding.IsBleeding(body)) return body.BloodPct;
         double healPerMinute = BloodHealedPct(HealingPace(body), 1);
         double blood = body.BloodPct, lowest = blood, untilHours = Math.Min(Bleeding.HoursUntilStops(body), 24);
         for (int m = 0; m < untilHours * 60 && blood > 0; m++)
@@ -610,10 +618,11 @@ public static partial class Body
         if (bledBefore && !bleeds) events.Add(new BleedingStopped(world.Minute, agent.Id, agent.Tile));
         // Damp ground always leaves a trace of Wet, so it is told by its level: past WetTold, and over below WetOver.
         double wetAfter = Effects.Severity(body, EffectKind.Wet);
-        foreach (var k in kindsBefore.Except(kindsAfter)) if (k != EffectKind.Wet) events.Add(new EffectEnded(world.Minute, agent.Id, agent.Tile, k));
+        bool changed = !kindsBefore.SequenceEqual(kindsAfter);
+        if (changed) foreach (var k in kindsBefore.Except(kindsAfter)) if (k != EffectKind.Wet) events.Add(new EffectEnded(world.Minute, agent.Id, agent.Tile, k));
         if (body.WetTold && wetAfter < WetOver) events.Add(new EffectEnded(world.Minute, agent.Id, agent.Tile, EffectKind.Wet));
         if (!bledBefore && bleeds) events.Add(new BleedingStarted(world.Minute, agent.Id, agent.Tile));
-        foreach (var k in kindsAfter.Except(kindsBefore)) if (k != EffectKind.Wet) events.Add(new EffectStarted(world.Minute, agent.Id, agent.Tile, k));
+        if (changed) foreach (var k in kindsAfter.Except(kindsBefore)) if (k != EffectKind.Wet) events.Add(new EffectStarted(world.Minute, agent.Id, agent.Tile, k));
         if (wetAfter < WetOver) body.WetTold = false;
         else if (!body.WetTold && wetAfter > WetTold)
         {
