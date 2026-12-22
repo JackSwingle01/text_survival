@@ -1327,10 +1327,10 @@ const X = '#sideHead .xbtn';
 /** The everyday moves, by scenario. A step is [label, ...moves]. A move: ['tile', n] taps the tile n east of the player
  *  or west where east is shut, never north, whose tile lies under its own trip card; n = 0 the player's own; ['press', sel, text?]
  *  the first shown element `sel` finds whose text matches `text`; 'press?' the same, skipped where there is none;
- *  ['grid'] taps the fight grid; ['tip', sel] hovers it and ['untip'] puts the tip away; ['key', k]; ['drag', dx, dy] drags
+ *  ['spot', n] taps the tile n east of the one at the map's middle; ['grid'] taps the fight grid; ['tip', sel] hovers it and ['untip'] puts the tip away; ['key', k]; ['drag', dx, dy] drags
  *  the map; ['zoom', ±1] steps its zoom; ['pause', ms]; ['set', js] a page setting that is
  *  not play; ['until', js] waits until it holds; ['timed'] marks a step ended by a stop the wall clock times. Step names
- *  differ within a scene. A scene's `scenario` is the one it loads, if not its name; `desktop: true` scenes need a keyboard. */
+ *  differ within a scene. A scene's `scenario` is the one it loads, if not its name, null for none; `desktop: true` scenes need a keyboard. */
 const SCENES = [
   {
     scene: 'start',
@@ -1425,6 +1425,22 @@ const SCENES = [
       ['zoom in', ['zoom', 1]],
       ['zoom out', ['zoom', -1]],
       ['sit still', ['pause', 5000]],
+    ],
+  },
+  {
+    // A tile picked on a dragged map leaves the camera where it is, and putting it away does too; one under the drawer
+    // moves it only enough to clear it. On the desktop the middle of the map lies under the tile sheet, so only the
+    // first tap, beside the player, is in the clear there.
+    scene: 'pan',
+    scenario: null,
+    steps: [
+      ['drag the player toward the edge', ['drag', -150, 60]],
+      ['tap a tile left of the middle', ['spot', -3]],
+      ['put its card away', ['press?', '#tcard [data-act="closetrip"]'], ['press?', X]],
+      ['tap a tile right of the middle', ['spot', 1]],
+      ['close its sheet', ['press', X]],
+      ['tap a tile further right', ['spot', 3]],
+      ['close that sheet', ['press', X]],
     ],
   },
   {
@@ -1571,6 +1587,12 @@ const TILE = (
 ) => `(() => { const v = window.ui.S.view, open = d => v.walk.find(w => !w.refused && w.dir === d), w = open('east') ?? open('west');
   const d = w ? { east: 1, west: -1 }[w.dir] : 0, a = window.ui.map.screenOf(v.place.x + d * ${n}, v.place.y), m = document.getElementById('world').getBoundingClientRect();
   return [m.left + a.x + a.size / 2, m.top + a.y + a.size / 2]; })()`;
+/** The middle of the tile n east of the one drawn at the map's middle, wherever the player is. */
+const SPOT = (
+  n,
+) => `(() => { const m = document.getElementById('world').getBoundingClientRect(), o = window.ui.map.screenOf(0, 0);
+  const x = Math.floor((m.width / 2 - o.x) / o.size) + ${n}, y = Math.floor((m.height / 2 - o.y) / o.size), a = window.ui.map.screenOf(x, y);
+  return [m.left + a.x + a.size / 2, m.top + a.y + a.size / 2]; })()`;
 /** What the page offers now, as unpressed() counts it and RECORDER names a press: each verb kind not refused, each drawer
  *  a button opens, each other control shown and enabled, a tap,
  *  a drag and a zoom of the map while nothing holds the page, and with a keyboard each key that does something now. */
@@ -1620,6 +1642,7 @@ async function press(cdp, x, y, touch, twice = false) {
 async function move(cdp, m, touch, twice = false) {
   const [kind, a, b] = m;
   if (kind === 'tile') return press(cdp, ...(await cdp.evaluate(TILE(a))), touch, twice);
+  if (kind === 'spot') return press(cdp, ...(await cdp.evaluate(SPOT(a))), touch, twice);
   if (kind === 'press' || kind === 'press?') {
     const at = await cdp.evaluate(findAt(a, b));
     if (!at) {
@@ -1767,7 +1790,7 @@ async function steady(cdp) {
     for (const sc of SCENES.filter((s) => !(s.desktop && touch) && (!scene || s.scene === scene))) {
       const load = async () => {
         await size(cdp, w, h, touch);
-        const scenario = sc.scenario ?? (sc.scene === 'start' || sc.scene === 'keys' ? null : sc.scene);
+        const scenario = 'scenario' in sc ? sc.scenario : sc.scene === 'start' || sc.scene === 'keys' ? null : sc.scene;
         await goto(cdp, `${url}?seed=${seed}${scenario ? `&scenario=${scenario}` : ''}`);
       };
       const quiet = async () => {
@@ -1824,7 +1847,8 @@ async function steady(cdp) {
           pressing = (moves) =>
             moves.some(
               ([k, a]) =>
-                ['tile', 'press', 'press?', 'key', 'grid'].includes(k) && !(k === 'key' && a.startsWith('Arrow')),
+                ['tile', 'spot', 'press', 'press?', 'key', 'grid'].includes(k) &&
+                !(k === 'key' && a.startsWith('Arrow')),
             ); // two taps of an arrow walk two steps
         const replay = async (upTo) => {
           await load();
