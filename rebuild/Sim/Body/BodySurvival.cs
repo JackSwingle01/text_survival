@@ -23,6 +23,13 @@ public static partial class Body
     public static double WaterLossMlPerMinute(BodyState body, bool sleeping) =>
         BaseWaterLossMlPerDay / 1440 * MaxHydrationMlOf(body) / MaxHydrationMl * (sleeping ? SleepWaterLossFactor : 1.0);
 
+    static double WaterLostMlPerMinute(BodyState body, bool sleeping) => WaterLossMlPerMinute(body, sleeping) + Effects.WaterLossMlPerHour(body) / 60;
+
+    /// Awake, until hunger or thirst sets in, on this much in the stomach and the skin with what is carried; sweat left out.
+    public static double MinutesFedAndWatered(BodyState body, double kcal, double waterMl, double burnKcalPerMinute) => Math.Max(0, Math.Min(
+        (kcal - Deprivations.HungerOnsetPct * CaloriesCapacityKcal(body)) / burnKcalPerMinute,
+        (waterMl - Deprivations.ThirstOnsetPct * MaxHydrationMlOf(body)) / WaterLostMlPerMinute(body, sleeping: false)));
+
     /// An animal's ProcessLethal, without warmth; sleepFactor is how deep the sleep is where it lies.
     public static void LiveNeeds(BodyState body, Species species, bool sleeping, double sleepFactor, Rng rng)
     {
@@ -167,7 +174,7 @@ public static partial class Body
         double burnKcalPerMinute = BurnKcalPerHour(body, ctx.ActivityFactor) / 60.0;
         d.CaloriesDeltaKcal = -burnKcalPerMinute * minutes;
         d.SleepDebtDeltaMinutes = SleepDebt.DeltaPerMinute(Person, body.SleepDebtMinutes, ctx.IsSleeping, CoughSleepPct(body) * AloneSleepPct(body)) * minutes;
-        d.HydrationDeltaMl = -(WaterLossMlPerMinute(body, ctx.IsSleeping) + Effects.WaterLossMlPerHour(body) / 60) * minutes;
+        d.HydrationDeltaMl = -WaterLostMlPerMinute(body, ctx.IsSleeping) * minutes;
 
         ProcessTemperature(body, ctx, minutes, d);
         if (body.Kind == BodyKind.Human)

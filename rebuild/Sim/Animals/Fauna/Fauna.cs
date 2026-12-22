@@ -599,7 +599,7 @@ public static partial class Fauna
         ActivityPattern.Diurnal => Weather.IsDarkOut(world, minute) ? 0 : 1 - MiddayLullLevel * Sun.ClimbLevel(minute),
         ActivityPattern.Midday => Weather.IsDarkOut(world, minute) ? 0 : Sun.ClimbLevel(minute),
         ActivityPattern.Nocturnal => Weather.IsDarkOut(world, minute) ? 1 : OffHoursActivityPct,
-        ActivityPattern.Crepuscular => Sun.IsTwilight(minute) ? 1 : OffHoursActivityPct,
+        ActivityPattern.Crepuscular => Sun.IsNearHorizon(minute) ? 1 : OffHoursActivityPct,
     };
 
     const int AmbushFromM = 5;

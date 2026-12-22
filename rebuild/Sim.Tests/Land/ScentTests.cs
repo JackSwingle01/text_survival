@@ -239,7 +239,7 @@ public class ScentTests
 
     // ---- through the world ----
 
-    /// 22:00, counted from the start hour Weather's calendar sets: on the pack's stalking clock, a wolf's active dusk long gone.
+    /// 21:30, counted from the start hour Weather's calendar sets: dusk, a wolf's hours.
     const long Night = 12 * 60 + 30;
 
     /// The strip's middle row, the person a test is about in the middle of it.

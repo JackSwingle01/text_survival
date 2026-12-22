@@ -8,7 +8,7 @@ public static class Sun
     const double DegPerMinute = 360.0 / 1440;
 
     const double LightRampDeg = 8;
-    const double TwilightDeg = 12;
+    const double NearHorizonDeg = 24;
 
     /// The sine of the sun's height is Offset + Swing * cos(hour angle).
     static readonly (double Offset, double Swing)[] Days = [.. Enumerable.Range(0, SlowClock.CalendarDaysPerYear + 1).Select(OfDay)];
@@ -50,7 +50,7 @@ public static class Sun
     /// 0-1, how far up its own day's climb the sun is: 1 at noon whatever the season, 0 with it down.
     public static double ClimbLevel(long minute) => WarmthLevel(minute) / SineOfHeight(Weather.DayOfYear(minute), NoonMinuteOfDay);
 
-    public static bool IsTwilight(long minute) => Math.Abs(HeightDeg(minute)) < TwilightDeg;
+    public static bool IsNearHorizon(long minute) => Math.Abs(HeightDeg(minute)) < NearHorizonDeg;
 
     /// Kasten and Czeplak 1980: thin cloud takes little, and full overcast still passes a quarter.
     public static double ThroughCloudPct(double cloudCoverPct) => 1 - 0.75 * Math.Pow(cloudCoverPct, 3.4);
