@@ -313,7 +313,35 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         var company = Assert.Single(v.Vitals, x => x.Stat == "company");
         Assert.Equal(0.4, company.Pct, 3);
         Assert.Equal((Priorities.CompanyWantPct, Priorities.CompanyNeedPct), (company.WantPct, company.NeedPct));
-        Assert.All(v.Vitals.Where(x => x.Stat != "company"), x => Assert.Null(x.WantPct));
+        Assert.All(v.Vitals.Where(x => x.Stat is not ("company" or "rest")), x => Assert.Null(x.WantPct));
+    }
+
+    /// The rest bar falls along the Sim's own tiredness lines, not straight to the full hour, and carries its Want and Need lines
+    /// so the page's colour turns where the Sim's does: amber past Want, red past Need.
+    [Theory]
+    [InlineData("0h", 1.0, "")]
+    [InlineData("want", 0.5, "")]
+    [InlineData("need", 0.35, "low")]
+    [InlineData("24h", 0.2833, "crit")]
+    [InlineData("36h", 0.15, "crit")]
+    public void The_rest_bar_falls_along_the_sims_tiredness_lines(string awake, double shown, string level)
+    {
+        var human = SpeciesTable.Of(Species.Human);
+        double debt = awake switch
+        {
+            "want" => SleepDebt.WakingDayMinutes(human),
+            "need" => SleepDebt.OnsetMinutes(human),
+            _ => double.Parse(awake.TrimEnd('h'), System.Globalization.CultureInfo.InvariantCulture) * 60,
+        };
+        var h = new GameHost();
+        h.NewGame(Seed);
+        h.World.Agent(AgentId.Player).Body.SleepDebtMinutes = debt;
+        var v = Parse(h.View());
+        var rest = Assert.Single(v.Vitals, x => x.Stat == "rest");
+        Assert.Equal(shown, rest.Pct, 3);
+        Assert.Equal(rest.Pct, v.Body.RestedPct);
+        string Level(double pct) => pct < rest.NeedPct ? "crit" : pct < rest.WantPct ? "low" : "";
+        Assert.Equal(level, Level(rest.Pct));
     }
 
     /// The food bar's tooltip shows the muscle beside the fat, and an impaired chip names what holds it down, each
