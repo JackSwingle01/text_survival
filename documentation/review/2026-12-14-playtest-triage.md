@@ -1,9 +1,25 @@
-Last modified: 2026-12-16
+Last modified: 2026-12-22
 
 # Playtest triage, 2026-12-14 (day-2 save, seed 382197)
 
 Jack's spoken notes from a browser playtest, each traced to a root cause, with a suggested fix and why.
 File references are under `rebuild/`; `wwwroot/` is `rebuild/Web/App/wwwroot`.
+
+**Corrections (2026-12-22),** from re-checking against the save and current main. Where they differ from the
+sections below, these hold.
+- **1, settling:** the pass Jack played was stopped at 8 h 10 m, not after a day, so the game opened at 17:10. The cost per
+  day does not keep growing; it falls as the band crosses or dies. One day takes 66 s in headless Chrome on the deployed
+  build. A 3-day default would lose what Jack liked: on six seeds fresh prints near camp last 24 h on all six and 72 h
+  on one, and three bands lose 12 to 18 of 20 by 72 h. The worn path stays.
+- **2, hunger:** hunger and starving are already apart (decision 2026-11-27). An empty stomach costs up to 10% of
+  consciousness and half of healing.
+- **3 and 4, night:** at 04:30 in Jack's game it was light, so that grey was hunger. Tiredness and the exhaustion
+  vignette had not started (12 h awake; they start at 18), and the weather was clear, so neither closed the view in.
+- **5, overheating:** at 68°F in the starting clothes a person standing still does sweat, 4% with no fire and 13%
+  beside one, which costs water and soaks clothes.
+- **6, camera:** `lazyCamera` moves only once the player's tile is off screen or covered, so it is a poor follow rule.
+- **10, rest:** 72% was about 12 hours awake because the game opened at 17:10. A day awake now reads 28%, red.
+- **12, dock order:** Wait comes before Sleep, as #1132 has it.
 
 **Where each item went (2026-12-16):** the clear fixes are filed as #1127 (settling: butchering cache), #1128 (2),
 #1129 (5), #1130 (7), #1131 (8, presses and autosave), #1132 (9), #1133 (10), #1134 (11), #1135 (13), #1136 (14) and
