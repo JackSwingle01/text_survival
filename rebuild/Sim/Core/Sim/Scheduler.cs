@@ -43,7 +43,7 @@ public static class Scheduler
             if (stop == null && Sim.IsAlive(agent) && Minds.Worsened(world, agent)) stop = Sim.WorsePriority;
             if (stop == null && looked && Sim.IsAlive(agent) && Minds.SawSomethingToGoFor(world, agent)) stop = Sim.SomethingToGoFor;
             // Begun before the flames died: what is begun this minute was decided by the embers.
-            if (stop == null && doing.Lived > 1 && burnedDown.Any(e => Sim.Witnesses(world, agent, e))) stop = Sim.FireWentOut;
+            if (stop == null && doing.Lived > 1 && burnedDown.Any(e => Sim.Witnesses(world, agent, e))) stop = Sim.FireBurnedDown;
             if (stop == null) continue;
             if (world.Agents.ContainsKey(id)) Sim.Stop(world, agent, doing, events);
             if (agent.Doing == doing) agent.Doing = null;
