@@ -66,9 +66,6 @@ import {
   pressGate,
   vitalLevel,
   vitalPctLine,
-  fireUrgency,
-  fireMinutes,
-  fireFuelText,
   injuryClass,
   effectTrend,
   trendValues,
@@ -203,6 +200,8 @@ const FEATURE_ICON = {
   bedding: 'bed',
   snare: 'ui/target',
 };
+/** A thing on the tile's own picture: a person's or animal's portrait where the host sends one, else its kind's. */
+const featureIcon = (t) => t.icon ?? FEATURE_ICON[t.kind] ?? 'ui/inspect';
 const verbIcon = (vb) => vb.icon ?? (vb.label.startsWith('Chop') ? 'forest' : (KIND_ICON[vb.kind] ?? 'ui/inspect'));
 /** What a verb costs in time, in words. */
 /** A verb's choice of lengths, shortest to longest, as briefly as a dock tile needs: "15m–1h", "1h–8h 30m". */
@@ -661,10 +660,11 @@ function renderStatus() {
     food: 'var(--fire-orange)',
     water: 'var(--water-blue)',
     rest: 'var(--energy-yellow)',
-    company: 'var(--company-violet)',
     vitality: 'var(--health-green)',
   };
+  // Company hardly bears on survival: it is the Body drawer's, and the Lonely chip says when it costs.
   const bars = v.vitals
+    .filter((x) => x.stat !== 'company')
     .map(
       (x) => `<div class="vbar ${vitalLevel(x)} ${FINE(x.stat, x.pct)}" ${vitalTip(x)}>
       ${img(VITAL[x.stat][1])}<span class="vtrack" style="--c:${color[x.stat]}"><i style="width:${Math.round(x.pct * 100)}%"></i></span>${trendMark(x.stat)}</div>`,
@@ -695,7 +695,6 @@ const VITAL_BAR = {
   food: ['food', 'restaurant'],
   water: ['water', 'water_drop'],
   rest: ['energy', 'bolt'],
-  company: ['company', 'groups'],
 };
 const panel = (glyph, title, body, cls = '') =>
   `<div class="panel ${cls}"><div class="panel__header">${sym(glyph)}${esc(title)}</div>${body}</div>`;
@@ -730,38 +729,30 @@ const injuryRow = (i) =>
 
 function renderPanels() {
   const v = S.view,
-    f = v.fire,
     b = v.body,
     p = v.pack,
     c = v.clock;
   const vit = Object.fromEntries(v.vitals.map((x) => [x.stat, x]));
   const heat = v.feels.terms.find((t) => t.name === 'Fire');
-  const fireOpen = fireFeature(v) || lightVerb(v);
-  const fire = f
-    ? `<button class="fire-status ${fireUrgency(f)}" ${fireOpen ? 'data-open="fire"' : 'disabled'} ${tip(f.phase, [f.burning ? `${dur(f.fuelHours * 60)} of fuel` : 'Not burning', 'm:Press F'])}>
-      ${sym(f.burning ? 'local_fire_department' : 'fireplace')}<span class="fire-phase-text">${esc(f.phase)}</span>${f.phase === 'Cold' ? '' : `<span class="num fire-left">${dur(fireMinutes(f))}</span>`}</button>
-      ${statRow('layers', 'Fuel', fireFuelText(f))}
-      ${statRow('heat', 'Heat', heat ? signed(Math.round(heat.deltaF), '°F') : '–', heat ? 'stat-row__value--good' : '')}`
-    : `<button class="fire-status cold" ${fireOpen ? 'data-open="fire"' : 'disabled'} ${fireOpen ? tip('Start a fire', ['m:Press F']) : ''}>${sym('local_fire_department')}<span class="fire-phase-text">No fire</span></button>`;
   const warm = vit.warmth;
   const fuelKg = p.stacks.filter((s) => s.kind === 'fuel' || s.kind === 'tinder').reduce((a, s) => a + s.kg, 0);
   const list = (items, none, cls) => (items.length ? items.join('') : `<div class="${cls}">${none}</div>`);
   setHtml(
     $('panels'),
     `
-    ${panel('local_fire_department', 'Fire', fire)}
     ${panel(
       'thermostat',
       'Temperature',
       `${statBar('temp', 'thermostat', warm.pct, vitalTip(warm), LOW(warm.pct), FINE('warmth', warm.pct), trendMark('warmth'))}
       ${statBar('warmth', 'apparel', b.clothing.pct, tip(...clothingTip(b.clothing)), '')}
       ${statRow('air', 'Air', deg(c.airF))}
+      ${statRow('heat', 'Heat', heat ? signed(Math.round(heat.deltaF), '°F') : '–', heat ? 'stat-row__value--good' : '')}
       ${statRow('device_thermostat', 'Feels like', `<button class="link" data-open="feels">${deg(v.feels.totalF)}</button>`, v.feels.totalF < 20 ? 'stat-row__value--cold' : '')}`,
     )}
     ${panel(
       'favorite',
       'Survival',
-      `${['vitality', 'food', 'water', 'rest', 'company'].map((k) => statBar(VITAL_BAR[k][0], VITAL_BAR[k][1], vit[k].pct, vitalTip(vit[k]), vitalLevel(vit[k]), FINE(k, vit[k].pct), trendMark(k))).join('')}
+      `${['vitality', 'food', 'water', 'rest'].map((k) => statBar(VITAL_BAR[k][0], VITAL_BAR[k][1], vit[k].pct, vitalTip(vit[k]), vitalLevel(vit[k]), FINE(k, vit[k].pct), trendMark(k))).join('')}
       ${v.alerts.map((a) => `<button class="effect-item alert-line ${a.kind === 'danger' ? 'danger' : 'warning'}" data-open="body" ${tip(a.text, a.lines)}>${img(a.icon)}<span>${esc(a.text)}</span></button>`).join('')}`,
       'survival-section',
     )}
@@ -906,13 +897,19 @@ function dockVerbs(v) {
         }),
       );
     } else if (t.interact) {
-      // A feature with a menu opens a drawer of its own; the pile's is its Items.
+      // A feature with a menu opens a drawer of its own; the pile's is its Items. A person shows as themself, not as the first thing to do with them.
       const can = t.menu.filter((x) => !x.refused).length,
         pile = t.kind === 'pile',
         name = pile ? 'Items' : cap(t.name);
       out.push(
         verbButton(
-          { ...t.menu[0], kind: pile ? 'take' : t.menu[0].kind, label: name, refused: can ? null : t.menu[0].refused },
+          {
+            ...t.menu[0],
+            kind: pile ? 'take' : t.menu[0].kind,
+            label: name,
+            refused: can ? null : t.menu[0].refused,
+            ...(t.kind === 'agent' && { icon: featureIcon(t) }),
+          },
           {
             name,
             sub: pile ? `${can} to take` : `${can} things to do`,
@@ -1258,7 +1255,7 @@ function hereFeature(v, t) {
       ? [`${cap(v.forage.quality)} ground`]
       : [];
   const name = pile ? 'Items' : forage ? 'Forage' : cap(t.name);
-  return `<div class="here-row"><div class="feature-h">${img(forage ? 'ui/foraging' : (FEATURE_ICON[t.kind] ?? 'ui/inspect'))}<b>${px(name)}</b>${condChips(t)}</div>${smalls(lines)}</div>`;
+  return `<div class="here-row"><div class="feature-h">${img(forage ? 'ui/foraging' : featureIcon(t))}<b>${px(name)}</b>${condChips(t)}</div>${smalls(lines)}</div>`;
 }
 
 /** What is here, as information only: no button acts in it, by ui-rules.md's "Here is for looking". Each thing's actions are
@@ -1296,7 +1293,7 @@ function renderFeature(d, v) {
     S.drawer = null;
     return renderDrawer();
   } // gone, or nothing left to do with it
-  head(FEATURE_ICON[t.kind] ?? 'ui/inspect', t.kind === 'pile' ? 'Items' : cap(t.name), condChips(t));
+  head(featureIcon(t), t.kind === 'pile' ? 'Items' : cap(t.name), condChips(t));
   setHtml(
     $('sideBody'),
     `<div class="menu">${t.menu

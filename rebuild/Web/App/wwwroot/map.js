@@ -1,7 +1,7 @@
-// The map: drawn from what the player knows (view.map), never from the world. Explored ground in
+// The map: drawn from what the player knows, never from the world. Explored ground in
 // colour where it is in sight now, desaturated where it is only remembered, dark where it was never
 // seen. Fires, shelters and animals are drawn as last seen, with their age when out of sight.
-// The ground itself is terrain.js: one art pixel per CSS pixel, so cells are CELL (48) wide on every
+// The ground itself is terrain.js: one art pixel per CSS pixel, so cells are CELL wide on every
 // screen and stay crisp at a device pixel ratio of 1 or 2.
 import { icon, ago, cameraTarget, lazyCamera, placeIcons } from './util.js';
 import { createTerrain, TERRAIN } from './terrain.js';
@@ -33,7 +33,7 @@ export function createMap(canvas, state, { onHover, onClick, onBody = () => {} }
   const TS = CELL,
     terrain = createTerrain(),
     ground = createGround((code) => TERRAIN[code]);
-  // `rest` is where the camera means to look (cells), `cam` where it looks this frame, easing toward it.
+  // `rest` is where in cells the camera means to look, `cam` where it looks this frame, easing toward it.
   let dpr = 1,
     cam = null,
     rest = null,
@@ -52,7 +52,7 @@ export function createMap(canvas, state, { onHover, onClick, onBody = () => {} }
   let zoomIndex = ZOOMS.indexOf(1),
     pinch = null;
   const touches = new Map();
-  // How the body feels, read once a view (body-feel.js), and the movements it puts into the map (body-fx.js).
+  // How the body feels, read once a view, and the movements it puts into the map.
   let feel = null,
     feelFor = null,
     feelWalking = null;
@@ -178,8 +178,8 @@ export function createMap(canvas, state, { onHover, onClick, onBody = () => {} }
       pan = { x: 0, y: 0 };
       panFor = standing;
     }
-    // A lazy camera (ui-rules.md): it moves only to keep the player and the picked tile clear of what covers the map.
-    // A walk is the exception, which it follows, and so is the player put somewhere new (a game loaded), which it centres.
+    // ui-rules.md asks for a lazy camera: it moves only to keep the player and the picked tile clear of what covers the map.
+    // A walk is the exception, which it follows, and so is the player put somewhere new, which it centres.
     const view = { w: vw, h: vh };
     if (!rest || !holding)
       rest =
@@ -300,7 +300,7 @@ export function createMap(canvas, state, { onHover, onClick, onBody = () => {} }
         label(n.name, px + TS / 2, py + TS + 8);
       }
 
-    // the player, walking (bobbing under the pack's load) or standing
+    // the player, standing or bobbing under the pack's load as it walks
     {
       const px = ox + pos.x * TS + twitch.at(feel, now, reduce || dead),
         py = oy + pos.y * TS;
@@ -370,7 +370,7 @@ export function createMap(canvas, state, { onHover, onClick, onBody = () => {} }
         ctx.fillRect(Math.round(f.x), Math.round(f.y), f.s, f.s);
       }
     }
-    // the body, felt at the edges of the picture (body-fx.js)
+    // the body, felt at the edges of the picture
     drawBody(ctx, w, h, feel, now, { pulse: beat.pulse, reduce });
     // eyes shut by a blink or by sleep, drawn over the body, so waking shows the body as it is
     const shut = Math.max(blink.at(feel, now, reduce || dead), 0.85 * sleepDark);
@@ -402,7 +402,7 @@ export function createMap(canvas, state, { onHover, onClick, onBody = () => {} }
     const m = state().view?.map;
     return m && x >= 0 && y >= 0 && x < m.width && y < m.height ? { x, y } : null;
   };
-  // Dragging pans (by finger or mouse); a press that moves under 6 px is a tap, and picks the tile.
+  // Dragging a finger or the mouse pans; a press that moves under 6 px is a tap, and picks the tile.
   const spread = () => {
     const [a, b] = [...touches.values()];
     return Math.hypot(a.x - b.x, a.y - b.y);
@@ -492,7 +492,7 @@ export function createMap(canvas, state, { onHover, onClick, onBody = () => {} }
 
   return {
     /** A tile's top-left on the canvas in CSS px, and a cell's size, as last drawn; null before the first frame. */
-    /** A blow, severity 0 (a graze) to 1 (nearly dying): the map shakes for a moment (reduced motion: it doesn't). */
+    /** A blow, from a graze at severity 0 to nearly dying at 1, shakes the map for a moment unless motion is reduced. */
     shake: (severity) => shake.start(performance.now(), severity),
     screenOf: (x, y) =>
       frame.TS == null ? null : { x: frame.ox + x * frame.TS, y: frame.oy + y * frame.TS, size: frame.TS },

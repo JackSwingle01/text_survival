@@ -186,7 +186,6 @@ public static class Map
         Direction.East => new(from.X + 1, from.Y),
         Direction.South => new(from.X, from.Y + 1),
         Direction.West => new(from.X - 1, from.Y),
-        _ => throw new ArgumentOutOfRangeException(nameof(dir), dir, null),
     };
 
     public static string? Blocked(GeneratedMap m, TileId from, TileId to)

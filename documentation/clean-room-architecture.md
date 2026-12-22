@@ -1,4 +1,4 @@
-Last modified: 2026-12-14
+Last modified: 2026-12-22
 
 # Clean-Room Architecture
 
@@ -28,7 +28,7 @@ defines each.
 - **Forecasts** are rough and probabilistic. They assume everything else stays as it is. The owning
   system publishes them, and the player and NPCs read the same ones.
 - **Refusals are data:** a reason, plus what is missing and how much. `Refusal` and `Missing` in
-  `Sim/Core/Verbs.cs` hold the shape, and `WhereThingsGoTests.RefusalsAreData` holds it.
+  `Sim/Core/Verbs/Refusal.cs` hold the shape, and `WhereThingsGoTests.RefusalsAreData` holds it.
 - **The NPC AI uses only the Sim's public interface:** verbs, refusals, forecasts and memory.
 - **Everything outside a body reads its faculties,** never its capacities, as `GLOSSARY.md` defines
   them. The capacities are private to `Faculties`, so the compiler holds the sim, the screen and
