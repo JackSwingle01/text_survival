@@ -21,3 +21,8 @@ Revised: page.test.mjs's pressGate test names the arrow as the key that always c
 Revised: steady.test.mjs quotes "on a dragged map" → "on a panned map", as an arrow pans it too
 Revised: --steady measured only whether the camera turned back after landing → it also fails a walk that goes back on itself on its way from a panned map, which goes red at 7 px with the fix taken out
 Follow-up: nothing runs shots.mjs --walk-keys nightly; a check line in .github/workflows/nightly.yml's web job needs a token that may change workflows, as #1131's log says
+Revised: util.js was near 850 lines of drawing and text → what a key means went into a new keys.js, tested by a new keys.test.mjs; only the pan's limit and the gate stayed in util.js with page.test.mjs
+Revised: shots.mjs's --idle pressed W for its Wait, and the steady keys scene pressed W to wait and S to open and close Save → they press Space, and Ctrl+S then Escape, as the ticket moves both; the page.test.mjs test of the kept walk press is renamed from arrow to letter
+Revised (review): the pan refused a whole step at the picked tile, so a fast drag stopped up to a step short → it takes the most of the step that keeps the tile in view
+Revised (review): the test for a drawer that shows the activity under way stood in three places → one showsWork
+Revised (review): with the idle clock on, a minute passes each second whether or not an arrow is held → panning takes no time of its own and leaves the idle clock as a drag does; the one-second check runs with idling off

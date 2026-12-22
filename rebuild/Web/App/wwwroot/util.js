@@ -484,9 +484,9 @@ export function cameraTarget(pos, coverPx, cellPx, view = null, marginCells = 2)
   return { x: cx + dx / cellPx, y: cy + dy / cellPx };
 }
 
-/** Where the camera means to look next, in cells, before the drag's `pan` is added: `lazyCamera` judged from where the
+/** Where the camera means to look next, in cells, before `pan`, the player's own move of the map, is added: `lazyCamera` judged from where the
  *  map is drawn, `rest + pan`, so a tile clicked in the clear moves nothing. While the map is panned the player is let
- *  go and only the picked tile is kept clear, since a drag that put the player off screen was asked for. */
+ *  go and only the picked tile is kept clear, since a pan that put the player off screen was asked for. */
 export function pannedCamera(rest, pan, picked, pos, coverPx, cellPx, view) {
   const panned = pan.x || pan.y,
     aim = { x: rest.x + pan.x, y: rest.y + pan.y };
@@ -504,10 +504,20 @@ export function panStep(aim, delta, picked, coverPx, cellPx, view, land) {
       next = lazyCamera(to, picked ? [picked] : [], coverPx, cellPx, view);
     return Math.hypot(next.x - to.x, next.y - to.y) < 1e-6;
   };
-  const alongX = within(aim.x, delta.x, land.w),
-    alongY = within(aim.y, delta.y, land.h),
-    x = keepsPicked(alongX, 0) ? alongX : 0;
-  return { x, y: keepsPicked(x, alongY) ? alongY : 0 };
+  /** The most of `by` that `keeps` allows, to a fraction of a px. */
+  const most = (by, keeps) => {
+    if (keeps(by)) return by;
+    let kept = 0,
+      lost = by;
+    for (let i = 0; i < 16; i++) {
+      const middle = (kept + lost) / 2;
+      if (keeps(middle)) kept = middle;
+      else lost = middle;
+    }
+    return kept;
+  };
+  const x = most(within(aim.x, delta.x, land.w), (by) => keepsPicked(by, 0));
+  return { x, y: most(within(aim.y, delta.y, land.h), (by) => keepsPicked(x, by)) };
 }
 
 /** Where the camera looks next, in cells: from `at`, where it looks now, moving only when one of `cells`, the picked tile

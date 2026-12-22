@@ -1175,8 +1175,10 @@ function openDrawer(d) {
   log?.ui({ drawer: d.kind });
   render();
 }
+/** Whether the drawer open is one that shows the activity under way, with its Stop. */
+const showsWork = () => S.drawer?.kind === 'underway' || S.drawer?.kind === 'forage';
 function closeDrawer() {
-  if ((S.drawer?.kind === 'underway' || S.drawer?.kind === 'forage') && S.busy) return;
+  if (S.busy && showsWork()) return;
   cue(drawerCue(S.drawer, null));
   S.drawer = null;
   S.selected = null;
@@ -1483,7 +1485,7 @@ function renderFirePop(d, v) {
 
 // ---------------------------------------------------------------- the trip card
 // A neighbouring tile's trip is a card on the map by that tile, not a sheet: where it goes, how
-// long and why in one bar, a segment a part, the fall risk, and Go and what you know of the tile. W, A, S and D walk without it.
+// long and why in one bar, a segment a part, the fall risk, and Go and what you know of the tile. The walk keys walk without it.
 
 function openTrip(dir) {
   const v = S.view,
@@ -2343,8 +2345,7 @@ const hearBody = ({ feel, dtS, beat, beatGain, dyingMs }) => {
 /** The arrows down now, which pan the map. */
 const arrows = heldArrows();
 /** Whether an open panel keeps the arrows for itself, as ui-rules.md's "A panel holds the page" says. */
-const panelHolds = () =>
-  !$('veil').hidden || (S.drawer && !(S.busy && (S.drawer.kind === 'underway' || S.drawer.kind === 'forage')));
+const panelHolds = () => !$('veil').hidden || (S.drawer && !(S.busy && showsWork()));
 const map = createMap($('world'), () => ({ ...S, coverPx: mapCoverPx(), panDir: panelHolds() ? null : arrows.dir() }), {
   onHover: hoverTile,
   onClick: clickTile,
@@ -2367,9 +2368,9 @@ window.addEventListener('blur', () => arrows.clear());
 document.addEventListener('keyup', (e) => (e.key === 'Meta' ? arrows.clear() : arrows.release(e.key)));
 
 document.addEventListener('keydown', (e) => {
-  const saving = isSaveKey(e);
-  if (saving) e.preventDefault(); // never the browser's own save dialog, whatever the page is doing
-  if (!S.view || S.loading || (!saving && (e.metaKey || e.ctrlKey || e.altKey))) return;
+  const saveChord = isSaveKey(e);
+  if (saveChord) e.preventDefault(); // never the browser's own save dialog, whatever the page is doing
+  if (!S.view || S.loading || (!saveChord && (e.metaKey || e.ctrlKey || e.altKey))) return;
   const v = S.view,
     k = e.key;
   if (!$('veil').hidden) {
@@ -2382,19 +2383,19 @@ document.addEventListener('keydown', (e) => {
       return;
     }
   }
-  if (!saving && keepsKeys(e.target, k)) return;
+  if (!saveChord && keepsKeys(e.target, k)) return;
   if (log && k.toLowerCase() === 'n' && !e.repeat) {
     markLog();
     return;
   }
-  const walk = saving ? undefined : walkDir(k);
+  const walk = saveChord ? undefined : walkDir(k);
   if (!walk && !MODIFIERS.has(k)) S.nextWalk = null;
   if (k === 'Escape' && S.drawer?.striking) {
     fireFx().skip();
     return;
   }
   if (k === 'Escape') {
-    if (S.busy && (S.drawer?.kind === 'underway' || S.drawer?.kind === 'forage' || S.run)) S.stop = true;
+    if (S.busy && (showsWork() || S.run)) S.stop = true;
     else if (S.trip) closeTrip();
     else if (S.drawer?.kind === 'forage' && S.drawer.done) forageDone();
     else closeDrawer();
@@ -2413,7 +2414,7 @@ document.addEventListener('keydown', (e) => {
     return;
   }
   if (S.busy || v.combat) return;
-  if (saving) {
+  if (saveChord) {
     if (S.drawer?.kind !== 'save') openDrawer({ kind: 'save' });
     return;
   }

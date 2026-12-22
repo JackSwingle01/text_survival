@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { isArrow, walkDir } from '../App/wwwroot/keys.js';
 import { keyName, layoutShiftScore, measure, unpressed, reportHtml, twiceDiff } from './steady.mjs';
 
 const shift = (t, value, step = 's', recent = false) => ({ t, value, recent, step, sources: ['#x moved 0,10 px'] });
@@ -153,6 +154,11 @@ test('a key press is named by what it does: the walk letters as one, the arrows 
     ['w', 'A', 's', 'D'].map((k) => name(k)),
     ['walk', 'walk', 'walk', 'walk'],
   );
+  // It runs in the page, so it can't ask keys.js what the page's keys are: it must agree with it instead.
+  for (const k of [...'abcdefghijklmnopqrstuvwxyz ', 'ArrowUp', 'ArrowLeft', 'Enter', 'Escape']) {
+    assert.equal(name(k) === 'walk', !!walkDir(k), k);
+    assert.equal(name(k) === 'arrow', isArrow(k), k);
+  }
   assert.deepEqual([name('ArrowUp'), name('7'), name(' '), name('B')], ['arrow', 'digit', 'space', 'b']);
   assert.deepEqual([name('s', { ctrlKey: true }), name('S', { metaKey: true })], ['ctrl+s', 'ctrl+s']);
 });

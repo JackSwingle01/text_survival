@@ -377,12 +377,13 @@ test("a pan stops with the map's edge at the middle of the view, and pulls nothi
 });
 
 test('a pan stops where the picked tile would leave the view, and slides on along the other way', () => {
-  // 1400 px wide: the tile picked 14 cells left of the middle is drawn from 28 px in, so half a cell keeps it whole in
-  // view and one cell more does not.
+  // 1400 px wide: the tile picked 14 cells left of the middle is drawn from 28 px in, so the map moves 28 px and no more.
   const picked = { x: -3, y: 20 },
     at = { x: 11, y: 20.5 };
   assert.deepEqual(panStep(at, { x: 0.5, y: 0 }, picked, NONE, 48, WIDE, LAND), { x: 0.5, y: 0 });
-  assert.deepEqual(panStep(at, { x: 1, y: 1 }, picked, NONE, 48, WIDE, LAND), { x: 0, y: 1 });
+  const slid = panStep(at, { x: 1, y: 1 }, picked, NONE, 48, WIDE, LAND);
+  assert.ok(Math.abs(slid.x * 48 - 28) < 0.01, `${slid.x * 48} px`);
+  assert.equal(slid.y, 1);
 });
 
 test('a pan is free where too little of the map is clear for the picked tile to be kept in it', () => {

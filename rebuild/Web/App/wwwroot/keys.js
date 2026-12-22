@@ -1,5 +1,4 @@
-// What each key is to the page: the walk letters, the arrows that pan the map while held, the save chord, and the keys a
-// field or a list keeps for itself.
+// What each key means to the page, away from what it then does.
 
 const WALK = { w: 'north', a: 'west', s: 'south', d: 'east' };
 /** The way a letter walks, or undefined. */

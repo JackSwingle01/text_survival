@@ -199,7 +199,7 @@ export function createMap(canvas, state, { onHover, onClick, onBody = () => {} }
       panFor = standing;
     }
     // ui-rules.md asks for a lazy camera: it moves only to keep the player and the picked tile clear of what covers the map;
-    // pannedCamera says how a drag changes that.
+    // pannedCamera says how a pan changes that.
     // A walk is the exception, which it follows, and so is the player put somewhere new, which it centres. A walk begun on
     // a panned map is seen from the tile it goes to: following the walker, the camera would come back and then turn round.
     const view = { w: vw, h: vh };
