@@ -34,6 +34,7 @@ public sealed record ViewDto(
     IReadOnlyList<AlertDto> Alerts,
     PlaceDto Place,
     FireDto? Fire,
+    bool HoldsLitTorch,
     IReadOnlyList<LocationFeatureDto> LocationFeatures,
     IReadOnlyList<VerbDto> Walk,
     IReadOnlyList<VerbDto> Tile,
@@ -232,7 +233,9 @@ public sealed record PlaceMarkDto(int X, int Y, long SeenMinute, string? Fire, d
     bool Cache = false, bool Discovery = false, string? Bedding = null, bool Snare = false, string? SmallGame = null, long? SmallGameMinute = null,
     string? StationWhat = null, string? StationIcon = null, bool Grave = false);
 /// Name: a person's, where it is one. Activity: what a herd or a person was doing when seen, and which way a walk headed, with its icon.
-public sealed record SightingDto(int X, int Y, string Species, int Count, long Minute, string? Name = null, string? Activity = null, string? ActivityIcon = null);
+/// HoldsLitTorch: a person in sight now with a torch alight; false once only remembered.
+public sealed record SightingDto(int X, int Y, string Species, int Count, long Minute, string? Name = null, string? Activity = null, string? ActivityIcon = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool HoldsLitTorch = false);
 /// Prints on a tile in sight near the player. Maker: the species' name; Print: how they are
 /// drawn, Words.PrintOf's word. Traffic: how many passed, as the
 /// prints read. Heading: the way the net traffic went; Pattern: heading for one way,

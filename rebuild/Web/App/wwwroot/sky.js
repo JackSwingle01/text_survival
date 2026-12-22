@@ -2,22 +2,20 @@
 // while a Wait or a Sleep plays its minutes out, the light between two views is eased by the minute played, so dusk to
 // dark to dawn sweeps across the map instead of stepping a chunk at a time.
 
-/** How dark the night lays over the map, at its darkest. */
-const NIGHT_ALPHA = 0.6;
 /** The warm tint at its strongest, halfway between full sight and the dark. */
 const WARM_ALPHA = 0.12;
 /** The dim at which the Sim's clock turns to night: Weather.IsDark. */
 const NIGHT_FROM_DIM = 0.9;
 const DUSK_PHASES = new Set(['dusk', 'lastlight']);
 
-/** The light of the view's clock: the night's alpha, and the dusk's and dawn's warm tints. A tint is warmest
+/** The light of the view's clock: how deep the night is, 0 to 1, and the dusk's and dawn's warm tints. A tint is warmest
  *  halfway between full sight and the night and nothing at either, so neither steps when the phase turns. */
 export function lightOf(clock) {
   const dim = clock.dimLevel,
     toNight = Math.min(1, dim / NIGHT_FROM_DIM),
     warm = WARM_ALPHA * 4 * toNight * (1 - toNight);
   return {
-    night: NIGHT_ALPHA * dim,
+    night: dim,
     dusk: DUSK_PHASES.has(clock.light) ? warm : 0,
     dawn: clock.light === 'dawn' ? warm : 0,
   };

@@ -1668,6 +1668,34 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         Assert.Null(Sim.Refusal(h.World, new Make(AgentId.Player, "crude_edge")));
     }
 
+    /// A lit torch is told of the player and of whoever they see carrying one now, never of someone out of sight: the map
+    /// lights its carrier.
+    [Fact]
+    public void A_lit_torch_is_told_of_whoever_is_seen_carrying_it()
+    {
+        var h = new GameHost();
+        h.NewGame(Seed);
+        Assert.False(Parse(h.View()).HoldsLitTorch);
+        var v = Parse(Scenarios.Apply(h, "torchlight"));
+        Assert.True(v.HoldsLitTorch);
+        Assert.DoesNotContain(v.Map.Sightings, s => s.HoldsLitTorch);
+
+        var w = h.World;
+        var me = w.Agent(AgentId.Player);
+        var companion = w.Agents.Values.First(a => a.Species == Species.Human && a.Id != AgentId.Player);
+        Assert.Equal(me.Tile, companion.Tile);
+        w.Fires.Values.Single(f => f.CarriedBy == AgentId.Player).CarriedBy = companion.Id;
+        v = Parse(h.View());
+        Assert.False(v.HoldsLitTorch);
+        Assert.Equal((me.Tile.X, me.Tile.Y), Assert.Single(v.Map.Sightings, s => s.HoldsLitTorch) is var s ? (s.X, s.Y) : default);
+
+        Run(h, v.Walk.First(x => x.Refused == null));
+        var inView = Sight.InView(w, me).ToHashSet();
+        companion.Tile = Enumerable.Range(0, Map.Of(w).Width).Select(x => new TileId(x, 0)).First(t => !inView.Contains(t));
+        Assert.True(Fire.HoldsLitTorch(w, companion.Id));
+        Assert.DoesNotContain(Parse(h.View()).Map.Sightings, s => s.HoldsLitTorch);
+    }
+
     /// The buried scenario opens on a found stock under the snow: its line says buried, and digging out is its action.
     [Fact]
     public void The_buried_scenario_opens_on_a_buried_find_with_digging_out_as_its_action()

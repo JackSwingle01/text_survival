@@ -59,9 +59,12 @@ static class MapView
                 StationWhat: station is { } sw ? Names.Title(sw.What) : null, StationIcon: station is { } si ? Words.ResourceIcon(si.What) : null, Grave: grave));
         }
         var camp = Memories.CampOf(world, person);
+        // Only of someone in sight now: a sighting out of sight says where they were, and never what they hold since.
+        bool TorchSeen(AgentId id, Sighting s) => s.Minute == world.Minute && inSight.Contains(s.Tile)
+            && world.Agents.TryGetValue(id, out var a) && a.Tile == s.Tile && Fire.HoldsLitTorch(world, id);
         var sightings = Memories.Seen(world, person)
             .Select(s => new SightingDto(s.Value.Tile.X, s.Value.Tile.Y, Words.SpeciesIcon(s.Value.Species), s.Value.Count, s.Value.Minute,
-                PersonSeen(world, s.Key, s.Value), Names.Doing(s.Value), Words.ActivityIcon(s.Value))).ToList();
+                PersonSeen(world, s.Key, s.Value), Names.Doing(s.Value), Words.ActivityIcon(s.Value), TorchSeen(s.Key, s.Value))).ToList();
 
         // The prints on tiles in sight, as last noticed there.
         var tracks = new List<TrackDto>();
