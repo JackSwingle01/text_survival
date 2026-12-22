@@ -17,7 +17,7 @@ public sealed record ShelterDef(string Name, ShelterKind Kind,
 /// A shelter standing on a tile. Levels are 0-1. Owned by Shelters.
 public sealed class ShelterState
 {
-    /// Its own id, never reused (World.NextShelterId): a ref held to it never points at a later one.
+    /// Its own id, never reused: a ref held to it never points at a later one.
     public required int Id { get; init; }
     public required string Name { get; init; }
     public required ShelterKind Kind { get; init; }
@@ -30,13 +30,13 @@ public sealed class ShelterState
     /// Saved with the shelter, so a loaded tent can still be packed.
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Gear? Tent { get; init; }
-    /// Built from pieces: those pieces, given back whole when it is taken down to build over it (Shelters.TakeDown).
+    /// Built from pieces: those pieces, given back whole when it is taken down to build over it.
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Inventory? Materials { get; init; }
-    /// Snow only: it stood when this clock hour began, so the hour's melt comes at its end (Shelters.Melt).
+    /// Snow only: it stood when this clock hour began, so the hour's melt comes at its end.
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool MeltsThisHour { get; set; }
-    /// A find standing: the index of its pool on this tile (Pools.At), which is what it is, whatever it is called.
+    /// A find standing: the index of its pool on this tile, which is what it is, whatever it is called.
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public int? FromFind { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
@@ -51,7 +51,7 @@ public sealed class ShelterState
     public ShelterStat? WorkingPieceStat { get; set; }
 }
 
-/// For someone keeping still in it this minute; default (nothing) is also what it does for someone walking about.
+/// For someone keeping still in it this minute; someone walking about gets no cover.
 public readonly record struct ShelterCover(double InsulationLevel, double OverheadLevel, double WindLevel);
 
 public enum BeddingKind { Camp, Makeshift, Padded, MossPadded, SleepingBag }
@@ -59,11 +59,11 @@ public enum BeddingKind { Camp, Makeshift, Padded, MossPadded, SleepingBag }
 /// Quality is sleep efficiency and keeps you off wet ground; warmth is felt asleep.
 public sealed record BeddingProps(string Name, double QualityPct, double WarmthBonusF);
 
-/// The bedding on a tile, at most one (World.Beddings), and who made it. Owned by Shelters.
+/// The bedding on a tile, at most one, and who made it. Owned by Shelters.
 public sealed record BeddingState(BeddingKind Kind, Cause Cause);
 
-/// Shelter false is a material recipes use that cannot be worked into a shelter (sinew: sewing only).
-/// Item counts become kilos through a nominal piece (PieceKg).
+/// Shelter false is a material recipes use that cannot be worked into a shelter.
+/// PieceKg turns item counts into kilos.
 public sealed record ShelterMaterial(double PieceKg, double Insulating, double Waterproof, double Structural, bool Shelter = true);
 
 public sealed record ShelterCollapsed(long Minute, TileId Tile, string Name) : WorldEvent(Minute, Tile);
@@ -80,7 +80,7 @@ public static class Shelters
 
     public static readonly IReadOnlyDictionary<ShelterKind, ShelterKindProps> Kinds = Content.Tables.ShelterKinds;
 
-    // The camp is not a content site yet, so its shelter and bedding are code (see documentation/review/2026-11-20-rebuild-deferred.md).
+    // The camp is not a content site yet, so its shelter and bedding are code.
     public static readonly ShelterDef CampOverhang = new("Overhang", ShelterKind.NaturalShelter, 0.55, 0.3, 0.4, 0.70, 0.50, 0.55);
 
     public static readonly IReadOnlyDictionary<string, ShelterDef> Tents = Content.Tables.Tents;
@@ -95,7 +95,7 @@ public static class Shelters
         if (world.Shelters.ContainsKey(tile)) throw new InvalidOperationException($"{tile} already has a shelter");
         var s = New(world, def, tent, cause, fromFind, world.NextShelterId++, materials);
         world.Shelters[tile] = s;
-        // A shelter here for good (a frame finished over a find): the find will never have the tile.
+        // A shelter here for good: the find will never have the tile.
         if (!IsTemporary(s)) world.WaitingShelters.Remove(tile);
         return s;
     }
@@ -103,7 +103,6 @@ public static class Shelters
     /// A tent comes down when packed and snow melts; everything else stands for good.
     static bool IsTemporary(ShelterState s) => s.Tent != null || Kinds[s.Kind].IsSnow;
 
-    /// id: the shelter's own (World.NextShelterId).
     static ShelterState New(World world, ShelterDef def, Gear? tent, Cause cause, int? fromFind, int id, Inventory? materials = null)
     {
         var k = Kinds[def.Kind];
@@ -153,7 +152,7 @@ public static class Shelters
     }
 
     /// One shelter to a tile, and nothing is pushed off it. Behind a tent, a snow shelter or one being
-    /// built, the find waits (World.WaitingShelters) and stands once the tile is free. A half-built
+    /// built, the find waits and stands once the tile is free. A half-built
     /// frame is finished, never stranded; finished, it stands for good, and so does a natural shelter:
     /// behind one the find is only discovered. Repeat finds and repeat discoverers add nothing.
     public static void Found(World world, PoolId id, ShelterFind find)
@@ -263,7 +262,7 @@ public static class Shelters
     public static readonly IReadOnlyDictionary<BeddingKind, BeddingProps> Beddings = Content.Tables.Beddings;
     // Bedding has no wind or ground flags: ground protection comes from quality alone.
 
-    /// Replaces the bed there, never with one of its own kind: the kind is the feature's index (LocationFeatures.BeddingAt).
+    /// Replaces the bed there, never with one of its own kind: the kind is the feature's index.
     public static void PlaceBedding(World world, TileId tile, BeddingKind kind, Cause cause)
     {
         if (world.Beddings.TryGetValue(tile, out var was) && was.Kind == kind) throw new InvalidOperationException($"{tile} already has {kind} bedding");
