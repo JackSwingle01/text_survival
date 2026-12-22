@@ -76,8 +76,13 @@ public static class Carcasses
     public static double MeatKcalOf(Species s) =>
         MeatKgOf(SpeciesTable.Of(s).WeightKg * SpeciesTable.Of(s).MusclePct) * Items.Resources[Resource.RawMeat].KcalPerKg;
 
-    /// A forecast: butchering a fresh kill of the species' average build.
-    public static int ButcherMinutesOf(Species s, ButcherMode mode)
+    /// A forecast: butchering a fresh kill of the species' average build. Kept per species, as every hunt forecast reads it.
+    public static int ButcherMinutesOf(Species s, ButcherMode mode) =>
+        ForecastMinutes.GetOrAdd((s, mode), static k => AverageButcherMinutes(k.Item1, k.Item2));
+
+    static readonly System.Collections.Concurrent.ConcurrentDictionary<(Species, ButcherMode), int> ForecastMinutes = [];
+
+    static int AverageButcherMinutes(Species s, ButcherMode mode)
     {
         var body = SpeciesTable.Average(s);
         double kg = Yields(body, body.WeightKg > MegafaunaKg, SpeciesTable.Of(s).SpecialYieldsKg).Values.Sum();
