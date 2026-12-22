@@ -188,12 +188,10 @@ public class WoodTests(ITestOutputHelper output)
     }
 
     [Fact]
-    public void ANewRunsCamp_HoldsFirewood()
+    public void ANewRunsCamp_HoldsNoPile()
     {
         var w = TestWorlds.New(17);
-        var pile = w.Tiles[Map.Of(w).Camp].Pile!;
-        Assert.True(Firewood.Sum(r => Items.Count(pile, r)) >= 3);
-        Assert.Equal(Items.StartingCampCause, w.Tiles[Map.Of(w).Camp].PileCause!.Value.What);
+        Assert.Null(w.Tiles.GetValueOrDefault(Map.Of(w).Camp)?.Pile);
     }
 
     [Theory]

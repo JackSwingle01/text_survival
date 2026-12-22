@@ -28,7 +28,7 @@
    "substrate": "forestFloor", "forage": { "table": "MixedForest", "density": 1.0 },
    "smallGame": { "density": 0.7, "animals": [ { "animal": "Hare", "weight": 1 } ] }, "trees": { "name": "Forest Trees", "minutesToFell": 100 } },
   "Clearing": { "passable": true, "traversalMinutes": 1, "hazard": 0.05, "wind": 0.7, "cover": 0.1, "visibility": 1.0,
-   "substrate": "loam", "forage": { "table": "MixedForest", "density": 1.0 },
+   "substrate": "loam", "forage": { "table": "Clearing", "density": 1.0 },
    "smallGame": { "density": 0.6, "animals": [ { "animal": "Hare", "weight": 0.7 }, { "animal": "Ptarmigan", "weight": 0.3 } ] }, "trees": null },
   "Plain": { "passable": true, "traversalMinutes": 1, "hazard": 0, "wind": 1.2, "cover": 0, "visibility": 1.2,
    "substrate": "loam", "forage": { "table": "Open", "density": 1.0 },

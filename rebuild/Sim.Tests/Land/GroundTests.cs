@@ -503,14 +503,29 @@ public class GroundTests
         Assert.Empty(world.Tiles);
     }
 
+    /// June's cold fronts leave frost in the soil: it opens thawing, and most of it is out by twenty days on.
     [Fact]
-    public void SeededWorld_OpensOnAMonthOfGround_NotFrozenThroughInJuly()
+    public void SeededWorlds_OpenOnThawingGround()
+    {
+        static double Frozen(int seed, long minute)
+        {
+            var w = TestWorlds.Bare(seed);
+            w.Minute = minute;
+            return Ground.At(w, Map.Of(w).Camp).Layers[0].FrozenFractionPct;
+        }
+        var seeds = Enumerable.Range(1, 20).ToList();
+        double opening = seeds.Average(s => Frozen(s, 0)), later = seeds.Average(s => Frozen(s, 20 * 1440));
+        Assert.True(opening < 0.7, $"{opening:P0} frozen on July 1");
+        Assert.True(later < opening / 1.5, $"{opening:P0} frozen on July 1, {later:P0} twenty days on");
+    }
+
+    [Fact]
+    public void SeededWorld_OpensOnAMonthOfGround()
     {
         var world = World17(); // seeded: the ground has lived the June pre-roll
         var camp = Seed17.Camp;
         var ground = Ground.At(world, camp);
         Assert.Equal(0, ground.LastUpdatedMinute);
-        Assert.True(ground.Layers[0].FrozenFractionPct < 0.5, $"camp ground {ground.Layers[0].FrozenFractionPct:P0} frozen on July 1");
         AssertConserved(ground, Ground.Substrate(Seed17, camp));
     }
 

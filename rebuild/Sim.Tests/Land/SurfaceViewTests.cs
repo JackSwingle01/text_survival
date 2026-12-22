@@ -23,13 +23,13 @@ public class SurfaceViewTests
     {
         var w = TestWorlds.Bare(17);
         var camp = Map.Of(w).Camp;
-        double already = Ground.Underfoot(w, camp).SnowDepthM; // seed 17's camp has a dusting
+        var opening = Ground.Underfoot(w, camp);
         TestKit.EditGround(w, camp, (g, _) => g.Layers.Add(new SurfaceLayer { Material = SurfaceMaterial.Snow, ThicknessM = 0.4, CompactionPct = 0.3, FrozenFractionPct = 1 }));
         string before = Save.ToJson(w);
         var s = Ground.Underfoot(w, camp);
         Assert.Equal(before, Save.ToJson(w));
-        Assert.Equal(already + 0.4, s.SnowDepthM, 6);
-        Assert.Equal((0.0, 0.0), (s.MudLevel, s.WaterDepthM)); // under snow there is no mud to see
+        Assert.Equal(opening.SnowDepthM + 0.4, s.SnowDepthM, 6);
+        Assert.Equal((0.0, opening.WaterDepthM), (s.MudLevel, s.WaterDepthM)); // under snow there is no mud to see
     }
 
     [Fact]

@@ -41,6 +41,29 @@
     { "resource": "Usnea", "abundance": 0.6, "minKg": 0.028, "maxKg": 0.112 }
   ]
  },
+ // The mixed forest's, with half its branches and sticks: fewer trees stand over it to drop them.
+ "Clearing": {
+  "pasture": { "grass": 0.8, "shrub": 1.8 },
+  "items": [
+    { "resource": "PineBranch", "abundance": 0.3, "minKg": 1.5, "maxKg": 3.5 },
+    { "resource": "BirchBranch", "abundance": 0.2625, "minKg": 1.5, "maxKg": 3.5 },
+    { "resource": "OakBranch", "abundance": 0.1875, "minKg": 1.5, "maxKg": 3.5 },
+    { "resource": "Stick", "abundance": 2.25, "minKg": 0.2, "maxKg": 0.6 },
+    { "resource": "Tinder", "abundance": 3, "minKg": 0.032, "maxKg": 0.128 },
+    { "resource": "Berries", "abundance": 2.4, "minKg": 0.108, "maxKg": 0.324 },
+    { "resource": "Nuts", "abundance": 0.32, "minKg": 0.0162, "maxKg": 0.0432 },
+    { "resource": "Roots", "abundance": 0.6, "minKg": 0.081, "maxKg": 0.162 },
+    { "resource": "PlantFiber", "abundance": 2.25, "minKg": 0.075, "maxKg": 0.225 },
+    { "resource": "Stone", "abundance": 0.3, "minKg": 0.2, "maxKg": 0.4 },
+    { "resource": "BirchPolypore", "abundance": 0.375, "minKg": 0.05, "maxKg": 0.15 },
+    { "resource": "Chaga", "abundance": 0.25, "minKg": 0.05, "maxKg": 0.2 },
+    { "resource": "Amadou", "abundance": 0.36, "minKg": 0.028, "maxKg": 0.112 },
+    { "resource": "PineNeedles", "abundance": 1, "minKg": 0.06, "maxKg": 0.3 },
+    { "resource": "BirchBark", "abundance": 1.6, "minKg": 0.08, "maxKg": 0.2 },
+    { "resource": "PineResin", "abundance": 0.55, "minKg": 0.02, "maxKg": 0.1 },
+    { "resource": "Usnea", "abundance": 0.6, "minKg": 0.028, "maxKg": 0.112 }
+  ]
+ },
  "Wetland": {
   "pasture": { "grass": 1.4, "shrub": 1.6 },
   "items": [

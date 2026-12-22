@@ -69,11 +69,11 @@ public class TravelTests
     /// Travel accidents happen at a quarter of the old game's rate on every terrain.
     const double AccidentsAgainstOld = 0.25;
 
-    /// A December afternoon of falling snow on seed 5: deep snow over puddles that froze in autumn.
+    /// A December afternoon of falling snow on seed 1: deep snow over puddles that froze in autumn.
     static World SnowyDecemberAfternoon()
     {
         const int december15 = 349, afternoonMinuteOfDay = 15 * 60;
-        var world = TestWorlds.Bare(5);
+        var world = TestWorlds.Bare(1);
         long first = Weather.MinuteOn(december15);
         long afternoon = first + afternoonMinuteOfDay - Weather.MinuteOfDay(first);
         world.Minute = Enumerable.Range(0, 60).Select(d => afternoon + d * 1440L)

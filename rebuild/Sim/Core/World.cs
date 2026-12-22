@@ -132,7 +132,6 @@ public sealed class World
         world.Agents[AgentId.Player] = NewPlayer(world);
         Survival.Shelters.Place(world, map.Camp, Survival.Shelters.CampOverhang);
         Survival.Shelters.PlaceBedding(world, map.Camp, BeddingKind.Camp, new Cause(null, Items.StartingCampCause));
-        Items.LayStartingCamp(world, map.Camp);
         Map.PlaceSiteShelters(world);
         Survival.Caches.PlaceSites(world);
         beforeAnimals?.Invoke(world);

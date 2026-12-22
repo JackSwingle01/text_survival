@@ -182,6 +182,7 @@ public class VerbsTests
     {
         var w = Camp(out var camp);
         TestKit.Supply(w);
+        TestKit.EditGround(w, camp, (g, _) => g.Layers.Add(new SurfaceLayer { Material = SurfaceMaterial.Snow, ThicknessM = 0.1 }));
         Items.Pack(w, P).Gear.Add(Items.Make("large_bag")); // a walk at a light load: a slow one's price drifts as the body tires on the way
         Sim.Step(w, new Wait(P), 1);
         var light = Verbs.At(w, P).Tile.Single(v => v.Activity is StartFire);

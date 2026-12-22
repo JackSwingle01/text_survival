@@ -246,8 +246,13 @@ public class RackTests
         Assert.InRange(MeatFinish(w), 20 * 60, 24 * 60 - 10);
     }
 
-    /// A seed whose first days have snow and clear spells at the camp.
-    const int StormSeed = 17;
+    /// The first seed whose camp opens dry and has something falling on it four hours in.
+    static readonly int StormSeed = Enumerable.Range(1, 200).First(seed =>
+    {
+        var w = TestWorlds.Bare(seed);
+        bool Falls(long minute) => Exposure.FallsOn(Exposure.Surface(w, Map.Of(w).Camp, minute), 0);
+        return !Falls(1) && !Falls(120) && Falls(240);
+    });
 
     /// The seeded sky: some minutes snow falls on the rack and it waits, the rest it dries, and it finishes.
     [Fact]

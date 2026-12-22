@@ -99,7 +99,7 @@ public class HaulReportTests
         BeforeTables.Lay(w);
         var camp = Map.Of(w).Camp;
         var forage = (ForagePool)Pools.At(w, camp)[0];
-        Assert.Same(BeforeTables.Tables.Forage["MixedForest"].Items, forage.Items);
+        Assert.Same(BeforeTables.Tables.Forage[Map.Of(w).TerrainAt(camp).Row().Forage!.Table].Items, forage.Items);
     }
 }
 
