@@ -16,7 +16,7 @@
 //   sticks, branches, firewood, peat and hides. False if left out.
 //   eatenRawFrom, on food a fire cooks: the least food Priority at which someone who cooks eats it raw; below it, it
 //   is food for the fire, not for them. Left out, food is eaten as it comes.
-//   freezes: raw and cooked meat and fish freeze in the cold and thaw in the warm (effects.json Frozen); false if left out.
+ //   freezes: raw and cooked meat and fish freeze in the cold and thaw in the warm (effects.json Frozen); false if left out.
 //   Which resources burn, and how, is fire.json's; which build shelters is shelters.json's.
 // gear: the authored design, by kind id (old Gear factory methods). An item carries only its kind and
 //   wear. maxDurability is stated on every kind; -1 never wears out. insulation is tenths of a clo over the slot's share of the

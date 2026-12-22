@@ -27,6 +27,8 @@ public sealed class GroundState
     public double WaterOverflowedM { get; set; }
     /// Fresh snow fallen since the history start, as deep as it landed. Only rises.
     public double SnowFallenM { get; set; }
+    /// How wet the wood lying loose on it is.
+    public LitterWet Litter { get; set; }
     /// Always a multiple of Ground.StepMinutes.
     public long LastUpdatedMinute { get; set; }
 }
@@ -117,13 +119,18 @@ public static class Ground
         world.SurfaceCache = null;
     }
 
+    /// The minute a step reads its sky at: fronts hold for longer, and the middle is the moving sun's average to first order.
+    internal static long MidStepMinute(long start) => start + StepMinutes / 2 + 1;
+
     static void StepTo(World world, TileId tile, GroundState state, SubstrateProfile sub, long target)
     {
         var column = new Column(state, sub);
         for (long start = state.LastUpdatedMinute; start < target; start += StepMinutes)
-            // Midpoint sample: weather holds for whole front states, each longer than a sub-step; only
-            // sunlight moves within a sub-step, and the midpoint is its average to first order.
-            column.Step(StepMinutes, Exposure.Surface(world, tile, start + StepMinutes / 2 + 1));
+        {
+            long middle = MidStepMinute(start);
+            column.Step(StepMinutes, Exposure.Surface(world, tile, middle));
+            state.Litter = state.Litter.Next(column.Surface, Exposure.Standing(world, tile, middle, null, default), StepMinutes);
+        }
         state.LastUpdatedMinute = Math.Max(state.LastUpdatedMinute, target);
     }
 
@@ -146,6 +153,10 @@ public static class Ground
         return state;
     }
 
+    /// How wet a thing found lying loose here is: as if it had lain here through all the weather this ground has had.
+    public static double FoundWetLevel(World world, TileId tile, Resource r, double kg) =>
+        !Items.Resources[r].GetsWet ? 0 : At(world, tile).Litter.FoundLevel(Wetness.PaceFactor(r, kg), Ashore(world, tile));
+
     static GroundClass ClassOf(GeneratedMap m, TileId tile, SubstrateProfile sub) =>
         new(sub, Map.OverheadCover(m, tile), Map.TemperatureDeltaF(m, tile), Map.WindFactor(m, tile));
 
@@ -161,6 +172,7 @@ public static class Ground
         WaterEvaporatedM = s.WaterEvaporatedM,
         WaterOverflowedM = s.WaterOverflowedM,
         SnowFallenM = s.SnowFallenM,
+        Litter = s.Litter,
         LastUpdatedMinute = s.LastUpdatedMinute,
     };
 

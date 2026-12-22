@@ -405,20 +405,28 @@ public static class Sim
         _ => sky.TemperatureC > Weather.RainAboveC ? "Rain" : "Snow",
     };
 
+    /// Often enough to follow the day's air into the night.
+    const int ForecastStepMinutes = 60;
+
     /// Reads only, as Feels does; the ground's wetting is left out, since reading it would observe the ground.
     public static double CoreAfterF(World world, AgentId who, IEnumerable<(Hold Hold, TileId Tile, int Minutes)> legs)
     {
         var agent = world.Agent(who);
         var body = agent.Body;
+        long minute = world.Minute;
         double startCoreF = body.CoreTempF, startBufferPct = body.ClothingHeatBufferPct;
         try
         {
             foreach (var (hold, tile, minutes) in legs)
             {
-                if (minutes <= 0) continue;
-                var d = Body.ProcessTemperature(body, Forecast(world, agent, hold, tile), minutes);
-                body.CoreTempF += d.CoreTempDeltaF;
-                body.ClothingHeatBufferPct += d.ClothingHeatBufferDeltaPct;
+                for (int left = minutes; left > 0; left -= ForecastStepMinutes)
+                {
+                    int step = Math.Min(left, ForecastStepMinutes);
+                    var d = Body.ProcessTemperature(body, Forecast(world, agent, hold, tile, Weather.Ahead(world, minute + step / 2)), step);
+                    body.CoreTempF += d.CoreTempDeltaF;
+                    body.ClothingHeatBufferPct += d.ClothingHeatBufferDeltaPct;
+                    minute += step;
+                }
             }
             return body.CoreTempF;
         }
@@ -429,11 +437,11 @@ public static class Sim
         }
     }
 
-    static SurvivalContext Forecast(World world, Agent agent, Hold hold, TileId tile)
+    static SurvivalContext Forecast(World world, Agent agent, Hold hold, TileId tile, WeatherSample? ahead = null)
     {
         var cover = Shelters.CoverNow(world, tile, hold.Stationary);
         var bedding = Shelters.BeddingOn(world, tile);
-        var e = Exposure.At(world, tile, Cover.In(cover, agent.Id));
+        var e = Exposure.At(world, tile, Cover.In(cover, agent.Id), forecastSky: ahead);
         return new SurvivalContext
         {
             AirTempF = e.AirF + BeddingF(bedding, hold),

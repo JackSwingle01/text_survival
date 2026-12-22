@@ -95,13 +95,11 @@ public class GoldenTests
     /// Old effective temperature at a fire, through the whole old path. Location.GetTemperatureBreakdown on an exposed
     /// tile applied NWS wind chill, sun, then the pit's heat at 40% for open air; SurvivalContext then added the pit
     /// again at FireProximity 2 against that warmed air. Open pit, bark + kindling + 3 kg birch, 30 minutes of burning,
-    /// -10°C clear, wind 0.149, cloud 0.3, at world minute 0, 09:00 July 1. Captured from the old code.
+    /// -10°C clear, wind 0.149, cloud 0.3, at world minute 0, 09:00 July 1.
     [Fact]
-    public void EffectiveHeatOnAnExposedTile_MatchesOld()
+    public void EffectiveHeatOnAnExposedTile_IsAsRecorded()
     {
-        // Departures from the old capture: the bark and kindling burn first, so a little more birch is left at minute 30;
-        // and the exposed air holds no wind chill, and the fire warms it from there with the old constants.
-        const double ExposedF = 21.742819253992693, WarmedAirF = 33.22736122787278, EffectiveF = 89.80027169639317;
+        const double ExposedF = 24.648219987316775, WarmedAirF = 36.089764899440098, EffectiveF = 92.450871629447704;
         var world = TestWorlds.New(1);
         world.FixedWeather = new WeatherSample(0, WeatherCondition.Clear, -10, 3 / 20.1, 0, 0.3, WindDirection.North);
         var f = new FireState { Tile = Map.Of(world).Camp, Pit = PitType.Open };
@@ -125,20 +123,17 @@ public class GoldenTests
 
     /// The same fire and sky at the camp tile itself, and the open air there and at The Pass Proper. The old camp
     /// Location had WindFactor 0.4, OverheadCoverLevel 0.3 and no shelter; The Pass Proper had wind 2 and -15 °F.
-    /// Captured from the old Location.GetTemperatureBreakdown.
     [Fact]
-    public void EffectiveHeatAtTheCampTile_MatchesOld()
+    public void EffectiveHeatAtTheCampTile_IsAsRecorded()
     {
-        // The Pass Proper's air holds no wind chill. Camp's wind was under 3 mph, where the old chill began, so camp is still the old air.
-        const double OldCampAirF = 19.419973477794883, PassProperAirF = 6.7428192539926934;
-        // The bark and kindling burn first, as above.
-        const double CampWarmedAirF = 30.93889127534193, CampEffectiveF = 87.68113722097718;
+        const double CampAirF = 21.453753991121744, PassProperAirF = 9.6482199873167751;
+        const double CampWarmedAirF = 32.942573845439057, CampEffectiveF = 89.536557174115359;
         var world = TestWorlds.New(1);
         world.FixedWeather = new WeatherSample(0, WeatherCondition.Clear, -10, 3 / 20.1, 0, 0.3, WindDirection.North);
         var m = Map.Of(world);
         Shelters.Remove(world, m.Camp); // this pins the open tile; the sheltered camp is ShelterTests'
         var sky = Weather.At(world, 0);
-        Assert.Equal(OldCampAirF, Exposure.Walking(world, m.Camp, sky).AirF, Digits);
+        Assert.Equal(CampAirF, Exposure.Walking(world, m.Camp, sky).AirF, Digits);
         var pass = m.PassStageIndex.Single(kv => Map.PassStages[kv.Value].Name == "The Pass Proper").Key;
         Assert.Equal(PassProperAirF, Exposure.Walking(world, pass, sky).AirF, Digits);
 

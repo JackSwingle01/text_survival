@@ -186,7 +186,7 @@ public static class Stations
     {
         if (r.Station != StationKind.Fire) throw new ArgumentException($"{r.Id} is not worked at a fire", nameof(r));
         long minute = world.Minute;
-        foreach (var ahead in Fire.Ahead(world.Fires[pit]))
+        foreach (var ahead in Fire.Ahead(world.Fires[pit], Fire.WindLevelAt(world, world.Fires[pit].Tile, world.Fires[pit].Pit)))
         {
             minute++;
             if (Advance(ref donePct, HeatRatePct(ahead) / workFactor, r)) return minute;
@@ -194,7 +194,7 @@ public static class Stations
         return null;
     }
 
-    /// GLOSSARY: Forecast. On a rack under the sky and shelter as they are now, beside the pit as its own forecast burns
+    /// GLOSSARY: Forecast. On a rack under this front and shelter, beside the pit as its own forecast burns
     /// it down; null if it will not finish. The minute now has already been worked. A piece too wet to work
     /// dries first, by the item step's rule, and cures only after.
     static long? RackFinishMinute(World world, TileId tile, Recipe r, Transformation t)
@@ -209,18 +209,18 @@ public static class Stations
         if (Fire.PitAt(world, tile) is FireId id)
         {
             pit = world.Fires[id];
-            ahead = Fire.Ahead(pit).GetEnumerator();
+            ahead = Fire.Ahead(pit, Fire.WindLevelAt(world, tile, pit.Pit)).GetEnumerator();
         }
         for (long minute = world.Minute + 1; ; minute++)
         {
             bool burning = ahead?.MoveNext() == true;
             if (burning) pit = ahead!.Current; // the last copy stays: the cold pit the real minute reads
-            var here = Exposure.Standing(world, tile, world.Minute, pit, shelter);
+            var here = Exposure.Standing(world, tile, Weather.Ahead(world, minute), pit, shelter);
             double rate = DryingFactor(here);
             if (!burning && rate <= 0) return null;
             // The minute's work reads the wet the last minute's step left; this minute's step then dries it.
             bool tooWet = Wetness.TooWetToWork(wet);
-            if (wets) wet = Wetness.ItemNext(wet, here, 1);
+            if (wets) wet = Wetness.ItemNext(wet, here, 1, Wetness.PaceFactor(t.Input, t.InputKg));
             if (!tooWet && Advance(ref donePct, rate / workFactor, r)) return minute;
         }
     }
@@ -282,8 +282,8 @@ public static class Stations
 
     static (double Air, double Fire, double Wind) DryingDeltas(StandingExposure e)
     {
-        double air = WarmDelta(e.AirF);
-        return (air, WarmDelta(e.AirF + e.FireHeatF) - air, e.WindLevel * GaleDryingDelta);
+        double air = WarmDelta(e.AirF + e.SunF);
+        return (air, WarmDelta(e.AirF + e.SunF + e.FireHeatF) - air, e.WindLevel * GaleDryingDelta);
     }
 
     static double WarmDelta(double airF) => Math.Max(0, airF - DryingReferenceAirF) / DryingSpanF;

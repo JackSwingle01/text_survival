@@ -100,7 +100,7 @@ public class SurfaceTests
     }
 
     /// Every passable tile of seed 17 on three days: each effect, the map's five values and the animal's water,
-    /// hashed, as the world reads gave them before the surface: the frozen-river and open-lake rules are in it.
+    /// hashed, as recorded under the sky's daily warming and cooling: the frozen-river and open-lake rules are in it.
     [Fact]
     public void Underfoot_OnEveryTile_ReadsTheRecordedGround()
     {
@@ -121,7 +121,7 @@ public class SurfaceTests
                         + $"|{R(s.SnowDepthM)}|{s.Crusted}|{R(s.MudLevel)}|{R(s.WaterDepthM)}|{s.Iced}|{R(s.SnowDepthM)}|{R(s.DrinkableWaterM)}\n");
                 }
         }
-        Assert.Equal("0da67cdfd3d1b3a5ad96c78f8faec99bc9f4681a0c5df13a6ad1cc726c8789f0",
+        Assert.Equal("e552c0cb3ecc0945f84345fd83ed5d90c4d7dfe195afaf926052eeb6782d5c6d",
             Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(sb.ToString()))));
     }
 

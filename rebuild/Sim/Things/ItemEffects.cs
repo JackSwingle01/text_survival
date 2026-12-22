@@ -82,7 +82,7 @@ public static class ItemEffects
         if (!def.Freezes && !spoils && !fades && !wets) return null;
         var here = where();
         var growths = Growths(r, kg, here.InsulationLevel);
-        var drives = wets ? [EffectDrive.Level(EffectKind.Wet, Wetness.ItemNext(wet, here, 1))] : NoDrive;
+        var drives = wets ? [EffectDrive.Level(EffectKind.Wet, Wetness.ItemNext(wet, here, 1, Wetness.PaceFactor(r, kg)))] : NoDrive;
         return Next(effects, growths, here.ItemAirF, drives);
     }
 

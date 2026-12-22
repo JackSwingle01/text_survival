@@ -221,7 +221,7 @@ _Avoid_: status, debuff
 **Wet**:
 The effect of water on a body or on a wettable thing, read as "x%
 wet". At 0 it is dry and at 100 it is soaked; a body's wet cools it, and a thing's wet lights worse, burns
-cooler and wears out faster.
+cooler and wears out faster. What is foraged comes up as wet as the ground's weather has left it.
 _Avoid_: damp, moisture
 
 **Desperation**:
@@ -262,6 +262,11 @@ The blocking condition of a location feature predators are attending right now: 
 carcass, a bear in a den. It holds off people and animals that are no predators, never over what you made; another predator
 meets the occupants in a fight. It clears when the occupants leave, take fright, or are met in an encounter.
 _Avoid_: guarded, claimed, owned
+
+**Sun**:
+How high the sun stands, by the day of the year and the hour: the one source of day and night. Light, the sun's
+warmth on bodies and things, the air's swing from afternoon to dawn and the hours animals keep are all read from it.
+_Avoid_: daytime, and a season's sunrise or sunset hour kept anywhere else
 
 **Light**:
 How much there is to see and work by at a place, from full dark to full day. It follows the sun's height

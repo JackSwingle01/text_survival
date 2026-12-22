@@ -13,8 +13,7 @@ public class WeatherTests
 
     // ---- exact: old Location.GetTemperatureBreakdown(Idle) on an exposed tile, no features ----
     // Minutes are counted from the old GameContext.StartTime.
-    // The rebuild has no wind chill. The wind cools a body once, in its heat loss, so only the calm case
-    // still matches the old air; every other case's air is the same as in a calm.
+    // The rebuild has no wind chill. The wind cools a body once, in its heat loss, so every case's air is the same as in a calm.
 
     public static readonly TheoryData<long, double, double, double, double, WeatherCondition> ExposedCases = new()
     {
@@ -27,33 +26,12 @@ public class WeatherTests
     };
 
     [Fact]
-    public void ExposedAir_InACalm_MatchesOld() =>
-        Assert.Equal(29, Exposure.WeatheredAirF(Sky(180, -10, 0.05, 0, 0, WeatherCondition.Clear)), Digits);
+    public void ExposedAir_InACalm_IsTheSkysAirAndItsSun() =>
+        Assert.Equal(14 + 15 * Sun.WarmthLevel(180), Exposure.WeatheredAirF(Sky(180, -10, 0.05, 0, 0, WeatherCondition.Clear)), Digits);
 
     [Theory, MemberData(nameof(ExposedCases))]
     public void ExposedAir_HoldsNoWind(long minute, double c, double wind, double precip, double cloud, WeatherCondition cond) =>
         Assert.Equal(Exposure.WeatheredAirF(Sky(minute, c, 0, precip, cloud, cond)), Exposure.WeatheredAirF(Sky(minute, c, wind, precip, cloud, cond)), Digits);
-
-    // ---- exact: old Weather.SunlightIntensity on a clear, cloudless sky at hh:30 ----
-
-    static readonly double[] SineAtHalfHours =
-        [0.13052619222005157, 0.3826834323650898, 0.6087614290087207, 0.7933533402912352, 0.9238795325112867, 0.9914448613738104,
-         0.9914448613738105, 0.9238795325112867, 0.7933533402912352, 0.6087614290087209, 0.3826834323650899, 0.13052619222005157];
-
-    [Theory]
-    [InlineData(900, 4, 20)]                    // Jul 2: summer, sunrise 4, sunset 20, but the sine runs 06-18
-    [InlineData(198 * 1440 - 540, 8, 16)]       // Jan 15: winter
-    [InlineData(288 * 1440 - 540, 6, 18)]       // Apr 15: spring
-    public void SunCurve_MatchesOld(long midnight, int sunrise, int sunset)
-    {
-        for (int h = 0; h < 24; h++)
-        {
-            double expected = h >= 6 && h < 18 ? SineAtHalfHours[h - 6] * Weather.SunLevel(midnight + h * 60 + 30) : 0;
-            Assert.Equal(expected, Weather.Sunlight(midnight + h * 60 + 30, WeatherCondition.Clear, 0), Digits);
-        }
-        Assert.Equal(0.5, Weather.SunLevel(midnight + sunrise * 60), Digits);
-        Assert.Equal(0.5, Weather.SunLevel(midnight + sunset * 60), Digits);
-    }
 
     /// Dimming is read off the same light level work reads: full sight through the day, dim from the forecast's dusk
     /// while still light, dark when the sky is.
@@ -90,28 +68,6 @@ public class WeatherTests
         Assert.Equal(Season.Fall, Weather.SeasonAt(Weather.MinuteOn(266))); // Sep 23
         Assert.Equal(Season.Winter, Weather.SeasonAt(Weather.MinuteOn(355))); // Dec 21
         Assert.Equal(Season.Spring, Weather.SeasonAt(Weather.MinuteOn(80))); // Mar 21
-    }
-
-    /// Twilight is the 3 h either side of the light coming and going, to the minute:
-    /// the same width before as after.
-    [Theory]
-    [InlineData(1, 59, false)]
-    [InlineData(2, 0, false)]
-    [InlineData(2, 1, true)]
-    [InlineData(5, 0, true)]
-    [InlineData(7, 59, true)]
-    [InlineData(8, 0, false)]
-    [InlineData(12, 0, false)]
-    [InlineData(17, 59, false)]
-    [InlineData(18, 0, false)]
-    [InlineData(18, 1, true)]
-    [InlineData(21, 0, true)]
-    [InlineData(23, 59, true)]
-    [InlineData(0, 0, false)]
-    public void Twilight_IsEvenAroundTheLightChanges(int hour, int minute, bool twilight)
-    {
-        long at = 1440 + hour * 60 + minute - Weather.MinuteOfDay(0); // that clock time on day 2
-        Assert.Equal(twilight, Weather.IsTwilight(at));
     }
 
     [Fact]
@@ -249,6 +205,7 @@ public class WeatherTests
     // ---- ported from old WeatherSeasonTests ----
 
     const double SeasonToleranceC = 8; // fronts push a few degrees past the plain band; the old bug was 20C+ out
+    const double HalfDaySwingC = 8; // a clear summer day over and under its front's air
 
     [Fact]
     public void FirstThreeDays_StayWithinSummerRange()
@@ -259,7 +216,7 @@ public class WeatherTests
             for (int hour = 0; hour < 72; hour++)
             {
                 double c = Weather.At(world, hour * 60L).TemperatureC;
-                Assert.True(c >= -5 - SeasonToleranceC && c <= 15 + SeasonToleranceC, $"seed {seed} hour {hour}: {c:F1}C");
+                Assert.True(c >= -5 - SeasonToleranceC - HalfDaySwingC && c <= 15 + SeasonToleranceC + HalfDaySwingC, $"seed {seed} hour {hour}: {c:F1}C");
             }
         }
     }
@@ -400,7 +357,7 @@ public class WeatherTests
             var w = TestWorlds.Bare(17);
             w.FixedWeather = world.FixedWeather;
             w.Agent(P).Tile = at;
-            Assert.Equal(Map.OverheadCover(m, at), Sim.Surroundings(w, w.Agent(P), new Wait(P)).OverheadCoverLevel);
+            Assert.Equal(Exposure.RainCoverLevel(Map.OverheadCover(m, at)), Sim.Surroundings(w, w.Agent(P), new Wait(P)).OverheadCoverLevel);
             Sim.Step(w, new Wait(P), 60);
             return Effects.Severity(w.Agent(P).Body, EffectKind.Wet);
         }
@@ -408,7 +365,7 @@ public class WeatherTests
         Assert.True(underTrees < inTheOpen - 0.1, $"forest {underTrees:F3} vs plain {inTheOpen:F3}");
         // The canopy dulls the precipitation's cooling and the sun's warming.
         var sky = Weather.At(world, 0);
-        Assert.Equal(Exposure.WeatheredAirF(sky, 0.5, 0), Exposure.Walking(world, forest, sky).AirF, Digits);
+        Assert.Equal(Exposure.WeatheredAirF(sky, Map.OverheadCover(m, forest), 0), Exposure.Walking(world, forest, sky).AirF, Digits);
         Assert.NotEqual(Exposure.WeatheredAirF(sky), Exposure.Walking(world, forest, sky).AirF);
     }
 

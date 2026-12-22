@@ -41,6 +41,7 @@ public sealed record ResourceDef(ResourceCategory Category, double KcalPerKg = 0
     Priority? EatenRawFrom = null)
 {
     public bool Discrete => Form == ResourceForm.Discrete;
+    public bool IsWood => Category == ResourceCategory.Fuel && Discrete;
     public double MinPieceKg => PieceKg?.Min ?? double.NaN;
     public double MaxPieceKg => PieceKg?.Max ?? double.NaN;
 }
