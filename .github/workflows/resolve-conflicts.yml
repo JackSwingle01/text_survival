@@ -164,7 +164,7 @@ jobs:
         id: probe
         if: steps.conflicts.outputs.any == 'true'
         continue-on-error: true
-        uses: anthropics/claude-code-action@d305b0f28abc435c6c13fb5a49abec683fbfc74f # v1, 2026-11-20
+        uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1, 2026-11-20
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           # Runs are dispatched by the push job, as github-actions, and the action refuses bot actors
@@ -200,7 +200,7 @@ jobs:
         if: steps.headroom.outputs.headroom == 'true'
         continue-on-error: true
         timeout-minutes: 45
-        uses: anthropics/claude-code-action@d305b0f28abc435c6c13fb5a49abec683fbfc74f # v1, 2026-11-20
+        uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1, 2026-11-20
         env:
           # Background sub-agents outlive the turn and the run exits before they report (see
           # claude-review.yml). Foreground agents make it wait for them.
@@ -255,7 +255,7 @@ jobs:
             resolved: the pull requests and issues you read, and the part of the merge you are least
             sure of, for a reviewer to check first. For needs_user: what a person has to decide or do.
           claude_args: >-
-            --model claude-sonnet-5-5
+            --model claude-sonnet-5-6
             --allowedTools "Bash,Read,Write,Edit,MultiEdit,Glob,Grep,Agent,Task,Skill,TodoWrite"
             --json-schema '{"type":"object","additionalProperties":false,
             "required":["outcome","confidence","note"],

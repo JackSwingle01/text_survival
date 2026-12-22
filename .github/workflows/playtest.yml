@@ -84,7 +84,7 @@ jobs:
       - name: Read plan usage
         id: probe
         continue-on-error: true
-        uses: anthropics/claude-code-action@d305b0f28abc435c6c13fb5a49abec683fbfc74f # v1, 2026-11-20
+        uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1, 2026-11-20
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           github_token: ${{ github.token }}
@@ -215,7 +215,7 @@ jobs:
       - name: Read plan usage
         id: probe
         continue-on-error: true
-        uses: anthropics/claude-code-action@d305b0f28abc435c6c13fb5a49abec683fbfc74f # v1, 2026-11-20
+        uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1, 2026-11-20
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           github_token: ${{ github.token }}
@@ -235,7 +235,7 @@ jobs:
         if: steps.headroom.outputs.headroom == 'true'
         continue-on-error: true
         timeout-minutes: 45
-        uses: anthropics/claude-code-action@d305b0f28abc435c6c13fb5a49abec683fbfc74f # v1, 2026-11-20
+        uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1, 2026-11-20
         env:
           CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: "1"
           PLAYTEST_CLI: ${{ runner.temp }}/game/Cli
@@ -267,7 +267,7 @@ jobs:
             limit). Then write a last note: how it went, what you think killed you if you died, what
             pulled you forward and where you got bored or stuck. Then stop.
           claude_args: >-
-            --model claude-sonnet-5-5
+            --model claude-sonnet-5-6
             --max-turns 800
             --allowedTools "Bash(play:*),Write"
             --disallowedTools "Read,Glob,Grep,LS,Edit,MultiEdit,NotebookEdit,WebFetch,WebSearch,Agent,Task,Skill,TodoWrite"
@@ -382,7 +382,7 @@ jobs:
         id: probe
         if: steps.plays.outputs.count != '0'
         continue-on-error: true
-        uses: anthropics/claude-code-action@d305b0f28abc435c6c13fb5a49abec683fbfc74f # v1, 2026-11-20
+        uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1, 2026-11-20
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           github_token: ${{ github.token }}
@@ -409,7 +409,7 @@ jobs:
         if: steps.headroom.outputs.headroom == 'true'
         continue-on-error: true
         timeout-minutes: 75
-        uses: anthropics/claude-code-action@d305b0f28abc435c6c13fb5a49abec683fbfc74f # v1, 2026-11-20
+        uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1, 2026-11-20
         env:
           CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: "1"
         with:
@@ -485,7 +485,7 @@ jobs:
             Change no repository files and push nothing. Answer through the structured output:
             `outcome` (written) and `note`: the item count per section.
           claude_args: >-
-            --model claude-opus-5-5
+            --model claude-opus-5-6
             --max-turns 300
             --allowedTools "Read,Glob,Grep,Write,Bash(python3 .github/scripts/playtest_replay.py:*),Bash(python3 .github/scripts/playtest_issue.py:*),Bash(dotnet run --project rebuild/Cli:*),Bash(gh issue list:*),Bash(gh issue view:*),Bash(gh search issues:*),Bash(cat:*),Bash(ls:*),Bash(grep:*),Bash(head:*),Bash(tail:*)"
             --json-schema '{"type":"object","additionalProperties":false,

@@ -17,7 +17,6 @@
 2 rebuild/Sim.Tests/Animals/AnimalPlanTests.cs
 10 rebuild/Sim.Tests/Animals/FoodTests.cs
 7 rebuild/Sim.Tests/Animals/HuntGateTests.cs
-14 rebuild/Sim.Tests/Animals/KillChainTests.cs
 1 rebuild/Sim.Tests/Animals/OccupiedTests.cs
 3 rebuild/Sim.Tests/Animals/OneSetOfVerbsTests.cs
 6 rebuild/Sim.Tests/Animals/PackTests.cs
@@ -106,7 +105,6 @@
 7 rebuild/Sim.Tests/Land/SightTests.cs
 1 rebuild/Sim.Tests/Land/SurfaceTests.cs
 2 rebuild/Sim.Tests/Land/SurfaceViewTests.cs
-13 rebuild/Sim.Tests/Land/TracksTests.cs
 4 rebuild/Sim.Tests/Land/TripTests.cs
 1 rebuild/Sim.Tests/Land/TroddenEdgesTests.cs
 2 rebuild/Sim.Tests/Land/TroddenTilesTests.cs
@@ -134,7 +132,6 @@
 4 rebuild/Sim.Tests/Minds/SignNoticingTests.cs
 6 rebuild/Sim.Tests/Minds/SkillsTests.cs
 2 rebuild/Sim.Tests/Minds/TravellingTests.cs
-13 rebuild/Sim.Tests/Reports/BalanceReport.cs
 2 rebuild/Sim.Tests/Reports/FoodBench.cs
 3 rebuild/Sim.Tests/Reports/FoodBenchReport.cs
 3 rebuild/Sim.Tests/Reports/GrazeMovesReport.cs
@@ -155,7 +152,6 @@
 12 rebuild/Sim.Tests/Things/ItemsTests.cs
 1 rebuild/Sim.Tests/Things/PackOverflowTellsTests.cs
 1 rebuild/Sim.Tests/Things/PieceChoiceTests.cs
-13 rebuild/Sim.Tests/Things/RenewalTests.cs
 3 rebuild/Sim.Tests/Things/RepairTests.cs
 3 rebuild/Sim.Tests/Things/RotSmellTests.cs
 3 rebuild/Sim.Tests/Things/SmallGameTests.cs
@@ -166,8 +162,6 @@
 3 rebuild/Sim.Tests/Things/WholePieceOutcomeTests.cs
 6 rebuild/Sim.Tests/Things/WorkSlowingTests.cs
 8 rebuild/Sim.Tests/Things/WorkTests.cs
-14 rebuild/Sim.Tests/Verification/ActionGen.cs
-13 rebuild/Sim.Tests/Verification/ConservationButcheringTests.cs
 6 rebuild/Sim.Tests/Verification/ConservationCaloriesTests.cs
 4 rebuild/Sim.Tests/Verification/ConservationGroundTests.cs
 12 rebuild/Sim.Tests/Verification/ConservationItemsTests.cs
@@ -244,14 +238,11 @@
 1 rebuild/Sim/Land/Caches.cs
 3 rebuild/Sim/Land/Conditions.cs
 5 rebuild/Sim/Land/Exposure.cs
-13 rebuild/Sim/Land/Ground.cs
 4 rebuild/Sim/Land/GroundMemory.cs
 5 rebuild/Sim/Land/LocationFeatures.cs
 9 rebuild/Sim/Land/Map.cs
 4 rebuild/Sim/Land/MapGen.cs
-14 rebuild/Sim/Land/Report.cs
 8 rebuild/Sim/Land/Scent.cs
-13 rebuild/Sim/Land/Shelter.cs
 3 rebuild/Sim/Land/Signs.cs
 3 rebuild/Sim/Land/Surface.cs
 9 rebuild/Sim/Land/Tracks.cs
@@ -315,7 +306,6 @@
 1 rebuild/Tools/Tune/Tuner.cs
 3 rebuild/Tools/Tune/Workers.cs
 2 rebuild/Tools/TuneViewer/Program.cs
-30 rebuild/Tools/TuneViewer/README.md
 3 rebuild/Tools/TuneViewer/tools/layout-check.mjs
 8 rebuild/Tools/TuneViewer/wwwroot/app.js
 3 rebuild/Web/App/Program.cs
@@ -328,7 +318,6 @@
 7 rebuild/Web/App/wwwroot/fire-fx.js
 4 rebuild/Web/App/wwwroot/fire-sound.js
 7 rebuild/Web/App/wwwroot/ground-state.js
-13 rebuild/Web/App/wwwroot/map.js
 4 rebuild/Web/App/wwwroot/noise.js
 12 rebuild/Web/App/wwwroot/observe-core.js
 6 rebuild/Web/App/wwwroot/observe-map.js

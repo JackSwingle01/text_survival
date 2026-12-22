@@ -71,7 +71,7 @@ public class OneMindArchitectureTests
 
     /// Where a choice is handed to input or to the Sim: the minute loop, the one decide, a bystander's mind choosing
     /// whether to help, a proposal's answer, and where the mind is made.
-    static readonly HashSet<string> InputReaders = ["Sim.cs", "Minds.cs", "Combat.cs", "Proposals.cs", "Mind.cs", "World.cs", "Agent.cs"];
+    static readonly HashSet<string> InputReaders = ["Sim.cs", "Scheduler.cs", "Minds.cs", "Combat.cs", "Proposals.cs", "Mind.cs", "World.cs", "Agent.cs"];
 
     /// The rule above can see a kind check: a cast and a pattern of the shapes it forbids are found.
     [Fact]

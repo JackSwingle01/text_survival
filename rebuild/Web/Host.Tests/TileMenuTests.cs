@@ -39,6 +39,18 @@ public class TileMenuTests
         Assert.DoesNotContain(menu.Sheet!.Groups, g => g.Title == TileSheet.AnimalsGroup);
     }
 
+    /// The companion as a thing on the tile, the dock's button for her, carries the picture her tile menu row shows, whatever
+    /// her menu's first verb; a feature that is no one carries none, and the page uses its kind's.
+    [Fact]
+    public void The_companion_as_a_location_feature_carries_the_icon_her_tile_menu_row_shows()
+    {
+        var (h, _, p) = NewGame();
+        var v = JsonSerializer.Deserialize(h.View(), HostJson.Default.ViewDto)!;
+        var her = Assert.Single(v.LocationFeatures, t => t.Kind == "agent");
+        Assert.Equal(Assert.Single(Look(h, p.Tile).Actors).Icon, her.Icon);
+        Assert.All(v.LocationFeatures.Where(t => t.Kind != "agent"), t => Assert.Null(t.Icon));
+    }
+
     /// A herd in sight: each animal its own row, named by species and numbered, one of the herd, doing what the map's hover says.
     [Fact]
     public void A_herd_in_sight_is_a_row_an_animal_with_the_herd_beside_and_what_it_is_doing()

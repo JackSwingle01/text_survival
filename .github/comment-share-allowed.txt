@@ -4,7 +4,7 @@
 23 rebuild/Sim/Body/Tissue.cs
 23 rebuild/Sim/Content/SiteFeature.cs
 13 rebuild/Sim/Core/Nearby/NearbyIndex.cs
-24 rebuild/Sim/Core/Sim.cs
+21 rebuild/Sim/Core/Sim/Sim.cs
 25 rebuild/Sim/Core/World.cs
 20 rebuild/Sim/Core/WorldEvent.cs
 18 rebuild/Sim/Land/Tracks.cs
@@ -13,3 +13,8 @@
 14 rebuild/Sim/Minds/Priorities.cs
 24 rebuild/Sim/Minds/Sight.cs
 15 rebuild/Sim/Minds/Skills.cs
+40 rebuild/Sim/Core/Sim/Doing.cs
+32 rebuild/Sim/Core/Sim/Scheduler.cs
+23 rebuild/Sim/Core/Verbs/Here.cs
+27 rebuild/Sim/Core/Verbs/Refusal.cs
+40 rebuild/Sim/Core/Verbs/Verb.cs

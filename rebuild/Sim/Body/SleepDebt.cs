@@ -25,7 +25,5 @@ public static class SleepDebt
     public static double DeltaPerMinute(SpeciesStats s, double debtMinutes, bool sleeping, double sleepFactor = 1) =>
         sleeping ? -RepayPerMinute(s, debtMinutes) * sleepFactor : 1;
 
-    public static double RestedPct(SpeciesStats s, double debtMinutes) => Math.Clamp(1 - debtMinutes / FullMinutes(s), 0, 1);
-
     static double Ramp(double from, double to, double x) => Math.Clamp((x - from) / (to - from), 0, 1);
 }

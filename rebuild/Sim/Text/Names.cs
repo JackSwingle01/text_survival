@@ -61,7 +61,7 @@ public static class Names
             InjuryKind.Bruise => $"a {(deep ? "deep " : "")}{kind} on the {where}",
             InjuryKind.Fracture => $"a {kind} of the {where}",
             InjuryKind.Frostbite => $"{(deep ? "deeply " : "")}frostbitten {Digits(injury.Site)} on the {where}",
-            _ => $"{kind} to the {string.Join(" and ", injury.Damage.Keys).ToLowerInvariant()}",
+            InjuryKind.Internal => $"{kind} to the {string.Join(" and ", injury.Damage.Keys).ToLowerInvariant()}",
         };
     }
 

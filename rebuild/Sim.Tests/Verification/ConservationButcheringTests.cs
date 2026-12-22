@@ -6,16 +6,15 @@ namespace Survival.Tests.Verification;
 
 /// Law 2: butchering. For every resource on a carcass, at every moment of the work:
 ///
-///   carried + pending + remaining + waste (+ rotted) = the carcass's ledger when it died
+///   carried + pending + remaining + waste + rotted = the carcass's ledger when it died
 ///
-/// carried is measured off the inventories (packs and piles), pending and remaining off the
-/// carcass, rotted is soft tissue Remains.Hour took off a carcass gone to bones (declared sink).
+/// carried is measured off the inventories, pending and remaining off the carcass. rotted is zero
+/// until the carcass goes to bones, and then the soft tissue Remains.Hour took off it.
 /// waste is what is left over, and must be non-negative: that is the cap, yield never above what
-/// the carcass held, at any skill, session pattern, tool, mode, room or age. The carcass's own
-/// counters must agree with the inventories (YieldKg = carried + pending, CutKg + Remaining +
-/// rotted = ledger). Waste never grows with skill or a blade. One long session and many short
-/// ones, with saves between, give the same result. No rng reaches butchering (Carcass.cs, Work.CutMinute):
-/// luck is not an input.
+/// the carcass held, at any skill, session pattern, tool, mode, room or age. The carcass's YieldKg
+/// must equal carried + pending, and its CutKg + Remaining + rotted the ledger. Waste never grows
+/// with skill or a blade. One long session and many short ones, with saves between, give the same
+/// result. No rng reaches butchering: luck is not an input.
 public class ConservationButcheringTests
 {
     static readonly Species[] Kinds =
@@ -87,7 +86,7 @@ public class ConservationButcheringTests
         };
     }
 
-    /// Packs and piles only: the items a butcher has carried off (no cut piece still waiting).
+    /// Packs and piles only: the items a butcher has carried off.
     static SortedDictionary<Resource, double> Carried(World w)
     {
         var t = new SortedDictionary<Resource, double>();
@@ -106,8 +105,7 @@ public class ConservationButcheringTests
 
     const double Eps = 1e-9;
     /// Items.Take and Items.Receive keep a sliver under Items.SliverKg with the rest of its stack, so
-    /// nothing is lost to rounding: what is left is floating-point summation, relative to the pile
-    /// (a mammoth's 339 kg of sinew sums to within 1.2e-11 kg).
+    /// nothing is lost to rounding: what is left is floating-point summation, relative to the pile.
     static double SliverKg(double ledgerKg) => 1e-12 * Math.Max(1, ledgerKg);
 
     /// Every clause of the law, now.
@@ -138,7 +136,8 @@ public class ConservationButcheringTests
     }
 
     /// Sessions in the chunk plan, cycling, until the carcass is butchered or the plan's budget runs
-    /// out. A full pack is emptied onto the pile only when the plan says so (or the carcass waits).
+    /// out. A full pack is emptied onto the pile only when the plan says so; otherwise the rest waits
+    /// on the carcass and the sessions end.
     static Run Butcher(Scene s, bool topUp, Action<Run, string>? check, List<string>? log = null, int budgetMinutes = 4000, int maxSessions = 60)
     {
         var run = Build(s);
@@ -154,7 +153,7 @@ public class ConservationButcheringTests
             run.Minutes += step.MinutesElapsed;
             log?.Add($"{w.Minute}: {step.MinutesElapsed} {step.Reason}");
             check?.Invoke(run, $"session {sessions} ({step.MinutesElapsed} min, {step.Reason})");
-            if (Carcasses.Find(w, Camp(w), run.CarcassId) == null) break; // butchered (or weathered away)
+            if (Carcasses.Find(w, Camp(w), run.CarcassId) == null) break; // butchered or weathered away
             if (step.Reason == Work.PackFull || chunk.Unload)
                 foreach (var r in CarcassResources)
                     if (Items.Have(Items.Pack(w, P), r) > 0 && Sim.IsAlive(w.Agent(P))) Sim.Step(w, new PutDown(P, r, Items.Have(Items.Pack(w, P), r)), 1);
@@ -211,7 +210,7 @@ public class ConservationButcheringTests
     [Trait("Category", TestCategories.Slow)]
     public void Butchering_SplitIntoSessions_GivesTheSameYield_Many() => Scenes(gaps: false).Check(Chunking, iter: 600);
 
-    // ---- waste never grows with skill or a blade (the cutting itself, Carcasses.Prepare and Cut) ----
+    // ---- waste in the cutting alone never grows with skill or a blade ----
 
     public sealed record CutScene(int Kind, int BodySeed, double EffectiveHours, int Mode, bool HandsImpaired, int SkillLo, int SkillHi, int[] Chunks);
 
@@ -298,12 +297,12 @@ public class ConservationButcheringTests
     [Trait("Category", TestCategories.Slow)]
     public void Butchering_Waste_NeverGrowsWithSkill_Many() => CutScenes.Check(MonotoneInSkill, iter: 20000);
 
-    /// Carcass.Cut once kept 67% of bare-handed bone whatever the mode, a QuickStrip with a blade 50%
-    /// (fixed: the tear applies on top of the mode).
+    /// The bare-handed tear applies on top of the mode, so a blade wastes no larger share of what it
+    /// cuts in any mode.
     [Fact]
     public void Butchering_Waste_NeverGrowsWithABlade() => CutScenes.Check(MonotoneInTool, iter: 300);
 
-    /// The blade law in the modes the bug does not reach.
+    /// The blade law in the modes other than QuickStrip.
     [Fact]
     public void Butchering_Waste_NeverGrowsWithABlade_CarefulAndFull() =>
         CutScenes.Where(s => (ButcherMode)s.Mode != ButcherMode.QuickStrip).Check(MonotoneInTool, iter: 300);
@@ -314,9 +313,8 @@ public class ConservationButcheringTests
         CutScenes.Where(s => (ButcherMode)s.Mode != ButcherMode.QuickStrip).Check(MonotoneInTool, iter: 20000);
 
     /// Minutes of cutting split any way take what one cut of them does. Exact while anything is left
-    /// to cut; once Carcasses.AllCut (under 0.01 kg left) stops the cutting, a split run may leave
-    /// up to that hundredth of a kilo on the bone that one long cut would have taken (declared: the
-    /// finishing threshold).
+    /// to cut; once Carcasses.AllCut stops the cutting, a split run may leave on the bone up to the
+    /// remainder AllCut counts as finished, which one long cut would have taken, and the law allows it.
     static void SplitCut(CutScene s)
     {
         int total = s.Chunks.Sum();
