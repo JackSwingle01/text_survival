@@ -179,7 +179,7 @@ public sealed class Fights
             Fire.IgniteAll(f);
             if (Fire.AddFuel(f, Resource.PineFirewood, 5.0) < 5.0) throw new InvalidOperationException("the campfire's pine firewood was refused");
             var id = new FireId(w.NextFireId++);
-            for (long m = w.Minute - LitMinutesBefore + 1; m <= w.Minute; m++) Fire.Tick(f, id, m, []);
+            for (long m = w.Minute - LitMinutesBefore + 1; m <= w.Minute; m++) Fire.Tick(f, id, m, [], windLevel: 0);
             w.Fires[id] = f;
         }
 

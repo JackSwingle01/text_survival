@@ -189,7 +189,7 @@ public static class Stations
     {
         if (r.Station != StationKind.Fire) throw new ArgumentException($"{r.Id} is not worked at a fire", nameof(r));
         long minute = world.Minute;
-        foreach (var ahead in Fire.Ahead(world.Fires[pit], Fire.WindLevelAt(world, world.Fires[pit].Tile, world.Fires[pit].Pit)))
+        foreach (var ahead in Fire.Ahead(world, world.Fires[pit]))
         {
             minute++;
             if (Advance(ref donePct, HeatRatePct(ahead) / workFactor, r)) return minute;
@@ -211,7 +211,7 @@ public static class Stations
         if (Fire.PitAt(world, tile) is FireId id)
         {
             pit = world.Fires[id];
-            ahead = Fire.Ahead(pit, Fire.WindLevelAt(world, tile, pit.Pit)).GetEnumerator();
+            ahead = Fire.Ahead(world, pit).GetEnumerator();
         }
         for (long minute = world.Minute + 1; ; minute++)
         {

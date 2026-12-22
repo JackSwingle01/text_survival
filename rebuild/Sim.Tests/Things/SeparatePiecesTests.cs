@@ -7,7 +7,7 @@ namespace Survival.Tests;
 /// fire uses the driest. documentation/decisions/2026-12-22-solids-stay-in-pieces.md.
 public class SeparatePiecesTests
 {
-    static HeldEffect[] Wet(double level) => Wetness.Effects(new ItemWater(level))!;
+    static HeldEffect[] Wet(double level) => Wetness.HeldEffectsOf(new ItemWater(level))!;
 
     static Inventory DryAndWet(Inventory inv, Resource r = Resource.Tinder)
     {

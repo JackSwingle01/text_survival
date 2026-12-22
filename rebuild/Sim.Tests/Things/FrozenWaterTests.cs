@@ -14,7 +14,7 @@ public class FrozenWaterTests
         return water;
     }
 
-    static HeldEffect[] Held(double wet, double frozen) => Wetness.Effects(new ItemWater(wet, frozen))!;
+    static HeldEffect[] Held(double wet, double frozen) => Wetness.HeldEffectsOf(new ItemWater(wet, frozen))!;
 
     [Fact]
     public void WetWood_FreezesInTheCold_AndThawsInTheWarm_ALogSlowerThanAStick()

@@ -53,7 +53,7 @@ public class FireStartingTests
         Assert.True(Fire.IsActive(pit));
         Assert.Equal(aStrikes, had - Items.Have(pack, tinder), 9);
 
-        FuelToAdd? Next() => Fire.Forecast(new FireAsk(pit, pit.Pit, pack, null, 12)).Next;
+        FuelToAdd? Next() => Fire.Forecast(new FireAsk(pit, pit.Pit, pack, null, 12, WindLevel: 0)).Next;
         void Refused(string why)
         {
             Assert.Equal(Names.Cap(why), Sim.Refusal(w, add)?.Reason);
@@ -72,7 +72,7 @@ public class FireStartingTests
         TestKit.GivePieces(pack, Resource.BirchFirewood, 1);
         var pit = new FireState { Tile = w.Agent(P).Tile, Pit = PitType.Open, HasEmbers = true, EmberHoursRemaining = 0.1, EmberDurationHours = 1, EmberStartTempF = 600 };
         w.Fires[new FireId(w.NextFireId++)] = pit;
-        var next = Fire.Forecast(new FireAsk(pit, pit.Pit, pack, null, 12)).Next;
+        var next = Fire.Forecast(new FireAsk(pit, pit.Pit, pack, null, 12, WindLevel: 0)).Next;
         if (tinder == Resource.Tinder) Assert.Null(next);
         if (next == null) return;
         for (int minute = 0; minute < 10; minute++, next = Fire.NextFuel(pit, pack))

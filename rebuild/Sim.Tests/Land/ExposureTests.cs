@@ -198,7 +198,7 @@ public class ExposureTests
             Fire.IgniteAll(f);
             Fire.AddFuel(f, Resource.BirchBranch, 3.0);
             var events = new List<WorldEvent>();
-            for (int i = 1; i <= 30; i++) Fire.Tick(f, new FireId(0), i, events);
+            for (int i = 1; i <= 30; i++) Fire.Tick(f, new FireId(0), i, events, windLevel: 0);
             w.Fires[new FireId(w.NextFireId++)] = f;
         }
         var ctx = Sim.Surroundings(w, w.Agent(P), new Wait(P));

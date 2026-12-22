@@ -68,7 +68,7 @@ public class WaterInThingsTests
     public void WhatDriesWhileFrozen_ComesOffTheRackThawed_WithNoWaterLeftToBeIce(Resource made)
     {
         Assert.Null(ItemEffects.MadeFrom([new(EffectKind.Frozen, 1, false)], made, heated: false));
-        Assert.NotNull(ItemEffects.MadeFrom(Wetness.Effects(new(0.6, 1)), made, heated: false));
+        Assert.NotNull(ItemEffects.MadeFrom(Wetness.HeldEffectsOf(new(0.6, 1)), made, heated: false));
     }
 
     [Fact]
@@ -85,7 +85,7 @@ public class WaterInThingsTests
     {
         var w = MakeTests.Noon(out pack, -18);
         pack.Gear.Add(Items.Make("flint_knife"));
-        Items.AddPiece(pack, Resource.Stick, 0.3, Wetness.Effects(new(stickWet, stickFrozen)));
+        Items.AddPiece(pack, Resource.Stick, 0.3, Wetness.HeldEffectsOf(new(stickWet, stickFrozen)));
         return w;
     }
 
