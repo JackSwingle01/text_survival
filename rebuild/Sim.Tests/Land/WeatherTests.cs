@@ -134,16 +134,19 @@ public class WeatherTests
         Assert.Equal(5, Weather.At(TestWorlds.Load(Save.ToJson(world)), 9).TemperatureC);
     }
 
-    /// The old cold snap's last state could be skipped, and AdvanceFront then indexed past the end.
-    /// The port ends the front after its second state.
+    /// A cold snap may skip its last state: the front then ends straight after its clear one, 12 to 36 hours long.
     [Fact]
     public void ColdSnapThatSkipsItsLastState_EndsEarly()
     {
-        var spells = new WeatherTimeline(6).SpellsUntil(40000).ToList();
-        var front = spells.Where(s => s.FrontIndex == 55).ToList();
-        Assert.All(front, s => Assert.Equal(FrontType.ColdSnap, s.Front));
-        Assert.Equal([(37128L, WeatherCondition.Clear), (37688L, WeatherCondition.Clear)], front.Select(s => (s.Start, s.Condition)));
-        Assert.Equal(38688, spells.First(s => s.FrontIndex == 56).Start); // straight after the second state's 1000 minutes
+        var fronts = Enumerable.Range(1, 20).SelectMany(seed => new WeatherTimeline(seed).SpellsUntil(40000).GroupBy(s => s.FrontIndex).SkipLast(1).Select(g => g.ToList())
+            .Zip(new WeatherTimeline(seed).SpellsUntil(40000).GroupBy(s => s.FrontIndex).Skip(1).Select(g => g.First().Start)));
+        var skipped = fronts.Where(f => f.First[0].Front == FrontType.ColdSnap && f.First.Count == 2).ToList();
+        Assert.NotEmpty(skipped);
+        Assert.All(skipped, f =>
+        {
+            Assert.Equal(WeatherCondition.Clear, f.First[1].Condition);
+            Assert.InRange(f.Second - f.First[1].Start, 12 * 60, 36 * 60);
+        });
     }
 
     [Fact]
@@ -168,39 +171,8 @@ public class WeatherTests
     // ---- the pre-roll: turn 1 opens a month into the fronts, as old CreateNewGame + Settle did ----
 
     [Fact]
-    public void Seed17_DoesNotOpenInTheInitialFront()
-    {
-        var opening = new WeatherTimeline(17).SpellsUntil(0).Last();
-        Assert.NotEqual(0, opening.FrontIndex);
-        Assert.True(opening.Start < 0 || opening.FrontIndex > 1, $"opening spell {opening}");
-    }
-
-    // Old: 2000 seeds of new Weather(-10, StartTime - 30 d) ticked hourly to StartTime, as Settle did.
-    // Initial front still active 0; Clear+Cloudy 0.788; ClearSpell 0.529,
-    // StormSystem 0.276, Warming 0.195; mean 5.75 °C.
-    [Fact]
-    public void Opening_DistributionMatchesOldSettledStart()
-    {
-        const int Seeds = 200;
-        int dry = 0, clearSpell = 0, storm = 0, initial = 0;
-        double sumC = 0;
-        for (int seed = 0; seed < Seeds; seed++)
-        {
-            var timeline = new WeatherTimeline(seed);
-            var spell = timeline.SpellsUntil(0).Last();
-            var s = timeline.At(0);
-            if (spell.FrontIndex == 0) initial++;
-            if (s.Condition is WeatherCondition.Clear or WeatherCondition.Cloudy) dry++;
-            if (spell.Front == FrontType.ClearSpell) clearSpell++;
-            if (spell.Front == FrontType.StormSystem) storm++;
-            sumC += s.TemperatureC;
-        }
-        Assert.Equal(0, initial);
-        Assert.InRange(dry / (double)Seeds, 0.788 - 0.08, 0.788 + 0.08);
-        Assert.InRange(clearSpell / (double)Seeds, 0.529 - 0.09, 0.529 + 0.09);
-        Assert.InRange(storm / (double)Seeds, 0.276 - 0.08, 0.276 + 0.08);
-        Assert.InRange(sumC / Seeds, 5.75 - 1.5, 5.75 + 1.5);
-    }
+    public void NoRunOpensInTheInitialFront() =>
+        Assert.All(Enumerable.Range(0, 200), seed => Assert.NotEqual(0, new WeatherTimeline(seed).SpellsUntil(0).Last().FrontIndex));
 
     // ---- ported from old WeatherSeasonTests ----
 
@@ -221,26 +193,16 @@ public class WeatherTests
         }
     }
 
+    /// No first week is spared: some runs open in a storm or meet one on the first day.
     [Fact]
-    public void GracePeriod_HasNoSevereWeather()
+    public void AFirstDay_CanHoldTheWorstOfItsSeason()
     {
-        for (int seed = 1; seed <= 200; seed++)
-            foreach (var s in new WeatherTimeline(seed).SpellsUntil(7 * 1440))
-            {
-                Assert.True(s.Front is FrontType.ClearSpell or FrontType.StormSystem or FrontType.Warming, $"seed {seed}: {s}");
-                Assert.True(s.Condition is not (WeatherCondition.Blizzard or WeatherCondition.Whiteout or WeatherCondition.Stormy), $"seed {seed}: {s}");
-            }
-    }
-
-    [Fact]
-    public void GracePeriod_CountsFromWhenThePlayersGameBegan()
-    {
-        const int Settled = 10 * 1440;
-        for (int seed = 1; seed <= 200; seed++)
-            foreach (var s in new WeatherTimeline(seed, Weather.GracePeriodMinutes + Settled).SpellsUntil(Settled + 7 * 1440))
-                Assert.True(s.Condition is not (WeatherCondition.Blizzard or WeatherCondition.Whiteout or WeatherCondition.Stormy), $"seed {seed}: {s}");
-        Assert.Contains(Enumerable.Range(1, 200), seed => new WeatherTimeline(seed).SpellsUntil(Settled + 7 * 1440)
-            .Any(s => s.Condition is WeatherCondition.Blizzard or WeatherCondition.Whiteout or WeatherCondition.Stormy));
+        int severe = Enumerable.Range(1, 200).Count(seed =>
+        {
+            var timeline = new WeatherTimeline(seed);
+            return Enumerable.Range(0, 24).Any(hour => timeline.At(hour * 60).Condition is WeatherCondition.Blizzard or WeatherCondition.Whiteout or WeatherCondition.Stormy);
+        });
+        Assert.InRange(severe, 20, 120);
     }
 
     // ---- statistical: a year from game start, against the old generator ----

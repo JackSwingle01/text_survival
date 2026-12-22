@@ -68,10 +68,8 @@ public static class Weather
     // ---- calendar: world minute 0 is July 1, 09:00 ----
 
     const int StartDayOfYear = 182, StartMinuteOfDay = 9 * 60;
-    /// The timeline starts 30 days before minute 0, so turn 1 opens a month into the fronts, long past the gentle Initial one.
+    /// The timeline starts 30 days before minute 0, so turn 1 opens a month into the fronts.
     public const long PreRollMinutes = 30 * 1440L;
-    /// Relative to game start: the whole pre-roll is inside it.
-    internal const int GracePeriodMinutes = 7 * 1440;
 
     static long CalendarMinute(long minute) => minute + (StartDayOfYear - 1) * 1440L + StartMinuteOfDay;
     /// The calendar day a game day stands for: on the slow clock, each game day moves the calendar SlowClock.Factor days.
@@ -272,7 +270,7 @@ public static class Weather
         return now with { Minute = minute, TemperatureC = now.TemperatureC + swingC };
     }
 
-    static WeatherTimeline Timeline(World world) => world.WeatherCache ??= new WeatherTimeline(world.Seed, GracePeriodMinutes + world.PlayerBeganMinute);
+    static WeatherTimeline Timeline(World world) => world.WeatherCache ??= new WeatherTimeline(world.Seed);
 
     /// One realised state of a front: its values hold from Start until the next state's Start. TemperatureC is before the day's swing.
     internal readonly record struct Spell(long Start, int FrontIndex, FrontType Front, WeatherCondition Condition,
@@ -292,19 +290,18 @@ public static class Weather
         return r;
     }
 
-    /// Each front is drawn when the front before it begins, so season and grace period are read at that minute.
-    static (FrontType Type, List<State> States) Generate(Rng r, int k, long generatedAtMinute, long graceMinutes)
+    /// Each front is drawn when the front before it begins, so the season is read at that minute.
+    static (FrontType Type, List<State> States) Generate(Rng r, int k, long generatedAtMinute)
     {
         var season = SeasonAt(generatedAtMinute);
-        if (k == 0) return Initial(r, season);
-        return generatedAtMinute < graceMinutes ? Gentle(r, season) : Any(r, season);
+        return k == 0 ? Initial(r, season) : Any(r, season);
     }
 
     /// Returns the minute the front ends. A skip past the last state ends the front early.
-    internal static long Realise(int seed, int k, long start, long generatedAt, long graceMinutes, List<Spell> into)
+    internal static long Realise(int seed, int k, long start, long generatedAt, List<Spell> into)
     {
         var r = FrontRng(seed, k);
-        var (type, states) = Generate(r, k, generatedAt, graceMinutes);
+        var (type, states) = Generate(r, k, generatedAt);
         long t = start;
         int i = 0;
         while (i < states.Count)
@@ -351,30 +348,10 @@ public static class Weather
         return Unsettled(r, season);
     }
 
-    /// The early-game grace period: no blizzards, cold snaps, ice storms or whiteouts.
-    static (FrontType, List<State>) Gentle(Rng r, Season season)
-    {
-        double roll = r.NextDouble();
-        if (roll < 0.50) return ClearSpell(r, season);
-        if (roll < 0.80) return MildStorm(r, season);
-        return Warming(r, season);
-    }
-
     static (FrontType, List<State>) Initial(Rng r, Season season)
     {
         var (lo, hi, _) = SeasonalRanges(season);
         return (FrontType.StormSystem, [new(WeatherCondition.LightSnow, (lo, hi), (0.1, 0.3), (0.1, 0.3), (0.5, 0.8), TriangularMinutes(r, 24, 48))]);
-    }
-
-    static (FrontType, List<State>) MildStorm(Rng r, Season season)
-    {
-        var (lo, hi, _) = SeasonalRanges(season);
-        return (FrontType.StormSystem, [
-            new(WeatherCondition.LightSnow, (lo, hi), (0.2, 0.4), (0.2, 0.4), (0.5, 0.8), TriangularMinutes(r, 4, 8)),
-            new(WeatherCondition.HeavySnow, (lo - 2, hi), (0.4, 0.6), (0.5, 0.7), (0.8, 1.0), TriangularMinutes(r, 3, 6)),
-            new(WeatherCondition.LightSnow, (lo - 1, hi), (0.2, 0.4), (0.1, 0.3), (0.6, 0.8), TriangularMinutes(r, 4, 8), 0.2),
-            new(WeatherCondition.Cloudy, (lo, hi + 1), (0.2, 0.3), (0, 0.1), (0.3, 0.6), TriangularMinutes(r, 3, 6)),
-        ]);
     }
 
     static (FrontType, List<State>) StormSystem(Rng r, Season season)
@@ -473,7 +450,7 @@ public static class Weather
 
 /// The front sequence, realised in order on demand. Pure derived data: rebuilt from the seed
 /// after a load, never saved, so it cannot disagree with the seed.
-internal sealed class WeatherTimeline(int seed, long graceMinutes = Weather.GracePeriodMinutes)
+internal sealed class WeatherTimeline(int seed)
 {
     readonly List<Weather.Spell> spells = [];
     int nextFront;
@@ -511,7 +488,7 @@ internal sealed class WeatherTimeline(int seed, long graceMinutes = Weather.Grac
     void ExtendOneFront()
     {
         long start = nextStart;
-        nextStart = Weather.Realise(seed, nextFront, start, nextGeneratedAt, graceMinutes, spells);
+        nextStart = Weather.Realise(seed, nextFront, start, nextGeneratedAt, spells);
         nextGeneratedAt = start;
         nextFront++;
     }

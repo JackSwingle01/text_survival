@@ -12,7 +12,6 @@ internal sealed record ContentTables(
     IReadOnlyDictionary<string, GearDef> Gear,
     IReadOnlyDictionary<EquipSlot, double> SlotCoverage,
     StartingPackDef StartingPack,
-    IReadOnlyDictionary<Resource, IReadOnlyList<double>> StartingCamp,
     IReadOnlyList<KitGear> StartingClothes,
     IReadOnlyDictionary<Resource, FuelProps> Fuels,
     IReadOnlyDictionary<PitType, PitProps> Pits,
@@ -63,7 +62,7 @@ public static partial class Content
     // ---- the files as written: dictionaries keyed by name, checked and turned into tables below ----
 
     sealed record ItemsFile(Dictionary<string, ResourceDef> Resources, Dictionary<string, GearDef> Gear,
-        Dictionary<string, double> SlotCoverage, PackFile StartingPack, Dictionary<string, IReadOnlyList<double>> StartingCamp, IReadOnlyList<KitGear> StartingClothes);
+        Dictionary<string, double> SlotCoverage, PackFile StartingPack, IReadOnlyList<KitGear> StartingClothes);
     sealed record PackFile(Dictionary<string, IReadOnlyList<double>> Kg, IReadOnlyList<KitGear> Gear);
     sealed record FireFile(Dictionary<string, FuelProps> Fuels, Dictionary<string, PitProps> Pits, DeterrenceProps Deterrence);
     sealed record SpeciesFile(Dictionary<string, SpeciesRow> Species, Dictionary<string, Temperament> Temperaments,
@@ -149,7 +148,6 @@ public static partial class Content
         var resources = Keyed<Resource, ResourceDef>(items.Resources, "items.json resources", problems, complete: true);
         var slots = Keyed<EquipSlot, double>(items.SlotCoverage, "items.json slotCoverage", problems, complete: true);
         var packKg = Keyed<Resource, IReadOnlyList<double>>(items.StartingPack.Kg, "items.json startingPack", problems);
-        var campKg = Keyed<Resource, IReadOnlyList<double>>(items.StartingCamp, "items.json startingCamp", problems);
         var fuels = Keyed<Resource, FuelProps>(fire.Fuels, "fire.json fuels", problems);
         var pits = Keyed<PitType, PitProps>(fire.Pits, "fire.json pits", problems, complete: true);
         var speciesRows = Keyed<Species, SpeciesRow>(species.Species, "species.json species", problems, complete: true);
@@ -197,7 +195,7 @@ public static partial class Content
 
         // Then references, shapes and ranges.
         problems.AddRange(LocationProblems(locations, loot, items.Gear, kinds, terrains, speciesRows));
-        problems.AddRange(ItemProblems(items, resources, slots, packKg, campKg));
+        problems.AddRange(ItemProblems(items, resources, slots, packKg));
         problems.AddRange(FireProblems(fuels, pits, fire.Deterrence));
         problems.AddRange(SpeciesProblems(species, speciesRows));
         problems.AddRange(DietProblems(diets, resources));
@@ -215,7 +213,7 @@ public static partial class Content
         problems.AddRange(InfectionProblems(injuries.Infection));
         problems.AddRange(WeatherProblems(conditions));
         var makeRecipes = MakeRecipes(recipeRows, items.Gear, resources, problems);
-        problems.AddRange(PieceProblems(resources, forage, locations, discoveries, loot, terrain.Felling, firewoodKg, packKg, campKg, speciesRows));
+        problems.AddRange(PieceProblems(resources, forage, locations, discoveries, loot, terrain.Felling, firewoodKg, packKg, speciesRows));
         problems.AddRange(FelledWoodProblems(firewoodKg.Keys.ToHashSet(), forage, locations, discoveries, loot, packKg, makeRecipes, materials));
         problems.AddRange(MeatProblems(locations, discoveries, loot));
         problems.AddRange(DeadRows(locations, loot, terrain, forage, discoveries, accidents));
@@ -233,7 +231,7 @@ public static partial class Content
                     Gives = d.Gives == null ? null : new ReadOnlyDictionary<EffectKind, GivenEffect>(d.Gives.ToDictionary()),
                 }
             } : r.Value)), new ReadOnlyDictionary<string, GearDef>(items.Gear), ReadOnly(slots),
-            new StartingPackDef(ReadOnly(packKg), items.StartingPack.Gear), ReadOnly(campKg), items.StartingClothes,
+            new StartingPackDef(ReadOnly(packKg), items.StartingPack.Gear), items.StartingClothes,
             ReadOnly(fuels), ReadOnly(pits), fire.Deterrence,
             ReadOnly(speciesRows.ToDictionary(s => s.Key, s => ToStats(s.Value, species.Temperaments[s.Value.Temperament]))),
             ReadOnly(diets), species.Sightings, ReadOnly(killChances), ReadOnly(injuryChances),
@@ -726,10 +724,8 @@ public static partial class Content
     internal const double MaxOutcomePct = 0.5;
 
     static IEnumerable<string> ItemProblems(ItemsFile f, Dictionary<Resource, ResourceDef> resources, Dictionary<EquipSlot, double> slots,
-        Dictionary<Resource, IReadOnlyList<double>> packKg, Dictionary<Resource, IReadOnlyList<double>> campKg)
+        Dictionary<Resource, IReadOnlyList<double>> packKg)
     {
-        foreach (var (r, pieces) in campKg)
-            if (pieces.Count == 0 || pieces.Any(kg => kg <= 0) || !resources[r].Discrete) yield return $"items.json startingCamp: {r} needs pieces of more than 0 kg";
         foreach (var (r, def) in resources)
         {
             if (def.Category == ResourceCategory.Food && def.KcalPerKg <= 0) yield return $"items.json: food {r} gives no kcal";
@@ -1154,7 +1150,7 @@ public static partial class Content
     /// Every table that yields a discrete resource yields whole pieces inside its kind's range.
     static IEnumerable<string> PieceProblems(IReadOnlyDictionary<Resource, ResourceDef> resources, IReadOnlyDictionary<string, ForageTable> forage,
         IReadOnlyList<LocationDef> locations, DiscoveriesFile discoveries, IReadOnlyDictionary<string, IReadOnlyList<LootRoll>> loot, FellingFile felling,
-        Dictionary<Resource, double> firewoodKg, Dictionary<Resource, IReadOnlyList<double>> packKg, Dictionary<Resource, IReadOnlyList<double>> campKg,
+        Dictionary<Resource, double> firewoodKg, Dictionary<Resource, IReadOnlyList<double>> packKg,
         IReadOnlyDictionary<Species, SpeciesRow> species)
     {
         IEnumerable<string> Range(string at, Resource r, double lo, double hi) =>
@@ -1183,8 +1179,6 @@ public static partial class Content
             if (pieces.Kg is [var lo, var hi]) foreach (var p in Range($"terrain.json felling {r}", r, lo, hi)) yield return p;
         foreach (var (r, pieces) in packKg)
             foreach (var kg in pieces) foreach (var p in Range("items.json startingPack", r, kg, kg)) yield return p;
-        foreach (var (r, pieces) in campKg)
-            foreach (var kg in pieces) foreach (var p in Range("items.json startingCamp", r, kg, kg)) yield return p;
         // Carcasses.TakeReady gives a carcass's last pieces evenly: that needs a range at least two-fold.
         foreach (var r in CarcassYields.Possible(species.Values.Select(s => s.SpecialYieldsKg?.Keys ?? [])))
             if (resources[r] is { Discrete: true } d && d.MinPieceKg > d.MaxPieceKg / 2)

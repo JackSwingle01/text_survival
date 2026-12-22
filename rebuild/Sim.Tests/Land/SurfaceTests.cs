@@ -121,7 +121,7 @@ public class SurfaceTests
                         + $"|{R(s.SnowDepthM)}|{s.Crusted}|{R(s.MudLevel)}|{R(s.WaterDepthM)}|{s.Iced}|{R(s.SnowDepthM)}|{R(s.DrinkableWaterM)}\n");
                 }
         }
-        Assert.Equal("e552c0cb3ecc0945f84345fd83ed5d90c4d7dfe195afaf926052eeb6782d5c6d",
+        Assert.Equal("563e37ed8eb0a4ae298625f75c6b8520202ec0c96419165166e40ccd40d3f054",
             Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(sb.ToString()))));
     }
 
