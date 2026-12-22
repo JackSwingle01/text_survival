@@ -57,7 +57,7 @@ export const RECORDER = `(() => {
     const f = { step: rec.step,
       boxes: Object.fromEntries(Object.entries(REGIONS).map(([k, sel]) => [k, box(sel)])),
       centre: w && [w[0] + w[2] / 2, w[1] + w[3] / 2], world: o && w && [Math.round(w[0] + o.x), Math.round(w[1] + o.y)],
-      player: tile(p), picked: tile(S.selected), at: p.x + ',' + p.y, walking: !!S.walking, asked: rec.asked === rec.step,
+      player: tile(p), picked: tile(S.selected), panned: map.panned(), at: p.x + ',' + p.y, walking: !!S.walking, asked: rec.asked === rec.step,
       covers: ['drawer', 'tcard', 'status', 'combatside'].map(shown).filter(Boolean) };
     const key = JSON.stringify(f);
     if (key !== last) { last = key; rec.frames.push({ t, ...f }); }
@@ -140,17 +140,21 @@ export function measure({ frames, shifts }) {
       if (travel >= 2) camera += ' (the player moved it)';
     } else if (travel >= 2 && step !== 'load') {
       // Where the player's and the picked tile would be had the camera stayed: in the map and uncovered, it need not have moved.
+      // A map dragged off the player keeps only the picked tile in view.
       const map = end.boxes.map,
         back = (t) => t && [t[0] - net[0], t[1] - net[1], t[2], t[2]];
-      const clear = [end.player, end.picked]
+      const clear = [end.panned ? null : end.player, end.picked]
         .filter(Boolean)
         .map(back)
         .every((t) => map && inside(t, map) && !end.covers.some((c) => overlaps(t, c)));
+      const kept = end.panned ? 'the picked tile' : end.picked ? 'the player and the picked tile' : 'the player';
       if (clear)
         problems.push(
-          `camera: moved ${Math.round(travel)} px though the player${end.picked ? ' and the picked tile' : ''} stayed in view without it`,
+          end.panned && !end.picked
+            ? `camera: moved ${Math.round(travel)} px on a dragged map with nothing picked to keep in view`
+            : `camera: moved ${Math.round(travel)} px though ${kept} stayed in view without it`,
         );
-      else camera += ' (to keep the player in view)';
+      else camera += ` (to keep ${end.panned ? 'the picked tile' : 'the player'} in view)`;
     }
     return { step, counted, exempt, shifts: mine, boxes, camera, problems };
   });

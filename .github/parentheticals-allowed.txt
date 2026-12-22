@@ -4,7 +4,7 @@
 25 documentation/ratchets.md
 14 documentation/save-format.md
 23 documentation/ui-rules.md
-9 principles-code.md
+8 principles-code.md
 10 principles.md
 2 rebuild/Cli/CommandLine.cs
 2 rebuild/Cli/Dev.cs
@@ -24,7 +24,6 @@
 3 rebuild/Sim.Tests/Architecture/ActivityDeclarationTests.cs
 5 rebuild/Sim.Tests/Architecture/BodyTierTests.cs
 6 rebuild/Sim.Tests/Architecture/CapacityReadTests.cs
-4 rebuild/Sim.Tests/Architecture/CommentHygieneTests.cs
 6 rebuild/Sim.Tests/Architecture/ConditionsArchitectureTests.cs
 2 rebuild/Sim.Tests/Architecture/EnumCatchAllTests.cs
 2 rebuild/Sim.Tests/Architecture/FightMovesArchitectureTests.cs
@@ -253,7 +252,7 @@
 2 rebuild/Sim/Minds/Deciding/Cooking.cs
 1 rebuild/Sim/Minds/Deciding/Deciding.cs
 2 rebuild/Sim/Minds/Deciding/Flight.cs
-7 rebuild/Sim/Minds/Deciding/Gathering.cs
+5 rebuild/Sim/Minds/Deciding/Gathering.cs
 2 rebuild/Sim/Minds/Deciding/Health.cs
 1 rebuild/Sim/Minds/Deciding/Kit.cs
 1 rebuild/Sim/Minds/Deciding/March.cs

@@ -49,7 +49,7 @@ public sealed record Order(string Name, string Metric, IReadOnlyList<string> Sce
 /// weighted. Scenarios that should be lopsided are listed in Exempt.
 public sealed record OutcomeSpread(double MaxShare, double Weight = 1, IReadOnlyList<string>? Exempt = null)
 {
-    public static readonly string[] Endings = ["aDies", "bKilled", "bLeaves", "aFled"];
+    public static readonly string[] Endings = ["fighterDies", "foeKilled", "foeLeaves", "fighterFled"];
 
     public static double Commonest(IReadOnlyDictionary<string, double> means) => Endings.Max(e => means[e]);
 

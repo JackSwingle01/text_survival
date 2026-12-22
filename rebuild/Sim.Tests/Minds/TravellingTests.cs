@@ -17,7 +17,9 @@ public class TravellingTests(ITestOutputHelper output)
         return w;
     }
 
-    /// At camp with tonight's fire's makings, a day's water in its pack and food on the pile, knowing the lake: nothing due.
+    /// At camp with tonight's fire's makings, a day's water in its pack and food on the pile, enough that an
+    /// hour's snacks leave the store above its line, knowing the lake and all the strip's
+    /// ground, so no idle leg out to new ground: nothing due.
     static Agent Person(World w)
     {
         var npc = w.Agent(Npc.Spawn(w, CampTile, CampTile));
@@ -28,10 +30,13 @@ public class TravellingTests(ITestOutputHelper output)
         var pile = Items.PileAt(w, CampTile);
         Give(pile, Resource.OakBranch, 40);
         Give(pile, Resource.Stick, 10);
-        Give(pile, Resource.DriedMeat, 3);
+        Give(pile, Resource.DriedMeat, 6);
         var memory = Memory.Of(npc);
         memory.Places[CampTile] = new TileMemory { SeenMinute = w.Minute, VisitedMinute = w.Minute, Pile = new(Items.KgByResource(pile)) };
         memory.Places[Lake] = new TileMemory { SeenMinute = w.Minute, VisitedMinute = w.Minute, Water = true };
+        memory.Explored = new GroundMemory(Map.Of(w).Width, Map.Of(w).Height);
+        for (int x = 0; x < Map.Of(w).Width; x++)
+            for (int y = 0; y < Map.Of(w).Height; y++) memory.Explored.Remember(new TileId(x, y), default, w.Minute);
         return npc;
     }
 

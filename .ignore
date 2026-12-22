@@ -1,0 +1,4 @@
+# Content searches skip the work logs: a repo-wide Grep or rg would otherwise return old plans
+# beside the live code. Search them on purpose by naming the folder: `rg <pattern> .agent-logs`,
+# or Grep with path .agent-logs. Git still tracks them.
+.agent-logs/

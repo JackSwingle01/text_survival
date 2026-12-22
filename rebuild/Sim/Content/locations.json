@@ -539,7 +539,7 @@
    "features": [
     {
      "kind": "forage",
-     "density": 1.4,
+     "density": 1.94,
      "items": [
       { "resource": "PineBranch", "abundance": 0.6, "minKg": 1.5, "maxKg": 3.5 },
       { "resource": "BirchBranch", "abundance": 0.525, "minKg": 1.5, "maxKg": 3.5 },
@@ -583,7 +583,7 @@
    "features": [
     {
      "kind": "forage",
-     "density": 0.52,
+     "density": 1,
      "items": [
       { "resource": "Tinder", "abundance": 1.05, "minKg": 0.048, "maxKg": 0.16 },
       { "resource": "Stick", "abundance": 0.3, "minKg": 0.1, "maxKg": 0.3 },
@@ -618,7 +618,7 @@
    "features": [
     {
      "kind": "forage",
-     "density": 0.6,
+     "density": 1.15,
      "items": [
       { "resource": "Tinder", "abundance": 1.05, "minKg": 0.048, "maxKg": 0.16 },
       { "resource": "Stick", "abundance": 0.3, "minKg": 0.1, "maxKg": 0.3 },
@@ -651,7 +651,7 @@
    "features": [
     {
      "kind": "forage",
-     "density": 1.6,
+     "density": 2.22,
      "items": [
       { "resource": "PineBranch", "abundance": 0.6, "minKg": 1.5, "maxKg": 3.5 },
       { "resource": "BirchBranch", "abundance": 0.525, "minKg": 1.5, "maxKg": 3.5 },
@@ -697,7 +697,7 @@
    "features": [
     {
      "kind": "forage",
-     "density": 0.4,
+     "density": 0.77,
      "items": [
       { "resource": "Stick", "abundance": 0.45, "minKg": 0.1, "maxKg": 0.25 },
       { "resource": "PlantFiber", "abundance": 1.8, "minKg": 0.075, "maxKg": 0.18 },
@@ -730,7 +730,7 @@
    "features": [
     {
      "kind": "forage",
-     "density": 0.4,
+     "density": 0.56,
      "items": [
       { "resource": "Stick", "abundance": 0.75, "minKg": 0.1, "maxKg": 0.3 },
       { "resource": "Tinder", "abundance": 0.45, "minKg": 0.016, "maxKg": 0.064 }
@@ -756,7 +756,7 @@
    "features": [
     {
      "kind": "forage",
-     "density": 0.32,
+     "density": 0.44,
      "items": [
       { "resource": "Stick", "abundance": 0.75, "minKg": 0.1, "maxKg": 0.3 },
       { "resource": "Tinder", "abundance": 0.45, "minKg": 0.016, "maxKg": 0.064 }
@@ -782,7 +782,7 @@
    "features": [
     {
      "kind": "forage",
-     "density": 0.4,
+     "density": 0.77,
      "items": [
       { "resource": "Tinder", "abundance": 1.05, "minKg": 0.048, "maxKg": 0.16 },
       { "resource": "Stick", "abundance": 0.3, "minKg": 0.1, "maxKg": 0.3 },
@@ -815,7 +815,7 @@
    "features": [
     {
      "kind": "forage",
-     "density": 0.92,
+     "density": 1.77,
      "items": [
       { "resource": "PlantFiber", "abundance": 3.15, "minKg": 0.12, "maxKg": 0.27 },
       { "resource": "Tinder", "abundance": 0.6, "minKg": 0.048, "maxKg": 0.128 }
@@ -846,7 +846,7 @@
    "features": [
     {
      "kind": "forage",
-     "density": 0.52,
+     "density": 1,
      "items": [
       { "resource": "Stone", "abundance": 0.4, "minKg": 0.1, "maxKg": 0.25 },
       { "resource": "Bone", "abundance": 0.3, "minKg": 0.05, "maxKg": 0.15 }
@@ -871,7 +871,7 @@
    "features": [
     {
      "kind": "forage",
-     "density": 0.52,
+     "density": 1,
      "items": [
       { "resource": "Tinder", "abundance": 1.05, "minKg": 0.048, "maxKg": 0.16 },
       { "resource": "Stick", "abundance": 0.3, "minKg": 0.1, "maxKg": 0.3 },
@@ -904,7 +904,7 @@
    "features": [
     {
      "kind": "forage",
-     "density": 0.8,
+     "density": 1.54,
      "items": [
       { "resource": "Stone", "abundance": 1.2, "minKg": 0.15, "maxKg": 0.4 },
       { "resource": "Tinder", "abundance": 0.45, "minKg": 0.032, "maxKg": 0.08 },
@@ -937,11 +937,11 @@
    "features": [
     {
      "kind": "forage",
-     "density": 0.4,
+     "density": 1,
      "items": [
       { "resource": "Stone", "abundance": 2, "minKg": 0.25, "maxKg": 0.7 },
       { "resource": "Tinder", "abundance": 0.3, "minKg": 0.016, "maxKg": 0.064 },
-      { "resource": "Flint", "abundance": 0.55, "minKg": 0.1, "maxKg": 0.25 }
+      { "resource": "Flint", "abundance": 0.275, "minKg": 0.1, "maxKg": 0.25 }
      ]
     }
    ]
@@ -961,11 +961,11 @@
    "features": [
     {
      "kind": "forage",
-     "density": 0.4,
+     "density": 1,
      "items": [
       { "resource": "Stone", "abundance": 2, "minKg": 0.25, "maxKg": 0.7 },
       { "resource": "Tinder", "abundance": 0.3, "minKg": 0.016, "maxKg": 0.064 },
-      { "resource": "Flint", "abundance": 0.55, "minKg": 0.1, "maxKg": 0.25 }
+      { "resource": "Flint", "abundance": 0.275, "minKg": 0.1, "maxKg": 0.25 }
      ]
     },
     {
@@ -993,7 +993,7 @@
    "features": [
     {
      "kind": "forage",
-     "density": 0.32,
+     "density": 0.62,
      "items": [
       { "resource": "Stone", "abundance": 0.4, "minKg": 0.1, "maxKg": 0.3 },
       { "resource": "Tinder", "abundance": 0.3, "minKg": 0.016, "maxKg": 0.064 }
@@ -1017,11 +1017,11 @@
    "features": [
     {
      "kind": "forage",
-     "density": 0.8,
+     "density": 1.54,
      "items": [
       { "resource": "Stone", "abundance": 2, "minKg": 0.25, "maxKg": 0.7 },
       { "resource": "Tinder", "abundance": 0.3, "minKg": 0.016, "maxKg": 0.064 },
-      { "resource": "Flint", "abundance": 0.55, "minKg": 0.1, "maxKg": 0.25 }
+      { "resource": "Flint", "abundance": 0.275, "minKg": 0.1, "maxKg": 0.25 }
      ]
     }
    ]
@@ -1041,7 +1041,7 @@
    "features": [
     {
      "kind": "forage",
-     "density": 1.52,
+     "density": 2.92,
      "items": [
       { "resource": "Flint", "abundance": 1.5, "minKg": 0.15, "maxKg": 0.4 },
       { "resource": "Stone", "abundance": 0.5, "minKg": 0.2, "maxKg": 0.4 }
@@ -1067,11 +1067,11 @@
    "features": [
     {
      "kind": "forage",
-     "density": 0.8,
+     "density": 1.54,
      "items": [
       { "resource": "Stone", "abundance": 2, "minKg": 0.25, "maxKg": 0.7 },
       { "resource": "Tinder", "abundance": 0.3, "minKg": 0.016, "maxKg": 0.064 },
-      { "resource": "Flint", "abundance": 0.55, "minKg": 0.1, "maxKg": 0.25 }
+      { "resource": "Flint", "abundance": 0.275, "minKg": 0.1, "maxKg": 0.25 }
      ]
     }
    ]
@@ -1093,11 +1093,11 @@
    "features": [
     {
      "kind": "forage",
-     "density": 0.32,
+     "density": 0.8,
      "items": [
       { "resource": "Stone", "abundance": 2, "minKg": 0.25, "maxKg": 0.7 },
       { "resource": "Tinder", "abundance": 0.3, "minKg": 0.016, "maxKg": 0.064 },
-      { "resource": "Flint", "abundance": 0.55, "minKg": 0.1, "maxKg": 0.25 }
+      { "resource": "Flint", "abundance": 0.275, "minKg": 0.1, "maxKg": 0.25 }
      ]
     }
    ]
@@ -1119,7 +1119,7 @@
    "features": [
     {
      "kind": "forage",
-     "density": 0.8,
+     "density": 1.54,
      "items": [
       { "resource": "Bone", "abundance": 4, "minKg": 0.15, "maxKg": 0.5 },
       { "resource": "Tinder", "abundance": 0.3, "minKg": 0.016, "maxKg": 0.048 }
@@ -1147,7 +1147,7 @@
    "features": [
     {
      "kind": "forage",
-     "density": 0.8,
+     "density": 2,
      "items": [
       { "resource": "Stick", "abundance": 1.5, "minKg": 0.15, "maxKg": 0.4 },
       { "resource": "Tinder", "abundance": 0.75, "minKg": 0.032, "maxKg": 0.096 },
@@ -1182,7 +1182,7 @@
    "features": [
     {
      "kind": "forage",
-     "density": 0.12,
+     "density": 0.23,
      "items": [
       { "resource": "Stone", "abundance": 0.4, "minKg": 0.1, "maxKg": 0.3 },
       { "resource": "Tinder", "abundance": 0.3, "minKg": 0.016, "maxKg": 0.064 }
@@ -1206,7 +1206,7 @@
    "features": [
     {
      "kind": "forage",
-     "density": 0.32,
+     "density": 0.62,
      "items": [
       { "resource": "Stone", "abundance": 0.4, "minKg": 0.1, "maxKg": 0.3 },
       { "resource": "Tinder", "abundance": 0.3, "minKg": 0.016, "maxKg": 0.064 }
@@ -1243,11 +1243,11 @@
    "features": [
     {
      "kind": "forage",
-     "density": 0.2,
+     "density": 0.5,
      "items": [
       { "resource": "Stone", "abundance": 2, "minKg": 0.25, "maxKg": 0.7 },
       { "resource": "Tinder", "abundance": 0.3, "minKg": 0.016, "maxKg": 0.064 },
-      { "resource": "Flint", "abundance": 0.55, "minKg": 0.1, "maxKg": 0.25 }
+      { "resource": "Flint", "abundance": 0.275, "minKg": 0.1, "maxKg": 0.25 }
      ]
     }
    ]
@@ -1269,7 +1269,7 @@
    "features": [
     {
      "kind": "forage",
-     "density": 0.6,
+     "density": 1.15,
      "items": [
       { "resource": "Stone", "abundance": 0.8, "minKg": 0.2, "maxKg": 0.4 },
       { "resource": "Bone", "abundance": 0.4, "minKg": 0.1, "maxKg": 0.3 },
@@ -1313,7 +1313,7 @@
    "features": [
     {
      "kind": "forage",
-     "density": 1.2,
+     "density": 2.31,
      "items": [
       { "resource": "Stone", "abundance": 1.5, "minKg": 0.2, "maxKg": 0.5 },
       { "resource": "Flint", "abundance": 0.55, "minKg": 0.05, "maxKg": 0.15 }
@@ -1336,11 +1336,11 @@
    "features": [
     {
      "kind": "forage",
-     "density": 0.6,
+     "density": 1.15,
      "items": [
       { "resource": "Stone", "abundance": 2, "minKg": 0.25, "maxKg": 0.7 },
       { "resource": "Tinder", "abundance": 0.3, "minKg": 0.016, "maxKg": 0.064 },
-      { "resource": "Flint", "abundance": 0.55, "minKg": 0.1, "maxKg": 0.25 }
+      { "resource": "Flint", "abundance": 0.275, "minKg": 0.1, "maxKg": 0.25 }
      ]
     },
     { "kind": "shelter", "name": "Rock Cleft", "type": "NaturalShelter", "insulation": 0.3, "overhead": 0.6, "wind": 0.7, "insulationCap": 0.45, "overheadCap": 0.75, "windCap": 0.8 }
@@ -1361,7 +1361,7 @@
    "features": [
     {
      "kind": "forage",
-     "density": 0.92,
+     "density": 1.77,
      "items": [
       { "resource": "Bone", "abundance": 3, "minKg": 0.2, "maxKg": 0.5 },
       { "resource": "Stone", "abundance": 0.4, "minKg": 0.1, "maxKg": 0.25 }
@@ -1396,14 +1396,14 @@
    "features": [
     {
      "kind": "forage",
-     "density": 1.2,
+     "density": 2.31,
      "items": [
       { "resource": "Stone", "abundance": 0.5, "minKg": 0.1, "maxKg": 0.25 }
      ]
     },
     {
      "kind": "forage",
-     "density": 1.0,
+     "density": 1.92,
      "items": [
       { "resource": "Obsidian", "abundance": 0.45, "minKg": 0.1, "maxKg": 0.3 }
      ]
@@ -1427,11 +1427,11 @@
    "features": [
     {
      "kind": "forage",
-     "density": 0.4,
+     "density": 0.77,
      "items": [
       { "resource": "Stone", "abundance": 2, "minKg": 0.25, "maxKg": 0.7 },
       { "resource": "Tinder", "abundance": 0.3, "minKg": 0.016, "maxKg": 0.064 },
-      { "resource": "Flint", "abundance": 0.55, "minKg": 0.1, "maxKg": 0.25 }
+      { "resource": "Flint", "abundance": 0.275, "minKg": 0.1, "maxKg": 0.25 }
      ]
     }
    ]
@@ -1450,13 +1450,13 @@
    "features": [
     {
      "kind": "forage",
-     "density": 1.2,
+     "density": 2.31,
      "items": [
       { "resource": "Stick", "abundance": 3, "minKg": 0.2, "maxKg": 0.5 },
       { "resource": "BirchBranch", "abundance": 1, "minKg": 1, "maxKg": 2 },
       { "resource": "Stone", "abundance": 0.6, "minKg": 0.2, "maxKg": 0.5 },
       { "resource": "Roots", "abundance": 3.2, "minKg": 0.0405, "maxKg": 0.081 },
-      { "resource": "WillowBark", "abundance": 1.25, "minKg": 0.05, "maxKg": 0.25 },
+      { "resource": "WillowBark", "abundance": 0.7, "minKg": 0.05, "maxKg": 0.25 },
       { "resource": "SphagnumMoss", "abundance": 0.9, "minKg": 0.3, "maxKg": 0.9 }
      ]
     },
@@ -1489,7 +1489,7 @@
    "features": [
     {
      "kind": "forage",
-     "density": 0.6,
+     "density": 1.15,
      "items": [
       { "resource": "Stick", "abundance": 2.25, "minKg": 0.15, "maxKg": 0.4 },
       { "resource": "Stone", "abundance": 0.3, "minKg": 0.2, "maxKg": 0.4 }
@@ -1524,7 +1524,7 @@
    "features": [
     {
      "kind": "forage",
-     "density": 0.32,
+     "density": 0.62,
      "items": [
       { "resource": "Stone", "abundance": 0.4, "minKg": 0.1, "maxKg": 0.3 },
       { "resource": "Tinder", "abundance": 0.3, "minKg": 0.016, "maxKg": 0.064 }
@@ -1559,13 +1559,13 @@
    "features": [
     {
      "kind": "forage",
-     "density": 2.52,
+     "density": 4.85,
      "items": [
       { "resource": "Stick", "abundance": 3, "minKg": 0.2, "maxKg": 0.5 },
       { "resource": "BirchBranch", "abundance": 1, "minKg": 1, "maxKg": 2 },
       { "resource": "Stone", "abundance": 0.6, "minKg": 0.2, "maxKg": 0.5 },
       { "resource": "Roots", "abundance": 3.2, "minKg": 0.0405, "maxKg": 0.081 },
-      { "resource": "WillowBark", "abundance": 1.25, "minKg": 0.05, "maxKg": 0.25 },
+      { "resource": "WillowBark", "abundance": 0.7, "minKg": 0.05, "maxKg": 0.25 },
       { "resource": "SphagnumMoss", "abundance": 0.9, "minKg": 0.3, "maxKg": 0.9 }
      ]
     },
@@ -1623,7 +1623,7 @@
    "features": [
     {
      "kind": "forage",
-     "density": 0.2,
+     "density": 0.38,
      "items": [
       { "resource": "Stone", "abundance": 0.4, "minKg": 0.1, "maxKg": 0.3 },
       { "resource": "Tinder", "abundance": 0.3, "minKg": 0.016, "maxKg": 0.064 }
@@ -1647,7 +1647,7 @@
    "features": [
     {
      "kind": "forage",
-     "density": 0.32,
+     "density": 0.62,
      "items": [
       { "resource": "Stone", "abundance": 0.4, "minKg": 0.1, "maxKg": 0.3 },
       { "resource": "Tinder", "abundance": 0.3, "minKg": 0.016, "maxKg": 0.064 }
@@ -1688,13 +1688,13 @@
    "features": [
     {
      "kind": "forage",
-     "density": 0.8,
+     "density": 1.54,
      "items": [
       { "resource": "Stick", "abundance": 3, "minKg": 0.2, "maxKg": 0.5 },
       { "resource": "BirchBranch", "abundance": 1, "minKg": 1, "maxKg": 2 },
       { "resource": "Stone", "abundance": 0.6, "minKg": 0.2, "maxKg": 0.5 },
       { "resource": "Roots", "abundance": 3.2, "minKg": 0.0405, "maxKg": 0.081 },
-      { "resource": "WillowBark", "abundance": 1.25, "minKg": 0.05, "maxKg": 0.25 },
+      { "resource": "WillowBark", "abundance": 0.7, "minKg": 0.05, "maxKg": 0.25 },
       { "resource": "SphagnumMoss", "abundance": 0.9, "minKg": 0.3, "maxKg": 0.9 }
      ]
     },
@@ -1723,13 +1723,13 @@
    "features": [
     {
      "kind": "forage",
-     "density": 0.6,
+     "density": 1.15,
      "items": [
       { "resource": "Stick", "abundance": 3, "minKg": 0.2, "maxKg": 0.5 },
       { "resource": "BirchBranch", "abundance": 1, "minKg": 1, "maxKg": 2 },
       { "resource": "Stone", "abundance": 0.6, "minKg": 0.2, "maxKg": 0.5 },
       { "resource": "Roots", "abundance": 3.2, "minKg": 0.0405, "maxKg": 0.081 },
-      { "resource": "WillowBark", "abundance": 1.25, "minKg": 0.05, "maxKg": 0.25 },
+      { "resource": "WillowBark", "abundance": 0.7, "minKg": 0.05, "maxKg": 0.25 },
       { "resource": "SphagnumMoss", "abundance": 0.9, "minKg": 0.3, "maxKg": 0.9 }
      ]
     },
@@ -1762,13 +1762,13 @@
    "features": [
     {
      "kind": "forage",
-     "density": 1.8,
+     "density": 3.46,
      "items": [
       { "resource": "Stick", "abundance": 3, "minKg": 0.2, "maxKg": 0.5 },
       { "resource": "BirchBranch", "abundance": 1, "minKg": 1, "maxKg": 2 },
       { "resource": "Stone", "abundance": 0.6, "minKg": 0.2, "maxKg": 0.5 },
       { "resource": "Roots", "abundance": 3.2, "minKg": 0.0405, "maxKg": 0.081 },
-      { "resource": "WillowBark", "abundance": 1.25, "minKg": 0.05, "maxKg": 0.25 },
+      { "resource": "WillowBark", "abundance": 0.7, "minKg": 0.05, "maxKg": 0.25 },
       { "resource": "SphagnumMoss", "abundance": 0.9, "minKg": 0.3, "maxKg": 0.9 }
      ]
     },
@@ -1823,13 +1823,13 @@
    "features": [
     {
      "kind": "forage",
-     "density": 1,
+     "density": 1.92,
      "items": [
       { "resource": "Stick", "abundance": 3, "minKg": 0.2, "maxKg": 0.5 },
       { "resource": "BirchBranch", "abundance": 1, "minKg": 1, "maxKg": 2 },
       { "resource": "Stone", "abundance": 0.6, "minKg": 0.2, "maxKg": 0.5 },
       { "resource": "Roots", "abundance": 3.2, "minKg": 0.0405, "maxKg": 0.081 },
-      { "resource": "WillowBark", "abundance": 1.25, "minKg": 0.05, "maxKg": 0.25 },
+      { "resource": "WillowBark", "abundance": 0.7, "minKg": 0.05, "maxKg": 0.25 },
       { "resource": "SphagnumMoss", "abundance": 0.9, "minKg": 0.3, "maxKg": 0.9 }
      ]
     },
@@ -1870,7 +1870,7 @@
    "features": [
     {
      "kind": "forage",
-     "density": 1.4,
+     "density": 2.69,
      "items": [
       { "resource": "PlantFiber", "abundance": 5.4, "minKg": 0.15, "maxKg": 0.375 },
       { "resource": "Tinder", "abundance": 0.45, "minKg": 0.032, "maxKg": 0.08 }
@@ -1915,13 +1915,13 @@
    "features": [
     {
      "kind": "forage",
-     "density": 1,
+     "density": 1.92,
      "items": [
       { "resource": "Stick", "abundance": 3, "minKg": 0.2, "maxKg": 0.5 },
       { "resource": "BirchBranch", "abundance": 1, "minKg": 1, "maxKg": 2 },
       { "resource": "Stone", "abundance": 0.6, "minKg": 0.2, "maxKg": 0.5 },
       { "resource": "Roots", "abundance": 3.2, "minKg": 0.0405, "maxKg": 0.081 },
-      { "resource": "WillowBark", "abundance": 1.25, "minKg": 0.05, "maxKg": 0.25 },
+      { "resource": "WillowBark", "abundance": 0.7, "minKg": 0.05, "maxKg": 0.25 },
       { "resource": "SphagnumMoss", "abundance": 0.9, "minKg": 0.3, "maxKg": 0.9 }
      ]
     },
@@ -2113,7 +2113,7 @@
    "features": [
     {
      "kind": "forage",
-     "density": 0.52,
+     "density": 1,
      "items": [
       { "resource": "Bone", "abundance": 1, "minKg": 0.1, "maxKg": 0.3 },
       { "resource": "Stone", "abundance": 0.3, "minKg": 0.08, "maxKg": 0.2 }
@@ -2136,13 +2136,13 @@
    "features": [
     {
      "kind": "forage",
-     "density": 0.72,
+     "density": 1.38,
      "items": [
       { "resource": "Stick", "abundance": 3, "minKg": 0.2, "maxKg": 0.5 },
       { "resource": "BirchBranch", "abundance": 1, "minKg": 1, "maxKg": 2 },
       { "resource": "Stone", "abundance": 0.6, "minKg": 0.2, "maxKg": 0.5 },
       { "resource": "Roots", "abundance": 3.2, "minKg": 0.0405, "maxKg": 0.081 },
-      { "resource": "WillowBark", "abundance": 1.25, "minKg": 0.05, "maxKg": 0.25 },
+      { "resource": "WillowBark", "abundance": 0.7, "minKg": 0.05, "maxKg": 0.25 },
       { "resource": "SphagnumMoss", "abundance": 0.9, "minKg": 0.3, "maxKg": 0.9 }
      ]
     },
@@ -2245,7 +2245,7 @@
    "features": [
     {
      "kind": "forage",
-     "density": 0.4,
+     "density": 0.77,
      "items": [
       { "resource": "Stone", "abundance": 0.5, "minKg": 0.15, "maxKg": 0.35 },
       { "resource": "Bone", "abundance": 0.4, "minKg": 0.05, "maxKg": 0.15 }
@@ -2314,7 +2314,7 @@
    "features": [
     {
      "kind": "forage",
-     "density": 0.6,
+     "density": 1.15,
      "items": [
       { "resource": "PlantFiber", "abundance": 2.25, "minKg": 0.075, "maxKg": 0.18 },
       { "resource": "Bone", "abundance": 0.2, "minKg": 0.05, "maxKg": 0.15 }
@@ -2390,7 +2390,7 @@
    "features": [
     {
      "kind": "forage",
-     "density": 0.2,
+     "density": 0.38,
      "items": [
       { "resource": "Stone", "abundance": 0.4, "minKg": 0.1, "maxKg": 0.3 },
       { "resource": "Tinder", "abundance": 0.3, "minKg": 0.016, "maxKg": 0.064 }
@@ -2433,13 +2433,13 @@
    "features": [
     {
      "kind": "forage",
-     "density": 0.6,
+     "density": 1.15,
      "items": [
       { "resource": "Stick", "abundance": 3, "minKg": 0.2, "maxKg": 0.5 },
       { "resource": "BirchBranch", "abundance": 1, "minKg": 1, "maxKg": 2 },
       { "resource": "Stone", "abundance": 0.6, "minKg": 0.2, "maxKg": 0.5 },
       { "resource": "Roots", "abundance": 3.2, "minKg": 0.0405, "maxKg": 0.081 },
-      { "resource": "WillowBark", "abundance": 1.25, "minKg": 0.05, "maxKg": 0.25 },
+      { "resource": "WillowBark", "abundance": 0.7, "minKg": 0.05, "maxKg": 0.25 },
       { "resource": "SphagnumMoss", "abundance": 0.9, "minKg": 0.3, "maxKg": 0.9 }
      ]
     },
@@ -2486,7 +2486,7 @@
    "features": [
     {
      "kind": "forage",
-     "density": 0.12,
+     "density": 0.23,
      "items": [
       { "resource": "Stone", "abundance": 0.4, "minKg": 0.1, "maxKg": 0.3 },
       { "resource": "Tinder", "abundance": 0.3, "minKg": 0.016, "maxKg": 0.064 }
@@ -2511,7 +2511,7 @@
    "features": [
     {
      "kind": "forage",
-     "density": 1.52,
+     "density": 2.92,
      "items": [
       { "resource": "Stone", "abundance": 2, "minKg": 0.2, "maxKg": 0.6 },
       { "resource": "Flint", "abundance": 0.825, "minKg": 0.08, "maxKg": 0.2 }
@@ -2535,7 +2535,7 @@
    "features": [
     {
      "kind": "forage",
-     "density": 0.8,
+     "density": 1.54,
      "items": [
       { "resource": "Stone", "abundance": 1, "minKg": 0.15, "maxKg": 0.4 }
      ]
@@ -2590,7 +2590,7 @@
    "features": [
     {
      "kind": "forage",
-     "density": 2,
+     "density": 3.85,
      "items": [
       { "resource": "Flint", "abundance": 5.5, "minKg": 0.1, "maxKg": 0.3 },
       { "resource": "Stone", "abundance": 0.4, "minKg": 0.1, "maxKg": 0.25 }
@@ -2613,7 +2613,7 @@
    "features": [
     {
      "kind": "forage",
-     "density": 1.52,
+     "density": 2.92,
      "items": [
       { "resource": "Bone", "abundance": 5, "minKg": 0.3, "maxKg": 0.8 }
      ]
@@ -2647,7 +2647,7 @@
    "features": [
     {
      "kind": "forage",
-     "density": 0.32,
+     "density": 0.62,
      "items": [
       { "resource": "Stone", "abundance": 0.4, "minKg": 0.1, "maxKg": 0.3 },
       { "resource": "Tinder", "abundance": 0.3, "minKg": 0.016, "maxKg": 0.064 }
@@ -2675,7 +2675,7 @@
    "features": [
     {
      "kind": "forage",
-     "density": 0.4,
+     "density": 1,
      "items": [
       { "resource": "Stone", "abundance": 0.5, "minKg": 0.1, "maxKg": 0.25 }
      ]
@@ -2698,7 +2698,7 @@
    "features": [
     {
      "kind": "forage",
-     "density": 1,
+     "density": 1.92,
      "items": [
       { "resource": "Tinder", "abundance": 1.2, "minKg": 0.16, "maxKg": 0.48 }
      ]
@@ -2720,7 +2720,7 @@
    "features": [
     {
      "kind": "forage",
-     "density": 1.2,
+     "density": 2.31,
      "items": [
       { "resource": "Pyrite", "abundance": 3, "minKg": 0.05, "maxKg": 0.15 },
       { "resource": "Stone", "abundance": 0.5, "minKg": 0.1, "maxKg": 0.25 }
@@ -2871,7 +2871,7 @@
    "features": [
     {
      "kind": "forage",
-     "density": 0.12,
+     "density": 0.23,
      "items": [
       { "resource": "Stone", "abundance": 0.4, "minKg": 0.1, "maxKg": 0.3 },
       { "resource": "Tinder", "abundance": 0.3, "minKg": 0.016, "maxKg": 0.064 }
@@ -2966,7 +2966,7 @@
    "features": [
     {
      "kind": "forage",
-     "density": 0.52,
+     "density": 1,
      "items": [
       { "resource": "Stone", "abundance": 1, "minKg": 0.15, "maxKg": 0.45 },
       { "resource": "Flint", "abundance": 0.4125, "minKg": 0.1, "maxKg": 0.25 },
@@ -2992,7 +2992,7 @@
    "features": [
     {
      "kind": "forage",
-     "density": 0.52,
+     "density": 1,
      "items": [
       { "resource": "Stone", "abundance": 1, "minKg": 0.15, "maxKg": 0.45 },
       { "resource": "Flint", "abundance": 0.4125, "minKg": 0.1, "maxKg": 0.25 },
@@ -3018,7 +3018,7 @@
    "features": [
     {
      "kind": "forage",
-     "density": 0.6,
+     "density": 1.15,
      "items": [
       { "resource": "Stone", "abundance": 1, "minKg": 0.15, "maxKg": 0.45 },
       { "resource": "Flint", "abundance": 0.4125, "minKg": 0.1, "maxKg": 0.25 },
@@ -3054,7 +3054,7 @@
    "features": [
     {
      "kind": "forage",
-     "density": 0.8,
+     "density": 1.54,
      "items": [
       { "resource": "Stone", "abundance": 1, "minKg": 0.15, "maxKg": 0.45 },
       { "resource": "Flint", "abundance": 0.4125, "minKg": 0.1, "maxKg": 0.25 },

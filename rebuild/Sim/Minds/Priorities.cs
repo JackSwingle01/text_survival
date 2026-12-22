@@ -100,21 +100,21 @@ public static class Priorities
 
     /// GLOSSARY: Ladder.
     public static readonly GoalKind[] Ladder = [GoalKind.Health, GoalKind.Warmth, GoalKind.Water, GoalKind.Rest, GoalKind.Food, GoalKind.Company,
-        GoalKind.Dirty, GoalKind.Store, GoalKind.Make, GoalKind.Explore, GoalKind.Kit, GoalKind.March];
+        GoalKind.Dirty, GoalKind.Store, GoalKind.Make, GoalKind.Explore, GoalKind.Upkeep, GoalKind.March];
 
     /// The Want pick's odds for an agent's own goal against one of weight 1: provisioning comes oftener than long work.
     public static double WantWeight(Goal goal) => goal.Kind switch
     {
         GoalKind.Water or GoalKind.Food => ProvisionWantWeight,
         GoalKind.Store => goal.Store is StoreKind.Water or StoreKind.Food or StoreKind.Fuel ? ProvisionWantWeight : 1,
-        GoalKind.Kit => KitWantWeight,
-        GoalKind.Warmth or GoalKind.Rest or GoalKind.Dirty or GoalKind.Health or GoalKind.Company or GoalKind.Make or GoalKind.Explore or GoalKind.March => 1,
+        GoalKind.Upkeep => UpkeepWantWeight,
+        GoalKind.Warmth or GoalKind.Rest or GoalKind.Dirty or GoalKind.Health or GoalKind.Company or GoalKind.Make or GoalKind.Explore or GoalKind.March or GoalKind.Kit => 1,
     };
 
-    const double ProvisionWantWeight = 2, KitWantWeight = 0.5;
+    const double ProvisionWantWeight = 2, UpkeepWantWeight = 0.5;
 
-    public static bool Displaces(Goal goal, Priority priority, Plan plan) =>
-        goal != plan.Goal && (priority > plan.Priority || goal.Asked && !plan.Goal.Asked && priority == plan.Priority && priority == Priority.Want);
+    public static bool Displaces(Goal goal, Priority priority, Plan plan) => priority > plan.Priority && (goal != plan.Goal || plan.Priority == Priority.None)
+        || goal.Asked && !plan.Goal.Asked && priority == Priority.Want && plan.Priority == Priority.Want;
 
     /// The one ladder players and NPCs read, off the body alone (warmth by the core: the fire's fuel is the player's own alert).
     public static StatPriorities OfBody(BodyState body, Species kind, double targetFatKg, World world, Func<Stat, bool>? seeingTo = null)

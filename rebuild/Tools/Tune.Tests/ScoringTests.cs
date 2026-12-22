@@ -16,21 +16,21 @@ public class ScoringTests
     [InlineData(0.4, 0.1)]
     [InlineData(0.85, 0.15)]
     public void Band_CountsOnlyTheDistanceOutside(double value, double expected) =>
-        Assert.Equal(expected, new Band("b", "s", "bKilled", 0.5, 0.7).Distance(value), 12);
+        Assert.Equal(expected, new Band("b", "s", "foeKilled", 0.5, 0.7).Distance(value), 12);
 
     [Fact]
     public void Band_OneSided_ScaledAndWeighted()
     {
-        Assert.Equal(0, new Band("b", "s", "aDies", Max: 0.05).Distance(0));
-        Assert.Equal(0.3, new Band("b", "s", "aDies", Max: 0.05, Weight: 2).Distance(0.2), 12);
+        Assert.Equal(0, new Band("b", "s", "fighterDies", Max: 0.05).Distance(0));
+        Assert.Equal(0.3, new Band("b", "s", "fighterDies", Max: 0.05, Weight: 2).Distance(0.2), 12);
         Assert.Equal(0.2, new Band("b", "s", "rounds", 3, 8, Scale: 10).Distance(10), 12);
-        Assert.Equal(0.1, new Band("b", "s", "aDies", Min: 0.25).Distance(0.15), 12);
+        Assert.Equal(0.1, new Band("b", "s", "fighterDies", Min: 0.25).Distance(0.15), 12);
     }
 
     [Fact]
     public void Order_CostsEachInversion_WithItsMargin()
     {
-        var o = new Order("o", "aWinsOrDrivesOff", ["spear", "axe", "knife", "hands"]);
+        var o = new Order("o", "fighterWinsOrDrivesOff", ["spear", "axe", "knife", "hands"]);
         var values = new Dictionary<string, double> { ["spear"] = 0.8, ["axe"] = 0.9, ["knife"] = 0.5, ["hands"] = 0.6 };
         Assert.Equal(0.1 + 0 + 0.1, o.Distance(values), 12);
         Assert.Equal(0.0, o.Distance(new Dictionary<string, double> { ["spear"] = 0.9, ["axe"] = 0.8, ["knife"] = 0.7, ["hands"] = 0.1 }), 12);
@@ -42,10 +42,10 @@ public class ScoringTests
     public void Fitness_SumsScoredBandsOrdersAndPenalties_AndSkipsUnscored()
     {
         var spec = new BandSpec(10, 10, new Dictionary<string, Scenario>(),
-            [new Band("a", "s1", "bKilled", 0.5, 0.7), new Band("skip", "s1", "aDies", Max: 0, Scored: false, Note: "cannot")],
-            [new Order("o", "bKilled", ["s1", "s2"])],
-            [new Band("p", "s2", "aDies", Max: 0.02, Weight: 2)]);
-        IReadOnlyDictionary<string, double> M(double kill, double dies) => FightOutcome.Metrics.ToDictionary(m => m, m => m == "bKilled" ? kill : m == "aDies" ? dies : 0);
+            [new Band("a", "s1", "foeKilled", 0.5, 0.7), new Band("skip", "s1", "fighterDies", Max: 0, Scored: false, Note: "cannot")],
+            [new Order("o", "foeKilled", ["s1", "s2"])],
+            [new Band("p", "s2", "fighterDies", Max: 0.02, Weight: 2)]);
+        IReadOnlyDictionary<string, double> M(double kill, double dies) => FightOutcome.Metrics.ToDictionary(m => m, m => m == "foeKilled" ? kill : m == "fighterDies" ? dies : 0);
         var means = new Dictionary<string, IReadOnlyDictionary<string, double>> { ["s1"] = M(0.3, 0.9), ["s2"] = M(0.4, 0.07) };
         // band a: 0.2 under; skip: not counted; order: s2 beats s1 by 0.1; penalty: 0.05 over, times 2
         Assert.Equal(0.2 + 0.1 + 0.1, spec.Fitness(means), 12);
@@ -60,7 +60,7 @@ public class ScoringTests
             [new Band("a", "s1", "rounds", Min: 0), new Band("b", "s2", "rounds", Min: 0), new Band("c", "s3", "rounds", Min: 0)], [], [],
             new OutcomeSpread(0.95, Weight: 2, Exempt: ["s3"]));
         IReadOnlyDictionary<string, double> M(double dies, double kill, double leaves) =>
-            FightOutcome.Metrics.ToDictionary(m => m, m => m switch { "aDies" => dies, "bKilled" => kill, "bLeaves" => leaves, _ => 0.0 });
+            FightOutcome.Metrics.ToDictionary(m => m, m => m switch { "fighterDies" => dies, "foeKilled" => kill, "foeLeaves" => leaves, _ => 0.0 });
         var means = new Dictionary<string, IReadOnlyDictionary<string, double>> { ["s1"] = M(0.01, 0.98, 0.01), ["s2"] = M(0.3, 0.4, 0.3), ["s3"] = M(1, 0, 0) };
         Assert.Equal((0.98 - 0.95) * 2, spec.Fitness(means), 12);
     }
@@ -72,9 +72,9 @@ public class ScoringTests
         var drove = new FightOutcome("AnimalFled", false, false, false, 7);
         var died = new FightOutcome("Defeat", true, false, false, 9);
         var broke = new FightOutcome("AnimalDisengaged", false, false, false, 20);
-        Assert.Equal([1, 1, 0, 0], new[] { won, drove, died, broke }.Select(o => o.Metric("aWinsOrDrivesOff")));
-        Assert.Equal([0, 1, 0, 1], new[] { won, drove, died, broke }.Select(o => o.Metric("bLeaves")));
-        Assert.Equal([0, 0, 1, 0], new[] { won, drove, died, broke }.Select(o => o.Metric("aDies")));
+        Assert.Equal([1, 1, 0, 0], new[] { won, drove, died, broke }.Select(o => o.Metric("fighterWinsOrDrivesOff")));
+        Assert.Equal([0, 1, 0, 1], new[] { won, drove, died, broke }.Select(o => o.Metric("foeLeaves")));
+        Assert.Equal([0, 0, 1, 0], new[] { won, drove, died, broke }.Select(o => o.Metric("fighterDies")));
         Assert.Equal(9, died.Metric("rounds"));
         Assert.Throws<ArgumentException>(() => won.Metric("wins"));
     }
@@ -122,12 +122,12 @@ public class ScoringTests
     }
 
     [Theory]
-    [InlineData("""{ "fights": 1, "reportFights": 1, "scenarios": { "s": { "setup": "wolf1_aware" } }, "bands": [ { "name": "b", "scenario": "t", "metric": "aDies", "max": 1 } ] }""", "no scenario t")]
-    [InlineData("""{ "fights": 1, "reportFights": 1, "scenarios": { "s": { "setup": "wolf1_aware" } }, "bands": [ { "name": "b", "scenario": "s", "metric": "wins", "max": 1 } ] }""", "no metric wins")]
-    [InlineData("""{ "fights": 1, "reportFights": 1, "scenarios": { "s": { "setup": "wolf1_aware" } }, "bands": [ { "name": "b", "scenario": "s", "metric": "aDies", "max": 1, "scored": false } ] }""", "says why")]
-    [InlineData("""{ "fights": 1, "reportFights": 1, "scenarios": { "s": { "setup": "duel" } }, "bands": [] }""", "no setup 'duel'")]
-    [InlineData("""{ "fights": 1, "reportFights": 1, "scenarios": { "s": { "setup": "wolf1_aware", "policy": "quick_melee" } }, "bands": [] }""", "hunts take")]
-    [InlineData("""{ "fights": 1, "reportFights": 1, "scenarios": {}, "bands": [ { "name": "b", "scenario": "s", "metric": "aDies" } ] }""", "band [")]
+    [InlineData("""{ "fights": 1, "reportFights": 1, "scenarios": { "s": { "matchup": "wolf1_aware" } }, "bands": [ { "name": "b", "scenario": "t", "metric": "fighterDies", "max": 1 } ] }""", "no scenario t")]
+    [InlineData("""{ "fights": 1, "reportFights": 1, "scenarios": { "s": { "matchup": "wolf1_aware" } }, "bands": [ { "name": "b", "scenario": "s", "metric": "wins", "max": 1 } ] }""", "no metric wins")]
+    [InlineData("""{ "fights": 1, "reportFights": 1, "scenarios": { "s": { "matchup": "wolf1_aware" } }, "bands": [ { "name": "b", "scenario": "s", "metric": "fighterDies", "max": 1, "scored": false } ] }""", "says why")]
+    [InlineData("""{ "fights": 1, "reportFights": 1, "scenarios": { "s": { "matchup": "duel" } }, "bands": [] }""", "no matchup 'duel'")]
+    [InlineData("""{ "fights": 1, "reportFights": 1, "scenarios": { "s": { "matchup": "wolf1_aware", "policy": "quick_melee" } }, "bands": [] }""", "hunts take")]
+    [InlineData("""{ "fights": 1, "reportFights": 1, "scenarios": {}, "bands": [ { "name": "b", "scenario": "s", "metric": "fighterDies" } ] }""", "band [")]
     public void ABrokenBandSpec_SaysWhat(string json, string expected)
     {
         var e = Assert.Throws<InvalidDataException>(() => Specs.LoadBands(json));

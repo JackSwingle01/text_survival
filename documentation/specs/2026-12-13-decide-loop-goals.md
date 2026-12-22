@@ -20,7 +20,7 @@ then those two describe the code as it is, and this spec is the only place the p
 |---|---|---|
 | [Every plan has at least one step](#every-plan-has-at-least-one-step) | #1035 | built in #1087 |
 | [A job is a goal](#a-job-is-a-goal), with [the Want pick](#the-want-pick) and [two-line camp stores](#two-line-camp-stores) | #1036 | the Want pick: built in 693f81f6; two-line camp stores for water and food: built in 8121f85c; the rest built in #1096: goals as records, asked goals at Want with amounts through `AskableJobs`, stores as goals of their own read from the pile alone, the fuel store, the materials store when asked, the dusk report's progress |
-| [The idle tier](#the-idle-tier) | #1037 | planned, blocked by #1036 |
+| [The idle tier](#the-idle-tier) | #1037 | built in #1114: the night fire is kept by the night's sleep, through the rest planner; the wait is no plan |
 | [Camp moves](#camp-moves), with [the radius removed](#the-radius-is-removed) | #1038 | the radius removed: built in bb749034; camp moves planned, blocked by #1037 |
 
 The band's day count, #1039, is a fix of its own outside this spec and blocked by nothing.
@@ -53,11 +53,10 @@ flowchart TD
     Critical -->|"the first in the ladder's order"| Make
     Need -->|"the first in the ladder's order"| Make
     Want -.->|"the job asked; else the Want pick:<br/>random, weighted by goal"| Make
-    Idle -.->|night| Sleep["Sleep"]
-    Idle -.->|"day: an unweighted pick among wash,<br/>fix the kit, nap, talk, take off the fire,<br/>explore, a snack"| Make
-    Idle -.->|"day, none of those"| Wait["Wait"]
-    Sleep -.-> Make
-    Wait -.-> Make
+    Idle -->|night| Sleep["Sleep"]
+    Idle -->|"day: an unweighted pick among wash,<br/>fix the kit, nap, talk, take off the fire,<br/>explore, a snack"| Make
+    Idle -->|"day, none of those"| Wait["Wait, on no plan"]
+    Sleep --> Make
 
     Make["Make the plan: at least one step;<br/>work where it stands is one step at Here"] --> Work["Walk to the head step,<br/>or do its verb there"]
     Work -->|done test passes| Tick{"Tick off the step"}
@@ -68,7 +67,7 @@ flowchart TD
     Fail --> Critical
 
     classDef planned stroke-dasharray: 5 5
-    class Asked,Idle,Sleep,Wait planned
+    class Asked planned
 ```
 
 The goals the ladder will rank, in its order for the ties at Critical and Need. At Want the order no longer decides: the

@@ -150,7 +150,8 @@ a test run is not this check.
 - Each ticket's agent keeps a work log, in the `mp:work-log` skill's format, in `.agent-logs/`,
   one file per task named `YYYY-MM-DD-short-name.md`, committed with its PR. See
   `.agent-logs/README.md`. Never add `.agent-logs/` to `.gitignore` or `.git/info/exclude`,
-  whatever the `mp:work-log` skill says: this repo commits the logs on purpose.
+  whatever the `mp:work-log` skill says: this repo commits the logs on purpose. The root `.ignore`
+  keeps them out of repo-wide searches; to search them, name the folder as the path.
 
 ### The issue agent
 

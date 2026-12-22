@@ -105,7 +105,7 @@ static class TileMenu
             StoreKind.Materials or null => "ui/project",
             _ => throw new ArgumentOutOfRangeException(nameof(g), g.Store, null),
         },
-        GoalKind.Kit => "ui/gear",
+        GoalKind.Upkeep or GoalKind.Kit => "ui/gear",
         GoalKind.March or GoalKind.Make or GoalKind.Explore => "ui/project",
         _ => throw new ArgumentOutOfRangeException(nameof(g), g.Kind, null),
     };

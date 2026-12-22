@@ -28,8 +28,8 @@ public class RunTests
         // And the in-process fights agree with the worker's, with no overrides.
         Assert.Equal(Workers.Fight(plain).Means["wolf_spear"], r[0].Means["wolf_spear"]);
         // A spear that barely scratches: the wolf dies far less and the person far more.
-        Assert.True(r[1].Means["wolf_spear"]["bKilled"] < r[0].Means["wolf_spear"]["bKilled"] - 0.3, $"{r[1].Means["wolf_spear"]["bKilled"]} vs {r[0].Means["wolf_spear"]["bKilled"]}");
-        Assert.True(r[1].Means["wolf_spear"]["aDies"] > r[0].Means["wolf_spear"]["aDies"] + 0.3);
+        Assert.True(r[1].Means["wolf_spear"]["foeKilled"] < r[0].Means["wolf_spear"]["foeKilled"] - 0.3, $"{r[1].Means["wolf_spear"]["foeKilled"]} vs {r[0].Means["wolf_spear"]["foeKilled"]}");
+        Assert.True(r[1].Means["wolf_spear"]["fighterDies"] > r[0].Means["wolf_spear"]["fighterDies"] + 0.3);
     }
 
     /// The survey's stand-your-ground rows: a weapon in hand must not make standing up to an animal deadlier
@@ -38,16 +38,16 @@ public class RunTests
     [Trait("Category", "Slow")]
     [InlineData("bear_close")]
     [InlineData("wolf1_aware")]
-    public void StandingYourGround_WithASpear_IsNoWorseThanBareHanded(string setup)
+    public void StandingYourGround_WithASpear_IsNoWorseThanBareHanded(string matchup)
     {
         var scenarios = new Dictionary<string, Scenario>
         {
-            ["spear"] = new(setup, "wooden_spear", "healthy", "stand_intimidate"),
-            ["hands"] = new(setup, "none", "healthy", "stand_intimidate"),
+            ["spear"] = new(matchup, "wooden_spear", "healthy", "stand_intimidate"),
+            ["hands"] = new(matchup, "none", "healthy", "stand_intimidate"),
         };
         var r = Workers.Fight(new TuneJob(new Dictionary<string, double>(), scenarios, 200, 11, Threads: 6));
-        double spear = r.Means["spear"]["aDies"], hands = r.Means["hands"]["aDies"];
-        Assert.True(spear <= hands + 0.08, $"{setup}: {spear:P0} die standing with a spear, {hands:P0} bare-handed");
+        double spear = r.Means["spear"]["fighterDies"], hands = r.Means["hands"]["fighterDies"];
+        Assert.True(spear <= hands + 0.08, $"{matchup}: {spear:P0} die standing with a spear, {hands:P0} bare-handed");
     }
 
     [Fact]
@@ -80,7 +80,7 @@ public class RunTests
             new Parameter("spear.damage", ["items.json:gear.wooden_spear.weapon.damage"], 0.3, 6, Log: true),
             new Parameter("wolf.boldness", ["species.json:species.Wolf.boldness"], 0.2, 4, Log: true),
         };
-        var spec = new BandSpec(40, 80, Wolf, [new Band("kills", "wolf_spear", "bKilled", 0.4, 0.6)], [], []);
+        var spec = new BandSpec(40, 80, Wolf, [new Band("kills", "wolf_spear", "foeKilled", 0.4, 0.6)], [], []);
         double[] today = [4.84, 1.15];
         var opt = new TuneOptions(Budget: 24, Seed: 3, Workers: 6, Sigma: 0.3, Lambda: 6);
         var a = Tuner.Run(ps, spec, today, opt, Scratch());

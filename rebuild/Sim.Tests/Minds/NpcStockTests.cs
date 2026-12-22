@@ -72,7 +72,7 @@ public class NpcStockTests(ITestOutputHelper output)
         Assert.True(Reversals.In(log, npc.Id) <= NpcNeedTests.MostReversals);
 
         var after = LiveUntil(w, npc, 120, () => false);
-        Assert.DoesNotContain(after, e => e is Moved m && m.Who == npc.Id);
+        Assert.DoesNotContain(after, e => e is Moved m && m.Who == npc.Id && m.To == berries);
     }
 
     [Fact]
@@ -96,7 +96,7 @@ public class NpcStockTests(ITestOutputHelper output)
         Assert.True(Reversals.In(log, npc.Id) <= NpcNeedTests.MostReversals);
 
         var after = LiveUntil(w, npc, 120, () => false);
-        Assert.DoesNotContain(after, e => e is Moved m && m.Who == npc.Id);
+        Assert.DoesNotContain(after, e => e is Moved m && m.Who == npc.Id && m.To == water);
     }
 
     /// The camp's food and water stores full on its pile.

@@ -64,6 +64,9 @@ import {
   sleepForecast,
   KIND_ICON,
   pressGate,
+  WALK_SAVE_MS,
+  savesAtLanding,
+  chainsWalk,
   vitalLevel,
   vitalPctLine,
   injuryClass,
@@ -117,6 +120,7 @@ const S = {
   loading: true, // a game is being started or loaded: the clock waits for it
   starting: false, // New game was pressed and its world is being made: another New game meanwhile is dropped
   savedMinute: null, // the minute of the last autosave: idling saves once an hour of game time, not each minute
+  nextWalk: null, // the direction of the arrow last pressed during a walk, which starts when the walk lands; any other action clears it
 };
 // Every layout behaves alike, as ui-rules.md's "A panel holds the page" says: a menu, sheet or what is under way is the drawer, which dims the
 // page and takes all input until it is put away; only where it sits depends on the room, in style.css.
@@ -156,6 +160,13 @@ window.addEventListener(
 );
 for (const type of ['pointerdown', 'keydown']) document.addEventListener(type, unlock, { capture: true });
 document.addEventListener(
+  'pointerdown',
+  () => {
+    S.nextWalk = null;
+  },
+  { capture: true },
+);
+document.addEventListener(
   'click',
   (e) => {
     if (e.target.closest('button,[data-verb],[data-open],[data-act]')) cue('tick');
@@ -169,7 +180,7 @@ const allVerbs = (v) => [...v.locationFeatures.flatMap((t) => t.menu), ...v.walk
 const byId = (id) => allVerbs(S.view).find((x) => x.id === id) ?? S.view.combat?.actions.find((x) => x.id === id);
 const fireFeature = (v) => v.locationFeatures.find((t) => t.kind === 'fire');
 const CAMP_KINDS = new Set(['shelter', 'rack', 'cache']),
-  BODY_KINDS = new Set(['sleep', 'wash']);
+  BODY_KINDS = new Set(['wash']);
 /** The camp's location features beside the fire, each a section of the camp drawer. */
 /** A location feature as a menu drawer holds on to it: its place in the list shifts as things come and go. */
 const featureKey = (t) => `${t.kind}|${t.name}`;
@@ -213,7 +224,21 @@ const verbTime = (vb) =>
 // ---------------------------------------------------------------- running a verb: paced chunks
 
 const logKey = (l) => `${l.minute}|${l.text}`;
-const frameP = () => new Promise((r) => requestAnimationFrame(r));
+const frameP = () =>
+  new Promise((r) => {
+    const done = () => {
+      cancelAnimationFrame(frame);
+      document.removeEventListener('visibilitychange', put);
+      r();
+    };
+    // A hidden tab draws no frames: a walk goes on by the clock, so that it lands and is saved. Anything else waits for the tab.
+    const put = () => {
+      if (document.hidden && S.walking) setTimeout(done);
+    };
+    const frame = requestAnimationFrame(done);
+    document.addEventListener('visibilitychange', put);
+    put();
+  });
 
 /** Plays the clock from one minute to another over ms, a frame at a time, and the map's light and the top strip follow it. */
 async function playClock(from, to, ms, underway, doneFrom) {
@@ -259,6 +284,7 @@ async function run(id, extra = {}, taken = null) {
     id = verb.id;
   }
   S.idleHeld = false; // the player has acted: the clock runs again once this ends
+  S.nextWalk = null; // this press is under way: an arrow pressed before it does not follow it
   // A take or put ticks at the press and thuds by its weight when it lands.
   const own = cueForVerb(verb, { firePopup: S.drawer?.kind === 'fire' }),
     packBefore = S.view.pack;
@@ -287,7 +313,8 @@ async function run(id, extra = {}, taken = null) {
     Object.assign(S.drawer, { done: null, startMinute: S.view.minute, logFrom: new Set(S.view.log.map(logKey)) });
   const logFrom = new Set(S.view.log.map(logKey)); // the lines already shown: the rest are this activity's
   const startMinute = S.view.minute;
-  let over = false; // the activity has ended and been shown: the page may already be running the next by the time this one's save is written
+  let over = false, // the activity has ended and been shown: the page may already be running the next by the time this one's save is written
+    next = null; // the walk the arrow pressed during this one starts, once it has landed
   try {
     let v = taken ?? (await client.act({ verb: id, ...extra }));
     if (!taken) apply(v);
@@ -387,7 +414,15 @@ async function run(id, extra = {}, taken = null) {
       if (kg != null) play(own, kg);
     }
     finishUnderway(verb, v, startMinute, logFrom);
-    await autosave(v);
+    if (verb.kind === 'walk') {
+      // Steps in a row save once, when the player stands still: a save each step held up the next behind it in the worker.
+      const dir = S.nextWalk;
+      S.nextWalk = null;
+      next = dir && !document.hidden && chainsWalk(v) && $('veil').hidden ? walkVerb(v, dir) : null;
+      walkUnsavedAt ??= performance.now();
+      if (savesAtLanding(document.hidden, performance.now() - walkUnsavedAt)) autosave(v, true);
+      else saveWhenStill();
+    } else await autosave(v);
   } catch (e) {
     console.error(e);
     toast('ui/warning', String(e.message ?? e));
@@ -408,6 +443,7 @@ async function run(id, extra = {}, taken = null) {
       if (S.view) render();
     }
   }
+  if (next) run(next.id); // as if pressed now: a refused walk toasts its reason
 }
 
 // ---------------------------------------------------------------- the idle clock
@@ -839,11 +875,15 @@ function verbButton(vb, { name = vb.label, sub = verbTime(vb), key = '', open = 
     <span class="vt ${refused ? 'no' : ''}">${esc(refused ? cap(refused) : sub)}</span></button>`;
 }
 
+/** The recipe that makes a camp: off camp it is the one make a player looks for first, so the dock holds it. */
+const MAKE_CAMP = 'make_camp';
+
 function dockVerbs(v) {
   const out = [];
   const fire = fireFeature(v),
     light = lightVerb(v),
-    camp = campFeatures(v);
+    camp = campFeatures(v),
+    makeCamp = v.make.find((x) => x.make?.recipe === MAKE_CAMP);
   if (fire || light)
     out.push(
       verbButton(
@@ -875,6 +915,7 @@ function dockVerbs(v) {
         },
       ),
     );
+  else if (makeCamp && !v.place.camp) out.push(verbButton(makeCamp, { sub: dur(makeCamp.make.workMinutes) }));
   for (const t of v.locationFeatures) {
     if (t.kind === 'fire' || CAMP_KINDS.has(t.kind) || t.menu.length === 0) continue;
     if (isForage(v, t)) {
@@ -920,7 +961,7 @@ function dockVerbs(v) {
     }
   }
   for (const vb of v.tile) {
-    if (vb.kind === 'fire' || BODY_KINDS.has(vb.kind)) continue; // sleep and wash are the Body drawer's
+    if (vb.kind === 'fire' || BODY_KINDS.has(vb.kind)) continue; // the Body drawer's
     out.push(
       verbButton(vb, {
         key: vb.kind === 'sleep' ? 'Z' : vb.kind === 'wait' ? 'W' : '',
@@ -1621,10 +1662,10 @@ function renderMake(_d, v) {
   setHtml(
     $('sideBody'),
     `${action}${detail}
+    ${builds.length ? section('Build here', `<div class="menu">${builds.map((x) => menuItem(x)).join('')}</div>`) : ''}
     ${abandons.length ? section('Unfinished', `<div class="menu">${abandons.map((x) => menuItem(x)).join('')}</div>`) : ''}
     ${can.length ? section('You can make', `<div class="menu">${can.map(row).join('')}</div>`) : ''}
-    ${list ? section(can.length ? 'Other recipes' : 'Recipes', `<div class="menu">${list}</div>`) : ''}
-    ${builds.length ? section('Build here', `<div class="menu">${builds.map((x) => menuItem(x)).join('')}</div>`) : ''}`,
+    ${list ? section(can.length ? 'Other recipes' : 'Recipes', `<div class="menu">${list}</div>`) : ''}`,
   );
 }
 
@@ -1649,7 +1690,7 @@ function renderBody(d, v) {
   setHtml(
     $('sideBody'),
     `
-    ${acts.length ? `<div class="menu">${acts.map((x) => (x.durations && !x.refused ? menuItem(x, { sub: 'choose how long', open: `time:${x.kind}` }) : menuItem(x))).join('')}</div>` : ''}
+    ${acts.length ? `<div class="menu">${acts.map((x) => menuItem(x)).join('')}</div>` : ''}
     <div class="sec">
       ${g('Vitality', 'ui/vitality', vit.vitality.pct, '#d97a6a', pct(vit.vitality.pct))}
       ${vit.vitality.details.map((d) => `<p class="note">${esc(d)}</p>`).join('')}
@@ -2293,6 +2334,8 @@ createGrid($('grid'), () => S, {
 
 // ---------------------------------------------------------------- keys
 
+const MODIFIERS = new Set(['Shift', 'Control', 'Alt', 'Meta', 'CapsLock']);
+
 document.addEventListener('keydown', (e) => {
   if (!S.view || S.loading || e.metaKey || e.ctrlKey || e.altKey) return;
   const v = S.view,
@@ -2310,6 +2353,8 @@ document.addEventListener('keydown', (e) => {
     markLog();
     return;
   }
+  const arrows = { ArrowUp: 'north', ArrowRight: 'east', ArrowDown: 'south', ArrowLeft: 'west' };
+  if (!arrows[k] && !MODIFIERS.has(k)) S.nextWalk = null;
   if (k === 'Escape' && S.drawer?.striking) {
     fireFx().skip();
     return;
@@ -2321,8 +2366,14 @@ document.addEventListener('keydown', (e) => {
     else closeDrawer();
     return;
   }
+  // An arrow pressed during a walk is kept, the last one only, for when the walk lands. A held key's repeats are
+  // not: they walk on as they come once nothing is under way, and stop with the key.
+  if (arrows[k] && S.busy && S.pressed?.kind === 'walk' && !v.combat) {
+    e.preventDefault();
+    if (!e.repeat) S.nextWalk = arrows[k];
+    return;
+  }
   if (S.busy || v.combat) return;
-  const arrows = { ArrowUp: 'north', ArrowRight: 'east', ArrowDown: 'south', ArrowLeft: 'west' };
   if (arrows[k]) {
     e.preventDefault();
     const w = walkVerb(v, arrows[k]);
@@ -2396,6 +2447,8 @@ async function doUpload() {
 /** Holds the idle clock while a game is started or loaded, its minute in flight answered first. */
 async function loading(work) {
   S.loading = true;
+  clearTimeout(walkSaveTimer); // the walk it waited on was the last game's
+  walkUnsavedAt = null;
   try {
     await S.idle;
     return await work();
@@ -2545,9 +2598,30 @@ const aGame = new Promise((r) => {
 }); // window.ui.ready: settles once there is a game to look at
 let buildId = 'unknown';
 
-/** After a verb, when nothing is under way and the run goes on: the autosave slot. A failure says nothing over the verb's result. */
-async function autosave(v) {
-  if (!v.underway?.finished || v.underway.outcome === 'refused' || v.combat || v.outcome !== 'surviving') return;
+let walkSaveTimer = 0,
+  walkUnsavedAt = null; // when the first walk since the last save landed
+/** Autosaves once the player has stood still WALK_SAVE_MS since the last walk landed, or waits as long again while
+ *  anything is under way. A tab put away saves at once, or once the walk under way lands: the page may not come back. */
+function saveWhenStill() {
+  clearTimeout(walkSaveTimer);
+  walkSaveTimer = setTimeout(() => {
+    walkSaveTimer = 0;
+    if (S.busy || S.pressing || S.idle || S.loading) saveWhenStill();
+    else autosave(S.view, true);
+  }, WALK_SAVE_MS);
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && walkSaveTimer && !S.busy && !S.pressing && !S.idle && !S.loading) autosave(S.view, true);
+});
+
+/** After a verb, when nothing is under way and the run goes on: the autosave slot. A failure says nothing over the verb's result.
+ *  A refused verb changed nothing and saves nothing, unless `walked`: the walks before it are still to save. */
+async function autosave(v, walked = false) {
+  if (!v.underway?.finished || (v.underway.outcome === 'refused' && !walked) || v.combat || v.outcome !== 'surviving')
+    return;
+  clearTimeout(walkSaveTimer); // this save writes what a walk's pending one would
+  walkSaveTimer = 0;
+  walkUnsavedAt = null;
   const meta = saveMeta(); // read now: the page takes presses again while the save is written, and a press changes S.view
   S.savedMinute = v.minute;
   try {

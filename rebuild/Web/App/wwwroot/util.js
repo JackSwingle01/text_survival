@@ -416,6 +416,26 @@ export const veilKey = (kind, key) =>
           ? 'pass'
           : 'keep';
 
+/** How long the player stands still after a walk before it is autosaved: steps in a row save once, after the last. */
+export const WALK_SAVE_MS = 1500;
+
+/** The longest walking goes unsaved while the player never stands still. */
+export const WALK_SAVE_CAP_MS = 10_000;
+
+/** Whether a walk that lands is saved now, not once the player stands still: the page may not come back from a hidden
+ *  tab, and walking without a pause would put the save off for good. */
+export const savesAtLanding = (hidden, unsavedMs) => hidden || unsavedMs >= WALK_SAVE_CAP_MS;
+
+/** Whether the arrow pressed during a walk starts when this view lands it: only after a step that arrived, with the
+ *  player alive, out of a fight and with nothing to read. An interrupted, refused or stopped walk is news, and drops it. */
+export const chainsWalk = (v) =>
+  v.outcome === 'surviving' &&
+  !v.combat &&
+  !v.receipt &&
+  v.underway?.finished === true &&
+  v.underway.kind === 'walk' &&
+  v.underway.outcome === 'finished';
+
 /** How long a verb's minutes play on screen, in ms, as the old game's Pacing paced them. */
 export function paceMs(minutes, kind) {
   if (kind === 'walk') return Math.min(1200, Math.max(500, 500 + minutes * 30));
@@ -462,13 +482,24 @@ export function cameraTarget(pos, coverPx, cellPx, view = null, marginCells = 2)
   return { x: cx + dx / cellPx, y: cy + dy / cellPx };
 }
 
+/** Where the camera means to look next, in cells, before the drag's `pan` is added: `lazyCamera` judged from where the
+ *  map is drawn, `rest + pan`, so a tile clicked in the clear moves nothing. While the map is panned the player is let
+ *  go and only the picked tile is kept clear, since a drag that put the player off screen was asked for. */
+export function pannedCamera(rest, pan, picked, pos, coverPx, cellPx, view) {
+  const panned = pan.x || pan.y,
+    aim = { x: rest.x + pan.x, y: rest.y + pan.y };
+  const next = lazyCamera(aim, [picked, panned ? null : pos].filter(Boolean), coverPx, cellPx, view);
+  return next === aim ? rest : { x: next.x - pan.x, y: next.y - pan.y };
+}
+
 /** Where the camera looks next, in cells: from `at`, where it looks now, moving only when one of `cells`, the picked tile
  *  then the player's, is partly off a `view` of CSS px or under one of `coverPx.rects`, the [left, top, right, bottom] px
  *  rects that cover the map, status strip included, and then into the clear part `coverPx`'s insets mark as far
  *  as leaves `marginCells` around each, so it settles in one move rather than nudging. It never moves back when a cover
  *  goes, so closing a drawer leaves the map where it is. Where the cells can't all be kept clear the first is; where
  *  there is too little room for the margin, the tile is centred in what is clear; and where what is clear could not
- *  show a tile with a cell of map either side, the camera stays put rather than push the player into a sliver. */
+ *  show a tile with a cell of map either side, the camera stays put rather than push the player into a sliver.
+ *  Where nothing needs moving it returns `at` itself. */
 export function lazyCamera(at, cells, coverPx, cellPx, view, marginCells = 2) {
   // The camera positions on one axis that draw the cell centred at `p` at least `margin` px inside `lo`..`hi`.
   const span = (p, lo, hi, size, margin) => {
@@ -655,10 +686,12 @@ export const DOUBLE_MS = 400,
   DOUBLE_PX = 24;
 /** Whether each press counts, in the order they come: `{ at, x, y }` for a click or tap, `{ at, key }` for a key, `at`
  *  in ms. A press that doubles the last one that counted does not count, so pressing twice does what pressing once
- *  does: the second never undoes the first, nor presses what the first brought up under the same point. */
+ *  does: the second never undoes the first, nor presses what the first brought up under the same point. An arrow key
+ *  always counts: each tap of one is a step, and two quick taps walk two. */
 export function pressGate() {
   let last = null;
   return (p) => {
+    if (p.key?.startsWith('Arrow')) return true;
     const doubled =
       last &&
       p.at - last.at < DOUBLE_MS &&

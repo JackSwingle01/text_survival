@@ -48,7 +48,7 @@
     { "resource": "BirchBranch", "abundance": 1.0, "minKg": 1.0, "maxKg": 2.0 },
     { "resource": "Stone", "abundance": 0.6, "minKg": 0.2, "maxKg": 0.5 },
     { "resource": "Roots", "abundance": 3.2, "minKg": 0.0405, "maxKg": 0.081 },
-    { "resource": "WillowBark", "abundance": 1.25, "minKg": 0.05, "maxKg": 0.25 },
+    { "resource": "WillowBark", "abundance": 0.7, "minKg": 0.05, "maxKg": 0.25 },
     { "resource": "SphagnumMoss", "abundance": 0.9, "minKg": 0.3, "maxKg": 0.9 }
   ]
  },
@@ -67,7 +67,7 @@
   "items": [
     { "resource": "Stone", "abundance": 2, "minKg": 0.25, "maxKg": 0.7 },
     { "resource": "Tinder", "abundance": 0.3, "minKg": 0.016, "maxKg": 0.064 },
-    { "resource": "Flint", "abundance": 0.55, "minKg": 0.1, "maxKg": 0.25 }
+    { "resource": "Flint", "abundance": 0.275, "minKg": 0.1, "maxKg": 0.25 }
   ]
  },
  "FrozenCreek": {

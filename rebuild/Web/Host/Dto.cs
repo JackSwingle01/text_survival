@@ -285,9 +285,12 @@ public sealed record SpawnableDto(string Id, string Label);
 /// stale once Minute passes the minute it was fetched at. Places: every unattended fire, shelter, carcass
 /// and pile, as they are now, since the truth map carries none.
 /// A band's view only: Visible, the tiles in its sight now as MapDto.Visible gives them, so the fog follows it without the map;
-/// Explored, the tiles its members have each seen, summed: when it grows the map has ground it lacks.
+/// Explored, the tiles its members have each seen, summed: when it grows the map has ground it lacks;
+/// Pile, the camp's stores as they are now.
 public sealed record ObserverViewDto(long Minute, ClockDto Clock, IReadOnlyList<ActorDto> Actors, IReadOnlyList<PlaceMarkDto> Places,
-    IReadOnlyList<ObserverLogDto> Log, IReadOnlyList<int>? Visible = null, int? Explored = null);
+    IReadOnlyList<ObserverLogDto> Log, IReadOnlyList<int>? Visible = null, int? Explored = null, PileDto? Pile = null);
+/// What the band's camp pile holds, rounded as the page shows it.
+public sealed record PileDto(double FoodKcal, double FuelKg, double WaterL);
 /// An NPC or a herd. Kind: npc or herd. Doing: its activity in words, or "deciding".
 /// State: an animal's last choice, by its activity's name. Predator: Fauna.IsPredator. ToX/ToY/CrossingPct: a crossing under way, for the page to draw it moving.
 public sealed record ActorDto(int Id, string Kind, string Icon, string Name, int X, int Y, int Count, string Doing, string? State, bool Predator,
@@ -305,7 +308,7 @@ public sealed record ActorDetailDto(int Id, string Name, string Doing, IReadOnly
 
 /// The band's view: its day, its people, the camp pile, where they can be sent, the jobs AskableJobs lets them be set, the
 /// last dusk report, and the valley live.
-public sealed record BandViewDto(string When, IReadOnlyList<MemberDto> People, double FoodKcal, double FuelKg, double WaterL, IReadOnlyList<GroundDto> Grounds,
+public sealed record BandViewDto(string When, IReadOnlyList<MemberDto> People, IReadOnlyList<GroundDto> Grounds,
     IReadOnlyList<AskableJobDto> Jobs, IReadOnlyList<string> Report, bool Over, ObserverViewDto Live);
 /// A job as the leader picks it: Id as a BandJobDto sends it back; Choices, what a build makes, sent back as its Recipe; Amount, the
 /// default asked in Unit, none for a job with no amount.

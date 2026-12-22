@@ -3,31 +3,31 @@ namespace Survival.Tune;
 /// One way a fight is set up and fought: who meets whom and how it opens, the person's weapon and
 /// condition, the policy that fights the person's side, and any fire: a strong campfire on the cell
 /// where the person starts or a lit torch in the person's hand. Named in the band spec.
-public sealed record Scenario(string Setup, string Weapon = "none", string Cond = "healthy", string Policy = "ai", string Fire = "none")
+public sealed record Scenario(string Matchup, string Weapon = "none", string Cond = "healthy", string Policy = "ai", string Fire = "none")
 {
-    public override string ToString() => $"{Setup}/{Weapon}/{Cond}/{Policy}" + (Fire == "none" ? "" : $"/{Fire}");
+    public override string ToString() => $"{Matchup}/{Weapon}/{Cond}/{Policy}" + (Fire == "none" ? "" : $"/{Fire}");
 }
 
-/// What one fight came to, from team A's side.
-public sealed record FightOutcome(string Result, bool ADied, bool BKilled, bool AFled, int Rounds)
+/// What one fight came to, from the fighter's side.
+public sealed record FightOutcome(string Result, bool FighterDied, bool FoeKilled, bool FighterFled, int Rounds)
 {
-    /// Each metric a band can name, for one fight. Team A is the person, or the hunting pack in an
-    /// animal-only fight; team B is the animal they meet.
+    /// Each metric a band can name, for one fight. The fighter is the person, or the hunting pack in an
+    /// animal-only fight; the foe is the animal they meet.
     public double Metric(string name) => name switch
     {
-        "aDies" => ADied ? 1 : 0,
-        "bKilled" => BKilled ? 1 : 0,
-        "aFled" => AFled ? 1 : 0,
-        "bFled" => Result == nameof(CombatResult.AnimalFled) ? 1 : 0,
-        // B is gone and A lived: killed or driven off.
-        "aWinsOrDrivesOff" => !ADied && (Result is nameof(CombatResult.Victory) or nameof(CombatResult.AnimalFled)) ? 1 : 0,
-        // B ran or broke off alive, and A lived.
-        "bLeaves" => !ADied && !BKilled && Result is nameof(CombatResult.AnimalFled) or nameof(CombatResult.AnimalDisengaged) ? 1 : 0,
+        "fighterDies" => FighterDied ? 1 : 0,
+        "foeKilled" => FoeKilled ? 1 : 0,
+        "fighterFled" => FighterFled ? 1 : 0,
+        "foeFled" => Result == nameof(CombatResult.AnimalFled) ? 1 : 0,
+        // The foe is gone and the fighter lived: killed or driven off.
+        "fighterWinsOrDrivesOff" => !FighterDied && (Result is nameof(CombatResult.Victory) or nameof(CombatResult.AnimalFled)) ? 1 : 0,
+        // The foe ran or broke off alive, and the fighter lived.
+        "foeLeaves" => !FighterDied && !FoeKilled && Result is nameof(CombatResult.AnimalFled) or nameof(CombatResult.AnimalDisengaged) ? 1 : 0,
         "rounds" => Rounds,
-        _ => throw new ArgumentException($"No metric '{name}' (aDies, bKilled, aFled, bFled, aWinsOrDrivesOff, bLeaves, rounds)"),
+        _ => throw new ArgumentException($"No metric '{name}' (fighterDies, foeKilled, fighterFled, foeFled, fighterWinsOrDrivesOff, foeLeaves, rounds)"),
     };
 
-    public static readonly string[] Metrics = ["aDies", "bKilled", "aFled", "bFled", "aWinsOrDrivesOff", "bLeaves", "rounds"];
+    public static readonly string[] Metrics = ["fighterDies", "foeKilled", "fighterFled", "foeFled", "fighterWinsOrDrivesOff", "foeLeaves", "rounds"];
 
     /// The ending as one letter, for the run log: V Victory, D Defeat, F Fled, A AnimalFled,
     /// X AnimalDisengaged, U Unfinished, ? none recorded.
@@ -42,9 +42,9 @@ public sealed record FightOutcome(string Result, bool ADied, bool BKilled, bool 
         ["?"] = '?',
     };
 
-    /// One fight in a few characters: ending letter, a digit that adds 1 if A died, 2 if B was
-    /// killed and 4 if A fled, a dot and the rounds. "D1.12" is a defeat in which A died, after 12 rounds.
-    public string Code() => $"{EndingCodes[Result]}{(ADied ? 1 : 0) + (BKilled ? 2 : 0) + (AFled ? 4 : 0)}.{Rounds}";
+    /// One fight in a few characters: ending letter, a digit that adds 1 if the fighter died, 2 if the foe was
+    /// killed and 4 if the fighter fled, a dot and the rounds. "D1.12" is a defeat in which the fighter died, after 12 rounds.
+    public string Code() => $"{EndingCodes[Result]}{(FighterDied ? 1 : 0) + (FoeKilled ? 2 : 0) + (FighterFled ? 4 : 0)}.{Rounds}";
 
     public static FightOutcome Parse(string code)
     {
@@ -80,7 +80,7 @@ public sealed class Fights
             .First(t => m.TerrainAt(t) == Terrain.Plain && m.CaveAt(t) == Cave.None && MapGen.Manhattan(t, m.Camp) > 30
                 && MapGen.Neighbors(t).All(nb => Map.Blocked(m, t, nb) == null));
 
-    public static readonly string[] Setups = ["hunt_caribou_resting", "hunt_caribou_grazing", "hunt_bison_resting",
+    public static readonly string[] Matchups = ["hunt_caribou_resting", "hunt_caribou_grazing", "hunt_bison_resting",
         "wolf1_ambush", "wolf1_aware", "pack3_aware", "hyena3_aware", "pack3_ambush", "pack5_aware", "pack5_ambush", "bear_close", "bear_den",
         "wolves4_vs_caribou1_noticed", "wolves4_vs_caribou1_unnoticed", "wolves4_vs_caribou3_noticed", "wolves4_vs_bison1_noticed",
         "two_people_vs_wolves4", "one_person_vs_wolves4"];
@@ -94,12 +94,12 @@ public sealed class Fights
     /// Refuses a scenario this harness cannot run, before any fight does.
     public static void Check(Scenario s)
     {
-        if (!Setups.Contains(s.Setup)) throw new ArgumentException($"{s}: no setup '{s.Setup}' ({string.Join(", ", Setups)})");
+        if (!Matchups.Contains(s.Matchup)) throw new ArgumentException($"{s}: no matchup '{s.Matchup}' ({string.Join(", ", Matchups)})");
         if (!Policies.Contains(s.Policy)) throw new ArgumentException($"{s}: no policy '{s.Policy}'");
         if (!Weapons.Contains(s.Weapon)) throw new ArgumentException($"{s}: no weapon '{s.Weapon}'");
         if (!Conds.Contains(s.Cond)) throw new ArgumentException($"{s}: no condition '{s.Cond}'");
         if (!Fires.Contains(s.Fire)) throw new ArgumentException($"{s}: no fire '{s.Fire}' ({string.Join(", ", Fires)})");
-        bool hunt = s.Setup.StartsWith("hunt_"), headless = s.Setup.Contains("wolves4");
+        bool hunt = s.Matchup.StartsWith("hunt_"), headless = s.Matchup.Contains("wolves4");
         if (hunt != s.Policy is "careful_melee" or "careful_throw" or "quick_melee" or "quick_throw")
             throw new ArgumentException($"{s}: hunts take a careful_/quick_ policy, and only hunts do");
         if (headless && s.Policy != "ai") throw new ArgumentException($"{s}: an animal or NPC-only fight is fought by the AI");
@@ -125,9 +125,9 @@ public sealed class Fights
         public FightOutcome Go()
         {
             if (c.Fire == "campfire") Campfire();
-            if (c.Setup.StartsWith("hunt_")) return Hunt();
-            if (c.Setup.StartsWith("wolves4_vs_")) return PackVsPrey();
-            if (c.Setup.EndsWith("_vs_wolves4")) return PeopleVsWolves();
+            if (c.Matchup.StartsWith("hunt_")) return Hunt();
+            if (c.Matchup.StartsWith("wolves4_vs_")) return PackVsPrey();
+            if (c.Matchup.EndsWith("_vs_wolves4")) return PeopleVsWolves();
             return PersonVsAnimal();
         }
 
@@ -137,7 +137,11 @@ public sealed class Fights
             switch (cond)
             {
                 case "healthy": break;
-                case "tired": b.SleepDebtMinutes = 43 * 60; break; // tiredness read from the debt between the species' tired onset and full hours, as the old store at 48 of 960
+                case "tired":
+                    var human = SpeciesTable.Of(Species.Human);
+                    double onset = SleepDebt.OnsetMinutes(human);
+                    b.SleepDebtMinutes = onset + (SleepDebt.FullMinutes(human) - onset) * 5 / 6; // most of the way to fully tired
+                    break;
                 case "hungry":
                     b.CaloriesKcal = 0;
                     b.FatKg = 0.06 * b.WeightKg; // hunger is read from the stores: an empty stomach's pang, fat to spare
@@ -225,10 +229,10 @@ public sealed class Fights
                 if (r.Reason != null && r.Stop != Combat.FightOver && r.Stop != StopReason.Died && w.Encounters.Contains(enc))
                     events.AddRange(Sim.Step(w, new Fight(P, CombatAction.Wait), 1).Events); // a refused action: wait instead
             }
-            if (w.Encounters.Contains(enc)) return new("Unfinished", !Body.IsAlive(w.Agent(P).Body), BKilled(enc, events), false, enc.Rounds);
+            if (w.Encounters.Contains(enc)) return new("Unfinished", !Body.IsAlive(w.Agent(P).Body), FoeKilled(enc, events), false, enc.Rounds);
             var result = events.OfType<EncounterEnded>().LastOrDefault(f => f.Agent == P)?.Result.ToString() ?? "?";
             bool dead = !Body.IsAlive(w.Agent(P).Body);
-            return new(result, dead, BKilled(enc, events), !dead && result == nameof(CombatResult.Fled), enc.Rounds);
+            return new(result, dead, FoeKilled(enc, events), !dead && result == nameof(CombatResult.Fled), enc.Rounds);
         }
 
         /// Shows the fight to the watcher, round by round, through Sim's observer.
@@ -261,7 +265,7 @@ public sealed class Fights
 
         string Name(AgentId id) => w.Agents.TryGetValue(id, out var a) ? a.Species.ToString() : species.GetValueOrDefault(id, id.ToString());
 
-        static bool BKilled(Encounter enc, List<WorldEvent> events)
+        static bool FoeKilled(Encounter enc, List<WorldEvent> events)
         {
             var b = enc.Units.Where(u => u.Team == 1).Select(u => u.Agent).ToHashSet();
             return events.OfType<Killed>().Any(k => b.Contains(k.Agent));
@@ -319,15 +323,15 @@ public sealed class Fights
         FightOutcome Hunt()
         {
             var g = ArmPlayer();
-            var species = c.Setup.Contains("bison") ? Species.Bison : Species.Caribou;
+            var species = c.Matchup.Contains("bison") ? Species.Bison : Species.Caribou;
             var herd = Agents.SpawnGroup(w, species, tile, 4);
-            foreach (var id in herd) w.Agent(id).Mind.Choice = c.Setup.Contains("grazing") ? new Eat(id, Resource.Usnea, 1, From: new LocationFeature(LocationFeatureKind.Pool, tile, 0)) : new Rest(id);
+            foreach (var id in herd) w.Agent(id).Mind.Choice = c.Matchup.Contains("grazing") ? new Eat(id, Resource.Usnea, 1, From: new LocationFeature(LocationFeatureKind.Pool, tile, 0)) : new Rest(id);
             var enc = Fauna.BeginHunt(w, P, herd[0], g);
             Observe(enc);
             return DrivePlayer(enc, HuntPolicy);
         }
 
-        static (int count, Species s, Opening o, int dist, Awareness a) AnimalSetup(string sc) => sc switch
+        static (int count, Species s, Opening o, int dist, Awareness a) AnimalMatchup(string sc) => sc switch
         {
             "wolf1_ambush" => (1, Species.Wolf, Opening.Ambush, 3, Awareness.Unaware),
             "wolf1_aware" => (1, Species.Wolf, Opening.Approach, 0, Awareness.Engaged),
@@ -346,9 +350,9 @@ public sealed class Fights
 
         FightOutcome PersonVsAnimal()
         {
-            var (count, s, o, dist, aw) = AnimalSetup(c.Setup);
+            var (count, s, o, dist, aw) = AnimalMatchup(c.Matchup);
             var herd = Agents.SpawnGroup(w, s, tile, count);
-            var animals = herd.Select(id => new Fighter(id) { BoldnessDelta = OpeningBoldness(c.Setup, s) }).ToList();
+            var animals = herd.Select(id => new Fighter(id) { BoldnessDelta = OpeningBoldness(c.Matchup, s) }).ToList();
             if (c.Policy != "ai")
             {
                 var weapon = ArmPlayer();
@@ -362,16 +366,16 @@ public sealed class Fights
             var events = new List<WorldEvent>();
             var r = Combat.ResolveHeadless(w, headless, events);
             bool dead = !Body.IsAlive(w.Agent(pid).Members[0]);
-            return new(r.ToString(), dead, BKilled(headless, events), !dead && r == CombatResult.Fled, headless.Rounds);
+            return new(r.ToString(), dead, FoeKilled(headless, events), !dead && r == CombatResult.Fled, headless.Rounds);
         }
 
         FightOutcome PackVsPrey()
         {
             var pack = Agents.SpawnGroup(w, Species.Wolf, tile, 4);
-            var preySpecies = c.Setup.Contains("bison") ? Species.Bison : Species.Caribou;
-            int preyCount = c.Setup.Contains("caribou3") ? 3 : 1;
+            var preySpecies = c.Matchup.Contains("bison") ? Species.Bison : Species.Caribou;
+            int preyCount = c.Matchup.Contains("caribou3") ? 3 : 1;
             var prey = Agents.SpawnGroup(w, preySpecies, tile, 4);
-            bool noticed = c.Setup.EndsWith("_noticed");
+            bool noticed = c.Matchup.EndsWith("_noticed");
             var enc = Combat.Create(w, [.. pack.Select(id => new Fighter(id))],
                 [.. prey.Take(preyCount).Select(id => new Fighter(id))], tile,
                 noticed ? 15 : 5, Awareness.Engaged, noticed ? Awareness.Alert : Awareness.Unaware);
@@ -379,12 +383,12 @@ public sealed class Fights
             Observe(enc);
             var r = Combat.ResolveHeadless(w, enc, events);
             bool wolfDied = events.OfType<Killed>().Any(k => pack.Contains(k.Agent));
-            return new(r.ToString(), wolfDied, BKilled(enc, events), r == CombatResult.Fled, enc.Rounds);
+            return new(r.ToString(), wolfDied, FoeKilled(enc, events), r == CombatResult.Fled, enc.Rounds);
         }
 
         FightOutcome PeopleVsWolves()
         {
-            int people = c.Setup.StartsWith("two") ? 2 : 1;
+            int people = c.Matchup.StartsWith("two") ? 2 : 1;
             var ids = new List<Fighter>();
             for (int i = 0; i < people; i++) { var pid = Person(out var g); ids.Add(new Fighter(pid) { Weapon = g }); }
             var pack = Agents.SpawnGroup(w, Species.Wolf, tile, 4);
@@ -394,7 +398,7 @@ public sealed class Fights
             Observe(enc);
             var r = Combat.ResolveHeadless(w, enc, events);
             bool dead = events.OfType<Died>().Any();
-            return new(r.ToString(), dead, BKilled(enc, events), r == CombatResult.Fled, enc.Rounds);
+            return new(r.ToString(), dead, FoeKilled(enc, events), r == CombatResult.Fled, enc.Rounds);
         }
     }
 }

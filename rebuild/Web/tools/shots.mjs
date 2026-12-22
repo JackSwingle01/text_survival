@@ -13,6 +13,9 @@
 //                                                   camera and, with --twice, what a double press does
 //   node shots.mjs <wwwroot> --idle                 the idle clock: a minute a second, still under the Save drawer
 //                                                   only, a press starts at once and once, no layout shift, a predator stops it
+//   node shots.mjs <wwwroot> --walk-keys            arrow keys: one pressed during a step walks when it lands, a quick
+//                                                   second tap walks again, steps in a row autosave once, after the last, and
+//                                                   walking on, or a tab hidden during a step, still saves
 //   node shots.mjs <wwwroot> --band-follow [--phone]   the band page: someone followed across tiles, the column's boxes still
 //   node shots.mjs <wwwroot> --band-menu [--phone]     the band page's tile menu: three people's panels; at dusk a pile shut,
 //                                                   pressed open, and still open once the night has run on
@@ -345,8 +348,10 @@ const STATES = {
     steps: [
       page.run(`v.kind === 'walk' && v.dir === 'east'`),
       page.idle,
-      page.run(`v.make?.recipe === 'make_camp'`),
+      `(() => { const b = [...document.querySelectorAll('.dock .verb[data-verb]')].find(b => b.textContent.includes('Make camp'));
+    if (!b) throw new Error('no Make camp in the dock'); b.click(); return true; })()`,
       page.idle,
+      `(() => { if (!window.ui.S.view.place.camp) throw new Error('the dock made no camp'); return true; })()`,
     ],
   },
   made: {
@@ -1106,6 +1111,124 @@ async function keyPress(cdp, key, code) {
   await cdp.send('Input.dispatchKeyEvent', { type: 'keyUp', key, code });
 }
 
+/** Installed once the page is ready: each walk the page starts and lands, and each save it asks for, when. */
+const WALK_WATCH = `(() => {
+  const w = window.__walks = { starts: [], lands: [], saves: [] };
+  const c = window.ui.client, act = c.act.bind(c), save = c.save.bind(c);
+  c.act = (a) => {
+    const vb = a.verb != null && window.ui.allVerbs().find((x) => x.id === a.verb);
+    if (vb?.kind === 'walk') w.starts.push({ t: performance.now(), dir: vb.dir });
+    return act(a).then((v) => {
+      if (v.underway?.kind === 'walk' && v.underway.finished) w.lands.push(performance.now());
+      return v;
+    });
+  };
+  c.save = () => (w.saves.push(performance.now()), save());
+  return true;
+})()`;
+const ARROW = { east: 'ArrowRight', west: 'ArrowLeft' };
+/** Waits until the page has started `n` walks and the last is under way. */
+async function walking(cdp, n) {
+  for (let i = 0; i < 200; i++) {
+    if (await cdp.evaluate(`window.__walks.starts.length >= ${n} && window.ui.S.busy`)) return;
+    await sleep(25);
+  }
+  throw new Error(`walk ${n} never started`);
+}
+
+/** Arrow-key walking, played by real key events on ?idle=off: a press during a step walks when it lands, a second tap
+ *  within the double-press window walks again, and five steps in a row write one autosave, after the last. */
+async function walkKeysCheck(cdp) {
+  const problems = [],
+    fresh = async () => {
+      await goto(cdp, `${url}?seed=${seed}`);
+      await cdp.evaluate(WALK_WATCH);
+    },
+    walks = () => cdp.evaluate(`window.__walks`);
+  await size(cdp, 1280, 860);
+  // 1. Two presses during one step: the second walks once the first lands, and the third, pressed with it, is the one kept.
+  await fresh();
+  await keyPress(cdp, 'ArrowRight', 'ArrowRight');
+  await walking(cdp, 1);
+  await keyPress(cdp, 'ArrowRight', 'ArrowRight');
+  await keyPress(cdp, 'ArrowLeft', 'ArrowLeft');
+  await cdp.evaluate(page.idle);
+  let w = await walks();
+  console.log(`  two presses during a step: walked ${w.starts.map((s) => s.dir).join(', ')}`);
+  if (w.starts.map((s) => s.dir).join() !== 'east,west')
+    problems.push(
+      `two presses during a step walked ${w.starts.map((s) => s.dir).join(', ') || 'nothing'}, not east then west`,
+    );
+  else if (w.starts[1].t < w.lands[0]) problems.push('the second walk started before the first landed');
+  // 2. A tap, release and tap of the same arrow, 150 ms apart, inside the double-press window: two steps.
+  await fresh();
+  await keyPress(cdp, 'ArrowRight', 'ArrowRight');
+  await sleep(150);
+  await keyPress(cdp, 'ArrowRight', 'ArrowRight');
+  await cdp.evaluate(page.idle);
+  w = await walks();
+  console.log(`  a double tap: walked ${w.starts.map((s) => s.dir).join(', ')}`);
+  if (w.starts.length !== 2)
+    problems.push(`a tap, release and tap within 400 ms walked ${w.starts.length} steps, not 2`);
+  // 3. Escape after the press drops it: one step.
+  await fresh();
+  await keyPress(cdp, 'ArrowRight', 'ArrowRight');
+  await walking(cdp, 1);
+  await keyPress(cdp, 'ArrowLeft', 'ArrowLeft');
+  await keyPress(cdp, 'Escape', 'Escape');
+  await cdp.evaluate(page.idle);
+  w = await walks();
+  console.log(`  a press, then Escape, during a step: walked ${w.starts.map((s) => s.dir).join(', ')}`);
+  if (w.starts.length !== 1) problems.push(`Escape after a press during a step still walked ${w.starts.length} steps`);
+  // 4. Five steps in a row, each pressed during the last: one autosave, once the player has stood still.
+  await fresh();
+  const dirs = ['east', 'west', 'east', 'west', 'east'];
+  for (const [i, d] of dirs.entries()) {
+    if (i) await walking(cdp, i);
+    await keyPress(cdp, ARROW[d], ARROW[d]);
+  }
+  await cdp.evaluate(page.idle);
+  await sleep(2500);
+  w = await walks();
+  const last = w.lands.at(-1);
+  console.log(
+    `  five steps in a row: ${w.starts.length} walks, ${w.saves.length} saves, the save ${w.saves.length ? Math.round(w.saves[0] - last) : '-'} ms after the last landed`,
+  );
+  if (w.starts.length !== 5) problems.push(`five chained presses walked ${w.starts.length} steps`);
+  if (w.saves.length !== 1 || !(w.saves[0] > last))
+    problems.push(`five steps in a row wrote ${w.saves.length} autosaves, not one after the last`);
+  // 5. Walking on without a pause: saved while still walking, not only once it stops.
+  await fresh();
+  for (let i = 0; i < 40 && !(await walks()).saves.length; i++) {
+    const d = i % 2 ? 'west' : 'east';
+    if (i) await walking(cdp, i);
+    await keyPress(cdp, ARROW[d], ARROW[d]);
+  }
+  w = await walks();
+  console.log(`  walking on: ${w.lands.length} steps landed before the first save`);
+  if (!w.saves.length) problems.push('walking on without a pause never autosaved');
+  await cdp.evaluate(page.idle);
+  // 6. The tab put away during a step, when no frame is drawn: the step lands and is saved.
+  await fresh();
+  await keyPress(cdp, 'ArrowRight', 'ArrowRight');
+  await walking(cdp, 1);
+  await cdp.evaluate(`(() => {
+    window.requestAnimationFrame = () => 0;
+    Object.defineProperty(document, 'hidden', { configurable: true, get: () => true });
+    document.dispatchEvent(new Event('visibilitychange'));
+    return true;
+  })()`);
+  await sleep(4000);
+  w = await walks();
+  console.log(`  hidden during a step: ${w.lands.length} landed, ${w.saves.length} saves`);
+  if (w.lands.length !== 1 || w.saves.length !== 1)
+    problems.push(
+      `a tab hidden during a step landed ${w.lands.length} walks and wrote ${w.saves.length} autosaves, not one of each`,
+    );
+  for (const p of problems) console.error(`  ${p}`);
+  return problems;
+}
+
 /** The issue's acceptance, played on the page with idling on. Returns what failed, in words. */
 async function idleCheck(cdp) {
   const problems = [];
@@ -1204,10 +1327,10 @@ const X = '#sideHead .xbtn';
 /** The everyday moves, by scenario. A step is [label, ...moves]. A move: ['tile', n] taps the tile n east of the player
  *  or west where east is shut, never north, whose tile lies under its own trip card; n = 0 the player's own; ['press', sel, text?]
  *  the first shown element `sel` finds whose text matches `text`; 'press?' the same, skipped where there is none;
- *  ['grid'] taps the fight grid; ['tip', sel] hovers it and ['untip'] puts the tip away; ['key', k]; ['drag', dx, dy] drags
+ *  ['spot', n] taps the tile n east of the one at the map's middle; ['grid'] taps the fight grid; ['tip', sel] hovers it and ['untip'] puts the tip away; ['key', k]; ['drag', dx, dy] drags
  *  the map; ['zoom', ±1] steps its zoom; ['pause', ms]; ['set', js] a page setting that is
  *  not play; ['until', js] waits until it holds; ['timed'] marks a step ended by a stop the wall clock times. Step names
- *  differ within a scene. A scene's `scenario` is the one it loads, if not its name; `desktop: true` scenes need a keyboard. */
+ *  differ within a scene. A scene's `scenario` is the one it loads, if not its name, null for none; `desktop: true` scenes need a keyboard. */
 const SCENES = [
   {
     scene: 'start',
@@ -1270,6 +1393,12 @@ const SCENES = [
       ['close Forage', ['press', X]],
       ['wait', ['press', '.dock .verb', 'Wait']],
       ['close the drawer', ['press?', X]],
+      [
+        'open Sleep from the dock',
+        ['press', '.dock .verb[data-open="time:sleep"]', 'Sleep'],
+        ['until', `document.querySelector('#sideBody [data-run-mins]')`],
+      ],
+      ['close Sleep', ['press', X]],
       ['choose how long to hunt', ['press', '.dock .verb', 'Hunt small game']],
       ['choose a length', ['press?', '#sideBody [data-mins]']],
       ['hunt', ['press', '#sideBody [data-run-mins]']],
@@ -1287,13 +1416,31 @@ const SCENES = [
       ['see what you know of the tile beside', ['tile', 1], ['press', '#tcard [data-act="tileinfo"]']],
       ['close what you know', ['press', X]],
       ['walk to the tile beside', ['tile', 1], ['press', '#tcard .act', 'Go']],
+      ['make camp from the dock', ['press', '.dock .verb', 'Make camp']],
+      ['close the camp made', ['press', X]],
       ['open Make to build', ['press', '[data-open="make"]']],
-      ['build', ['press', '#sideBody [data-verb]:not([disabled])', 'Build a|Pitch the|Make camp']],
+      ['build', ['press?', '#sideBody [data-verb]:not([disabled])', 'Build a|Pitch the']],
       ['close the build', ['press?', X]],
       ['drag the map', ['drag', -150, 60]],
       ['zoom in', ['zoom', 1]],
       ['zoom out', ['zoom', -1]],
       ['sit still', ['pause', 5000]],
+    ],
+  },
+  {
+    // A tile picked on a dragged map leaves the camera where it is, and putting it away does too; one under the drawer
+    // moves it only enough to clear it. On the desktop the middle of the map lies under the tile sheet, so only the
+    // first tap, beside the player, is in the clear there.
+    scene: 'pan',
+    scenario: null,
+    steps: [
+      ['drag the player toward the edge', ['drag', -150, 60]],
+      ['tap a tile left of the middle', ['spot', -3]],
+      ['put its card away', ['press?', '#tcard [data-act="closetrip"]'], ['press?', X]],
+      ['tap a tile right of the middle', ['spot', 1]],
+      ['close its sheet', ['press', X]],
+      ['tap a tile further right', ['spot', 3]],
+      ['close that sheet', ['press', X]],
     ],
   },
   {
@@ -1314,6 +1461,8 @@ const SCENES = [
       ['X closes it', ['key', 'x']],
       ['F opens the fire', ['key', 'f']],
       ['Escape closes the fire', ['key', 'Escape']],
+      ['Sleep in the dock names Z in its tip', ['tip', '.dock .verb[data-open="time:sleep"]']],
+      ['put the tip away', ['untip']],
       ['Z chooses a sleep', ['key', 'z']],
       ['Escape closes that', ['key', 'Escape']],
       ['G opens Forage', ['key', 'g']],
@@ -1400,13 +1549,12 @@ const SCENES = [
       ['melt snow', ['press?', '#firepop [data-verb]', 'Melt']],
       ['stop the melting', ['press?', '#firepop [data-verb]', '[Ss]top']],
       ['close the fire', ['press', '#firepop [data-act="close"]']],
-      ['open Body', ['press', '[data-open="body"]']],
-      ['open Sleep', ['press', '[data-open="time:sleep"]']],
+      ['open Sleep', ['press', '.dock [data-open="time:sleep"]']],
       // What changed while you slept or washed is a dialog over the panel of what is under way: answered first, then the panel put away.
       ['sleep', ['press', '#sideBody [data-run-mins]']],
       ['see what changed', ['press?', '#veil [data-act="continue"]']],
       ['close the sleep', ['press?', X]],
-      ['open Body again', ['press', '[data-open="body"]']],
+      ['open Body', ['press', '[data-open="body"]']],
       ['wash', ['press?', '#sideBody [data-verb]', 'Wash']],
       ['see what changed after', ['press?', '#veil [data-act="continue"]']],
       ['close the wash', ['press?', X]],
@@ -1438,6 +1586,12 @@ const TILE = (
   n,
 ) => `(() => { const v = window.ui.S.view, open = d => v.walk.find(w => !w.refused && w.dir === d), w = open('east') ?? open('west');
   const d = w ? { east: 1, west: -1 }[w.dir] : 0, a = window.ui.map.screenOf(v.place.x + d * ${n}, v.place.y), m = document.getElementById('world').getBoundingClientRect();
+  return [m.left + a.x + a.size / 2, m.top + a.y + a.size / 2]; })()`;
+/** The middle of the tile n east of the one drawn at the map's middle, wherever the player is. */
+const SPOT = (
+  n,
+) => `(() => { const m = document.getElementById('world').getBoundingClientRect(), o = window.ui.map.screenOf(0, 0);
+  const x = Math.floor((m.width / 2 - o.x) / o.size) + ${n}, y = Math.floor((m.height / 2 - o.y) / o.size), a = window.ui.map.screenOf(x, y);
   return [m.left + a.x + a.size / 2, m.top + a.y + a.size / 2]; })()`;
 /** What the page offers now, as unpressed() counts it and RECORDER names a press: each verb kind not refused, each drawer
  *  a button opens, each other control shown and enabled, a tap,
@@ -1488,6 +1642,7 @@ async function press(cdp, x, y, touch, twice = false) {
 async function move(cdp, m, touch, twice = false) {
   const [kind, a, b] = m;
   if (kind === 'tile') return press(cdp, ...(await cdp.evaluate(TILE(a))), touch, twice);
+  if (kind === 'spot') return press(cdp, ...(await cdp.evaluate(SPOT(a))), touch, twice);
   if (kind === 'press' || kind === 'press?') {
     const at = await cdp.evaluate(findAt(a, b));
     if (!at) {
@@ -1635,7 +1790,7 @@ async function steady(cdp) {
     for (const sc of SCENES.filter((s) => !(s.desktop && touch) && (!scene || s.scene === scene))) {
       const load = async () => {
         await size(cdp, w, h, touch);
-        const scenario = sc.scenario ?? (sc.scene === 'start' || sc.scene === 'keys' ? null : sc.scene);
+        const scenario = 'scenario' in sc ? sc.scenario : sc.scene === 'start' || sc.scene === 'keys' ? null : sc.scene;
         await goto(cdp, `${url}?seed=${seed}${scenario ? `&scenario=${scenario}` : ''}`);
       };
       const quiet = async () => {
@@ -1689,7 +1844,12 @@ async function steady(cdp) {
       // not, the scene is played again once up to it, so the steps after it start where they did.
       if (twice) {
         const played = sc.steps.filter(([l]) => after[l]),
-          pressing = (moves) => moves.some(([k]) => ['tile', 'press', 'press?', 'key', 'grid'].includes(k));
+          pressing = (moves) =>
+            moves.some(
+              ([k, a]) =>
+                ['tile', 'spot', 'press', 'press?', 'key', 'grid'].includes(k) &&
+                !(k === 'key' && a.startsWith('Arrow')),
+            ); // two taps of an arrow walk two steps
         const replay = async (upTo) => {
           await load();
           for (const [l, ...moves] of played.slice(0, upTo)) {
@@ -1958,6 +2118,10 @@ try {
   if (args.includes('--idle')) {
     console.log('the idle clock');
     if ((await idleCheck(cdp)).length) failed = true;
+  }
+  if (args.includes('--walk-keys')) {
+    console.log('arrow-key walking');
+    if ((await walkKeysCheck(cdp)).length) failed = true;
   }
   if (args.includes('--steady')) {
     console.log('steadiness');

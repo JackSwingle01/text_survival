@@ -29,7 +29,7 @@ generation.
 
 Sides are named from the scenario, and
 endings read from the first side's point of view. Each
-ending keeps one colour everywhere. The names are derived from the setup in the log's header; a scenario that
+ending keeps one colour everywhere. The names are derived from the matchup in the log's header; a scenario that
 carries `sides: { a: { name, the, obj, subj, you }, b: {...} }` in the header uses those instead.
 
 `tools/layout-check.mjs` holds the page to this. It measures every region, then picks a scenario, picks a
@@ -73,10 +73,10 @@ Line 1, the header:
   "seeds": { "runSeed", "generationSeed": rule, "fightSeed": rule, "mapSeed", "fightsPerScenario" },
   "populations": [ { "id": "combat", "search": "cmaes", "size",
                      "parameters": [ { "name", "paths", "min", "max", "log", "integer", "start" } ] } ],
-  "scenarios": { name: { "setup", "weapon", "cond", "policy", "watchable",
+  "scenarios": { name: { "matchup", "weapon", "cond", "policy", "watchable",
                          "bands": [ { "name", "kind": "band"|"penalty", "metric", "min", "max", "scale", "weight", "scored" } ] } },
   "orders": [ { "name", "metric", "scenarios", "scored" } ],
-  "metrics": [ "aDies", "bKilled", "aFled", "bFled", "aWinsOrDrivesOff", "bLeaves", "rounds" ],
+  "metrics": [ "fighterDies", "foeKilled", "fighterFled", "foeFled", "fighterWinsOrDrivesOff", "foeLeaves", "rounds" ],
   "endings": { "V": "Victory", "D": "Defeat", "F": "Fled", "A": "AnimalFled", "X": "AnimalDisengaged", "U": "Unfinished", "?": "?" },
   "specs": { "bands": <band spec as given>, "params": <parameter spec as given> } }
 ```
@@ -99,7 +99,7 @@ Every later line, one generation:
 ```
 
 A fight code is the ending letter, a flags digit, a dot and the rounds:
-`D1.12` is a defeat in which A died, after 12 rounds. Fitness is what CMA-ES saw: band distance plus the
+`D1.12` is a defeat in which the fighter died, after 12 rounds. Fitness is what CMA-ES saw: band distance plus the
 penalty for leaving the unit box.
 
 The shape is a search's, not CMA-ES's. A training run with one policy per species writes one population per

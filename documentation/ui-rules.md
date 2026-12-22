@@ -1,4 +1,4 @@
-Last modified: 2026-12-13
+Last modified: 2026-12-22
 
 # UI Rules
 
@@ -62,7 +62,8 @@ the floor, not the rule above.
 **A lazy camera (a dead zone).** The camera moves only when the player's own tile, or the tile they
 picked, would otherwise be covered or leave the screen, and then only as far as it must. It never
 re-centres for its own sake, and it never jumps: every move eases. A walk is the one exception: the
-camera follows the walker, gliding with it a frame at a time.
+camera follows the walker, gliding with it a frame at a time. Once the player drags the map off
+themselves it is theirs: the camera lets the player go and keeps only the picked tile clear, until they move.
 
 **One action, one motion (the controls and the camera).** Movement draws the eye before the player chooses to
 look, so every motion of the page the player did not ask for spends their attention. An action may start one
@@ -107,12 +108,14 @@ press never undoes the first, nor presses what the first brought up. The harder 
 back, the longer its control waits before it accepts input. Starting a new game over a run in progress
 is the hardest to take back, so its confirm button waits the longest. A second press within 400 ms and 24 px of the
 last (or the same key again) is that press doubled: one gate ahead of every handler drops it (`pressGate`, util.js),
-so no handler guards itself.
+so no handler guards itself. An arrow key is the one exception: each tap of it is a step, so two quick taps walk
+two, and an arrow pressed while a step plays is kept, the last one only, to walk when that step lands. Any other key
+or press drops it.
 
 `rebuild/Web/tools/shots.mjs --steady` checks these rules on every screen it knows: the desktop, the desktop at
 double zoom, a tablet and two phones, each upright and on its side, at every step
 of a scripted run through the game's actions by real input. Each step fails if the main boxes change,
-if the page's layout shift goes over the web's standard, if the camera moves while the player was in
+if the page's layout shift goes over the web's standard, if the camera moves while the player, or on a dragged map the picked tile, was in
 view without it, or if the control it presses is covered where it would be pressed. With `--twice`,
 each step is played again with every press doubled, and fails if that leaves the page differently
 from a single press. The run also fails on any action the page offered that no step pressed, so a new

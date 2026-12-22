@@ -2,10 +2,10 @@ using System.Text.Json.Serialization;
 
 namespace Survival;
 
-/// Each goal a mind holds at its priority: the body's stats, its camp's own stores, its kit, the march, and the one goal asked of it.
+/// Each goal a mind holds at its priority: the body's stats, its camp's own stores, its upkeep, the march, and the one goal asked of it.
 /// Worst is of the body's stats alone.
 public readonly record struct GoalPriorities(StatPriorities Stats, Priority WaterStore = Priority.None, Priority FoodStore = Priority.None,
-    Priority FuelStore = Priority.None, Priority Kit = Priority.None, Priority March = Priority.None, Goal? Asked = null, Priority AskedPriority = Priority.None)
+    Priority FuelStore = Priority.None, Priority Upkeep = Priority.None, Priority March = Priority.None, Goal? Asked = null, Priority AskedPriority = Priority.None)
 {
     public Priority this[Goal goal] => goal.Asked ? (goal == Asked ? AskedPriority : Priority.None) : goal.Kind switch
     {
@@ -17,9 +17,9 @@ public readonly record struct GoalPriorities(StatPriorities Stats, Priority Wate
             StoreKind.Fuel => FuelStore,
             StoreKind.Materials or null => Priority.None,
         },
-        GoalKind.Kit => Kit,
+        GoalKind.Upkeep => Upkeep,
         GoalKind.March => March,
-        GoalKind.Make or GoalKind.Explore => Priority.None,
+        GoalKind.Make or GoalKind.Explore or GoalKind.Kit => Priority.None,
     };
 
     /// Every goal held, in the ladder's order of kinds; an asked goal after the person's own of its kind.
@@ -40,13 +40,13 @@ public readonly record struct GoalPriorities(StatPriorities Stats, Priority Wate
                         yield return Goal.FoodStore;
                         yield return Goal.FuelStore;
                         break;
-                    case GoalKind.Kit:
-                        yield return Goal.Kit;
+                    case GoalKind.Upkeep:
+                        yield return Goal.Upkeep;
                         break;
                     case GoalKind.March:
                         yield return Goal.March;
                         break;
-                    case GoalKind.Make or GoalKind.Explore:
+                    case GoalKind.Make or GoalKind.Explore or GoalKind.Kit:
                         break;
                 }
                 if (Asked is { } asked && asked.Kind == kind) yield return asked;

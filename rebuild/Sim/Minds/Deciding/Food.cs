@@ -7,6 +7,8 @@ internal sealed partial class Deciding
     /// Hunger at which a grazer starts grazing with nothing due, and down to which it goes on once begun.
     const double StartsEatingHunger = 0.5, StopsEatingHunger = 0.2;
 
+    const double SatedHunger = 0.1;
+
     /// A hungry pack's food is people first, then what lies here and carrion. At Want, hands eat a meal at camp when the body has room for
     /// one, else stock the camp: food gathered away is brought home; a grazer grazes above its hunger line. At Need, food to hand, else where
     /// it lies, a trip for what its raw food falls short of a meal, or that raw food taken to a fire; a mouth that finds none waits on, living on its state.
@@ -146,7 +148,7 @@ internal sealed partial class Deciding
     const int WaitStepMinutes = 45;
 
     /// Nothing to eat nor roam to: a wait in force for a while, so it is not weighed again each minute.
-    Next WaitOn() => LieUpOrWait() with { ForecastMinutes = WaitStepMinutes, Steps = [new PlanStep(StepVerb.Wait, Here, WorkMinutes: WaitStepMinutes)] };
+    Next WaitOn() => Waiting() with { ForecastMinutes = WaitStepMinutes, Steps = [new PlanStep(StepVerb.Wait, Here, WorkMinutes: WaitStepMinutes)] };
 
     /// Its kin's food trip beside it joined; a herd's follower eats here or leaves the weighing to its lead; else the
     /// planner's choice of where food lies, or a roam for a meat-eater nothing it senses keeps.

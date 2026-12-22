@@ -65,7 +65,7 @@ defines each.
 - **Saves** store enums by name, so reordering can't corrupt saves, and
   `WhereThingsGoTests.SavedEnums_AreWrittenByName` holds it.
   Every saved polymorphic type is registered, and `WhereThingsGoTests.EverySavedPolymorphicType_IsRegistered` holds it.
-- **Comments say why only.** History goes in commits and decision records. `Architecture/CommentHygieneTests.cs` enforces it; how to write them is in `principles-code.md`,
+- **Comments say why only.** History goes in commits and decision records. `./run lint` enforces it, through `.github/scripts/comment_hygiene.py`; how to write them is in `principles-code.md`,
   "Self-documenting".
 - **One type to a file, named for it.** Related types share a folder, not a file. Enums and records
   with no body may stay beside the type they serve; a partial type's parts may live in topic files.
@@ -128,7 +128,7 @@ that print and never gate, and `Fixtures` for data files.
 | **Tutorial** | A once-per-game line, kept in the save so it never repeats | Teaches once; never a refusal, a status or narration. | The day-1 line about gathering fuel before dark | Not enforced yet | The saved field's row; follow `documentation/save-format.md` and regenerate the fixture |
 | **Saved field** | The owning system's state on `World` in `Sim/Core/World.cs`, or kind-specific state on the agent's `Mind` | Save only what the seed and the clock can't give back. Refer by id. Derived caches are `internal` and unsaved. Follow `documentation/save-format.md`: regenerate the fixture and commit it with the change. | `World.Trails`, owned by Tracks | `SaveTests.TheSampleSave_LoadsAndSavesAgain_ByteForByte`; `ABusyWorld_HasNoObjectReachableTwice`; `SavedState_ReferencesNoEntityByObject`; `WhereThingsGoTests.EverySavedPolymorphicType_IsRegistered`, `SavedEnums_AreWrittenByName` and `OwnedWorldState_IsWrittenOnlyByItsOwner` | `Sim.Tests/Fixtures/sample-save.json` |
 | **Tunable number** | One number: a named constant with units in the owning system's C#. A table, or a number we have decided to tune: content data | Name units and use the suffixes in `principles-code.md`. Moving a number to data is what makes it reachable by the tuner, `Tools/Tune`, through content overrides. | `Work.DrinkMinutes` | `ContentOverrideTests` | Today also: per-species and per-weather tables in C#, see those rows |
-| **Test** | `Sim.Tests/<System>Tests.cs`; properties and conservation in `Sim.Tests/Verification/`; architecture rules in `ArchitectureTests.cs` and `Architecture/` | A fixed bug gets a regression test named for the behaviour, not a comment. Tag a test of 5 s or more `Slow`. Checks are chosen with the `mp:verification` skill. | `FireDeterrenceTests.cs` | `CommentHygieneTests` | A new activity goes into `ActionGen` so the action-sequence properties drive it |
+| **Test** | `Sim.Tests/<System>Tests.cs`; properties and conservation in `Sim.Tests/Verification/`; architecture rules in `ArchitectureTests.cs` and `Architecture/` | A fixed bug gets a regression test named for the behaviour, not a comment. Tag a test of 5 s or more `Slow`. Checks are chosen with the `mp:verification` skill. | `FireDeterrenceTests.cs` | `ArchitectureTests` | A new activity goes into `ActionGen` so the action-sequence properties drive it |
 
 ### Notes
 
@@ -306,8 +306,8 @@ flowchart TD
 
 An agent's plan and the ladder that chooses its goal, as the review 2026-12-12 decide-special-cases designs them: the
 target, not today's code. Every agent the Sim chooses for, person or animal, has run one plan loop since #880, and its
-detours one mechanism since #977. Company is a goal on the ladder since #978, the job since #979, and since #980 the
-kit, the in-hand detour, asking, making camp, coming for people and carrion are each a goal's or a detour's. Since
+detours one mechanism since #977. Company is a goal on the ladder since #978, the job since #979, and since #980
+upkeep, the in-hand detour, asking, making camp, coming for people and carrion are each a goal's or a detour's. Since
 #981 one stage, `Deciding.InForce`, walks and works the plan in force, and only an interrupt ends it before the
 ladder: `Minds.Decide` is the detour check, the plan in force, then the ladder.
 
@@ -331,8 +331,8 @@ followed setting out, is news, `GoalPriorities.JobRisenSince`: it stops what the
 `Minds.Worsened`, and is read on the walk as well as at the step. The jobs anyone can ask, with their units and default amounts, are one
 list, `AskableJobs`, read by "would you...?", the band's leader and the CLI. A camp's water, food and fuel are stores of
 their own, two-line, read from its pile alone, by `Deciding.StoreWanted` in `Deciding/Ranking.cs`. The ladder's later
-shape, an idle tier below Want and camp moves, is planned, not built, in the spec 2026-12-13 decide-loop-goals; each
-stage that builds a part of it brings this section and the diagrams below up to what it built.
+shape, camp moves, is planned, not built, in the spec 2026-12-13 decide-loop-goals; the stage that builds it brings
+this section and the diagrams below up to what it built.
 
 Each planner answers "no known source" itself, inside its own source listing and never as a branch in the ladder: food,
 water, fuel and medicine explore, `Deciding.LookFor`; company, `Deciding.NoneMadeOut`, goes to where it last saw one of
@@ -348,9 +348,16 @@ agent remembers, round the threats it knows of. Every explore reads one frontier
 Critical and Need go strictly by the ladder. At the first Want, the **Want pick**, `Deciding.WantPick`, takes the job
 asked, when it has a step; else it draws one of the
 Wants left on the agent's own stream, `World.Rng("want", id)`, each as likely as its goal's fixed weight in
-`Priorities.WantWeight`, which weighs water, food and the camp's water, food and fuel stores at 2, the kit at 0.5 and every other goal at 1, and plans it; a Want with no step drops out and the
+`Priorities.WantWeight`, which weighs water, food and the camp's water, food and fuel stores at 2, upkeep at 0.5 and every other goal at 1, and plans it; a Want with no step drops out and the
 draw is made again from the rest. A plan being
 remade on its own news is tried before the draw, and a plan drawn holds, so the draw comes only when no plan is in force.
+
+Below Want is the **idle tier**, `Deciding.Idle` in `Deciding/Idle.cs`, read only when no Want has a step. Out of the
+agent's active hours, `Fauna.ActiveNow`, it sleeps, by the rest planner, and nothing else. In its hours it draws
+unweighted, on `World.Rng("idle", id)`, among the items past their line. The items and their lines live in
+`Deciding/Idle.cs`. Each is a one-step plan for its goal at `Priority.None`, done once, so any goal at a priority
+displaces it, its own goal included. With none applying, it waits on no plan. Lighting and tending the night's fire is
+the night sleep's, through the rest planner.
 
 ```mermaid
 flowchart TD
@@ -368,7 +375,7 @@ flowchart TD
     InForce -->|"yes, at its step,<br/>or a quick check speaks"| Interrupt{"An interrupt?"}
     Interrupt -->|no| Work["Walk to the head step's target,<br/>or do its verb there"]
     Interrupt -->|"a worse priority, a job over an own Want, the time limit,<br/>the goal met, news on the look"| Ladder
-    InForce -->|no| Ladder["The ladder: rank the goals,<br/>take the top one with a step at Critical or Need,<br/>at Want the job asked, else the Want pick's draw"]
+    InForce -->|no| Ladder["The ladder: rank the goals,<br/>take the top one with a step at Critical or Need,<br/>at Want the job asked, else the Want pick's draw;<br/>none, the idle tier: asleep out of its hours,<br/>else an unweighted draw of what applies, or a wait"]
     Ladder --> Make["Make the plan: its steps from that goal's planner,<br/>at least one; work where it stands is one Work step here"]
     Make --> Work
     Work -->|done test passes| Tick["Tick off the step"]
@@ -384,13 +391,14 @@ The ladder it chooses from:
 
 ```mermaid
 flowchart LR
-    Rank["Rank every goal by its priority:<br/>each stat's, the stores, the kit, the march<br/>and the job asked; Critical, then Need, then Want"] --> Ties["Ties at Critical and Need in the ladder's order;<br/>at Want the job asked first,<br/>then the Want pick's draw, by weight"]
+    Rank["Rank every goal by its priority:<br/>each stat's, the stores, upkeep, the march<br/>and the job asked; Critical, then Need, then Want"] --> Ties["Ties at Critical and Need in the ladder's order;<br/>at Want the job asked first,<br/>then the Want pick's draw, by weight"]
     Ties --> Health["Health"] --> Warmth["Warmth:<br/>making camp first<br/>with none in reach tonight;<br/>fuel for tonight only"] --> Water["Water"] --> Rest["Rest"] --> Food["Food:<br/>None once sated:<br/>fat at its target, the stomach fed"]
     Food --> Company["Company:<br/>drained apart from its kind by cohesion,<br/>filled by the root of what it thinks of each there,<br/>planned as every stat, never Critical;<br/>people beside it Talk;<br/>none made out: where it last saw one,<br/>then outward; remembering none, skipped"]
     Company --> Dirty["Dirty:<br/>never above Want"]
     Dirty --> Store["The stores, water, food and fuel, and materials asked:<br/>a Want below the lower line, held to the top-up line once seen to;<br/>the pile alone counts"]
     Store --> Make["Make: a recipe asked, or the racks fed"] --> Explore["Explore:<br/>a leg to the nearest frontier back by dusk<br/>and before hunger or thirst,<br/>met at the new tiles asked"]
-    Explore --> Kit["Kit:<br/>a dull blade sharpened,<br/>never above Want, weight 0.5"] --> March["The march:<br/>Critical with kin ahead"]
+    Explore --> Upkeep["Upkeep:<br/>a dull blade sharpened,<br/>never above Want, weight 0.5"] --> March["The march:<br/>Critical with kin ahead"]
+    March --> Idle["The idle tier, no Want with a step:<br/>asleep out of its hours;<br/>else one item drawn unweighted; else wait"]
     Job["A job: a goal of any of these kinds<br/>another asked, at Want,<br/>before the person's own Wants;<br/>held until met, then let go"] -.-> Store
 ```
 
@@ -399,8 +407,6 @@ Where today's code differs from the target, each with the code and the review's 
 - **Making room is a detour only at a source step.** Where a planner acts on the spot with no step, as a trip's
   first leaf here, water, fuel or tinder taken in hand and `Deciding.StockCamp` do, and at a `TopUp` step, the
   pack makes room inline, `Deciding.MakeRoom` in `Deciding/Gathering.cs`. C29.
-- **Camp chores with no goal.** With nothing ranked to do, hands keep camp going, `Deciding.KeepCampGoing` in
-  `Deciding/Gathering.cs`: topping up, going home, unloading, tending the fire at night, washing. C16.
 - **A second company pull in the planner.** `Planner.Choose` still multiplies the cost of every source with no kin
   beside it by one plus cohesion, a pull older than the Company goal: taken out, herds spread, measured in the #980 log.
 - **Packmates drawn into a hunt.** The lead's hunt takes in each of its side with food due and no fear,

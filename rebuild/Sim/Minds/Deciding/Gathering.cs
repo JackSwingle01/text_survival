@@ -324,29 +324,4 @@ internal sealed partial class Deciding
         Via.Hunt => Offer<HuntSmallGame>(),
         _ => throw new ArgumentOutOfRangeException(nameof(leaf), leaf.Via, "A pick-up is taken off the pile (Take)"),
     };
-
-    /// Hunger above which a mouth eats what lies on its tile with nothing due.
-    const double SatedHunger = 0.1;
-
-    /// What it does when nothing is wanted: a mouth eats what lies here while it has room; hands keep the camp going through
-    /// the night, washing before they sleep; else it idles.
-    Next NothingWanted() => EatenHere() ?? (Hands ? KeepCampGoing() : null) ?? LieUpOrWait();
-
-    Next? KeepCampGoing()
-    {
-        if (!AtFireSite) return (AtCamp ? null : TopUp()) ?? Home() ?? WashBeforeIdling();
-        if (AtCamp && StopMelting() is { } stop) return stop;
-        if (AtCamp && (Unload(WaterStock) ?? Unload(FoodStock)) is { } unload) return unload;
-        if (Weather.IsDarkOut(world, world.Minute))
-        {
-            if (LightOrTend(HoursToDaylight()) is { } fire) return fire;
-            if (WashBeforeIdling() is { } nightWash) return nightWash;
-            if (SleepHere() is { } sleep) return sleep;
-        }
-        return WashBeforeIdling();
-    }
-
-    /// Up in its hours; out of them asleep where it is warm enough, else lying up (Fauna.ActiveNow). A body that cannot move
-    /// (knocked out, its legs gone) lies still.
-    Next LieUpOrWait() => !CanMove ? RestHere() : Fauna.ActiveNow(world, agent.Species) ? new(WaitHere, StintMinutes, StintMinutes) : SleepHere() ?? RestHere();
 }

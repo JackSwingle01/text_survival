@@ -11,6 +11,7 @@ import {
   walkedSoFar,
   cameraTarget,
   lazyCamera,
+  pannedCamera,
   clearOf,
   gridFit,
   oddsWhy,
@@ -49,6 +50,9 @@ import {
   img,
   KIND_ICON,
   pressGate,
+  chainsWalk,
+  savesAtLanding,
+  WALK_SAVE_CAP_MS,
   DOUBLE_MS,
   DOUBLE_PX,
   vitalLevel,
@@ -339,6 +343,33 @@ test('a lazy camera stays put where what is clear could not show a tile with the
     x: 10.5,
     y: 20.5,
   });
+});
+
+// A 1400 × 800 px map with a 400 px drawer on the right, panned 20 cells east of where the camera rests: drawn at x 30.5.
+const WIDE = { w: 1400, h: 800 },
+  DRAWER = { top: 0, right: 400, bottom: 0 },
+  REST = { x: 10.5, y: 20.5 },
+  PAN = { x: 20, y: 0 };
+
+test('a panned camera stays put when the tile picked is drawn in the clear, though the player is off screen', () => {
+  // One cell right of the middle, as drawn: 724 px, well left of the drawer. Judged from REST it would be 960 px off.
+  assert.deepEqual(pannedCamera(REST, PAN, { x: 31, y: 20 }, ME, DRAWER, 48, WIDE), REST);
+  // The picked tile put away: nothing to keep clear, so it stays too.
+  assert.deepEqual(pannedCamera(REST, PAN, null, ME, DRAWER, 48, WIDE), REST);
+});
+
+test('a panned camera moves only enough to clear a picked tile from under the drawer', () => {
+  // Its middle drawn at 1084 px; two cells short of the drawer at 1000 is 904, so it moves 180 px, 3.75 cells.
+  assert.deepEqual(pannedCamera(REST, PAN, { x: 38, y: 20 }, ME, DRAWER, 48, WIDE), { x: 14.25, y: 20.5 });
+});
+
+test('with no pan the camera is the lazy camera, keeping the player in view as well', () => {
+  const none = { x: 0, y: 0 };
+  for (const picked of [null, { x: 11, y: 20 }, { x: 25, y: 20 }])
+    assert.deepEqual(
+      pannedCamera(REST, none, picked, ME, DRAWER, 48, WIDE),
+      lazyCamera(REST, [picked, ME].filter(Boolean), DRAWER, 48, WIDE),
+    );
 });
 
 test('a cover on the left keeps the player right of it', () => {
@@ -1079,6 +1110,43 @@ test('a press that doubles the last one, at the same point or of the same key, d
     true,
     "a click after a key, at the last click's point",
   );
+});
+
+test('an arrow key always counts, so two quick taps walk two steps, and it does not stand in for the last press (#1131)', () => {
+  const counts = pressGate();
+  assert.equal(counts({ at: 0, key: 'ArrowRight' }), true);
+  assert.equal(counts({ at: 150, key: 'ArrowRight' }), true, 'a tap, release and tap within DOUBLE_MS');
+  assert.equal(counts({ at: 200, key: 'x' }), true);
+  assert.equal(counts({ at: 250, key: 'ArrowLeft' }), true);
+  assert.equal(counts({ at: 300, key: 'x' }), false, 'the arrow between does not let a doubled key through');
+});
+
+test('a walk hands on the arrow pressed during it only when it arrived, alive, out of a fight, with nothing to read (#1131)', () => {
+  const landed = {
+    outcome: 'surviving',
+    combat: null,
+    receipt: null,
+    underway: { kind: 'walk', finished: true, outcome: 'finished' },
+  };
+  assert.equal(chainsWalk(landed), true);
+  for (const outcome of ['interrupted', 'refused', 'stopped'])
+    assert.equal(chainsWalk({ ...landed, underway: { ...landed.underway, outcome } }), false, outcome);
+  assert.equal(chainsWalk({ ...landed, combat: { actions: [] } }), false, 'a fight');
+  assert.equal(chainsWalk({ ...landed, outcome: 'died' }), false, 'a death');
+  assert.equal(chainsWalk({ ...landed, receipt: { lines: [] } }), false, 'a receipt to read');
+  assert.equal(
+    chainsWalk({ ...landed, underway: { ...landed.underway, kind: 'sleep' } }),
+    false,
+    'the host handed over a sleep',
+  );
+  assert.equal(chainsWalk({ ...landed, underway: { ...landed.underway, finished: false } }), false, 'still under way');
+});
+
+test('a walk is saved as it lands in a hidden tab, or once walking has gone unsaved for the cap (#1131)', () => {
+  assert.equal(savesAtLanding(false, 0), false);
+  assert.equal(savesAtLanding(false, WALK_SAVE_CAP_MS - 1), false);
+  assert.equal(savesAtLanding(false, WALK_SAVE_CAP_MS), true, 'walking without a pause');
+  assert.equal(savesAtLanding(true, 0), true, 'a tab put away');
 });
 
 test('an injury flashes once when it lands, stays marked until the body is seen, and a run starts with old news (#773)', () => {

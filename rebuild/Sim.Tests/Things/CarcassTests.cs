@@ -119,6 +119,18 @@ public class CarcassTests
     }
 
     [Fact]
+    public void EveryKindASpeciesCarcassGives_IsAmongThosePossible()
+    {
+        var possible = CarcassYields.Possible(Enum.GetValues<Species>().Select(s => SpeciesTable.Of(s).SpecialYieldsKg?.Keys ?? [])).ToHashSet();
+        foreach (var species in Enum.GetValues<Species>())
+        {
+            var special = SpeciesTable.Of(species).SpecialYieldsKg;
+            var carcass = Carcasses.Create(TestWorlds.Bare(17), new TileId(1, 1), species.ToString(), SpeciesTable.Average(species), 0, special: special);
+            Assert.Subset(possible, carcass.Remaining.Keys.ToHashSet());
+        }
+    }
+
+    [Fact]
     public void ModesAndPartialSessions_MatchOld()
     {
         var (_, quick) = Make("Caribou");

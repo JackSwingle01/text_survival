@@ -4,8 +4,8 @@ using Survival.Tests.Verification;
 using Xunit.Abstractions;
 using static TestKit;
 
-/// The NPC washes (#266): a Want above half Dirty, drawn by the Want pick among its Wants, and a wash
-/// before it idles when dirty at all.
+/// The NPC washes (#266): a Want above half Dirty, drawn by the Want pick among its Wants; a little dirty, the idle
+/// tier's wash (IdleTierTests).
 /// Each world is hand-built, with no animals.
 public class NpcWashTests(ITestOutputHelper output)
 {
@@ -90,28 +90,18 @@ public class NpcWashTests(ITestOutputHelper output)
         Assert.Equal(WashedIn.Snow, washed.In);
     }
 
-    [Fact]
-    public void ALittleDirty_NothingToDo_WashesBeforeIdling_WhereItCan()
-    {
-        var (w, npc) = Calm();
-        SnowAtCamp(w, npc);
-        Dirty(npc, 0.3);
-        var (a, _) = Minds.Decide(w, npc, []);
-        Assert.IsType<Wash>(a);
-        Assert.Null(MindOf(npc).Plan);
-    }
-
+    /// A little dirty, past the idle tier's line, where it cannot wash here: the idle wash makes no trip, so it waits.
     [Fact]
     public void ALittleDirty_NothingToDo_WhereItCannotWash_ItIdlesAndMakesNoTrip()
     {
-        var (w, npc) = Calm();
+        var (w, npc) = IdleTierTests.NothingApplies();
         var snow = EastOfCamp(w, 2);
         TestKit.SnowOn(w, snow);
         Memories.Glance(w, npc);
         Dirty(npc, 0.3);
         var (a, _) = Minds.Decide(w, npc, []);
         output.WriteLine($"{a}; plan {MindOf(npc).Plan}");
-        Assert.True(a is Rest or Wait, $"idles: {a}"); // up in its hours (Wait), lying up out of them
+        Assert.IsType<Wait>(a);
         Assert.Null(MindOf(npc).Plan);
     }
 
