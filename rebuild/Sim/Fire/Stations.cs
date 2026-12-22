@@ -204,7 +204,6 @@ public static class Stations
     {
         double donePct = t.DonePct, workFactor = t.WorkFactor ?? 1;
         var water = Wetness.WaterOf(t.Put, t.Input);
-        bool wets = Items.Resources[t.Input].GetsWet;
         if (r.Station != StationKind.Rack) throw new ArgumentException($"{r.Id} is not worked on a rack", nameof(r));
         var shelter = Shelters.CoverNow(world, tile, stationary: true);
         FireState? pit = null;
@@ -223,7 +222,7 @@ public static class Stations
             if (!burning && rate <= 0) return null;
             // The minute's work reads the wet the last minute's step left; this minute's step then dries it.
             bool tooWet = Wetness.TooWetToWork(water.WetLevel);
-            if (wets) water = Wetness.ItemNext(water, here, 1, t.Input, t.InputKg);
+            water = Wetness.ItemNext(water, here, 1, t.Input, t.InputKg);
             if (!tooWet && Advance(ref donePct, rate / workFactor, r)) return minute;
         }
     }

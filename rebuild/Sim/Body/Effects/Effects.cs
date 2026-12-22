@@ -19,8 +19,8 @@ public enum EffectHolder { Body, Item }
 public readonly record struct HeldEffect(EffectKind Kind, double Severity, bool RequiresTreatment, double? MinutesLeft = null);
 
 /// A thing's growing effect in a step: how fast it grows for what the thing is (items.json spoilingRateFactor), against
-/// its row's curve and the air's band. One that is not yet held starts from nothing.
-public readonly record struct EffectGrowth(EffectKind Kind, double RateFactor);
+/// its row's curve and the air's band, or in AirF, where it feels another air. One that is not yet held starts from nothing.
+public readonly record struct EffectGrowth(EffectKind Kind, double RateFactor, double? AirF = null);
 
 public static class Effects
 {
@@ -61,7 +61,7 @@ public static class Effects
                 if (severity > 0 && !(left <= 0)) next.Add(e with { Severity = severity, MinutesLeft = left });
             }
             foreach (var g in growths)
-                if (DefOf(defs, g.Kind).Freezing is { } freezing) Freeze(next, g, FreezingPerMinute(freezing, airF, g.RateFactor), minutes);
+                if (DefOf(defs, g.Kind).Freezing is { } freezing) Freeze(next, g, FreezingPerMinute(freezing, g.AirF ?? airF, g.RateFactor), minutes);
                 else Grow(defs, next, g with { RateFactor = g.RateFactor * HeldShare(defs, effects, g, growths, airF, minutes) }, airF, minutes);
         }
         else next.AddRange(effects);
@@ -101,7 +101,7 @@ public static class Effects
         double now = Severity(effects, kind);
         foreach (var g in growths)
             if (g.Kind == kind && DefOf(defs, kind).Freezing is { } freezing)
-                return MeanOnLine(now, FreezingPerMinute(freezing, airF, g.RateFactor), minutes);
+                return MeanOnLine(now, FreezingPerMinute(freezing, g.AirF ?? airF, g.RateFactor), minutes);
         return now;
     }
 

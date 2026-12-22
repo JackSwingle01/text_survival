@@ -52,9 +52,8 @@ public static class Wetness
 
     public static ItemWater ItemNext(ItemWater water, StandingExposure e, int minutes, Resource r, double kg)
     {
-        double wet = ItemNext(water.WetLevel, e, minutes, PaceFactor(r, kg), water.FrozenLevel);
-        double perMinute = Survival.Effects.FreezingPerMinute(ItemEffects.Freezing, e.HeatedAirF, ItemEffects.FreezingRate(kg, e.InsulationLevel) / Math.Max(water.WetLevel, ItemEffects.Freezing.FromWetLevel));
-        return ItemWater.Of(wet, water.FrozenLevel + perMinute * minutes);
+        double wet = Items.Resources[r].SoaksUpPerKg > 0 ? ItemNext(water.WetLevel, e, minutes, PaceFactor(r, kg), water.FrozenLevel) : 0;
+        return ItemWater.Of(r, wet, water.FrozenLevel + ItemEffects.FreezingPerMinute(r, kg, water.WetLevel, e) * minutes);
     }
 
     public static HeldEffect[]? Effects(ItemWater water) => ItemEffects.EffectsOrNull(
@@ -93,4 +92,4 @@ public static class Wetness
     public static double CatchFactor(double wet) => 1 - Def.FuelCatchLostSoakedPct * wet;
 }
 
-public sealed record WetDef(double TinderLightsBelowLevel, double WorkedBelowLevel, double FuelHeatLostSoakedPct, double FuelCatchLostSoakedPct);
+public sealed record WetDef(double TinderLightsBelowLevel, double WorkedBelowLevel, double HeartDryBelowLevel, double FuelHeatLostSoakedPct, double FuelCatchLostSoakedPct);

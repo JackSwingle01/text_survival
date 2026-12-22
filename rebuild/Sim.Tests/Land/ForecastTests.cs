@@ -134,17 +134,17 @@ public class ForecastTests
     public void AddFuel_RefusesAPieceItHasNoRoomFor_WithTheRoomItNeeds()
     {
         var w = At();
-        Give(w, (Resource.BirchBranch, 5), (Resource.Stick, 0.05), (Resource.Peat, 1));
-        var pit = w.Fires[PitWith(w, Resource.BirchBranch, Fire.MaxFuelKg(PitType.Open) - 0.1)];
+        Give(w, (Resource.BirchBranch, 5), (Resource.Stick, 0.1), (Resource.Peat, 1));
+        var pit = w.Fires[PitWith(w, Resource.BirchBranch, Fire.MaxFuelKg(PitType.Open) - 0.15)];
         // A log goes on whole or not at all: a nearly full fire refuses it, naming the room a log needs.
         var refused = Sim.Refusal(w, new AddFuel(P, Resource.BirchBranch, 1));
         Assert.Equal("the fire has no room for a whole birch branch", refused?.Reason);
         var room = Assert.IsType<MissingState>(refused!.Missing);
         Assert.Equal((Lack.FireRoomKg, Items.LightestKg(Items.Pack(w, P), Resource.BirchBranch)), (room.Lack, room.Need));
-        Assert.Equal(0.1, room.Have!.Value, 6);
+        Assert.Equal(0.15, room.Have!.Value, 6);
         Assert.Equal("the fire has no room for a whole turf of peat", Sim.Refusal(w, new AddFuel(P, Resource.Peat, 1))?.Reason);
-        Assert.Null(Sim.Refusal(w, new AddFuel(P, Resource.Stick, 0.05))); // a small stick that fits
-        Assert.Equal(Fire.MaxFuelKg(PitType.Open) - 0.1, Fire.TotalKg(pit), 9);
+        Assert.Null(Sim.Refusal(w, new AddFuel(P, Resource.Stick, 0.1))); // a small stick that fits
+        Assert.Equal(Fire.MaxFuelKg(PitType.Open) - 0.15, Fire.TotalKg(pit), 9);
     }
 
     // ---- Work: darkness ----

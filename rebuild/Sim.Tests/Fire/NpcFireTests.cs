@@ -151,11 +151,65 @@ public class NpcFireTests(ITestOutputHelper output)
     public void Warmth_ForTheTinderTheForecastNames()
     {
         var (w, npc) = Alone(-10);
+        TakeItsBlades(npc);
         TestKit.Give(MindOf(npc).Pack, Resource.Stick, 3);
         TestKit.Give(MindOf(npc).Pack, Resource.Water, 2);
         var at = RememberedPileEast(w, npc, Resource.Tinder, 1);
         npc.Body.CoreTempF = 96.0;
         StepsToward(w, npc, at, Resource.Tinder, ForecastAtCamp(w, npc, 1), Goal.Warmth);
+    }
+
+    static void TakeItsBlades(Agent npc) =>
+        MindOf(npc).Pack.Gear.RemoveAll(g => Items.GearKinds[g.Kind].Capabilities.Contains(Capability.Cutting));
+
+    /// Cold at camp with a blade and sticks and no tinder: it shaves some and lights its fire, and goes nowhere for it.
+    [Fact]
+    public void WithABladeAndADampStick_ItShavesItsTinder_AndLightsTheFire()
+    {
+        var (w, npc) = Alone(-10);
+        NoForageNear(w, npc.Tile);
+        var pack = MindOf(npc).Pack;
+        pack.Gear.Add(Items.Make("flint_knife"));
+        Items.AddKg(pack, Resource.Stick, 3, [new HeldEffect(EffectKind.Wet, 0.35, false)]);
+        TestKit.Give(pack, Resource.Water, 2);
+        npc.Body.CoreTempF = 96.0;
+        var (a, _) = DecideAfterPacking(w, npc);
+        Assert.Equal("shaved_tinder", Assert.IsType<Make>(a).Recipe);
+        var events = Sim.Advance(w, 90);
+        Assert.Contains(events, e => e is FireLit lit && lit.By == npc.Id);
+    }
+
+    /// Thirsty and not cold, with snow about: the fire that melts it wants tinder as much as one for warmth does.
+    [Fact]
+    public void ThirstyByDay_ItShavesTinderForAFireToMeltSnowOn()
+    {
+        var (w, npc) = Alone(-10);
+        NoForageNear(w, npc.Tile);
+        TestKit.EditGround(w, npc.Tile, (g, sub) => new Ground.Column(g, sub).AddSnow(0.3 / Ground.FreshSnowDepthM(1)));
+        var pack = MindOf(npc).Pack;
+        pack.Gear.Add(Items.Make("flint_knife"));
+        Items.AddKg(pack, Resource.Stick, 3, [new HeldEffect(EffectKind.Wet, 0.35, false)]);
+        npc.Body.HydrationMl = 0.15 * Body.MaxHydrationMl;
+        var (a, _) = DecideAfterPacking(w, npc);
+        Assert.Equal("shaved_tinder", Assert.IsType<Make>(a).Recipe);
+        Assert.Equal(Goal.Water, MindOf(npc).Plan?.Goal);
+    }
+
+    /// Away from camp by night, the blade it carries and the sticks it remembers there make a fire at camp worth going back for.
+    [Fact]
+    public void TheSticksOnTheCampPile_CountAsTinderFromAfar()
+    {
+        var (w, npc) = Alone(-10);
+        Nightfall(w);
+        var camp = Map.Of(w).Camp;
+        NoForageNear(w, camp);
+        MindOf(npc).Pack.Gear.Add(Items.Make("flint_knife"));
+        TestKit.Give(Items.PileAt(w, camp), Resource.Stick, 5);
+        TestKit.Give(Items.PileAt(w, camp), Resource.BirchBranch, 40);
+        Memories.Receipt(w, npc, camp);
+        npc.Tile = new TileId(camp.X + 1, camp.Y);
+        var events = Sim.Advance(w, 120);
+        Assert.Contains(events, e => e is FireLit lit && lit.By == npc.Id && lit.Tile == camp);
     }
 
     /// Warm, by night, with too few sticks for the night: the forecast names more, and it goes for them.
@@ -314,6 +368,7 @@ public class NpcFireTests(ITestOutputHelper output)
     public void SoakedTinderOnTheCampPile_IsLackedFromAfar_AsAtCamp()
     {
         var (w, npc) = Alone(-10);
+        TakeItsBlades(npc);
         Nightfall(w);
         var camp = Map.Of(w).Camp;
         NoForageNear(w, camp);
@@ -341,6 +396,7 @@ public class NpcFireTests(ITestOutputHelper output)
     public void AForageStintHeavierThanTheRoom_IsPlannedForItsTinder(bool moss)
     {
         var (w, npc) = Alone(-10);
+        TakeItsBlades(npc);
         var camp = Map.Of(w).Camp;
         NoForageNear(w, camp);
         var forageAt = new TileId(camp.X - 3, camp.Y);

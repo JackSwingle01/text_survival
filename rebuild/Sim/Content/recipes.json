@@ -12,12 +12,13 @@
 //     that speed the work when carried (optional), each by fasterFactor (optional, 1.5 if not given);
 //   requires: what the place must have to start and to go on (Light, Fire, Frost, Shelter, Dry,
 //     NoShelter, MoundPit: a mound fire pit here, Trees: a standing tree here); Tent is a tent carried, checked to start, and the tent goes into the work;
-//     DryMaterials, what it takes is dry enough to work (effects.json Wet workedBelow), checked to start;
+//     DryMaterials, what it takes is dry enough to work (effects.json Wet workedBelow), and DryHeart, not wet to its heart
+//     (heartDryBelow), each checked to start;
 //   minutes: the work for someone whole, warm and dry; frozenGroundFactor (optional, placed results): how many times
 //     slower in ground frozen through, in proportion to the share of its water frozen;
 //   result: { "gear": kind } for one piece, weighing what items.json says, never more than its lightest possible
 //     inputs; { "resource": r, "count": n, "sharePct": s } for n pieces of a discrete r, together s of the actual
-//     weight that went in (less what an outcome wastes), each in r's range; { "resource": r, "g": n } for a
+//     weight that went in (less what an outcome wastes), each in r's range, or with no count as many as that weight comes in; { "resource": r, "g": n } for a
 //     continuous r, or { "resource": r, "sharePct": s } for s of the actual weight that went in; or, placed on the tile,
 //     { "shelter": ShelterKind, "shelterName": its name } (the tent carried, if it needs one), with "replaces": a ShelterKind
 //     whose built shelter it takes down when it goes up, its pieces given back whole, or
@@ -112,6 +113,11 @@
   "inputs": [ { "of": "Flint", "count": 1 }, { "of": "Pyrite", "count": 1 } ], "tools": [], "requires": [], "minutes": 5,
   "result": { "gear": "fire_striker" },
   "outcomes": ["fail:waste_material:Flint:1=.05"] },
+ // The wet outside goes to waste and the heart is shaved fine: a dry handful or three out of a damp stick, by feel.
+ "shaved_tinder": { "name": "Shaved tinder", "category": "FireStarting",
+  "inputs": [ { "of": "Stick", "count": 1 } ], "tools": ["Cutting"], "requires": ["DryHeart"], "minutes": 15,
+  "result": { "resource": "Tinder", "sharePct": 0.4 },
+  "outcomes": [] },
  // Tinder worked through with a little pine resin, by feel: the surest catch (fire.json).
  "resin_tinder": { "name": "Resin tinder", "category": "FireStarting",
   "inputs": [ { "of": "Tinder", "count": 1 }, { "of": "PineResin", "g": 10 } ], "tools": [], "requires": [], "minutes": 5,

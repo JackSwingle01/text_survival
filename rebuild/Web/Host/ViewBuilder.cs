@@ -157,7 +157,7 @@ sealed class ViewBuilder(World world, int gen, AgentId? who = null)
         var materials = r.Materials.Select((m, i) => offPile[i] ? $"{Making.Words(m)} (pile)" : Making.Words(m))
             .Concat(r.Items.Select(Names.GearWords)).ToList();
         string result = r.Result.Repair is { } repair && mk.Target is { } kind ? $"{Names.Gear(kind)}, {Names.Pct(repair.RestoresPct)} of its wear made good"
-            : r.Result.Gear is { } g ? Names.Gear(g) : r.Result.Resource is { } res ? (Items.IsDiscrete(res) || r.Result.Kg > 0 ? Names.Amount(res, r.Result.Kg, r.Result.Count) : Names.Of(res)) : r.Name;
+            : r.Result.Gear is { } g ? Names.Gear(g) : r.Result.Resource is { } res ? (r.Result.Count > 0 || r.Result.Kg > 0 ? Names.Amount(res, r.Result.Kg, r.Result.Count) : Names.Of(res)) : r.Name;
         return new MakeDto(r.Id, Making.Label(r, mk.Target), Names.Of(r.Category), r.Minutes, materials,
             [.. r.Tools.Select(t => Names.Of(t))], [.. r.Requires.Select(q => Names.Of(q))], result,
             odds?.PlainPct ?? 1,

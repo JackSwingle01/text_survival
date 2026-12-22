@@ -68,7 +68,7 @@ public class FrozenWaterTests
         var camp = Map.Of(w).Camp;
         var found = Enumerable.Range(0, 8).Select(day => { w.Minute = 150 * 1440 + day * 1440; return Ground.FoundWater(w, camp, Resource.Stick, 0.3); }).ToList();
         Assert.Contains(found, f => f.FrozenLevel == 1);
-        Assert.All(found, f => Assert.True(f.FrozenLevel == 0 || f.WetLevel >= ItemEffects.Freezing.FromWetLevel, $"{f}"));
+        Assert.All(found, f => Assert.True(f.FrozenLevel == 0 || ItemEffects.Freezes(Resource.Stick, f.WetLevel), $"{f}"));
     }
 
     [Fact]

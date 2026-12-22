@@ -36,11 +36,15 @@ internal sealed partial class Deciding
         double shortHours = Math.Max(hoursWanted - RememberedLeftAt(site) - forecast.Hours, 1.0 / 60);
         bool burnsMeanwhile = lit && Weather.IsDarkOut(world, world.Minute);
         var reqs = new List<Req>();
+        double shavingMinutes = 0;
         foreach (var need in forecast.Missing)
             switch (need.Kind)
             {
                 case FireNeedKind.Starter or FireNeedKind.Tinder when lit: break;
                 case FireNeedKind.Starter: return Impossible(site, "a fire starter");
+                case FireNeedKind.Tinder when ShavesAt(site, need):
+                    shavingMinutes = ShavingFor(need)!.Minutes;
+                    break;
                 case FireNeedKind.Tinder:
                     double odds = Math.Max(LeastStrikePct, Starter is ToolType tool ? Fire.StartOdds(world, agent, tool, Fire.TinderToStrike(pack)).TotalPct : 0);
                     reqs.Add(NeedReq(need, need.Kg * Math.Clamp(StrikesPerFire / odds, MinStrikes, MaxStrikes), 0));
@@ -56,7 +60,9 @@ internal sealed partial class Deciding
             if (!onPile && refused.Missing is MissingResource m) reqs.Add(Of(m));
         }
         if (!lit && forecast.Strike == null && forecast.Missing.Count == 0) return Impossible(site, "room to strike a fire");
-        return Build(site, reqs);
+        var plan = Build(site, reqs);
+        plan.ForecastMinutes += shavingMinutes;
+        return plan;
     }
 
     (StartFire Act, Refusal? Refused)? StrikeHere(FireForecast forecast) =>
@@ -89,6 +95,7 @@ internal sealed partial class Deciding
     Next? AtFire(Tree plan, Priority priority)
     {
         if (Here != plan.Site) return null;
+        if (ShaveTinder(HoursWanted(priority)) is { } shave) return shave;
         bool wanted = Cold || Weather.IsDarkOut(world, world.Minute);
         if (wanted && Light(HoursWanted(priority)) is { } light) return light;
         if (wanted && Tend(HoursWanted(priority)) is { } tend) return tend;
@@ -96,7 +103,26 @@ internal sealed partial class Deciding
         return plan.Leaves.FirstOrDefault(l => l.Tile == Here && l.Via == Via.PickUp) is { } makings ? Do(makings, plan.Wants) : null;
     }
 
-    Next? Light(double hoursWanted) => AtFireSite ? Strike(hoursWanted) : null;
+    /// The recipe that makes a missing tinder from something else, which a blade and a stick give.
+    static Recipe? ShavingFor(FireNeed tinder) => Recipes.All.FirstOrDefault(r =>
+        r.Result.Resource is Resource made && tinder.AnyOf.Contains(made) && r.Materials.All(m => !m.AnyOf.Any(tinder.AnyOf.Contains)));
+
+    /// Whether it can make the tinder a site lacks once there: from afar, by its blade and the wood it carries or remembers there.
+    bool ShavesAt(TileId site, FireNeed tinder)
+    {
+        if (ShavingFor(tinder) is not { } r) return false;
+        if (site == Here) return Allowed<Make>(m => MakesIt(m, r.Id)) != null;
+        var place = memory.Place(world, site);
+        return r.Tools.All(t => Capabilities.Of(pack).HasFlag(t)) && r.Materials.All(m => m.AnyOf.Any(x => Items.PiecesOf(pack, x).Any(p => Wetness.WaterOf(p).WetLevel < Wetness.Def.HeartDryBelowLevel)
+            || place?.Pile?.GetValueOrDefault(x) > DustKg && (place.PileWet?.GetValueOrDefault(x) ?? 0) < Wetness.Def.HeartDryBelowLevel));
+    }
+
+    Next? ShaveTinder(double hoursWanted) =>
+        !LitHere && ForecastAt(Here, hoursWanted).Missing is var missing && missing.All(n => n.Kind != FireNeedKind.Starter)
+            && missing.FirstOrDefault(n => n.Kind == FireNeedKind.Tinder) is { } need && ShavingFor(need) is { } r && Allowed<Make>(m => MakesIt(m, r.Id)) is { } make
+            ? new(make, Verbs.UntilDoneMinutes, r.Minutes) : null;
+
+    Next? Light(double hoursWanted) => AtFireSite ? ShaveTinder(hoursWanted) ?? Strike(hoursWanted) : null;
 
     /// No fire lit here: struck when the forecast lacks nothing, or, cold, gives any hours; tinder on the pile taken first.
     Next? Strike(double hoursWanted)
