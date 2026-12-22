@@ -661,10 +661,11 @@ function renderStatus() {
     food: 'var(--fire-orange)',
     water: 'var(--water-blue)',
     rest: 'var(--energy-yellow)',
-    company: 'var(--company-violet)',
     vitality: 'var(--health-green)',
   };
+  // Company hardly bears on survival: it is the Body drawer's, and the Lonely chip says when it costs.
   const bars = v.vitals
+    .filter((x) => x.stat !== 'company')
     .map(
       (x) => `<div class="vbar ${vitalLevel(x)} ${FINE(x.stat, x.pct)}" ${vitalTip(x)}>
       ${img(VITAL[x.stat][1])}<span class="vtrack" style="--c:${color[x.stat]}"><i style="width:${Math.round(x.pct * 100)}%"></i></span>${trendMark(x.stat)}</div>`,
@@ -695,7 +696,6 @@ const VITAL_BAR = {
   food: ['food', 'restaurant'],
   water: ['water', 'water_drop'],
   rest: ['energy', 'bolt'],
-  company: ['company', 'groups'],
 };
 const panel = (glyph, title, body, cls = '') =>
   `<div class="panel ${cls}"><div class="panel__header">${sym(glyph)}${esc(title)}</div>${body}</div>`;
@@ -761,7 +761,7 @@ function renderPanels() {
     ${panel(
       'favorite',
       'Survival',
-      `${['vitality', 'food', 'water', 'rest', 'company'].map((k) => statBar(VITAL_BAR[k][0], VITAL_BAR[k][1], vit[k].pct, vitalTip(vit[k]), vitalLevel(vit[k]), FINE(k, vit[k].pct), trendMark(k))).join('')}
+      `${['vitality', 'food', 'water', 'rest'].map((k) => statBar(VITAL_BAR[k][0], VITAL_BAR[k][1], vit[k].pct, vitalTip(vit[k]), vitalLevel(vit[k]), FINE(k, vit[k].pct), trendMark(k))).join('')}
       ${v.alerts.map((a) => `<button class="effect-item alert-line ${a.kind === 'danger' ? 'danger' : 'warning'}" data-open="body" ${tip(a.text, a.lines)}>${img(a.icon)}<span>${esc(a.text)}</span></button>`).join('')}`,
       'survival-section',
     )}
