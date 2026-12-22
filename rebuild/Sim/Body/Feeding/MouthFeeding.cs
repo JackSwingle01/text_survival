@@ -23,7 +23,7 @@ internal sealed class MouthFeeding : IFeeding
             // Eaten out, taken away or shut since it began: a meal of several minutes ends where a new one would be refused.
             if (!Fauna.FeedMinute(world, agent, from, events)) return StopReason.Done;
         }
-        else if (d.Activity is Drink && Fauna.WaterHere(world, agent) is { } water) Work.DrinkFrom(agent.Body, water);
+        else if (d.Activity is Drink && Fauna.WaterHere(world, agent) is { } water) Work.DrinkFrom(agent.Body, agent.Species, water);
         return null;
     }
 

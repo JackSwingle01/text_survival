@@ -495,15 +495,15 @@ public static partial class Body
 
     static readonly InjuryHealing Healing = Content.Tables.InjuryHealing;
 
-    /// A damaged gut absorbs half as much at worst. What the store cannot hold is laid down as fat:
+    /// A damaged gut absorbs half as much at worst. What the store cannot hold is laid down:
     /// every kilocalorie absorbed is either in the store or on the body.
-    public static void Eat(BodyState body, double kcal)
+    public static void Eat(BodyState body, Species species, double kcal)
     {
         double absorbed = kcal * (0.5 + 0.5 * TissueReads.Digestion(body));
         double stored = body.CaloriesKcal + absorbed;
         double capacity = CaloriesCapacityKcal(body);
         body.CaloriesKcal = Math.Min(capacity, stored);
-        body.FatKg += Math.Max(0, stored - capacity) / KcalPerKgFat;
+        if (stored > capacity) LayDown(body, species, stored - capacity);
     }
 
     public static void Drink(BodyState body, double ml) => body.HydrationMl = HydrationAfter(body, ml);

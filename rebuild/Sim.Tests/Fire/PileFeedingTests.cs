@@ -109,10 +109,15 @@ public class PileFeedingTests
         double room = Body.CaloriesCapacityKcal(b) - b.CaloriesKcal + Math.Max(0, SpeciesTable.Of(Species.Wolf).FatPct * b.WeightKg - b.FatKg) * Body.KcalPerKgFat;
         double held = b.CaloriesKcal + b.FatKg * Body.KcalPerKgFat, burn = Fauna.BurnKcalPerMinute(b);
         const int minutes = 6 * 60;
-        Sim.Advance(w, minutes);
+        double leastHunger = 1;
+        for (int m = 0; m < minutes; m += 10)
+        {
+            Sim.Advance(w, 10);
+            leastHunger = Math.Min(leastHunger, Fauna.Hunger(wolf));
+        }
         double eatenKcal = (meat - Have(w, tile, Resource.RawMeat)) * Items.Resources[Resource.RawMeat].KcalPerKg;
         Assert.True(Have(w, tile, Resource.RawMeat) > 0, "the wolf ate the whole pile");
-        Assert.True(Fauna.Hunger(wolf) <= 0.15, $"the wolf stopped at hunger {Fauna.Hunger(wolf):0.00}");
+        Assert.True(leastHunger <= 0.05, $"the wolf stopped at hunger {leastHunger:0.00}");
         Assert.True(eatenKcal <= room + burn * minutes * 1.5, $"ate {eatenKcal:0} kcal with room for {room:0}");
         Assert.Equal(held + eatenKcal - burn * minutes, b.CaloriesKcal + b.FatKg * Body.KcalPerKgFat, room * 0.1);
     }

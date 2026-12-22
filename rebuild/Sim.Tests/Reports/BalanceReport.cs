@@ -379,7 +379,7 @@ public static class ReferenceBodies
     static void TopUp(BodyState body, Kept kept)
     {
         if (kept.Water) Body.Drink(body, Body.MaxHydrationMlOf(body));
-        if (kept.Food) Body.Eat(body, Body.CaloriesCapacityKcal(body) - body.CaloriesKcal);
+        if (kept.Food) Body.Eat(body, Species.Human, Body.CaloriesCapacityKcal(body) - body.CaloriesKcal);
         if (kept.Rest) body.SleepDebtMinutes = 0;
     }
 

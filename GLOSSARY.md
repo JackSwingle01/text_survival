@@ -25,8 +25,7 @@ at the seeded opinion, faster in a bigger group, or in a quarter of an hour of t
 planned as every stat's, the fill at each tile its source's rate, so a herd farther off beats a pair next door
 when its fill makes up for the walk. With none of its kind made out, it goes to where it last saw one it thinks well
 of, by its memory alone, and looks outward from there; remembering none, it skips, and the Need holds with no plan
-until it sees one of its kind. Never Critical for any kind. Its Want starts at half and is held short of full. Too little makes sleep lighter: it repays less and
-wakes the sleeper more often.
+until it sees one of its kind. Never Critical for any kind. Its Want starts at half and is held short of full. Too little makes sleep lighter: it repays less.
 _Avoid_: loneliness, morale, social need
 
 **Food**:

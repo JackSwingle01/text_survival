@@ -757,11 +757,11 @@ public static class Work
         return ground.SnowDepthM >= MinSnowM ? new Source(SnowDrinkPctPerMinute * capacityMl, SnowKcalPerMl) : null;
     }
 
-    public static void DrinkFrom(BodyState body, Source water)
+    public static void DrinkFrom(BodyState body, Species species, Source water)
     {
         double ml = Math.Min(water.PerMinute, Math.Max(0, Body.MaxHydrationMlOf(body) - body.HydrationMl));
         Body.Drink(body, ml);
-        if (water.KcalPerUnit > 0) Body.SpendKcal(body, ml * water.KcalPerUnit);
+        if (water.KcalPerUnit > 0) Body.SpendKcal(body, species, ml * water.KcalPerUnit);
     }
 
     /// A forecast of WashingWater on a tile as the view knows it, carried water aside: open water, a pond or snow.
@@ -815,9 +815,9 @@ public static class Work
         double kg = Items.Move(pack, eaten, e.Food, e.Kg, order: agent.Id == AgentId.Player ? null : Nausea.EatingOrder, chosen: e.Pieces);
         var def = Items.Resources[e.Food];
         double kcal = kg * def.KcalPerKg;
-        Body.Eat(body, kcal);
+        Body.Eat(body, agent.Species, kcal);
         // Thawing and warming what was frozen takes the body's own heat.
-        Body.SpendKcal(body, ItemEffects.Freezing.EatKcalPerKg * ItemEffects.FrozenKg(eaten, e.Food));
+        Body.SpendKcal(body, agent.Species, ItemEffects.Freezing.EatKcalPerKg * ItemEffects.FrozenKg(eaten, e.Food));
         body.HydrationMl = Math.Clamp(body.HydrationMl + kg * def.HydrationMlPerKg, 0, Body.MaxHydrationMl);
         events.Add(new Ate(world.Minute, agent.Id, agent.Tile, e.Food, kg, kcal, Items.Count(eaten, e.Food)));
         if (Nausea.AfterMeal(body, e.Food, eaten, world.Rng("eat", agent.Id)))

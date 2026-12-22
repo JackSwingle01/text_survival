@@ -132,8 +132,6 @@ public static class Sim
 
     public static bool LivesTheFullBody(Species species) => SpeciesTable.Of(species).Body == BodyKind.Human;
 
-    static bool SleepsBy(Activity activity) => Activities.Of(activity).Holds is { Sleeping: true };
-
     static bool Awake(Agent agent, Activity? activity) =>
         (activity == null || Activities.Of(activity).Holds is not { Sleeping: true }) && agent.Members.Any(b => Body.IsAlive(b) && !Body.IsAsleep(b));
 
@@ -305,7 +303,12 @@ public static class Sim
     internal static StopReason? LiveBodies(World world, Agent agent, Activity activity, List<WorldEvent> events)
     {
         agent.Mind.Fear = Math.Max(0, agent.Mind.Fear - Fauna.FearDecayPerMinute);
-        if (!LivesTheFullBody(agent.Species)) return Fauna.Tick(world, agent, events, activity) ?? Company.Live(world, agent, SleepsBy(activity), events);
+        if (!LivesTheFullBody(agent.Species))
+        {
+            var stopped = Fauna.Tick(world, agent, events, activity);
+            Company.Live(world, agent);
+            return stopped;
+        }
         int feltBefore = Deprivations.Felt(agent.Body);
         var interrupt = LivePersonsBody(world, agent, activity, events);
         TellDeprivations(world, agent, feltBefore, events);
@@ -316,7 +319,7 @@ public static class Sim
     {
         var body = agent.Body;
         var interrupt = Body.Tick(world, agent, Surroundings(world, agent, activity), events);
-        if (Body.IsAlive(body)) interrupt ??= Company.Live(world, agent, SleepsBy(activity) && !Body.IsAsleep(body), events);
+        Company.Live(world, agent);
         body.WoundsLivedThroughMinute = Math.Max(body.WoundsLivedThroughMinute, world.Minute);
         if (agent.Mind.TargetFatKg > 0 && Body.IsAlive(body)) Npc.AdaptTargetFat(agent.Mind, body);
         return interrupt;

@@ -187,9 +187,10 @@ public class ContentStrictTests
     [InlineData("effects.json", "\"Bloody\": { \"severityPerHour\": 0, \"treatmentAboveSeverity\": null, \"holders\": [\"Body\"]", "\"Bloody\": { \"severityPerHour\": 0, \"treatmentAboveSeverity\": null, \"holders\": [\"Body\", \"Body\"]", "effects.json Bloody: holders [Body, Body]")]
     [InlineData("effects.json", "\"Manipulation\": -0.2 }, \"holders\": [\"Body\"]", "\"Manipulation\": -0.2 }, \"holders\": [\"Item\"]", "effects.json Shivering: a row for no body states a body-only field")]
     [InlineData("effects.json", "\"Bloody\": { \"severityPerHour\": 0, \"treatmentAboveSeverity\": null, \"holders\": [\"Body\"]", "\"Bloody\": { \"severityPerHour\": 0, \"treatmentAboveSeverity\": 0.5, \"holders\": [\"Item\"]", "effects.json Bloody: a row for no body")]
-    // An effect names a capacity, blood or breath, and nothing else: not the gut, not the old names.
-    [InlineData("effects.json", "\"Blood\": -0.3", "\"Digestion\": -0.3", "effects.json Shock bodyFunctions: Digestion is not a capacity, blood or breath")]
-    [InlineData("effects.json", "\"Blood\": -0.3", "\"BloodPumping\": -0.3", "effects.json Shock bodyFunctions: no BodyFunction 'BloodPumping'")]
+    // An effect names a capacity or breath, and nothing else: not blood, not the gut, not the old names.
+    [InlineData("effects.json", "\"Breath\": -0.1", "\"Digestion\": -0.1", "effects.json Cough bodyFunctions: Digestion is not a capacity or breath")]
+    [InlineData("effects.json", "\"Breath\": -0.1", "\"Blood\": -0.1", "effects.json Cough bodyFunctions: Blood is not a capacity or breath")]
+    [InlineData("effects.json", "\"Breath\": -0.1", "\"BloodPumping\": -0.1", "effects.json Cough bodyFunctions: no BodyFunction 'BloodPumping'")]
     [InlineData("species.json", "\"boldness\": 1.3,", "\"boldness\": -1.3,", "boldness and cohesion not below 0")]
     [InlineData("species.json", "\"smellFactor\": 2.5, \"baseScent\": 1.2", "\"smellFactor\": 0, \"baseScent\": 1.2", "smellFactor and baseScent above 0")]
     [InlineData("species.json", "\"smellFactor\": 2.5, \"baseScent\": 1.2", "\"smellFactor\": 2.5, \"baseScent\": 0", "smellFactor and baseScent above 0")]

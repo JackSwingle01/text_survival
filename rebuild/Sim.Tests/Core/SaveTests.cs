@@ -249,7 +249,7 @@ public class SaveFixtureTests
         Sim.Step(w, new PutOn(P, "dry_berries", rack), 1);
         w.Racks[rack].Work.Ready.Pieces[Resource.DriedMeat] = [0.2];
         // A good meal and a day without hunger behind it, and the NPC asleep where it dropped.
-        Body.Eat(w.Agent(P).Body, 2500);
+        Body.Eat(w.Agent(P).Body, Species.Human, 2500);
         w.Agent(P).Body.MinutesWithoutHunger = 24 * 60;
         w.Agent(npc).Body.SleepDebtMinutes = 48 * 60;
         Effects.Set(w.Agent(npc).Body, EffectKind.Asleep, 40 / 90.0);

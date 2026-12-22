@@ -122,15 +122,52 @@ public class WastingTests
         var rng = TestRng();
         for (int m = 0; m < 60; m++)
         {
-            Body.SpendKcal(wolf, Body.BurnKcalPerMinute(wolf, 1.6));
+            Body.SpendKcal(wolf, Species.Wolf, Body.BurnKcalPerMinute(wolf, 1.6));
             Body.LiveNeeds(wolf, Species.Wolf, sleeping: false, 1, rng);
         }
         double muscleLost = muscle - wolf.MuscleKg, fatLost = fat - wolf.FatKg;
-        Assert.InRange(muscleLost / (muscleLost + fatLost), 10.4 / (10.4 + fat) - 0.01, 10.4 / (10.4 + fat) + 0.01);
+        double constantKg = 10.4 * 45 / 68; // a person's constant by the wolf's weight
+        Assert.InRange(muscleLost / (muscleLost + fatLost), constantKg / (constantKg + fat) - 0.01, constantKg / (constantKg + fat) + 0.01);
         Assert.Equal(0, Body.LethalRates(wolf, Species.Wolf).HungerPerHour);
 
         wolf.MuscleKg = fresh / 2 - 0.01;
         Assert.True(Body.LethalRates(wolf, Species.Wolf).HungerPerHour > 0);
+    }
+
+    /// Of kinds built with the same share of fat, the muscle in a kilogram lost is the same at any size.
+    [Fact]
+    public void AFox_AWolf_AndAMammoth_WasteTheSameShareOfMuscle()
+    {
+        double[] shares = [.. new[] { Species.Fox, Species.Wolf, Species.Mammoth }.Select(kind =>
+        {
+            var b = SpeciesTable.Average(kind);
+            b.CaloriesKcal = 0;
+            double fat = b.FatKg, muscle = b.MuscleKg;
+            Body.SpendKcal(b, kind, 1);
+            return (muscle - b.MuscleKg) / (muscle - b.MuscleKg + fat - b.FatKg);
+        })];
+        Assert.All(shares, s => Assert.Equal(shares[0], s, 6));
+        Assert.InRange(shares[0], 0.55, 0.65);
+    }
+
+    /// Fed past a full store, a wasted body regains muscle and fat as it lost them, keeps every kilocalorie, and stops at a
+    /// fresh body's muscle.
+    [Theory]
+    [InlineData(Species.Human)]
+    [InlineData(Species.Wolf)]
+    public void AWastedBody_FedPastAFullStore_RegainsItsMuscle_AndNoMore(Species kind)
+    {
+        var b = SpeciesTable.Average(kind);
+        double fresh = b.MuscleKg, fatShare = 10.4 * SpeciesTable.Of(kind).WeightKg / 68;
+        (b.CaloriesKcal, b.MuscleKg, b.FatKg) = (Body.CaloriesCapacityKcal(b), fresh * 0.7, b.FatKg * 0.3);
+        double fat = b.FatKg, muscle = b.MuscleKg;
+        b.CaloriesKcal = Body.CaloriesCapacityKcal(b);
+        Body.Eat(b, kind, 10);
+        double muscleGained = b.MuscleKg - muscle, fatGained = b.FatKg - fat;
+        Assert.Equal(fatShare / (fatShare + fat), muscleGained / (muscleGained + fatGained), 6);
+        Assert.Equal(10, muscleGained * Body.KcalPerKgMuscle + fatGained * Body.KcalPerKgFat, 6);
+        for (int meal = 0; meal < 2000; meal++) Body.Eat(b, kind, 100);
+        Assert.Equal(fresh, b.MuscleKg, 6);
     }
 
     [Fact]
@@ -142,7 +179,7 @@ public class WastingTests
         for (int m = 0; m < 60 * 1440 && Body.IsAlive(wolf); m++)
         {
             if (m % 60 == 0) Body.Drink(wolf, Body.MaxHydrationMlOf(wolf));
-            Body.SpendKcal(wolf, Body.BurnKcalPerMinute(wolf, 1.6));
+            Body.SpendKcal(wolf, Species.Wolf, Body.BurnKcalPerMinute(wolf, 1.6));
             Body.LiveNeeds(wolf, Species.Wolf, sleeping: false, 1, rng);
             Assert.True(wolf.FatKg > 0 && wolf.MuscleKg > 0, $"minute {m}: fat {wolf.FatKg}, muscle {wolf.MuscleKg}");
         }

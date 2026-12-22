@@ -8,7 +8,7 @@ namespace Survival.Tests.Verification;
 ///   Σ absorbed = Δ CaloriesKcal + 7700 Δ FatKg + 1320 Δ MuscleKg + Σ burned
 ///
 /// (BodySurvival.cs: KcalPerKgFat 7700, KcalPerKgMuscle 1320.) absorbed is what Body.Eat put in the
-/// store or laid down as fat: between half the food's kcal (a ruined gut) and all of it, all of it
+/// store or laid down as fat and muscle: between half the food's kcal (a ruined gut) and all of it, all of it
 /// with a whole gut. burned is metabolism (MetabolismKcalPerDay at the minute's activity, with Well fed's
 /// thermic share) paid in
 /// full while the body holds any fat or muscle: Forbes' split leaves no floor (declared sink: nothing to burn).
@@ -55,7 +55,7 @@ public class ConservationCaloriesTests
                         bool wholeGut = TestKit.RegionOf(b, "Abdomen") is { IsDestroyed: false } abdomen
                             && abdomen.Organs.All(o => o.Condition >= 1 - 1e-12);
                         double before = Held(b);
-                        Body.Eat(b, op.Kcal);
+                        Body.Eat(b, Species.Human, op.Kcal);
                         double got = Held(b) - before;
                         Assert.True(got >= op.Kcal * 0.5 - 1e-6 && got <= op.Kcal + 1e-6, $"op {i}: ate {op.Kcal:R} kcal, absorbed {got:R}");
                         // A whole gut, effects and all (effects only lower a capacity): starvation and blows wear it too.

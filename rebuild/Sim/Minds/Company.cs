@@ -8,26 +8,24 @@ public static class Company
     static readonly double BaseFillPctPerMinute = 1.0 / 60 / Math.Sqrt(Opinion.SeededOpinion);
     /// Times cohesion to the fourth: a caribou alone at Need in 1.5 h and a person in a day is no linear ratio.
     const double DrainPctPerHourAtCohesionOne = 0.5;
-    const double WakingsPerHourAlone = 1;
-
-    public static readonly StopReason WokeAlone = StopReason.Stopped("woke, alone");
 
     public static bool KeepsWith(Agent me, Agent other) =>
         Travelling.Holds(me, other) || FormsHerds(me.Species) == FormsHerds(other.Species) && IsCompany(me, other);
 
     public static double DrainPctPerMinute(Species kind) => DrainPctPerHourAtCohesionOne / 60 * Math.Pow(SpeciesTable.Of(kind).Cohesion, 4);
 
-    internal static StopReason? Live(World world, Agent agent, bool sleeping, List<WorldEvent> events)
+    internal static void Live(World world, Agent agent)
     {
-        if (agent.Members is not [var body] || !Body.IsAlive(body)) return null;
+        if (agent.Members is not [var body] || !Body.IsAlive(body)) return;
         double drain = DrainPctPerMinute(agent.Species);
-        if (drain <= 0) return null;
+        if (drain <= 0) return;
         double fill = FillsAt(world, agent, agent.Tile);
         body.CompanyPct = fill > 0 ? Math.Min(1, body.CompanyPct + fill) : Math.Max(0, body.CompanyPct - drain);
-        double lonely = Body.Lonely(body);
-        if (!sleeping || lonely <= 0 || world.Rng("company", agent.Id).NextDouble() >= lonely * WakingsPerHourAlone / 60) return null;
-        events.Add(new SleptBadly(world.Minute, agent.Id, agent.Tile));
-        return WokeAlone;
+    }
+
+    internal static void EndSleep(World world, Agent agent, List<WorldEvent> events)
+    {
+        if (agent.Members is [var body] && Body.IsAlive(body) && Body.Lonely(body) > 0) events.Add(new SleptLightly(world.Minute, agent.Id, agent.Tile));
     }
 
     public static TileId? Destination(Agent agent) => agent.Mind.Steps.Find(s => s.At != agent.Tile)?.At;

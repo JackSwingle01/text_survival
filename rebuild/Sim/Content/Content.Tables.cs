@@ -418,12 +418,12 @@ public static partial class Content
         if (problems.Count > 0) throw new InvalidDataException("Content is broken:\n" + string.Join("\n", problems));
     }
 
-    /// An effect names only a capacity, blood or breath: digestion is the gut's own, below them all.
+    /// An effect names only a capacity or breath: nothing reads blood through an effect, and digestion is the gut's own.
     internal static IEnumerable<string> EffectNameProblems(IReadOnlyDictionary<EffectKind, Dictionary<BodyFunction, double>> effectFunctions) =>
         from e in effectFunctions
         from function in e.Value.Keys
-        where function == BodyFunction.Digestion
-        select $"effects.json {e.Key} bodyFunctions: {function} is not a capacity, blood or breath";
+        where function is BodyFunction.Digestion or BodyFunction.Blood
+        select $"effects.json {e.Key} bodyFunctions: {function} is not a capacity or breath";
 
     static IReadOnlyDictionary<TKey, T> ReadOnly<TKey, T>(Dictionary<TKey, T> d) where TKey : notnull => new ReadOnlyDictionary<TKey, T>(d);
 
