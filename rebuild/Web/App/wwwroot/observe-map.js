@@ -113,8 +113,8 @@ export function createObserverMap(canvas, get) {
       ctx.setTransform(dpr * k, 0, 0, dpr * k, 0, 0);
       const ox = sx(0) / k,
         oy = sy(0) / k;
-      terrain.draw(ctx, { m, ox, oy, x0, y0, x1, y1, camera: cam, ground, world: worldState(V.clock) });
-      terrain.drawPrints(ctx, { m, ox, oy, x0, y0, x1, y1, ground });
+      terrain.draw(ctx, { m, ox, oy, x0, y0, x1, y1, camera: cam, groundStates: ground, look: worldState(V.clock) });
+      terrain.drawPrints(ctx, { m, ox, oy, x0, y0, x1, y1 });
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     } else {
       bakeFlat(m);

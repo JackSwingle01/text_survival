@@ -207,7 +207,7 @@ export function createMap(canvas, state, { onHover, onClick, onBody = () => {} }
 
     // ground: only what is known is drawn at all
     ground.see(m);
-    terrain.draw(ctx, { m, ox, oy, x0, y0, x1, y1, camera: cam, ground, world: worldState(v.clock) });
+    terrain.draw(ctx, { m, ox, oy, x0, y0, x1, y1, camera: cam, groundStates: ground, look: worldState(v.clock) });
     for (let y = y0; y <= y1; y++)
       for (let x = x0; x <= x1; x++) {
         const [px, py] = at(x, y);
@@ -249,7 +249,7 @@ export function createMap(canvas, state, { onHover, onClick, onBody = () => {} }
     const sp = 32; // 16 px art at an exact 2x on 48 px cells
     const onScreen = (x, y) => x >= x0 - 1 && x <= x1 + 1 && y >= y0 - 1 && y <= y1 + 1;
     // prints, pressed into the ground they lie on
-    terrain.drawPrints(ctx, { m, ox, oy, x0: x0 - 1, y0: y0 - 1, x1: x1 + 1, y1: y1 + 1, ground });
+    terrain.drawPrints(ctx, { m, ox, oy, x0: x0 - 1, y0: y0 - 1, x1: x1 + 1, y1: y1 + 1 });
     // the camp: always known
     if (m.campX != null && onScreen(m.campX, m.campY)) {
       const [px, py] = at(m.campX, m.campY);

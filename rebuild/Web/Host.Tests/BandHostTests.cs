@@ -107,6 +107,15 @@ public class BandHostTests
         Assert.Contains(row.Panel.Mind, e => e.Fact.Label == "Wants");
     }
 
+    [Fact]
+    public void The_live_view_carries_the_camp_pile_as_it_is_now()
+    {
+        var host = new BandHost();
+        var before = View(host.New(3)).Live.Pile!;
+        Items.AddPiece(Items.PileAt(host.World, Map.Of(host.World).Camp), Resource.BirchBranch, 3);
+        Assert.Equal(before.FuelKg + 3, View(host.View()).Live.Pile!.FuelKg, 1);
+    }
+
     /// Four ravens and a cave bear on one tile: each is a row of its own, named by its species and told apart, the ravens each one of
     /// a flock of 4; never the group's words on one animal's stats.
     [Fact]

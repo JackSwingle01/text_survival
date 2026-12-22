@@ -36,7 +36,7 @@ public static class Replays
         if (fight < 0 || fight >= run.Seeds.FightsPerScenario) throw new ArgumentException($"Fights run 0-{run.Seeds.FightsPerScenario - 1}, not {fight}");
         var values = candidate is int c ? pop.Candidates[c].Values : pop.Mean.Values;
         var ps = info.Parameters.Select(p => new Parameter(p.Name, p.Paths, p.Min, p.Max, p.Log, p.Integer)).ToList();
-        return new ReplayJob(Tuner.Overrides(ps, values), new Scenario(sc.Setup, sc.Weapon, sc.Cond, sc.Policy),
+        return new ReplayJob(Tuner.Overrides(ps, values), new Scenario(sc.Matchup, sc.Weapon, sc.Cond, sc.Policy),
             Seeds.Fight(ulong.Parse(gen.GenerationSeed, System.Globalization.CultureInfo.InvariantCulture), scenario, fight));
     }
 

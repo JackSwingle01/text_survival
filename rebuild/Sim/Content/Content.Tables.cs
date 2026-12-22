@@ -215,8 +215,8 @@ public static partial class Content
         problems.AddRange(InfectionProblems(injuries.Infection));
         problems.AddRange(WeatherProblems(conditions));
         var makeRecipes = MakeRecipes(recipeRows, items.Gear, resources, problems);
-        problems.AddRange(PieceProblems(resources, forage, locations, discoveries, loot, terrain.Felling, firewoodKg, packKg, campKg));
-        problems.AddRange(FirewoodProblems(firewoodKg.Keys.ToHashSet(), forage, locations, discoveries, loot, packKg, makeRecipes, materials));
+        problems.AddRange(PieceProblems(resources, forage, locations, discoveries, loot, terrain.Felling, firewoodKg, packKg, campKg, speciesRows));
+        problems.AddRange(FelledWoodProblems(firewoodKg.Keys.ToHashSet(), forage, locations, discoveries, loot, packKg, makeRecipes, materials));
         problems.AddRange(MeatProblems(locations, discoveries, loot));
         problems.AddRange(DeadRows(locations, loot, terrain, forage, discoveries, accidents));
         foreach (var kind in CodeGear) if (!items.Gear.ContainsKey(kind)) problems.Add($"items.json: no gear kind '{kind}', which the code names");
@@ -1151,14 +1151,11 @@ public static partial class Content
     static string? ForageRefProblem(ForageRef r, IReadOnlyDictionary<string, ForageTable> forage) =>
         !forage.ContainsKey(r.Table) ? $"no forage table '{r.Table}'" : r.Density <= 0 ? $"forage density {r.Density}" : null;
 
-    /// Everything a carcass can give.
-    static readonly Resource[] CarcassYields =
-        [Resource.RawMeat, Resource.RawFat, Resource.Bone, Resource.Sinew, Resource.Hide, Resource.Feather, Resource.Ivory, Resource.MammothHide];
-
     /// Every table that yields a discrete resource yields whole pieces inside its kind's range.
     static IEnumerable<string> PieceProblems(IReadOnlyDictionary<Resource, ResourceDef> resources, IReadOnlyDictionary<string, ForageTable> forage,
         IReadOnlyList<LocationDef> locations, DiscoveriesFile discoveries, IReadOnlyDictionary<string, IReadOnlyList<LootRoll>> loot, FellingFile felling,
-        Dictionary<Resource, double> firewoodKg, Dictionary<Resource, IReadOnlyList<double>> packKg, Dictionary<Resource, IReadOnlyList<double>> campKg)
+        Dictionary<Resource, double> firewoodKg, Dictionary<Resource, IReadOnlyList<double>> packKg, Dictionary<Resource, IReadOnlyList<double>> campKg,
+        IReadOnlyDictionary<Species, SpeciesRow> species)
     {
         IEnumerable<string> Range(string at, Resource r, double lo, double hi) =>
             resources[r] is { Discrete: true } d && (lo < d.MinPieceKg - 1e-9 || hi > d.MaxPieceKg + 1e-9)
@@ -1189,27 +1186,27 @@ public static partial class Content
         foreach (var (r, pieces) in campKg)
             foreach (var kg in pieces) foreach (var p in Range("items.json startingCamp", r, kg, kg)) yield return p;
         // Carcasses.TakeReady gives a carcass's last pieces evenly: that needs a range at least two-fold.
-        foreach (var r in CarcassYields)
+        foreach (var r in CarcassYields.Possible(species.Values.Select(s => s.SpecialYieldsKg?.Keys ?? [])))
             if (resources[r] is { Discrete: true } d && d.MinPieceKg > d.MaxPieceKg / 2)
                 yield return $"items.json: {r} comes off a carcass, and its pieces need to run from at most half the largest";
     }
 
-    /// The firewood felling cuts comes only from axe work: no forage, loot or starting pack yields it, a find or a site
+    /// Felled wood comes only from axe work: no forage, loot or starting pack yields it, a find or a site
     /// stock gives it only to an axe, and nothing is made or built of it.
-    static IEnumerable<string> FirewoodProblems(HashSet<Resource> firewood, IReadOnlyDictionary<string, ForageTable> forage,
+    static IEnumerable<string> FelledWoodProblems(HashSet<Resource> felledWood, IReadOnlyDictionary<string, ForageTable> forage,
         IReadOnlyList<LocationDef> locations, DiscoveriesFile discoveries, IReadOnlyDictionary<string, IReadOnlyList<LootRoll>> loot,
         Dictionary<Resource, IReadOnlyList<double>> packKg, IReadOnlyList<Recipe> recipes, Dictionary<Resource, ShelterMaterial> materials)
     {
         const string axe = "firewood comes only from axe work";
         foreach (var (table, rows) in forage)
-            foreach (var i in rows.Items) if (firewood.Contains(i.Resource)) yield return $"forage.json {table}: {i.Resource}: {axe}";
+            foreach (var i in rows.Items) if (felledWood.Contains(i.Resource)) yield return $"forage.json {table}: {i.Resource}: {axe}";
         foreach (var l in locations)
             foreach (var f in l.All)
                 switch (f)
                 {
-                    case SiteForage fo: foreach (var i in fo.Items) if (firewood.Contains(i.Resource)) yield return $"locations.json {l.Id} forage: {i.Resource}: {axe}"; break;
+                    case SiteForage fo: foreach (var i in fo.Items) if (felledWood.Contains(i.Resource)) yield return $"locations.json {l.Id} forage: {i.Resource}: {axe}"; break;
                     case SiteStock { Items: { } stock }:
-                        foreach (var i in stock) if (firewood.Contains(i.Resource) && i.RequiresTool != ToolType.Axe) yield return $"locations.json {l.Id} {((SiteStock)f).Name}: {i.Resource}: {axe}";
+                        foreach (var i in stock) if (felledWood.Contains(i.Resource) && i.RequiresTool != ToolType.Axe) yield return $"locations.json {l.Id} {((SiteStock)f).Name}: {i.Resource}: {axe}";
                         break;
                 }
         IEnumerable<FindItem> Flat(IEnumerable<FindItem> items) => items.SelectMany(i => i.Shuffle is { } s ? Flat(s) : [i]);
@@ -1217,18 +1214,18 @@ public static partial class Content
         {
             var items = Flat(d.Items ?? []).ToList();
             foreach (var i in items)
-                if ((i.AnyOf ?? (i.Resource is Resource one ? [one] : [])).Any(firewood.Contains) && i.RequiresTool != ToolType.Axe)
+                if ((i.AnyOf ?? (i.Resource is Resource one ? [one] : [])).Any(felledWood.Contains) && i.RequiresTool != ToolType.Axe)
                     yield return $"discoveries.json {name}: {axe}";
             if (items.Where(i => i.AnyOf != null).Select(i => i.AnyOf!.Count).Distinct().Count() > 1)
                 yield return $"discoveries.json {name}: its anyOf lists are one draw, so they name as many each";
         }
         IEnumerable<LootRoll> Rolls(IEnumerable<LootRoll> rolls) => rolls.SelectMany(x => x.Of is { } of ? Rolls(of).Prepend(x) : [x]);
         foreach (var (name, rolls) in loot)
-            foreach (var x in Rolls(rolls)) if (x.Resource is Resource r && firewood.Contains(r)) yield return $"loot.json {name}: {r}: {axe}";
-        foreach (var r in packKg.Keys) if (firewood.Contains(r)) yield return $"items.json startingPack: {r}: {axe}";
+            foreach (var x in Rolls(rolls)) if (x.Resource is Resource r && felledWood.Contains(r)) yield return $"loot.json {name}: {r}: {axe}";
+        foreach (var r in packKg.Keys) if (felledWood.Contains(r)) yield return $"items.json startingPack: {r}: {axe}";
         foreach (var recipe in recipes)
-            foreach (var r in recipe.Materials.SelectMany(m => m.AnyOf)) if (firewood.Contains(r)) yield return $"recipes.json {recipe.Name}: {r} is only ever fuel";
-        foreach (var r in materials.Keys) if (firewood.Contains(r)) yield return $"shelters.json materials: {r} is only ever fuel";
+            foreach (var r in recipe.Materials.SelectMany(m => m.AnyOf)) if (felledWood.Contains(r)) yield return $"recipes.json {recipe.Name}: {r} is only ever fuel";
+        foreach (var r in materials.Keys) if (felledWood.Contains(r)) yield return $"shelters.json materials: {r} is only ever fuel";
     }
 
     /// Found meat is a real carcass: no salvage, find or site stock holds raw meat.
