@@ -7,8 +7,7 @@ public static class SmallGameDens
     public const int SmokeMinutes = 15, ReachMinutes = 5;
     /// After a raid, whoever is home is caught or has fled, and the den stands empty this long.
     public const double RefillHours = 48;
-    // D: the chance something is home at a full stock, and a hand's grab at it, else it bites and bolts: together the old
-    // game's odds for smoking and reaching in. A bite's wound is a small one.
+    // OccupiedChance is at a full stock; a hand that misses its grab is bitten, and the animal bolts.
     const double OccupiedChance = 0.6, GrabChance = 0.6, BiteAmount = 0.08;
 
     public const string NeedsATorch = "you need a lit torch to smoke it out";
@@ -87,10 +86,7 @@ public static class SmallGameDens
         long since = (Pools.StateOf(world, id) as DenState)?.RaidedMinute ?? 0;
         var rng = Rng.ForSystem(world.Seed, $"den {TileIdConverter.Format(id.Tile)} {id.Index} {since}");
         if (rng.NextDouble() >= OccupiedChance * SmallGame.StockPct(world, id.Tile)) return null;
-        double pick = rng.NextDouble() * denning.Sum(a => a.Weight);
-        int drawn = 0;
-        while (drawn < denning.Count - 1 && (pick -= denning[drawn].Weight) >= 0) drawn++;
-        return (denning[drawn].Animal, ground);
+        return (rng.Pick(denning, a => a.Weight).Animal, ground);
     }
 
     static bool Filling(World world, PoolId id) =>

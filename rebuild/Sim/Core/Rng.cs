@@ -31,6 +31,17 @@ public sealed class Rng
         return items[^1];
     }
 
+    public List<T> Shuffled<T>(IEnumerable<T> items)
+    {
+        var shuffled = items.ToList();
+        for (int i = shuffled.Count - 1; i > 0; i--)
+        {
+            int j = NextInt(i + 1);
+            (shuffled[i], shuffled[j]) = (shuffled[j], shuffled[i]);
+        }
+        return shuffled;
+    }
+
     public int NextInt(int maxExclusive)
     {
         if (maxExclusive <= 0) throw new ArgumentOutOfRangeException(nameof(maxExclusive));

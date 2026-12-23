@@ -172,8 +172,7 @@ public static partial class Combat
         var others = Side(world, world.Agent(lead)).Skip(1).Select(a => a.Id).ToList();
         var rng = world.Rng("combat", lead);
         int extra = Math.Min(others.Count, maxExtra) is int max and > 0 ? rng.NextInt(max + 1) : 0;
-        for (int i = others.Count - 1; i > 0; i--) { int j = rng.NextInt(i + 1); (others[i], others[j]) = (others[j], others[i]); }
-        return [new Fighter(lead), .. others.Take(extra).Select(id => new Fighter(id))];
+        return [new Fighter(lead), .. rng.Shuffled(others).Take(extra).Select(id => new Fighter(id))];
     }
 
     /// A herd fights as at most this many, the most SendSide sends.
