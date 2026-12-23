@@ -113,8 +113,8 @@ internal sealed partial class Deciding
         if (ShavingFor(tinder) is not { } r) return false;
         if (site == Here) return Allowed<Make>(m => MakesIt(m, r.Id)) != null;
         var place = memory.Place(world, site);
-        return r.Tools.All(t => Capabilities.Of(pack).HasFlag(t)) && r.Materials.All(m => m.AnyOf.Any(x => Items.PiecesOf(pack, x).Any(p => Wetness.WaterOf(p).WetLevel < Wetness.Def.HeartDryBelowLevel)
-            || place?.Pile?.GetValueOrDefault(x) > DustKg && (place.PileWet?.GetValueOrDefault(x) ?? 0) < Wetness.Def.HeartDryBelowLevel));
+        return r.Tools.All(t => Capabilities.Of(pack).HasFlag(t)) && r.Materials.All(m => m.AnyOf.Any(x => Items.PiecesOf(pack, x).Any(p => !Conditions.Blocked(Wetness.WaterOf(p), ItemUse.Heart))
+            || place?.Pile?.GetValueOrDefault(x) > DustKg && !Conditions.Blocked(new(place.PileWet?.GetValueOrDefault(x) ?? 0), ItemUse.Heart)));
     }
 
     Next? ShaveTinder(double hoursWanted) =>

@@ -111,7 +111,8 @@ static class TestKit
         for (int i = 0; i < 30; i++)
         {
             var (a, minutes) = Minds.Decide(w, npc, events ?? []);
-            if (a is not (PutDown or PutDownGear or PickUpGear)) return (a, minutes);
+            bool packing = a is PutDown or PutDownGear or PickUpGear || a is PickUp && MindOf(npc).Steps is [{ Verb: StepVerb.Pack }, ..];
+            if (!packing) return (a, minutes);
             Sim.Step(w, a, 1);
         }
         throw new InvalidOperationException($"{npc.Id} was still packing after 30 steps");

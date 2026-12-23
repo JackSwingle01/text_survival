@@ -62,7 +62,7 @@ public class IdleTierTests(ITestOutputHelper output)
     }
 
     /// A fire that burns through the night.
-    static FireId Burning(World w, TileId tile)
+    internal static FireId Burning(World w, TileId tile)
     {
         var id = new FireId(w.NextFireId++);
         var pit = new FireState { Tile = tile, Pit = PitType.Open };

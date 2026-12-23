@@ -114,7 +114,8 @@ internal sealed partial class Deciding
         if (leaf.Kg <= roomKg) return leaf;
         double part = roomKg / leaf.Kg;
         bool stint = leaf.Via == Via.Gather && Pools.Def(world, new PoolId(leaf.Tile, leaf.Index)) is not TreePool;
-        return leaf with { Units = leaf.Units * part, Kg = roomKg, WorkMinutes = stint ? CutStint(leaf.WorkMinutes, part) : leaf.WorkMinutes };
+        int clearing = stint ? ClearMinutes(LocationFeatureKind.Pool, leaf.Tile, leaf.Index) ?? 0 : 0;
+        return leaf with { Units = leaf.Units * part, Kg = roomKg, WorkMinutes = stint ? clearing + CutStint(leaf.WorkMinutes - clearing, part) : leaf.WorkMinutes };
     }
 
     static int CutStint(int minutes, double part) => (int)Math.Max(MinStintMinutes, Math.Ceiling(minutes * part));
@@ -125,8 +126,8 @@ internal sealed partial class Deciding
     bool Gathers(PoolDef pool) => pool is ForagePool ? forages ??= Able(Work.GatherNeeds(pool)) : gathers ??= Able(Work.GatherNeeds(pool));
     bool Butchers => butchers ??= Able(Work.ButcherNeeds);
 
-    /// Who stands at a place it is not at is for its threat memory, not its plan.
-    bool Barred(LocationFeature f) => f.Tile == Here ? Conditions.Blocked(world, Id, f) : Conditions.BlockedFromAfar(world, Id, f);
+    /// Null: something in the way it cannot clear. Who stands at a place it is not at is for its threat memory, not its plan.
+    int? ClearMinutes(LocationFeatureKind kind, TileId t, int index) => Conditions.ClearMinutes(world, Id, new LocationFeature(kind, t, index));
 
     static ChosenPieces Driest(Inventory pile, Resource r, double kg)
     {
@@ -143,8 +144,8 @@ internal sealed partial class Deciding
         var seen = memory.Place(world, t);
         double unsure = t == Here ? 0 : Memories.PilePrecisionKg / 2;
         var pile = t == Here ? (PileHere is { } p1 ? Items.KgByResource(p1) : null) : seen?.Pile;
-        bool Soaked(Resource r) => req.Dry && !Wetness.TakesASpark(t == Here ? DriestWater(PileHere!, r) : new(seen?.PileWet?.GetValueOrDefault(r) ?? 0));
-        if (t != site && pile != null && !(LocationFeatures.PileAt(world, t) is { } heap && Barred(heap)))
+        bool Soaked(Resource r) => req.Dry && Conditions.Blocked(t == Here ? DriestWater(PileHere!, r) : new(seen?.PileWet?.GetValueOrDefault(r) ?? 0), ItemUse.Spark);
+        if (t != site && pile != null && !(LocationFeatures.PileAt(world, t) is { } heap && Conditions.ClearMinutes(world, Id, heap) == null))
             foreach (var r in req.AnyOf.Where(r => pile.GetValueOrDefault(r) - unsure > DustKg && !Soaked(r) && !Failed(Via.PickUp, t, (int)r)))
             {
                 double kg = Math.Min(pile[r] - unsure, want / req.PerKg(r));
@@ -156,8 +157,7 @@ internal sealed partial class Deciding
             if (!Gathers(pools[i]) || Failed(Via.Gather, t, i)) continue;
             var id = new PoolId(t, i);
             if (!Pools.Knows(world, Id, id)) continue;
-            // Buried under the snow: no plan here digs it out yet.
-            if (Barred(new LocationFeature(LocationFeatureKind.Pool, t, i))) continue;
+            if (ClearMinutes(LocationFeatureKind.Pool, t, i) is not int clearing) continue;
             if (req.AnyOf.Contains(Resource.Water) && !DrinksStillNow && Pools.DrawsStagnant(world, id)) continue;
             if (Pools.IsShut(world, id)) continue;
             int minutes = pools[i] switch
@@ -169,7 +169,7 @@ internal sealed partial class Deciding
                 _ => 0,
             };
             if (minutes <= 0 || !Pools.MayGive(pools[i], req.AnyOf)) continue;
-            var kg = Expected(id, req.Focus, minutes, startIn, seen);
+            var kg = Expected(id, req.Focus, minutes, startIn + clearing, seen);
             double units = req.AnyOf.Sum(r => kg.GetValueOrDefault(r) * req.PerKg(r)), wantedKg = req.AnyOf.Sum(r => kg.GetValueOrDefault(r));
             if (units <= 1e-6) continue;
             // A tree comes down whole: what it brings past the want is still brought.
@@ -179,31 +179,23 @@ internal sealed partial class Deciding
                 (minutes, units, wantedKg) = (CutStint(minutes, part), want, wantedKg * part);
             }
             double pieceKg = req.AnyOf.Where(r => kg.GetValueOrDefault(r) > 0).Min(LightestPieceKg);
-            yield return new Leaf(Via.Gather, t, i, req, units, wantedKg, minutes, pieceKg);
+            yield return new Leaf(Via.Gather, t, i, req, units, wantedKg, clearing + minutes, pieceKg);
         }
         if (req.AnyOf.Contains(Resource.RawMeat) && Butchers)
             foreach (var seenCarcass in seen?.Carcasses ?? [])
                 if (!Failed(Via.Butcher, t, seenCarcass.Id) && Carcasses.Find(world, t, seenCarcass.Id) is { } c && !Carcasses.IsButchered(c) && Carcasses.MeatKg(c) > 0
-                    && FrozenInCost(new LocationFeature(LocationFeatureKind.Carcass, t, c.Id), c) is int freeing)
+                    && ClearMinutes(LocationFeatureKind.Carcass, t, c.Id) is int freeing)
                     yield return new Leaf(Via.Butcher, t, c.Id, req, Math.Min(want, Carcasses.MeatKg(c) * req.PerKg(Resource.RawMeat)),
                         Math.Min(Carcasses.MeatKg(c), want / req.PerKg(Resource.RawMeat)),
                         freeing + (int)Math.Ceiling(Carcasses.RemainingMinutes(c, ButcherMode.QuickStrip, Items.HasCuttingTool(pack))
                             * Work.ButcherTimeFactor(agent) * Carcasses.FrozenTimeFactor(c)), LightestPieceKg(Resource.RawMeat));
     }
 
-    /// Null: something in the way it cannot clear.
-    int? FrozenInCost(LocationFeature carcass, Carcass c)
-    {
-        var blocking = Conditions.Of(world, Id, carcass).Where(x => x.Blocking && (carcass.Tile == Here || x.Kind != ConditionKind.Occupied)).ToList();
-        if (blocking.Count == 0) return 0;
-        return blocking.All(x => x.Kind == ConditionKind.FrozenIn && x.Missing == null) ? Work.BreakFreeMinutes(c) : null;
-    }
-
     IReadOnlyDictionary<Resource, double> Expected(PoolId id, ForageFocus focus, int minutes, int startIn, TileMemory? seen)
     {
         if ((expected ??= []).TryGetValue((id, focus, minutes), out var kept)) return kept;
         double? density = Pools.Def(world, id) is ForagePool def ? seen?.ForageDensity ?? def.Density : null;
-        return expected[(id, focus, minutes)] = id.Tile == Here
+        return expected[(id, focus, minutes)] = id.Tile == Here && startIn == 0
             ? Work.ExpectedGather(world, agent, id, focus, minutes)
             : Work.ExpectedGatherAt(world, agent, id, focus, minutes, startIn, density);
     }
@@ -284,7 +276,7 @@ internal sealed partial class Deciding
             return (Resource)leaf.Index is var r && PileHere is { } s && Items.Have(s, r) > DustKg
                 && Pick<PickUp>(p => p.Resource == r && p.From == null, p => p with { Kg = Math.Min(leaf.Kg, Items.Have(s, r)) }) is var (_, refused)
                 && WantsRoom(r, refused) == true ? keep.Append(r).ToHashSet() : null;
-        return OfferFor(leaf) is { } offer && FreeFirst(offer) == null && offer.Refused?.Missing is MissingState { Lack: Lack.PackRoomKg } ? keep.ToHashSet() : null;
+        return OfferFor(leaf) is { } offer && FirstClear(leaf) == null && offer.Refused?.Missing is MissingState { Lack: Lack.PackRoomKg } ? keep.ToHashSet() : null;
     }
 
     /// The make-room detour: at its source step's tile, in time, with no room for what it fetches, it puts down what the plan
@@ -317,15 +309,23 @@ internal sealed partial class Deciding
         if (leaf.Via == Via.PickUp)
             return PileHere is { } s && Items.Have(s, (Resource)leaf.Index) > DustKg ? Take((Resource)leaf.Index, Math.Min(leaf.Kg, Items.Have(s, (Resource)leaf.Index)), keep) : null;
         if (OfferFor(leaf) is not { } offer) return null;
-        if (FreeFirst(offer) is { } free) return new(free.Activity, Verbs.UntilDoneMinutes, free.Minutes);
+        if (FirstClear(leaf) is { } clear) return new(clear.Activity, Verbs.UntilDoneMinutes, clear.Minutes);
         if (offer.Refused is { } refused) return refused.Missing is MissingState { Lack: Lack.PackRoomKg } ? MakeRoom(keep.ToHashSet()) : null;
         int minutes = offer.Activity is Butcher ? Verbs.UntilDoneMinutes : Math.Clamp(leaf.WorkMinutes, 1, StintMinutes);
         return new(offer.Activity, minutes, minutes);
     }
 
-    /// A carcass frozen to the ground is broken free before it is butchered.
-    Verb? FreeFirst(Verb offer) =>
-        offer.Activity is Butcher b && !offer.Allowed && Offer<BreakFree>(f => f.Carcass == b.Carcass) is { Allowed: true } free ? free : null;
+    /// What blocks the source here is cleared before it is worked, by the verb its condition names.
+    Verb? FirstClear(Leaf leaf) => SourceOf(leaf) is { } source
+        ? Offered.LocationFeatures.FirstOrDefault(f => f.LocationFeature == source)?.Conditions.FirstOrDefault(c => c is { Blocking: true, Clear.Allowed: true })?.Clear : null;
+
+    /// The feature the leaf's work is done on; a pick-up's pile and small game have none that a verb clears.
+    static LocationFeature? SourceOf(Leaf leaf) => leaf.Via switch
+    {
+        Via.Gather => new(LocationFeatureKind.Pool, leaf.Tile, leaf.Index),
+        Via.Butcher => new(LocationFeatureKind.Carcass, leaf.Tile, leaf.Index),
+        Via.PickUp or Via.Hunt => null,
+    };
 
     /// Foci offers only what grows, and focus counts only in forage: else the pool's own gather. A begun carcass keeps its mode.
     Verb? OfferFor(Leaf leaf) => leaf.Via switch
