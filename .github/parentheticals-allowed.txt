@@ -120,7 +120,7 @@
 2 rebuild/Sim.Tests/Minds/OpinionTests.cs
 4 rebuild/Sim.Tests/Minds/OpinionWriterTests.cs
 1 rebuild/Sim.Tests/Minds/PersonAskTests.cs
-5 rebuild/Sim.Tests/Minds/PlannerTests.cs
+4 rebuild/Sim.Tests/Minds/PlannerTests.cs
 7 rebuild/Sim.Tests/Minds/PrioritiesTests.cs
 1 rebuild/Sim.Tests/Minds/ProposalTests.cs
 1 rebuild/Sim.Tests/Minds/SettlingTests.cs

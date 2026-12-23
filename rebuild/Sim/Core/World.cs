@@ -89,6 +89,7 @@ public sealed class World
     internal Dictionary<AgentId, (TileId Tile, int Carcass)>? PeoplesBones;
     internal SortedSet<TileId>? PileTiles;
     internal NearbyIndex? Nearby;
+    internal SharedLooks? Looks;
     internal (long Minute, double Level)? StrongestScentCache;
     /// Owned by Trip.Routes: one search's working state, reused by the next.
     internal Trip.RouteScratch? RouteScratch;

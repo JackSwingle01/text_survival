@@ -11,6 +11,7 @@ internal sealed class NearbyIndex
     /// InReach's working list, empty between calls.
     internal readonly List<Agent> Scratch = [];
     readonly int nextAgentId;
+    internal int Moves { get; private set; }
 
     internal NearbyIndex(World world)
     {
@@ -30,6 +31,7 @@ internal sealed class NearbyIndex
 
     internal void Moved(Agent agent, TileId from, TileId to)
     {
+        Moves++;
         if (byTile.TryGetValue(from, out var old))
         {
             int i = old.BinarySearch(agent, ById);

@@ -35,6 +35,7 @@ public class LazyCatchUpTests
         ["HalvesKey.Minute"] = "the minute a route search's bare-tile prices are for",
         ["BodyState.DiedMinute"] = "when it died",
         ["BodyState.WoundsLivedThroughMinute"] = "the last minute a body lived, so no minute is lived twice",
+        ["BodyState.StrideLivedThroughMinute"] = "the last minute a calm animal's stride lived ahead, so no minute is lived twice",
         ["Carcass.DiedMinute"] = "when it died",
         ["Grave.DugMinute"] = "when it was dug",
         ["SeenCarcass.DiedMinute"] = "when it died, as remembered",

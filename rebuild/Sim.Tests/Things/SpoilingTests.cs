@@ -111,21 +111,24 @@ public class SpoilingTests
         Assert.True(dried > 0.4, $"{dried}");
     }
 
-    /// Handed over mid-minute, from the pack to the pile: the minute's one pass stepped it in the pack, and nothing steps
-    /// it again on the pile until the next minute.
+    /// Handed over on a minute things step: the one pass stepped it in the pack, and nothing steps it again on the pile until
+    /// the item clock comes round.
     [Fact]
     public void APieceHandedOverMidMinute_IsSteppedExactlyOnce()
     {
         var w = MakeTests.Noon(out var pack, tempC: 20);
+        while (w.Minute % ItemEffects.StepMinutes != ItemEffects.StepMinutes - 1) Sim.Advance(w, 1);
         Items.AddPiece(pack, Resource.RawMeat, 0.3);
         var minutes = Sim.Step(w, new PutDown(P, Resource.RawMeat, 0.3), 1).MinutesElapsed;
         Assert.Equal(1, minutes);
         var pile = w.Tiles[Map.Of(w).Camp].Pile!;
         Assert.Equal(0, Items.Have(pack, Resource.RawMeat));
-        double oneMinute = Effects.Grown(TestKit.GrowthOf(EffectKind.Spoiling), 0, F(20), 1, 1);
-        Assert.Equal(oneMinute, Spoiling(pile, Resource.RawMeat), 12);
+        double Stepped(int times) => Effects.Grown(TestKit.GrowthOf(EffectKind.Spoiling), 0, F(20), 1, times * ItemEffects.StepMinutes);
+        Assert.Equal(Stepped(1), Spoiling(pile, Resource.RawMeat), 12);
+        Sim.Advance(w, ItemEffects.StepMinutes - 1);
+        Assert.Equal(Stepped(1), Spoiling(pile, Resource.RawMeat), 12);
         Sim.Advance(w, 1);
-        Assert.Equal(Effects.Grown(TestKit.GrowthOf(EffectKind.Spoiling), 0, F(20), 1, 2), Spoiling(pile, Resource.RawMeat), 12);
+        Assert.Equal(Stepped(2), Spoiling(pile, Resource.RawMeat), 12);
     }
 
     [Fact]

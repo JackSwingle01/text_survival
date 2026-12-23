@@ -14,12 +14,12 @@ public static class Company
 
     public static double DrainPctPerMinute(Species kind) => DrainPctPerHourAtCohesionOne / 60 * Math.Pow(SpeciesTable.Of(kind).Cohesion, 4);
 
-    internal static void Live(World world, Agent agent)
+    internal static void Live(World world, Agent agent, int minutes = 1)
     {
         if (agent.Members is not [var body] || !Body.IsAlive(body)) return;
-        double drain = DrainPctPerMinute(agent.Species);
+        double drain = DrainPctPerMinute(agent.Species) * minutes;
         if (drain <= 0) return;
-        double fill = FillsAt(world, agent, agent.Tile);
+        double fill = FillsAt(world, agent, agent.Tile) * minutes;
         body.CompanyPct = fill > 0 ? Math.Min(1, body.CompanyPct + fill) : Math.Max(0, body.CompanyPct - drain);
     }
 

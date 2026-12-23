@@ -4,7 +4,7 @@
 23 rebuild/Sim/Body/Tissue.cs
 23 rebuild/Sim/Content/SiteFeature.cs
 13 rebuild/Sim/Core/Nearby/NearbyIndex.cs
-23 rebuild/Sim/Core/Sim/Doing.cs
+22 rebuild/Sim/Core/Sim/Doing.cs
 16 rebuild/Sim/Core/Sim/Scheduler.cs
 23 rebuild/Sim/Core/Verbs/Here.cs
 25 rebuild/Sim/Core/World.cs

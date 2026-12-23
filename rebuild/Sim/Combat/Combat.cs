@@ -601,8 +601,9 @@ public static partial class Combat
                 var body = BodyOf(world, u);
                 Body.TickWounds(body, world.Rng("body", u.Agent));
                 // An animal burns and mends in the minute it bleeds.
-                if (world.Agent(u.Agent) is { } animal && !Sim.LivesTheFullBody(animal.Species) && Body.IsAlive(body)) Fauna.Live(world, animal, body, sleeping: false);
                 body.WoundsLivedThroughMinute = Math.Max(body.WoundsLivedThroughMinute, world.Minute - 1) + 1;
+                if (body.WoundsLivedThroughMinute > body.StrideLivedThroughMinute && world.Agent(u.Agent) is { } animal && !Sim.LivesTheFullBody(animal.Species) && Body.IsAlive(body))
+                    Fauna.Live(world, animal, body, sleeping: false);
             }
             Sweep(world, enc, events, by: null);
             BreakOffs(world, enc);

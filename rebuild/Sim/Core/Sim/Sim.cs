@@ -253,12 +253,21 @@ public static class Sim
     {
         var activity = d.Activity;
         StopReason? interrupt;
-        if (!LivesTheFullBody(agent.Species))
+        if (d.LivedAhead > 0 && Fauna.IsCalm(agent))
         {
-            interrupt = LiveBodies(world, agent, activity, events);
+            d.LivedAhead--;
+            interrupt = null;
+        }
+        else if (!LivesTheFullBody(agent.Species))
+        {
+            int stride = Fauna.Stride(world, agent, d);
+            d.LivedAhead = stride - 1;
+            interrupt = LiveBodies(world, agent, activity, events, stride);
             // Its last member fell in a fight whose aftermath has not taken the dead yet: nobody walks or eats.
             if (interrupt == null && !IsAlive(agent)) interrupt = StopReason.Died;
             if (interrupt == null) interrupt = d.Def.LivesMinute(world, agent, d, events);
+            // Last, since its needs, company and bite each live only what no stride has.
+            if (stride > 1 && IsAlive(agent)) agent.Body.StrideLivedThroughMinute = world.Minute + stride - 1;
         }
         else
         {
@@ -301,13 +310,13 @@ public static class Sim
             if (!Deprivations.In(feltBefore, k) && Deprivations.In(felt, k)) events.Add(new DeprivationStarted(world.Minute, agent.Id, agent.Tile, k));
     }
 
-    internal static StopReason? LiveBodies(World world, Agent agent, Activity activity, List<WorldEvent> events)
+    internal static StopReason? LiveBodies(World world, Agent agent, Activity activity, List<WorldEvent> events, int minutes = 1)
     {
         agent.Mind.Fear = Math.Max(0, agent.Mind.Fear - Fauna.FearDecayPerMinute);
         if (!LivesTheFullBody(agent.Species))
         {
-            var stopped = Fauna.Tick(world, agent, events, activity);
-            Company.Live(world, agent);
+            var stopped = Fauna.Tick(world, agent, events, activity, minutes);
+            if (agent.Members is [var body]) Company.Live(world, agent, Fauna.Unstridden(world, body, minutes));
             return stopped;
         }
         int feltBefore = Deprivations.Felt(agent.Body);

@@ -29,3 +29,5 @@ minute. Spec `documentation/specs/2026-12-12-discoveries-that-need-design.md`.
 
 **Amended 2026-12-22 (#1155):** a pass is 3 days unless asked otherwise, down from 10, so the player's first
 morning is then day 4. It stays off by default. Decided by Jack from the 2026-12-14 playtest.
+
+**Amended 2026-12-22:** coarser stepping is back, for calm animals and for things only, by `2026-12-22-calm-animals-and-things-step-five-minutes-at-once.md`.

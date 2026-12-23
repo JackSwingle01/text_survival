@@ -28,6 +28,21 @@ public static class Scent
         return Math.Sqrt(sum);
     }
 
+    /// The strongest herd's in the world, each herd's members added as OfHerd adds them, in id order.
+    public static double OfStrongestHerd(World world)
+    {
+        var sums = new Dictionary<(TileId, Species), double>();
+        double strongest = 0;
+        foreach (var a in world.Agents.Values)
+        {
+            if (!Sim.InTheWorld(world, a)) continue;
+            double sum = sums.GetValueOrDefault((a.Tile, a.Species)) + Square(Of(a));
+            sums[(a.Tile, a.Species)] = sum;
+            strongest = Math.Max(strongest, sum);
+        }
+        return Math.Sqrt(strongest);
+    }
+
     public static double OfFood(Resource r) => Items.Resources[r].ScentLevel ?? 0;
 
     public static double SpoilingFactor(double spoiling) =>
@@ -64,6 +79,7 @@ public static class Scent
     public static double OfFoodIn(Inventory inv)
     {
         double food = 0;
+        if (inv.Amounts.Count == 0 && inv.Pieces.Count == 0) return food;
         foreach (var (r, kg) in inv.Amounts) food = Stronger(food, inv, r, kg);
         foreach (var (r, pieces) in inv.Pieces) food = Stronger(food, inv, r, pieces.Sum());
         return food;

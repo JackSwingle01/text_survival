@@ -91,7 +91,7 @@ internal sealed partial class Deciding
     {
         if (Fauna.FoodAt(world, agent, mind, Here, smallGame: false) is not { PerMinute: > 0 } food
             || (FeedHere() ?? EatAt(LocationFeatureKind.Pool, _ => true)) is not { } meal) return null;
-        int minutes = Math.Clamp((int)Math.Ceiling(kcal / food.PerMinute), 1, StintMinutes);
+        int minutes = Math.Clamp((int)Math.Ceiling(kcal / food.PerMinute), NibbleMinutes, StintMinutes);
         return meal with { Minutes = minutes, ForecastMinutes = minutes };
     }
 }

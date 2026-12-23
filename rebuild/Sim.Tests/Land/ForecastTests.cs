@@ -708,7 +708,7 @@ public class ForecastTests
         Assert.Equal(before - burn + graze.PerMinute, KcalHeld(caribou.Body), 1); // but for the minute's regrowth
     }
 
-    /// A tired wolf's minute asleep buys what Fauna.RestPerMinute says: at its den in full, elsewhere a lighter sleep.
+    /// A tired wolf's minutes asleep each buy what Fauna.RestPerMinute says: at its den in full, elsewhere a lighter sleep.
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
@@ -721,8 +721,8 @@ public class ForecastTests
         wolf.Body.SleepDebtMinutes = 10 * 60;
         double rest = Fauna.RestPerMinute(wolf, at), before = wolf.Body.SleepDebtMinutes;
         Assert.Equal(SleepDebt.RepayPerMinute(SpeciesTable.Of(Species.Wolf), before) * (atItsDen ? 1 : 0.75), rest, 9);
-        Sim.Advance(w, 1);
-        Assert.Equal(before - rest, wolf.Body.SleepDebtMinutes, 6);
+        Sim.Advance(w, Fauna.StrideMinutes);
+        Assert.Equal(before - Fauna.StrideMinutes * rest, wolf.Body.SleepDebtMinutes, 1);
     }
 
     /// Combat.KillChance and Combat.InjuryChance hold on fresh headless pack hunts the tables were not measured on: each
@@ -994,7 +994,9 @@ public class ForecastTests
         for (int i = 0; i < 6 * 1440 && finished == null; i++)
             finished = Sim.Advance(w, 1).OfType<TransformationFinished>().FirstOrDefault()?.Minute;
         Assert.NotNull(finished);
-        Assert.Equal(finished, forecast);
+        Assert.NotNull(forecast);
+        // It dries on the item clock, so the minute it is dry enough is known to within one of its steps.
+        Assert.InRange(finished.Value - forecast.Value, 1 - ItemEffects.StepMinutes, ItemEffects.StepMinutes - 1);
     }
 
     [Fact]

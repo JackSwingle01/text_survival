@@ -25,6 +25,7 @@ public static class Scheduler
             Opinion.Look(world);
             Travelling.EndWhereBroken(world);
         }
+        world.Looks = new();
         foreach (var id in world.Agents.Keys.ToList())
         {
             if (id == actor || !world.Agents.TryGetValue(id, out var agent) || agent.Mind.FromInput) continue;
@@ -40,7 +41,7 @@ public static class Scheduler
             var stop = Sim.Live(world, agent, doing, events);
             bool looked = false, nearer = Sim.IsAlive(agent) && Sim.Looks(agent, doing.Activity) && Memories.Watch(world, agent, events, out looked);
             if (stop == null && nearer) stop = Sim.PredatorInSight;
-            if (stop == null && Sim.IsAlive(agent) && Minds.Worsened(world, agent)) stop = Sim.WorsePriority;
+            if (stop == null && doing.LivedAhead == 0 && Sim.IsAlive(agent) && Minds.Worsened(world, agent)) stop = Sim.WorsePriority;
             if (stop == null && looked && Sim.IsAlive(agent) && Minds.SawSomethingToGoFor(world, agent)) stop = Sim.SomethingToGoFor;
             // Begun before the flames died: what is begun this minute was decided by the embers.
             if (stop == null && doing.Lived > 1 && burnedDown.Any(e => Sim.Witnesses(world, agent, e))) stop = Sim.FireBurnedDown;
@@ -48,6 +49,7 @@ public static class Scheduler
             if (world.Agents.ContainsKey(id)) Sim.Stop(world, agent, doing, events);
             if (agent.Doing == doing) agent.Doing = null;
         }
+        world.Looks = null;
     }
 
     /// A whole body dies at once; the members of any other leave the agent as they die, so it is gone when none are left.

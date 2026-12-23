@@ -8,6 +8,13 @@ public static class Nearby
         return world.Nearby = new NearbyIndex(world);
     }
 
+    /// Which agents stand where, as a mark that is unlike any other once one is made, removed or moves.
+    internal static (object Index, int Moves) Standing(World world)
+    {
+        var index = Index(world);
+        return (index, index.Moves);
+    }
+
     /// Living or dead, in id order.
     public static IReadOnlyList<Agent> At(World world, TileId tile) => Index(world).At(tile);
 

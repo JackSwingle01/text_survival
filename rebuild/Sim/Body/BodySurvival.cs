@@ -31,13 +31,13 @@ public static partial class Body
         (waterMl - Deprivations.ThirstOnsetPct * MaxHydrationMlOf(body)) / WaterLostMlPerMinute(body, sleeping: false)));
 
     /// An animal's ProcessLethal, without warmth; sleepFactor is how deep the sleep is where it lies.
-    public static void LiveNeeds(BodyState body, Species species, bool sleeping, double sleepFactor, Rng rng)
+    public static void LiveNeeds(BodyState body, Species species, bool sleeping, double sleepFactor, Rng rng, int minutes = 1)
     {
         var (_, thirst, hunger) = LethalRates(body, species);
-        body.HydrationMl = Math.Max(0, body.HydrationMl - WaterLossMlPerMinute(body, sleeping));
-        body.SleepDebtMinutes = Math.Max(0, body.SleepDebtMinutes + SleepDebt.DeltaPerMinute(SpeciesTable.Of(species), body.SleepDebtMinutes, sleeping, sleepFactor));
-        if (thirst > 0) Damage(body, new DamageInfo(thirst / 60.0, DamageType.Internal, BodyTarget.Brain, By: Thirst), rng);
-        if (hunger > 0) Damage(body, new DamageInfo(hunger / 60.0, DamageType.Internal, BodyTarget.Heart, By: Starvation), rng);
+        body.HydrationMl = Math.Max(0, body.HydrationMl - WaterLossMlPerMinute(body, sleeping) * minutes);
+        body.SleepDebtMinutes = Math.Max(0, body.SleepDebtMinutes + SleepDebt.DeltaPerMinute(SpeciesTable.Of(species), body.SleepDebtMinutes, sleeping, sleepFactor) * minutes);
+        if (thirst > 0) Damage(body, new DamageInfo(thirst * minutes / 60.0, DamageType.Internal, BodyTarget.Brain, By: Thirst), rng);
+        if (hunger > 0) Damage(body, new DamageInfo(hunger * minutes / 60.0, DamageType.Internal, BodyTarget.Heart, By: Starvation), rng);
     }
 
     public const double BaseCoreTempF = 98.6;

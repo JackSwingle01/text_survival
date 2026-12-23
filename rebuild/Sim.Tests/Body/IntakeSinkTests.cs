@@ -116,8 +116,8 @@ public class IntakeSinkTests
         w.Intake = log;
         var caribou = w.Agent(Agents.Spawn(w, Species.Caribou, new TileId(20, 1)));
         double rate = Fauna.BurnKcalPerMinute(caribou.Body);
-        Sim.Advance(w, 1);
-        Assert.Equal(rate, Assert.Single(log.Spent).Kcal, tolerance: 1e-9);
+        Sim.Advance(w, Fauna.StrideMinutes);
+        Assert.Equal(Fauna.StrideMinutes * rate, log.Spent.Sum(s => s.Kcal), tolerance: 0.001);
         Assert.Equal(caribou.Id, log.Spent[0].Who);
     }
 

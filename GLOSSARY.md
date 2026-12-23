@@ -381,7 +381,7 @@ the next is fresh, one handful of tinder wet while the next is dry.
 
 **Spoiling**:
 The effect food holds as it rots, 0 fresh to 1 fully spoiled, on each piece, each continuous stack and each
-carcass. It rises every minute in a pack, on a pile, in a cache, at a station or on the carcass, faster in
+carcass. It rises with time in a pack, on a pile, in a cache, at a station or on the carcass, faster in
 warmer air and by the food's own rate, and goes with the food through cutting, cooking,
 drying and every move. Fully spoiled food stays and smells stronger, and a person's meal of food past a set
 Spoiling can bring nausea; an animal's never does.
@@ -401,7 +401,7 @@ _Avoid_: dirty water, foul, contaminated
 
 **Frozen**:
 The effect anything holding water takes in the cold, 0 thawed to 1 frozen through, on each piece and carcass: food
-and raw hides always, what soaks water up once damp enough. It rises every minute in air below 32 °F and falls above it, faster the
+and raw hides always, what soaks water up once damp enough. It rises with time in air below 32 °F and falls above it, faster the
 further the air is from freezing, slower the heavier the thing, the more water it holds and the better insulated its
 place; the sun and a fire's own heat thaw it, a pack's things as near the fire as who carries them. Not the same as wet: wet is how much water a thing holds,
 frozen how much of that is ice. Spoiling stands still by it, and a frozen thing barely dries. Frozen food is slower to eat

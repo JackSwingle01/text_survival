@@ -53,6 +53,10 @@ public sealed class Noticing
 
     public bool Attends => attention > 0;
 
+    /// Shared by watchers of the same keenness on one tile while the scheduler lives a minute, else this one's own.
+    SharedLooks.Look Shared => shared ??= world.Looks?.From(new(watcher.Tile, sees ? sight : default, nose)) ?? new();
+    SharedLooks.Look? shared;
+
     public bool Notices(Agent target)
     {
         var herd = (target.Tile, target.Species);
@@ -120,13 +124,30 @@ public sealed class Noticing
     /// Whether it would see that something on the tile is gone.
     public bool Sees(TileId tile) => SightReaches(new Target(tile, 0, 1));
 
-    public IEnumerable<Agent> Agents(Func<Agent, bool> of)
+    /// Whom it notices, in the groups they keep, by tile; the watcher's own is among them.
+    public IReadOnlyList<List<Agent>> Groups()
     {
+        var look = Shared;
+        var stood = Nearby.Standing(world);
+        if (look.Groups is { } known && look.GroupsStood == stood) return known;
+        var tiles = new List<TileId>();
         foreach (var a in Nearby.InReach(world, watcher.Tile, AgentScanTiles()))
-            if (of(a) && Notices(a)) yield return a;
+            if (Sim.IsAlive(a) && Notices(a)) tiles.Add(a.Tile);
+        tiles.Sort();
+        var groups = new List<List<Agent>>();
+        for (int i = 0; i < tiles.Count; i++)
+        {
+            if (i > 0 && tiles[i] == tiles[i - 1]) continue;
+            foreach (var g in Company.GroupsAt(world, tiles[i]))
+                if (Notices(g[0])) groups.Add(g);
+        }
+        (look.Groups, look.GroupsStood) = (groups, stood);
+        return groups;
     }
 
-    public IEnumerable<(TileId Tile, Carcass Carcass)> Carcasses()
+    public IReadOnlyList<(TileId Tile, Carcass Carcass)> Carcasses() => Shared.Carcasses ??= [.. CarcassesNoticed()];
+
+    IEnumerable<(TileId Tile, Carcass Carcass)> CarcassesNoticed()
     {
         double reach = Math.Max(sight.MostTiles, FoodScanTiles());
         foreach (var t in Survival.Carcasses.TilesWith(world))
@@ -138,14 +159,18 @@ public sealed class Noticing
         }
     }
 
-    public IEnumerable<TileId> FoodTiles()
+    public IReadOnlyList<TileId> FoodTiles() => Shared.FoodTiles ??= [.. FoodTilesNoticed()];
+
+    IEnumerable<TileId> FoodTilesNoticed()
     {
         double reach = FoodScanTiles();
         foreach (var t in Items.PileTilesOf(world).Concat(Stations.FoodTiles(world)))
             if (MapGen.StraightLine(t, watcher.Tile) <= reach && NoticesFoodAt(t)) yield return t;
     }
 
-    public IEnumerable<(CacheId Id, CacheState Cache)> Caches()
+    public IReadOnlyList<(CacheId Id, CacheState Cache)> Caches() => Shared.Caches ??= [.. CachesNoticed()];
+
+    IEnumerable<(CacheId Id, CacheState Cache)> CachesNoticed()
     {
         double reach = FoodScanTiles();
         foreach (var (id, c) in world.Caches)
@@ -188,10 +213,7 @@ public sealed class Noticing
     static double StrongestHerd(World world)
     {
         if (world.StrongestScentCache is { } c && c.Minute == world.Minute) return c.Level;
-        var read = new HashSet<(TileId, Species)>();
-        double strongest = 0;
-        foreach (var a in world.Agents.Values)
-            if (read.Add((a.Tile, a.Species))) strongest = Math.Max(strongest, Scent.OfHerd(world, a.Tile, a.Species));
+        double strongest = Scent.OfStrongestHerd(world);
         world.StrongestScentCache = (world.Minute, strongest);
         return strongest;
     }
