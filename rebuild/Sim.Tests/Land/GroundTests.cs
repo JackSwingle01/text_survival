@@ -10,19 +10,19 @@ public class GroundTests
     static readonly AgentId P = AgentId.Player;
     static readonly SubstrateProfile Loam = TestKit.Loam;
 
-    static GroundState Fresh(SubstrateProfile sub, double frozen = 0) => Ground.Baseline(sub, frozen);
+    static GroundClassState Fresh(SubstrateProfile sub, double frozen = 0) => Ground.Baseline(sub, frozen);
 
     static SurfaceWeather Snowing(double temperatureF = 15, double weMPerMinute = 5e-3 / 60) => TestKit.GroundSky(temperatureF, 0.2, 0, weMPerMinute, 0);
     static SurfaceWeather Raining(double temperatureF = 40, double mPerMinute = 10e-3 / 60) => TestKit.GroundSky(temperatureF, 0.1, 0, 0, mPerMinute);
 
     /// Water in equals water held plus water gone, to a micrometre.
-    static void AssertConserved(GroundState s, SubstrateProfile sub)
+    static void AssertConserved(GroundClassState s, SubstrateProfile sub)
     {
         double accounted = Ground.StoredWaterM(s, sub) + s.WaterDrainedM + s.WaterEvaporatedM + s.WaterOverflowedM;
         Assert.True(Math.Abs(s.WaterAddedM - accounted) < 1e-6, $"added {s.WaterAddedM:R}, accounted {accounted:R}");
     }
 
-    static void AssertSane(GroundState s, SubstrateProfile sub)
+    static void AssertSane(GroundClassState s, SubstrateProfile sub)
     {
         Assert.True(new Ground.Column(s, sub).SnowDepthM >= 0);
         Assert.True(new Ground.Column(s, sub).StandingWaterDepthM >= 0);
@@ -110,7 +110,7 @@ public class GroundTests
     public void IceBuriedUnderSnow_IsNotUnderfoot()
     {
         var peat = TestKit.Peat;
-        GroundState Glazed()
+        GroundClassState Glazed()
         {
             var g = Fresh(peat);
             new Ground.Column(g, peat).AddWater(0.05);
@@ -338,7 +338,7 @@ public class GroundTests
         ("rock", SubstrateProfile.Rock), ("peat", TestKit.Peat), ("iceSheet", TestKit.IceSheet),
     ];
 
-    static string Dump(string label, GroundState g, SubstrateProfile sub)
+    static string Dump(string label, GroundClassState g, SubstrateProfile sub)
     {
         var layers = string.Join(";", g.Layers.Select(l => $"{l.Material}:{R(l.ThicknessM)}:{R(l.CompactionPct)}:{R(l.WaterSaturationPct)}:{R(l.FrozenFractionPct)}"));
         return $"{label}|{layers}|add={R(g.WaterAddedM)}|drn={R(g.WaterDrainedM)}|evp={R(g.WaterEvaporatedM)}|ovf={R(g.WaterOverflowedM)}"
@@ -350,7 +350,7 @@ public class GroundTests
     static List<string> RunScript()
     {
         var lines = new List<string>();
-        void Run(GroundState g, SubstrateProfile sub, int minutes, SurfaceWeather w, bool perMinute)
+        void Run(GroundClassState g, SubstrateProfile sub, int minutes, SurfaceWeather w, bool perMinute)
         {
             if (perMinute) for (int i = 0; i < minutes; i++) Ground.Advance(g, sub, 1, w);
             else Ground.Advance(g, sub, minutes, w);
@@ -425,7 +425,7 @@ public class GroundTests
                 : label is "flooded" or "glazed" ? TestKit.Peat
                 : GoldenSubstrates.Single(s => label.EndsWith("-" + s.Name)).Sub;
             var fields = line.Split('|');
-            var state = new GroundState
+            var state = new GroundClassState
             {
                 Layers = fields[1].Split(';').Select(l => l.Split(':')).Select(f => new SurfaceLayer
                 {
@@ -463,7 +463,7 @@ public class GroundTests
         throw new InvalidOperationException("no such tile on seed 17");
     }
 
-    static string Json(GroundState g) => System.Text.Json.JsonSerializer.Serialize(g);
+    static string Json(GroundClassState g) => System.Text.Json.JsonSerializer.Serialize(g);
 
     static TileId OpenTile(Terrain t) => First(p => Seed17.TerrainAt(p) == t && Seed17.CaveAt(p) == Cave.None
         && Seed17.StageAt(p) == null && p != Seed17.Camp && !Seed17.BesideRiver(p));

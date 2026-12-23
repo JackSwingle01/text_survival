@@ -16,7 +16,7 @@ public class FireTests
     static List<WorldEvent> Burn(FireState f, int minutes)
     {
         var events = new List<WorldEvent>();
-        for (int i = 1; i <= minutes; i++) Fire.Tick(f, new FireId(0), i, events);
+        for (int i = 1; i <= minutes; i++) Fire.Tick(f, new FireId(0), i, events, windLevel: 0);
         return events;
     }
 
@@ -161,21 +161,21 @@ public class FireTests
     {
         FireState Laid() { var f = Lit(2.0, Resource.Stick, PitType.Stone); Fire.AddFuel(f, Resource.OakBranch, 3); return f; }
         var kept = Laid();
-        int before = Fire.MinutesItWillBurn(kept);
+        int before = Fire.MinutesItWillBurn(kept, windLevel: 0);
         Burn(kept, 90);
         var fresh = Laid();
         Burn(fresh, 90);
-        Assert.Equal(before - 90, Fire.MinutesItWillBurn(kept));
-        Assert.Equal(Fire.MinutesItWillBurn(fresh), Fire.MinutesItWillBurn(kept));
+        Assert.Equal(before - 90, Fire.MinutesItWillBurn(kept, windLevel: 0));
+        Assert.Equal(Fire.MinutesItWillBurn(fresh, windLevel: 0), Fire.MinutesItWillBurn(kept, windLevel: 0));
     }
 
     [Fact]
     public void BurnForecast_FuelPutOn_IsForecastAfresh()
     {
         var f = Lit(2.0, Resource.Stick);
-        int before = Fire.MinutesItWillBurn(f);
+        int before = Fire.MinutesItWillBurn(f, windLevel: 0);
         Fire.AddFuel(f, Resource.Stick, 1);
-        Assert.True(Fire.MinutesItWillBurn(f) > before);
+        Assert.True(Fire.MinutesItWillBurn(f, windLevel: 0) > before);
     }
 
     [Fact]
@@ -291,7 +291,7 @@ public class FireTests
     {
         var world = LitCamp();
         var id = Fire.PitAt(world, Map.Of(world).Camp)!.Value;
-        int burns = Fire.MinutesItWillBurn(world.Fires[id], Fire.WindLevelAt(world, world.Fires[id].Tile, world.Fires[id].Pit));
+        int burns = Fire.MinutesItWillBurn(world, world.Fires[id]);
         long lit = world.Minute;
         world.Agent(P).Tile = new TileId(0, 0); // walk away: nobody is near the fire
 
@@ -310,7 +310,7 @@ public class FireTests
         var f = Lit(3.0, Resource.Stick);
         Burn(f, 10);
         Assert.True(Fire.AddFuel(f, Resource.OakBranch, 3.0, wetLevel: 0.8) > 0);
-        int burns = Fire.MinutesItWillBurn(f);
+        int burns = Fire.MinutesItWillBurn(f, windLevel: 0);
 
         var embers = Assert.Single(Burn(f, burns + 60).OfType<FireBurnedToEmbers>());
 

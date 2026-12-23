@@ -11,7 +11,7 @@ using Survival.Tune;
 //   worker JOB OUT
 //       One candidate's fights (internal: the tuner starts these).
 //   replay JOB OUT
-//       One fight again, watched where it can be (internal: the viewer starts these).
+//       One fight again, watched (internal: the viewer starts these).
 // A combat run writes progress.jsonl into its folder as it goes (Progress.cs), for the viewer.
 // Nothing here writes a content file: results are override files, applied by hand after review.
 

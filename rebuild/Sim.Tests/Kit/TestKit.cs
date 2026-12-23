@@ -40,7 +40,7 @@ static class TestKit
     public static SurfaceWeather GroundSky(double airF, double wind, double sun, double snowfallWeM, double rainfallM, double? widerAirWaterM = null) =>
         new(airF, wind, sun, snowfallWeM, rainfallM, widerAirWaterM ?? GroundAir.CapacityM(airF) * GroundAir.OrdinaryHumidityLevel);
 
-    public static void EditGround(World world, TileId tile, Action<GroundState, SubstrateProfile> edit)
+    public static void EditGround(World world, TileId tile, Action<GroundClassState, SubstrateProfile> edit)
     {
         var state = Ground.At(world, tile);
         edit(state, Ground.Substrate(Map.Of(world), tile));

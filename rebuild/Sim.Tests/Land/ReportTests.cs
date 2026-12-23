@@ -98,8 +98,7 @@ public class ReportTests
     }
 
     /// The fuel floor is about surviving, and a player starts with no axe: standing trees are felled
-    /// fuel, counted apart, and a region that would pass only on its trees fails (third review: the
-    /// floor counted every tree's fire whether or not anyone could fell it).
+    /// fuel, counted apart, and a region that would pass only on its trees fails.
     [Fact]
     public void Fuel_floor_counts_what_hands_gather_and_trees_apart()
     {
@@ -119,6 +118,20 @@ public class ReportTests
         Assert.NotEmpty(onTrees);
         Assert.All(onTrees, r => Assert.False(r.Fuel, $"region {r.X},{r.Y} passes the floor on trees no one can fell bare-handed"));
         Assert.All(d.Regions, r => Assert.Equal(r.FuelFireHours >= Report.MinFuelFireHours, r.Fuel));
+    }
+
+    /// Fuel that needs some other tool is no fuel to a person with bare hands or an axe.
+    [Theory]
+    [InlineData(null, true, false)]
+    [InlineData(ToolType.Axe, false, true)]
+    [InlineData(ToolType.Shovel, false, false)]
+    public void Fuel_stock_counts_by_hand_or_with_an_axe_by_the_tool_it_needs(ToolType? tool, bool byHand, bool withAxe)
+    {
+        var w = TestWorlds.Bare(17);
+        var camp = Map.Of(w).Camp;
+        w.PoolCache = new() { [camp] = [new StockPool("Deadfall", "Gather deadwood", StockKind.Harvest, 5, [new StockItem(Resource.PineBranch, 4, 1) { RequiresTool = tool }], RevealAtHours: 0)] };
+        var hours = Report.WorkHourTableHours(w, camp);
+        Assert.Equal((byHand, withAxe), (hours.ByHand > 0, hours.WithAxe > 0));
     }
 
     /// What the CLI's look prints reads the world and writes nothing (it once settled a snow

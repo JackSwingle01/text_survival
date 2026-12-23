@@ -15,7 +15,7 @@ public class OneTypePerFileTests
     {
         ["Sim/Land/Caches.cs"] = (1, "Caches"),
         ["Sim/Land/Exposure.cs"] = (2, "StandingExposure, Exposure"),
-        ["Sim/Land/Ground.cs"] = (3, "GroundState, SubstrateProfile, Ground"),
+        ["Sim/Land/Ground.cs"] = (3, "GroundClassState, SubstrateProfile, Ground"),
         ["Sim/Land/GroundMemory.cs"] = (2, "GroundMemory, GroundMemoryConverter"),
         ["Sim/Land/LocationFeatures.cs"] = (2, "Cause, LocationFeatures"),
         ["Sim/Land/Map.cs"] = (5, "Felling, Pieces, TerrainProps, GeneratedMap, Map"),

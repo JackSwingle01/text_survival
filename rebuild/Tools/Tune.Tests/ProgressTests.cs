@@ -47,13 +47,11 @@ public class ProgressTests
                 var frames = new List<TraceFrame>();
                 var watched = fights.Run(Two[name], seed, frames.Add);
                 Assert.Equal(fights.Run(Two[name], seed), watched);
-                Assert.True(Fights.Watchable(Two[name]));
                 Assert.Equal(Enumerable.Range(0, frames.Count), frames.Select(f => f.Round));
                 Assert.True(frames.Count >= 2, $"{name} seed {seed}: {frames.Count} frames");
                 Assert.All(frames, f => Assert.Contains(f.Units, u => u.Team == 0));
             }
-        // Headless fights too, now that Sim reports its rounds (Combat.Watch).
-        Assert.True(Fights.Watchable(Two["pack_vs_caribou"]));
+        // Headless fights too.
         var pack = new List<TraceFrame>();
         Assert.Equal(fights.Run(Two["pack_vs_caribou"], 1), fights.Run(Two["pack_vs_caribou"], 1, pack.Add));
         Assert.Equal(Enumerable.Range(0, pack.Count), pack.Select(f => f.Round));
@@ -128,8 +126,7 @@ public class ProgressTests
             int best = gens[g].Populations[0].Best.Candidate;
             var replay = Workers.Replay(Replays.Resolve(header, gens[g], best, scenario, fight), Scratch());
             Assert.Equal(Replays.Recorded(gens[g], best, scenario, fight), replay.Outcome);
-            Assert.Equal(Fights.Watchable(Two[scenario]), replay.Frames != null);
-            if (replay.Frames == null) Assert.Equal(Replays.NoHook, replay.TraceNote);
+            Assert.True(replay.Frames.Count >= 2, $"{scenario} fight {fight}: {replay.Frames.Count} frames");
         }
         Assert.Null(Replays.Recorded(gens[0], null, "wolf_spear", 0));
     }

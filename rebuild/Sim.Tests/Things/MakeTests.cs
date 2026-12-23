@@ -897,7 +897,7 @@ public class MakeTests
         Assert.Null(Sim.Step(w, new AddFuel(P, Resource.BirchBranch, 4), 1).Reason);
     }
 
-    // ---- review: saving on a resource result, worn-out tools, the cap, the real skill ----
+    // ---- saving on a resource result, worn-out tools, the cap, the real skill ----
 
     [Fact]
     public void SavingOnAResourceResult_IsABonus()

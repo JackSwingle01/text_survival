@@ -11,8 +11,8 @@ public sealed record FuelProps(double PeakTempF, double BurnRateKgPerHour, doubl
 
 /// Pit null: none yet, and NewPit is the type it would have.
 /// Reckoned: a person's judgement, not a timing: the fire's start is stepped until what will catch has, the rest reckoned.
-public sealed record FireAsk(FireState? Pit, PitType NewPit, Inventory Fuel, ToolType? Starter, double HoursWanted, int FirecraftLevel = 0, double DexterityPct = 1.0,
-    bool Reckoned = false, double WindLevel = 0);
+public sealed record FireAsk(FireState? Pit, PitType NewPit, Inventory Fuel, ToolType? Starter, double HoursWanted, double WindLevel, int FirecraftLevel = 0,
+    double DexterityPct = 1.0, bool Reckoned = false);
 
 /// Bridge: fuel on offer never gets hot enough to catch. Hours: everything catches, and it is not enough.
 public enum FireNeedKind { Starter, Tinder, Bridge, Hours }
@@ -354,7 +354,7 @@ public static class Fire
             {
                 if (!world.Agents.TryGetValue(carrier, out var a) || !Sim.InTheWorld(world, a)) continue; // PutOutDroppedTorches' to remove
                 f.Tile = a.Tile;
-                Tick(f, id, world.Minute, events);
+                Tick(f, id, world.Minute, events, windLevel: 0);
                 if (f.TorchMinutesLeft <= 0) world.Fires.Remove(id);
             }
             else if (IsActive(f) || f.HasEmbers)
@@ -374,7 +374,7 @@ public static class Fire
                 world.Fires.Remove(id);
     }
 
-    public static void Tick(FireState f, FireId id, long minute, List<WorldEvent> events, double windLevel = 0)
+    public static void Tick(FireState f, FireId id, long minute, List<WorldEvent> events, double windLevel)
     {
         if (f.CarriedBy != null)
         {
@@ -717,9 +717,11 @@ public static class Fire
     }
 
     /// Counts the pit's fuel efficiency, and logs on a fire too cool to take them count for nothing.
-    public static double HoursItWillBurn(World world, FireState f) => MinutesItWillBurn(f, WindLevelAt(world, f.Tile, f.Pit)) / 60.0;
+    public static double HoursItWillBurn(World world, FireState f) => MinutesItWillBurn(world, f) / 60.0;
 
-    public static int MinutesItWillBurn(FireState f, double windLevel = 0)
+    public static int MinutesItWillBurn(World world, FireState f) => MinutesItWillBurn(f, WindLevelAt(world, f.Tile, f.Pit));
+
+    public static int MinutesItWillBurn(FireState f, double windLevel)
     {
         if (f.KnownBurn is { } known && known.Holds(f, windLevel)) return known.Minutes;
         var copy = BurnCopy(f);
@@ -734,7 +736,9 @@ public static class Fire
     }
 
     /// A forecast of its burn untended: one copy, yielded after each minute's tick until cold; read it before the next.
-    public static IEnumerable<FireState> Ahead(FireState f, double windLevel = 0)
+    public static IEnumerable<FireState> Ahead(World world, FireState f) => Ahead(f, WindLevelAt(world, f.Tile, f.Pit));
+
+    public static IEnumerable<FireState> Ahead(FireState f, double windLevel)
     {
         if (f.CarriedBy != null) throw new ArgumentException("A carried torch has no burn to forecast here", nameof(f));
         var copy = BurnCopy(f);
@@ -753,7 +757,7 @@ public static class Fire
         foreach (var f in world.Fires.Values)
         {
             if (f.CarriedBy != who && (f.CarriedBy != null || f.Tile != tile)) continue;
-            if (IsActive(f)) minutes = Math.Max(minutes, f.CarriedBy != null ? (int)Math.Ceiling(f.TorchMinutesLeft) : MinutesItWillBurn(f, WindLevelAt(world, f.Tile, f.Pit)));
+            if (IsActive(f)) minutes = Math.Max(minutes, f.CarriedBy != null ? (int)Math.Ceiling(f.TorchMinutesLeft) : MinutesItWillBurn(world, f));
         }
         return minutes;
     }

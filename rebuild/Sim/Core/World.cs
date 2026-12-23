@@ -80,7 +80,7 @@ public sealed class World
     internal IIntakeSink? Intake;
     /// Every event Journal.File passes, for the CLI's --dev record; null in play, never saved.
     internal List<WorldEvent>? Tap;
-    internal Dictionary<GroundClass, GroundState>? GroundCache;
+    internal Dictionary<GroundClass, GroundClassState>? GroundCache;
     internal (long Minute, Dictionary<GroundClass, Surface> ByClass)? SurfaceCache;
     internal Dictionary<Species, double>? ValleyForageCache;
     internal List<TileId>? OpenLandCache;

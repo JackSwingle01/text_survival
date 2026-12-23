@@ -37,7 +37,7 @@ public class ShelterTests
         Fire.IgniteAll(f);
         Fire.AddFuel(f, Resource.BirchBranch, 3.0);
         var events = new List<WorldEvent>();
-        for (int i = 1; i <= 30; i++) Fire.Tick(f, new FireId(0), i, events);
+        for (int i = 1; i <= 30; i++) Fire.Tick(f, new FireId(0), i, events, windLevel: 0);
         w.Fires[new FireId(w.NextFireId++)] = f;
     }
 
@@ -710,7 +710,7 @@ public class ShelterTests
         var (w, tile, pool) = FindTile(Mild);
         Pools.Search(w, w.Agent(P), 1000, []);
         var standing = Shelters.At(w, tile)!;
-        Assert.Equal(pool, standing.FromFind);
+        Assert.Equal(pool, standing.FoundPoolIndex);
         var npc = Npc.Spawn(w, tile);
         string before = System.Text.Json.JsonSerializer.Serialize(w.Shelters) + System.Text.Json.JsonSerializer.Serialize(w.WaitingShelters);
         Pools.Search(w, w.Agent(npc), 1000, []);

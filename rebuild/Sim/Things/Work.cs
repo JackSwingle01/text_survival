@@ -1043,7 +1043,7 @@ public static class Work
                                 {
                                     if (!Items.IsDiscrete(r))
                                     {
-                                        Items.Add(got, r, kg * yieldFactor, Wetness.Effects(Ground.FoundWater(world, agent.Tile, r, kg)));
+                                        Items.Add(got, r, kg * yieldFactor, Wetness.HeldEffectsOf(Ground.FoundWater(world, agent.Tile, r, kg)));
                                         s.Finds.Add(new Find(world.Minute, r, kg * yieldFactor));
                                         continue;
                                     }
@@ -1053,7 +1053,7 @@ public static class Work
                                         if (pieceRng.NextDouble() < yieldFactor - pieces) pieces++;
                                         for (int i = 0; i < pieces; i++)
                                         {
-                                            Items.AddPiece(got, r, pieceKg, Wetness.Effects(Ground.FoundWater(world, agent.Tile, r, pieceKg)));
+                                            Items.AddPiece(got, r, pieceKg, Wetness.HeldEffectsOf(Ground.FoundWater(world, agent.Tile, r, pieceKg)));
                                             s.Finds.Add(new Find(world.Minute, r, pieceKg));
                                         }
                                     }

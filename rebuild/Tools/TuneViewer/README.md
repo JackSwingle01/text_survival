@@ -22,7 +22,7 @@ One window, nothing on the page scrolls: a top bar holding the run, provenance, 
 scrubber, a left column of fitness, sigma and the parameters, and the scenarios as a grid of
 same-sized cards. The parameters and the cards scroll within their boxes. A dock on the right shows the selected scenario: candidate and fight,
 the fight strip, the replay's summary, the grid with that round's events beside it, playback, and the
-fighters. Every box has a fixed size, and loading, refused and no-rounds states show inside the box they
+fighters. Every box has a fixed size, and loading and refused states show inside the box they
 replace, so a click, a step or a new generation never moves anything else. Below 1100 px the panes stack
 and the page scrolls. Keys: space plays or pauses a replay, the arrow keys step it, `[` and `]` change the
 generation.
@@ -73,7 +73,7 @@ Line 1, the header:
   "seeds": { "runSeed", "generationSeed": rule, "fightSeed": rule, "mapSeed", "fightsPerScenario" },
   "populations": [ { "id": "combat", "search": "cmaes", "size",
                      "parameters": [ { "name", "paths", "min", "max", "log", "integer", "start" } ] } ],
-  "scenarios": { name: { "matchup", "weapon", "cond", "policy", "watchable",
+  "scenarios": { name: { "matchup", "weapon", "cond", "policy",
                          "bands": [ { "name", "kind": "band"|"penalty", "metric", "min", "max", "scale", "weight", "scored" } ] } },
   "orders": [ { "name", "metric", "scenarios", "scored" } ],
   "metrics": [ "fighterDies", "foeKilled", "fighterFled", "foeFled", "fighterWinsOrDrivesOff", "foeLeaves", "rounds" ],
@@ -113,7 +113,7 @@ NDJSON. First line:
 
 ```
 { "type": "replay", "gen", "candidate", "scenario", "fight", "seed", "outcome": code, "recorded": code|null,
-  "matchesRecord": bool|null, "gridSize": 50, "traceNote": string|null, "mean": bool }
+  "matchesRecord": bool|null, "gridSize": 50, "mean": bool }
 ```
 
 then one frame per round, round 0 being the opening placement:

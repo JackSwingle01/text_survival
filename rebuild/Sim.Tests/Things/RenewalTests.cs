@@ -308,7 +308,6 @@ public class RenewalTests
         Assert.Null(Conditions.Occupied(w, P, LocationFeatures.PileAt(w, camp)!.Value));
     }
 
-    /// Review: an NPC that died holding a lit torch left it burning in the world's fires for good.
     /// A dropped torch goes out within the hour.
     [Fact]
     public void A_TorchInADeadHand_GoesOut()

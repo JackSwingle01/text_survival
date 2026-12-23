@@ -14,16 +14,11 @@ public sealed record TraceCell(int X, int Y);
 /// One fight to run again: the content overrides it was fought with, its scenario and its seed.
 public sealed record ReplayJob(IReadOnlyDictionary<string, double> Overrides, Scenario Scenario, int Seed);
 
-/// What the fight came to, and its rounds when something could watch them. TraceNote says why
-/// there are none.
-public sealed record ReplayResult(string Outcome, int GridSize, IReadOnlyList<TraceFrame>? Frames, string? TraceNote);
+/// What the fight came to, and its rounds.
+public sealed record ReplayResult(string Outcome, int GridSize, IReadOnlyList<TraceFrame> Frames);
 
 public static class Replays
 {
-    /// Why a headless fight has no frames: the fight loop inside Sim has no round observer yet.
-    public const string NoHook = "This fight is fought headless inside Sim (Combat.ResolveHeadless), which has no round observer yet. "
-        + "Round-by-round playback needs the combat trace hook (rebuild/Tools/TuneViewer/README.md).";
-
     /// Which fight of a run to fight again: a generation, a candidate of it (null for the
     /// population's mean, which the search never fights), a scenario and a fight index. The seed is
     /// the one the tuner used (SeedRule), so a candidate's replay is the fight it was scored on.
@@ -49,13 +44,12 @@ public static class Replays
         return fight < codes.Length ? codes[fight] : null;
     }
 
-    /// The worker's side: overrides first, then the one fight, watched where it can be.
+    /// The worker's side: overrides first, then the one fight, watched.
     public static ReplayResult RunInProcess(ReplayJob job)
     {
         ContentOverrides.Set(job.Overrides);
         var frames = new List<TraceFrame>();
         var outcome = new Fights().Run(job.Scenario, job.Seed, frames.Add);
-        bool watched = Fights.Watchable(job.Scenario);
-        return new ReplayResult(outcome.Code(), Combat.MapSize, watched ? frames : null, watched ? null : NoHook);
+        return new ReplayResult(outcome.Code(), Combat.MapSize, frames);
     }
 }

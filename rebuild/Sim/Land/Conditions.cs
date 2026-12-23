@@ -129,7 +129,7 @@ public static class Conditions
             ShelterFind f => f.PlacementHeightM,
             _ => null,
         },
-        LocationFeatureKind.Shelter => Shelters.At(world, t.Tile)?.FromFind is int find && Pools.At(world, t.Tile)[find] is ShelterFind f ? f.PlacementHeightM : null,
+        LocationFeatureKind.Shelter => Shelters.At(world, t.Tile)?.FoundPoolIndex is int find && Pools.At(world, t.Tile)[find] is ShelterFind f ? f.PlacementHeightM : null,
         // The snow under and over a pile, a carcass or a body is one depth: no placement height to bury.
         LocationFeatureKind.Agent or LocationFeatureKind.Body or LocationFeatureKind.Carcass or LocationFeatureKind.Pile or LocationFeatureKind.Fire
             or LocationFeatureKind.Rack or LocationFeatureKind.Cache or LocationFeatureKind.Track or LocationFeatureKind.Trodden
