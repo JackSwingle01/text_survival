@@ -6,7 +6,7 @@ namespace Survival.Web;
 /// of the boundary a player's client uses; the page calls it only for ?scenario=.
 public static class Scenarios
 {
-    public static readonly IReadOnlyList<string> Names = ["supplied", "fight", "dead", "won", "winter", "trails", "bleeding", "wounds", "frostbite", "fall", "nauseous", "teas", "sore", "cough", "cuts", "wet", "carcass", "frozen", "dusk", "nightfire", "freezing", "torchlight", "warming", "lowfire", "buried", "frozenin", "occupied", "dead-body", "fed", "sheet", "remains", "found", "used", "used-winter", "opinion", "asked", "cold", "spent", "deprived", "working", "prowler", "body", "den", "melted", "lonely"];
+    public static readonly IReadOnlyList<string> Names = ["supplied", "fight", "dead", "won", "winter", "trails", "bleeding", "wounds", "frostbite", "fall", "nauseous", "teas", "sore", "cough", "cuts", "wet", "carcass", "frozen", "dusk", "nightfire", "freezing", "torchlight", "warming", "lowfire", "buried", "frozenin", "occupied", "dead-body", "fed", "sheet", "remains", "found", "used", "used-winter", "opinion", "asked", "cold", "spent", "deprived", "working", "prowler", "body", "den", "melted", "lonely", "rack", "cache"];
 
     /// Prints laid for a scenario lie this near the player, where a few animals' fresh prints are noticed.
     const double PrintsNoticedTiles = 2;
@@ -426,6 +426,26 @@ public static class Scenarios
                     (p.Tile, p.Crossing) = (den.Id.Tile, null);
                     Memory.Of(p).Discovered.Add(den.Id);
                     w.Fires[new FireId(w.NextFireId++)] = new FireState { Tile = p.Tile, CarriedBy = p.Id, TorchMinutesLeft = 240 };
+                    Sim.Step(w, new Wait(AgentId.Player), 1);
+                    break;
+                }
+            // Off camp, by a curing rack with raw meat to put on it or by a cache with food in it, a pile of two things beside.
+            case "rack":
+            case "cache":
+                {
+                    var m = Map.Of(w);
+                    var tile = Enumerable.Range(1, 4).SelectMany(r => new TileId[] { new(p.Tile.X + r, p.Tile.Y), new(p.Tile.X - r, p.Tile.Y) })
+                        .Cast<TileId?>().FirstOrDefault(t => m.InBounds(t!.Value) && m.TerrainAt(t.Value).IsPassable())
+                        ?? throw new InvalidOperationException($"The {name} scenario needs open ground beside camp; seed {w.Seed} has none");
+                    if (name == "rack")
+                    {
+                        w.Racks[new RackId(w.NextRackId++)] = new RackState { Tile = tile };
+                        Items.AddPiece(Items.Pack(w, AgentId.Player), Resource.RawMeat, 0.5);
+                    }
+                    else Items.AddPiece(w.Caches[Caches.Place(w, tile, CacheKind.RockCleft)].Contents, Resource.DriedMeat, 0.5);
+                    Items.AddPieces(Items.PileAt(w, tile), Resource.Stone, [0.3, 0.3]);
+                    Items.AddPiece(Items.PileAt(w, tile), Resource.BirchBranch, 1);
+                    (p.Tile, p.Crossing) = (tile, null);
                     Sim.Step(w, new Wait(AgentId.Player), 1);
                     break;
                 }
