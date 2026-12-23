@@ -84,7 +84,7 @@ internal sealed partial class Deciding(World world, Agent agent, List<WorldEvent
     internal static readonly Req FoodStock = FoodReq(Npc.FoodStockKcal);
 
     static Req Of(MissingResource m) => new(string.Join("/", m.AnyOf), m.AnyOf, _ => 1, m.Kg,
-        Items.Resources[m.AnyOf[0]].Category switch { ResourceCategory.Fuel => ForageFocus.Fuel, ResourceCategory.Food => ForageFocus.Food, _ => ForageFocus.Materials });
+        Items.Resources[m.AnyOf[0]].Category switch { ResourceCategory.Fuel => ForageFocus.Fuel, ResourceCategory.Food => ForageFocus.Food, ResourceCategory.Water or ResourceCategory.Medicine or ResourceCategory.Material => ForageFocus.Materials });
 
     readonly Mind mind = agent.Mind;
     readonly IMemory memory = Memories.Of(agent);

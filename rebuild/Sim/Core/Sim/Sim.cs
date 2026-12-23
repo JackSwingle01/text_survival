@@ -350,6 +350,9 @@ public static class Sim
     /// A shelter's heat rides with the fire's radiant heat, so the body withholds it as you warm to a sweat.
     static double FireBonusF(Fire.Warmth warmth, Hold hold) => warmth.PitHeatF * hold.FireProximityFactor + warmth.ShelterHeatF;
 
+    static double HandsClo(Agent agent, Hold hold) =>
+        Items.SlotClo(agent.Body.Worn, EquipSlot.Hands) + (hold.HandsTucked ? Items.SlotClo(agent.Body.Worn, EquipSlot.Chest) : 0);
+
     static double BeddingF(BeddingProps? bedding, Hold hold) => hold.Sleeping ? bedding?.WarmthBonusF ?? 0 : 0;
 
     static Activity AsLived(Agent agent, Activity activity) => Body.IsAsleep(agent.Body) ? new Sleep(agent.Id) : activity;
@@ -378,7 +381,7 @@ public static class Sim
             FireBonusF = FireBonusF(warmth, hold),
             TorchHeatF = warmth.TorchHeatF,
             ClothingClo = agent.Body.ClothingClo,
-            HandsClo = Items.SlotClo(agent.Body.Worn, EquipSlot.Hands),
+            HandsClo = HandsClo(agent, hold),
             FeetClo = Items.SlotClo(agent.Body.Worn, EquipSlot.Feet),
             ClothingWeightKg = agent.Body.ClothingWeightKg,
             ActivityFactor = hold.ActivityFactor,
@@ -473,7 +476,7 @@ public static class Sim
             FireBonusF = FireBonusF(e.Warmth, hold),
             TorchHeatF = e.Warmth.TorchHeatF,
             ClothingClo = agent.Body.ClothingClo,
-            HandsClo = Items.SlotClo(agent.Body.Worn, EquipSlot.Hands),
+            HandsClo = HandsClo(agent, hold),
             FeetClo = Items.SlotClo(agent.Body.Worn, EquipSlot.Feet),
             ClothingWeightKg = agent.Body.ClothingWeightKg,
             ActivityFactor = hold.ActivityFactor,

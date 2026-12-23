@@ -179,8 +179,8 @@ public static partial class Body
         ProcessTemperature(body, ctx, minutes, d);
         if (body.Kind == BodyKind.Human)
         {
-            d.FrostbiteHandsLevel = FrostbiteLevelPerHour(body, ctx, ctx.HandsClo) / 60 * minutes;
-            d.FrostbiteFeetLevel = FrostbiteLevelPerHour(body, ctx, ctx.FeetClo) / 60 * minutes;
+            (d.HandsSkinDeltaC, d.FrostbiteHandsLevel) = ProcessSkin(body, ctx, body.HandsSkinC, ctx.HandsClo, EffectKind.NumbHands, minutes, d);
+            (d.FeetSkinDeltaC, d.FrostbiteFeetLevel) = ProcessSkin(body, ctx, body.FeetSkinC, ctx.FeetClo, EffectKind.NumbFeet, minutes, d);
             ProcessSore(body, ctx, minutes, d);
             ProcessStiff(body, ctx, minutes, d);
         }
@@ -534,6 +534,8 @@ public static partial class Body
         body.MuscleKg = Math.Max(0, body.MuscleKg - d.MuscleBurnedKg);
         body.BloodPct = Math.Min(1.0, body.BloodPct + d.BloodHealedPct);
         foreach (var hit in d.Damage) Damage(body, hit, rng);
+        body.HandsSkinC += d.HandsSkinDeltaC;
+        body.FeetSkinC += d.FeetSkinDeltaC;
         if (d.FrostbiteHandsLevel > 0 || d.FrostbiteFeetLevel > 0) Frostbite(body, d.FrostbiteHandsLevel, d.FrostbiteFeetLevel);
         if (d.HealDays > 0) Heal(body, d.HealDays);
     }

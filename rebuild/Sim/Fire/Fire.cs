@@ -11,8 +11,8 @@ public sealed record FuelProps(double PeakTempF, double BurnRateKgPerHour, doubl
 
 /// Pit null: none yet, and NewPit is the type it would have.
 /// Reckoned: a person's judgement, not a timing: the fire's start is stepped until what will catch has, the rest reckoned.
-public sealed record FireAsk(FireState? Pit, PitType NewPit, Inventory Fuel, ToolType? Starter, double HoursWanted, int FirecraftLevel = 0, double DexterityPct = 1.0,
-    bool Reckoned = false, double WindLevel = 0);
+public sealed record FireAsk(FireState? Pit, PitType NewPit, Inventory Fuel, ToolType? Starter, double HoursWanted, double WindLevel, int FirecraftLevel = 0,
+    double DexterityPct = 1.0, bool Reckoned = false);
 
 /// Bridge: fuel on offer never gets hot enough to catch. Hours: everything catches, and it is not enough.
 public enum FireNeedKind { Starter, Tinder, Bridge, Hours }
@@ -32,43 +32,6 @@ public sealed record PitProps(int Room, double MaxFuelKg, double WindProtectionL
 
 /// What flame does to an animal's resolve, read by Combat.FireDeterrence.
 public sealed record DeterrenceProps(double FireFear, double TorchIntensityPct, double FullIntensityHeatF, double FullWithinM);
-
-/// A fire pit on a tile, or a torch carried by an agent. A torch leaves the two-mass fields unused.
-public sealed class FireState
-{
-    public required TileId Tile { get; set; }
-    public PitType Pit { get; set; }
-    // Sorted, so the sums add up in one order however the fuels came and went.
-    public SortedDictionary<Resource, double> UnburnedKg { get; init; } = [];
-    public SortedDictionary<Resource, double> BurningKg { get; init; } = [];
-    /// Each fuel's wetness, waiting and burning alike, mixed by weight as it goes on; null while it is all dry.
-    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
-    public SortedDictionary<Resource, double>? WetLevel { get; set; }
-    public bool HasEmbers { get; set; }
-    public double EmberDurationHours { get; set; }
-    public double EmberHoursRemaining { get; set; }
-    public double EmberStartTempF { get; set; }
-    public double LastBurningTempF { get; set; }
-    public double BurnedSinceLitKg { get; set; }
-    public double CharcoalKg { get; set; }
-    public AgentId? CarriedBy { get; set; }
-    public double TorchMinutesLeft { get; set; }
-    /// Who struck this fire, until it is sure to take a log or goes out; Fire.PayLighter pays their Firecraft then.
-    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
-    public AgentId? LitBy { get; set; }
-    /// A pit: who made it, by lighting the first fire in it or digging it. Null on a carried torch.
-    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
-    public Cause? Cause { get; init; }
-    internal BurnForecast? KnownBurn;
-}
-
-/// Fire.MinutesItWillBurn's last answer, never saved: true while the fuel stands as recorded, since Fire.Tick carries it down.
-readonly record struct BurnForecast(int Minutes, double UnburnedKg, double BurningKg, double BurnedSinceLitKg, double WetLevels, PitType Pit, double WindLevel)
-{
-    public static BurnForecast Of(FireState f, int minutes, double windLevel) =>
-        new(minutes, Fire.UnburnedKg(f), Fire.BurningKg(f), f.BurnedSinceLitKg, f.WetLevel?.Values.Sum() ?? 0, f.Pit, windLevel);
-    public bool Holds(FireState f, double windLevel) => this == Of(f, Minutes, windLevel);
-}
 
 public static class Fire
 {
@@ -153,7 +116,6 @@ public static class Fire
         return burning > 0 ? f.BurningKg.Where(x => x.Value > 0).Max(x => Props[x.Key].PeakTempF) * TempSizeFactor(burning) : 0;
     }
 
-    /// A fuel's flame as wet as it is: wet fuel burns cooler.
     static double PeakTempF(FireState f, Resource fuel) => Props[fuel].PeakTempF * Wetness.HeatFactor(WetLevel(f, fuel));
 
     public static double WetLevel(FireState f, Resource fuel) => f.WetLevel?.GetValueOrDefault(fuel) ?? 0;
@@ -214,7 +176,6 @@ public static class Fire
         : f.CarriedBy != null ? Deterrence.TorchIntensityPct
         : Math.Min(1, HeatOutputF(f, ambientF: 0) / Deterrence.FullIntensityHeatF);
 
-    /// A burning pit or torch on a tile, and how fiercely it burns.
     public readonly record struct Flame(AgentId? Holder, double IntensityPct);
 
     public static List<Flame> FlamesOn(World world, TileId tile)
@@ -228,9 +189,12 @@ public static class Fire
         return flames;
     }
 
-    /// A torch's own Tile is set at the start of each minute it burns, so it is placed by its living carrier.
-    static bool OnTile(World world, FireState f, TileId tile) =>
-        f.CarriedBy is AgentId carrier ? world.Agents.TryGetValue(carrier, out var a) && a.Tile == tile && Sim.IsAlive(a) : f.Tile == tile;
+    static bool OnTile(World world, FireState f, TileId tile) => PlaceOf(world, f) == tile;
+
+    /// A torch's own Tile is set at the start of each minute it burns, so it is placed by its living carrier, and nowhere without one.
+    static TileId? PlaceOf(World world, FireState f) =>
+        f.CarriedBy is not AgentId carrier ? f.Tile
+        : world.Agents.TryGetValue(carrier, out var a) && Sim.IsAlive(a) ? a.Tile : null;
 
     /// PitHeatF is flames' radiant heat, before activity proximity; TorchHeatF warms only the carrier. ShelterHeatF,
     /// the heat a shelter holds in beyond the open air's share, is withheld with the radiant heat as someone warms to a
@@ -272,12 +236,22 @@ public static class Fire
         return new Warmth(airHeatF, pitHeatF, fires.TorchHeatF, fires.WallsLevel, shelterHeatF);
     }
 
-    /// A burning pit on the tile, or a lit torch carried there: its light is Weather.LightLevel's. Embers are not light.
-    public static bool FlameOn(World world, TileId tile)
+    const double CampfireLightTiles = 4, CampfireHeatF = 30, TorchReachTiles = 2;
+    /// No finer, so what a steady fire lights holds still.
+    const double LightStepTiles = 0.5;
+
+    /// Light spreads over the square of the distance, so its reach goes by the root of the heat.
+    public static double LightTiles(FireState f) =>
+        !IsActive(f) || f.HasEmbers ? 0
+        : f.CarriedBy != null ? TorchReachTiles
+        : Math.Max(LightStepTiles, LightStepTiles * Math.Round(CampfireLightTiles * Math.Sqrt(HeatOutputF(f, ambientF: 0) / CampfireHeatF) / LightStepTiles));
+
+    internal static List<Firelight> Lights(World world)
     {
+        var lights = new List<Firelight>();
         foreach (var f in world.Fires.Values)
-            if (OnTile(world, f, tile) && IsActive(f)) return true;
-        return false;
+            if (LightTiles(f) is double reach and > 0 && PlaceOf(world, f) is TileId tile) lights.Add(new(tile, reach));
+        return lights;
     }
 
     /// A flame to light a torch from: flames on the tile, or a lit torch in hand.
@@ -293,17 +267,18 @@ public static class Fire
         return lit;
     }
 
-    /// A torch alight in this person's hand: a pit on the tile is not one.
-    public static bool HoldsLitTorch(World world, AgentId who)
+    public static bool HoldsLitTorch(World world, AgentId who) => TorchLightTiles(world, who) > 0;
+
+    public static double TorchLightTiles(World world, AgentId who)
     {
         foreach (var f in world.Fires.Values)
-            if (f.CarriedBy == who && IsActive(f)) return true;
-        return false;
+            if (f.CarriedBy == who && IsActive(f)) return LightTiles(f);
+        return 0;
     }
 
     /// Here, so work and fire both read it without depending on each other.
     public static AbilityContext AbilityContextFor(World world, Agent agent) =>
-        new(Items.EncumbrancePct(agent), 1 - Weather.SeeingPct(Weather.LightLevel(world, agent.Tile)));
+        new(Items.EncumbrancePct(agent), 1 - Weather.SeeingPct(world, agent.Tile));
 
     public static FireId? PitAt(World world, TileId tile)
     {
@@ -391,7 +366,7 @@ public static class Fire
             {
                 if (!world.Agents.TryGetValue(carrier, out var a) || !Sim.InTheWorld(world, a)) continue; // PutOutDroppedTorches' to remove
                 f.Tile = a.Tile;
-                Tick(f, id, world.Minute, events);
+                Tick(f, id, world.Minute, events, windLevel: 0);
                 if (f.TorchMinutesLeft <= 0) world.Fires.Remove(id);
             }
             else if (IsActive(f) || f.HasEmbers)
@@ -411,7 +386,7 @@ public static class Fire
                 world.Fires.Remove(id);
     }
 
-    public static void Tick(FireState f, FireId id, long minute, List<WorldEvent> events, double windLevel = 0)
+    public static void Tick(FireState f, FireId id, long minute, List<WorldEvent> events, double windLevel)
     {
         if (f.CarriedBy != null)
         {
@@ -421,9 +396,9 @@ public static class Fire
         }
         if (BurningKg(f) > 0)
         {
-            int? foreseen = f.KnownBurn is { } known && known.Holds(f, windLevel) ? known.Minutes : null;
+            BurnForecast? foreseen = f.KnownBurn is { } known && known.Holds(f, windLevel) ? known : null;
             BurningMinute(f, windLevel);
-            f.KnownBurn = foreseen is int m ? BurnForecast.Of(f, m - 1, windLevel) : null;
+            f.KnownBurn = foreseen is { } b ? BurnForecast.Of(f, b.Minutes - 1, b.LightTiles, windLevel) : null;
             if (BurningKg(f) <= 0) ToEmbers(f, id, minute, events);
         }
         else if (f.HasEmbers)
@@ -574,10 +549,7 @@ public static class Fire
                 if (StrikePiece(pack, a.Tinder) is not { } driest) return new($"no {Names.Of(a.Tinder)}", new MissingResource(a.Tinder, a.TinderKg));
                 if (NotHeld(pack, a.Tinder, a.Pieces) is { } tinderGone) return tinderGone;
                 var tinderWater = a.Pieces != null ? Wetness.WaterOf(pack, a.Tinder, a.Pieces) : Wetness.WaterOf(driest);
-                if (tinderWater.Stiff)
-                    return new($"the {Names.Of(a.Tinder)} is frozen: thaw it or dry it", new MissingState(Lack.DryMaterial, ItemEffects.Freezing.StiffFromLevel, tinderWater.FrozenLevel));
-                if (Wetness.TooWetToLight(tinderWater.WetLevel))
-                    return new($"the {Names.Of(a.Tinder)} is too wet to take a spark: let it dry", new MissingState(Lack.DryMaterial, Wetness.Def.TinderLightsBelowLevel, tinderWater.WetLevel));
+                if (Conditions.Refusal(a.Tinder, tinderWater, ItemUse.Spark) is { } damp) return damp;
                 if (Items.Have(pack, Resource.Stick) < a.KindlingKg - 1e-9)
                     return new("not enough sticks", new MissingResource(Resource.Stick, a.KindlingKg - Items.Have(pack, Resource.Stick)));
                 return null;
@@ -757,24 +729,39 @@ public static class Fire
     }
 
     /// Counts the pit's fuel efficiency, and logs on a fire too cool to take them count for nothing.
-    public static double HoursItWillBurn(World world, FireState f) => MinutesItWillBurn(f, WindLevelAt(world, f.Tile, f.Pit)) / 60.0;
+    public static double HoursItWillBurn(World world, FireState f) => MinutesItWillBurn(world, f) / 60.0;
 
-    public static int MinutesItWillBurn(FireState f, double windLevel = 0)
+    public static int MinutesItWillBurn(World world, FireState f) => MinutesItWillBurn(f, WindLevelAt(world, f.Tile, f.Pit));
+
+    public static int MinutesItWillBurn(FireState f, double windLevel) => BurnAhead(f, windLevel).Minutes;
+
+    static BurnForecast BurnAhead(FireState f, double windLevel)
     {
-        if (f.KnownBurn is { } known && known.Holds(f, windLevel)) return known.Minutes;
+        if (f.KnownBurn is { } known && known.Holds(f, windLevel)) return known;
         var copy = BurnCopy(f);
-        int minutes = 0;
+        var lightTiles = new List<double>();
         while (BurningKg(copy) > 0)
         {
+            lightTiles.Add(LightTiles(copy));
             BurningMinute(copy, windLevel);
-            minutes++;
         }
-        f.KnownBurn = BurnForecast.Of(f, minutes, windLevel);
+        var burn = BurnForecast.Of(f, lightTiles.Count, [.. lightTiles], windLevel);
+        f.KnownBurn = burn;
+        return burn;
+    }
+
+    static int MinutesItWillLight(FireState f, GeneratedMap map, TileId tile, double windLevel)
+    {
+        var burn = BurnAhead(f, windLevel);
+        int from = burn.LightTiles.Length - burn.Minutes, minutes = 0;
+        while (minutes < burn.Minutes && !Weather.IsDark(new Firelight(f.Tile, burn.LightTiles[from + minutes]).LevelAt(map, tile))) minutes++;
         return minutes;
     }
 
     /// A forecast of its burn untended: one copy, yielded after each minute's tick until cold; read it before the next.
-    public static IEnumerable<FireState> Ahead(FireState f, double windLevel = 0)
+    public static IEnumerable<FireState> Ahead(World world, FireState f) => Ahead(f, WindLevelAt(world, f.Tile, f.Pit));
+
+    public static IEnumerable<FireState> Ahead(FireState f, double windLevel)
     {
         if (f.CarriedBy != null) throw new ArgumentException("A carried torch has no burn to forecast here", nameof(f));
         var copy = BurnCopy(f);
@@ -785,15 +772,17 @@ public static class Fire
         }
     }
 
-    /// A forecast: the minutes a flame lights the work here, from a pit here or a torch in hand, if nobody tends it.
+    /// A forecast: the minutes a flame lights the work here, from a pit near or a torch in hand, if nobody tends it, another's torch left out.
     public static int MinutesOfLightLeft(World world, AgentId who)
     {
         var tile = world.Agent(who).Tile;
+        var map = Map.Of(world);
         int minutes = 0;
         foreach (var f in world.Fires.Values)
         {
-            if (f.CarriedBy != who && (f.CarriedBy != null || f.Tile != tile)) continue;
-            if (IsActive(f)) minutes = Math.Max(minutes, f.CarriedBy != null ? (int)Math.Ceiling(f.TorchMinutesLeft) : MinutesItWillBurn(f, WindLevelAt(world, f.Tile, f.Pit)));
+            if (f.CarriedBy == who) minutes = Math.Max(minutes, (int)Math.Ceiling(f.TorchMinutesLeft));
+            if (f.CarriedBy == null && new Firelight(f.Tile, LightTiles(f)).LevelAt(map, tile) > 0)
+                minutes = Math.Max(minutes, MinutesItWillLight(f, map, tile, WindLevelAt(world, f.Tile, f.Pit)));
         }
         return minutes;
     }
@@ -834,7 +823,7 @@ public static class Fire
     /// What a strike takes unless told otherwise: one piece, the driest. Null with none held.
     public static Piece? StrikePiece(Inventory held, Resource tinder) => Wetness.DriestFirst(Items.PiecesOf(held, tinder)).Cast<Piece?>().FirstOrDefault();
 
-    static bool Lights(Inventory held, Resource tinder) => StrikePiece(held, tinder) is { } p && Wetness.TakesASpark(Wetness.WaterOf(p));
+    static bool Lights(Inventory held, Resource tinder) => StrikePiece(held, tinder) is { } p && !Conditions.Blocked(Wetness.WaterOf(p), ItemUse.Spark);
 
     /// The one fire forecast: what fire can be had, if whoever asks strikes a cold pit, or lays tinder on embers too cool
     /// for wood, and then puts on NextFuel each minute. Needs no body and no mind: a strike's odds are read from the level and dexterity given.

@@ -1,3 +1,5 @@
+using System.Collections.Concurrent;
+
 namespace Survival;
 
 /// GLOSSARY: Sun. Read from the date and the clock, never saved.
@@ -8,7 +10,6 @@ public static class Sun
     const double DegPerMinute = 360.0 / 1440;
 
     const double LightRampDeg = 8;
-    const double NearHorizonDeg = 24;
 
     /// The sine of the sun's height is Offset + Swing * cos(hour angle).
     static readonly (double Offset, double Swing)[] Days = [.. Enumerable.Range(0, SlowClock.CalendarDaysPerYear + 1).Select(OfDay)];
@@ -39,8 +40,7 @@ public static class Sun
     public static double MinuteOfDayAtLight(long minute, double level, bool rising)
     {
         double heightDeg = Math.Acos(1 - 2 * Math.Min(1, level)) / Math.PI * 2 * LightRampDeg - LightRampDeg;
-        var (offset, swing) = Days[Weather.DayOfYear(minute)];
-        double fromNoon = double.RadiansToDegrees(Math.Acos(Math.Clamp((Math.Sin(double.DegreesToRadians(heightDeg)) - offset) / swing, -1, 1))) / DegPerMinute;
+        double fromNoon = FromNoon(Days[Weather.DayOfYear(minute)], Math.Sin(double.DegreesToRadians(heightDeg)));
         return rising ? NoonMinuteOfDay - fromNoon : NoonMinuteOfDay + fromNoon;
     }
 
@@ -50,7 +50,27 @@ public static class Sun
     /// 0-1, how far up its own day's climb the sun is: 1 at noon whatever the season, 0 with it down.
     public static double ClimbLevel(long minute) => WarmthLevel(minute) / SineOfHeight(Weather.DayOfYear(minute), NoonMinuteOfDay);
 
-    public static bool IsNearHorizon(long minute) => Math.Abs(HeightDeg(minute)) < NearHorizonDeg;
+    static readonly ConcurrentDictionary<double, double[]> NearHorizonSines = [];
+
+    /// Within that many minutes of the day, those with the sun nearest the horizon, above or below.
+    public static bool IsNearHorizon(long minute, double minutesPerDay) =>
+        Math.Abs(SineOfHeight(minute)) < NearHorizonSines.GetOrAdd(minutesPerDay, m => [.. Days.Select(d => SineSpanning(d, m))])[Weather.DayOfYear(minute)];
+
+    static double SineSpanning((double Offset, double Swing) day, double minutes)
+    {
+        double least = 0, most = 1;
+        for (int i = 0; i < 40; i++)
+        {
+            double sine = (least + most) / 2;
+            if (FromNoon(day, -sine) - FromNoon(day, sine) < minutes / 2) least = sine;
+            else most = sine;
+        }
+        return most;
+    }
+
+    /// Minutes from noon to when the sun has sunk to that sine: none if it never climbs there, half a day if it never sinks there.
+    static double FromNoon((double Offset, double Swing) day, double sine) =>
+        double.RadiansToDegrees(Math.Acos(Math.Clamp((sine - day.Offset) / day.Swing, -1, 1))) / DegPerMinute;
 
     /// Kasten and Czeplak 1980: thin cloud takes little, and full overcast still passes a quarter.
     public static double ThroughCloudPct(double cloudCoverPct) => 1 - 0.75 * Math.Pow(cloudCoverPct, 3.4);

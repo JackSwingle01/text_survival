@@ -82,6 +82,7 @@ public class StaleThreatTests(ITestOutputHelper output)
         var npc = Person(w, here, here);
         ClearResources(Items.PileAt(w, here));
         Memory.Of(npc).Places[here].Pile = null;
+        Observe(w, npc); // the ground seen by day, before the dark
         w.Minute = 16 * 60;
         Observe(w, npc);
         Memory.Of(npc).LookedFrom = here;

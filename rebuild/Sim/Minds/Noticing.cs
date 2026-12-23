@@ -9,7 +9,7 @@ public sealed class Noticing
 
     public const double SearchingAttentionFactor = 2;
     /// A sign on the watcher's own tile is somewhere on it.
-    const double UnderfootM = Map.MetresPerTile / 2;
+    const double UnderfootTiles = 0.5;
     /// A body this heavy or heavier is seen as far as the watcher sees.
     const double PlainestRemainsKg = 500;
     const double BonesFactor = 0.5;
@@ -27,7 +27,9 @@ public sealed class Noticing
 
     readonly World world;
     readonly Agent watcher;
-    readonly double attention, sightM, nose;
+    readonly double attention, nose;
+    readonly SightReach sight;
+    readonly LightNow light;
     readonly bool sees;
     readonly WindDirection wind;
     /// Where a herd is noticed, every member is.
@@ -41,7 +43,8 @@ public sealed class Noticing
         var row = SpeciesTable.Of(watcher.Species);
         double vision = Body.Vision(watcher.Body);
         sees = vision > 0 && attention > 0;
-        sightM = Sight.BudgetTiles(world, watcher.Tile, vision) * row.PerceptionFactor * attention * Map.MetresPerTile;
+        sight = Sight.ReachFrom(world, watcher.Tile, vision, watcher.Species) * (row.PerceptionFactor * attention);
+        light = new LightNow(world);
         nose = row.SmellFactor * attention;
         wind = WindNow(world);
     }
@@ -51,7 +54,7 @@ public sealed class Noticing
     public bool Attends => attention > 0;
 
     /// Shared by watchers of the same keenness on one tile while the scheduler lives a minute, else this one's own.
-    SharedLooks.Look Shared => shared ??= world.Looks?.From(new(watcher.Tile, sees ? sightM : 0, nose)) ?? new();
+    SharedLooks.Look Shared => shared ??= world.Looks?.From(new(watcher.Tile, sees ? sight : default, nose)) ?? new();
     SharedLooks.Look? shared;
 
     public bool Notices(Agent target)
@@ -80,8 +83,8 @@ public sealed class Noticing
         bool underfoot = tile == watcher.Tile;
         if (underfoot && Signs.IsMade(sign.Kind)) return true;
         if (!sees) return false;
-        double reachM = sightM * ReachFactor(sign) * (underfoot && Work.Searches(world, watcher) ? SearchingAttentionFactor : 1);
-        return underfoot ? reachM >= UnderfootM : Sight.Sees(world, watcher.Tile, tile, reachM / Map.MetresPerTile);
+        var reach = sight * (ReachFactor(sign) * (underfoot && Work.Searches(world, watcher) ? SearchingAttentionFactor : 1));
+        return underfoot ? reach.TilesAt(Weather.SeeingPct(light.LevelAt(tile))) >= UnderfootTiles : Sight.Sees(world, watcher.Tile, tile, reach, light);
     }
 
     double ReachFactor(Sign sign)
@@ -92,7 +95,7 @@ public sealed class Noticing
             SignKind.Carcass or SignKind.Bones or SignKind.Body =>
                 Math.Min(1, Math.Sqrt(RemainsKg(t) / PlainestRemainsKg)) * (sign.Kind == SignKind.Bones ? BonesFactor : 1) * Unburied(sign, RemainsHiddenM),
             SignKind.Pile or SignKind.FirePit or SignKind.Shelter or SignKind.Bedding => MadeFeatureFactor,
-            SignKind.Prints => sign.Prints is { } p ? Math.Min(MadeFeatureFactor, PrintsFactorPerDepth * p.Depth * p.FreshnessPct)
+            SignKind.Prints => sign.Prints is { } p ? Math.Min(MadeFeatureFactor, PrintsFactorPerDepth * p.Depth)
                 : throw new ArgumentException($"{t}: prints without their reading", nameof(sign)),
             SignKind.Trail => TroddenFactor * Tracks.TroddenAt(world, t.Tile, Map.Step(t.Tile, t.TrailDirection!.Value)) * Unburied(sign, GroundSignHiddenM),
             SignKind.Trodden => TroddenFactor * Tracks.TroddenAt(world, t.Tile) * Unburied(sign, GroundSignHiddenM),
@@ -146,7 +149,7 @@ public sealed class Noticing
 
     IEnumerable<(TileId Tile, Carcass Carcass)> CarcassesNoticed()
     {
-        double reach = Math.Max(sightM / Map.MetresPerTile, FoodScanTiles());
+        double reach = Math.Max(sight.MostTiles, FoodScanTiles());
         foreach (var t in Survival.Carcasses.TilesWith(world))
         {
             if (MapGen.StraightLine(t, watcher.Tile) > reach) continue;
@@ -186,7 +189,7 @@ public sealed class Noticing
     static Target Unseen(TileId tile, double scent) => new(tile, scent, 1, Visible: false);
 
     bool SightReaches(Target t) =>
-        t.Visible && sees && Sight.Sees(world, watcher.Tile, t.Tile, sightM / t.Stealth / Map.MetresPerTile);
+        t.Visible && sees && Sight.Sees(world, watcher.Tile, t.Tile, sight / t.Stealth, light);
 
     bool Smells(Target t) =>
         t.ScentLevel > 0 && nose > 0
@@ -198,7 +201,7 @@ public sealed class Noticing
 
     /// As far as it could see the least stealthy kind, or smell the strongest herd in the world downwind.
     double AgentScanTiles() =>
-        Math.Max(sightM / LeastStealthFactor / Map.MetresPerTile, SmellReachM(StrongestHerd(world), MostWindFactor) / Map.MetresPerTile);
+        Math.Max(sight.MostTiles / LeastStealthFactor, SmellReachM(StrongestHerd(world), MostWindFactor) / Map.MetresPerTile);
 
     double FoodScanTiles() => SmellReachM(Scent.SpoilingFactor(1), MostWindFactor) / Map.MetresPerTile;
 

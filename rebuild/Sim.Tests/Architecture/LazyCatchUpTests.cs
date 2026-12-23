@@ -17,7 +17,7 @@ public class LazyCatchUpTests
     /// Every catch-up there is. Nothing new joins without a measurement and a decision.
     internal static readonly Dictionary<string, CatchUp> CatchUps = new()
     {
-        ["GroundState.LastUpdatedMinute"] = new("the ground: every tile's snow and water, too many to step each minute"),
+        ["GroundClassState.LastUpdatedMinute"] = new("the ground: every tile's snow and water, too many to step each minute"),
         ["Track.Minute"] = new("prints: every footprint on the map, faded on read"),
         ["EdgeTrodden.Minute"] = new("prints: a trodden edge's settling, worked out on read"),
         ["TileTrodden.Minute"] = new("prints: a trodden tile's settling, worked out on read"),
@@ -148,7 +148,7 @@ public class LazyCatchUpTests
     {
         var keys = CatchUps.Keys.Order(StringComparer.Ordinal);
 
-        Assert.Equal(["EdgeTrodden.Minute", "GroundState.LastUpdatedMinute", "TileTrodden.Minute", "Track.Minute", "World.TracksSweptHour"], keys);
+        Assert.Equal(["EdgeTrodden.Minute", "GroundClassState.LastUpdatedMinute", "TileTrodden.Minute", "Track.Minute", "World.TracksSweptHour"], keys);
     }
 
     [Fact]

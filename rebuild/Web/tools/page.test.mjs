@@ -1002,11 +1002,7 @@ test("a fire's glow on the map grows with its heat and the night, and a cold fir
       assert.ok(b.alpha > a.alpha && b.radius >= a.radius, `darker glows stronger at heat ${k}, dim ${steps[i]}`);
     }
   assert.equal(GLOW_REACH, 1, "the fire's tile and a half-tile around it");
-  assert.ok(fireGlow(1, 1).radius <= GLOW_REACH, 'never past the light');
-  assert.ok(
-    fireGlow(1, 1, 3).radius <= 3 && fireGlow(1, 1, 3).radius > GLOW_REACH,
-    'a lit radius, once the Sim gives one, is the reach',
-  );
+  assert.ok(fireGlow(1, 1).radius <= GLOW_REACH, 'never past its reach');
   assert.ok(fireGlow(1, 1).alpha <= 1);
   assert.equal(phaseHeatK('Cold'), 0);
   assert.ok(phaseHeatK('Embers') > 0 && phaseHeatK('Embers') < phaseHeatK('Low'), 'embers glow, least');

@@ -36,7 +36,7 @@ public class WetTests
         TestKit.Give(pile, Resource.Tinder, 0.1);
         TestKit.Give(Pack(w), Resource.Tinder, 0.1);
         Sim.Advance(w, 2 * 60);
-        Assert.True(Wetness.TooWetToLight(Wet(pile, Resource.Tinder)), $"{Wet(pile, Resource.Tinder)}");
+        Assert.True(Conditions.Blocked(new(Wet(pile, Resource.Tinder)), ItemUse.Spark), $"{Wet(pile, Resource.Tinder)}");
         Assert.Equal(0, Wet(Pack(w), Resource.Tinder));
         Assert.Matches(@", \d+% wet$", Names.Held(pile, Resource.Tinder));
     }
@@ -205,7 +205,7 @@ public class WetTests
         Assert.NotNull(refused);
         Assert.Contains("too wet", refused.Reason);
         Sim.Advance(w, 16 * 60);
-        Assert.False(Wetness.TooWetToLight(Wet(Pack(w), Resource.Tinder)), $"{Wet(Pack(w), Resource.Tinder)}");
+        Assert.False(Conditions.Blocked(new(Wet(Pack(w), Resource.Tinder)), ItemUse.Spark), $"{Wet(Pack(w), Resource.Tinder)}");
         Assert.Null(Sim.Refusal(w, strike));
     }
 
@@ -263,7 +263,7 @@ public class WetTests
         Assert.NotNull(refused);
         Assert.Contains("too wet", refused.Reason);
         Sim.Advance(w, 16 * 60);
-        Assert.False(Wetness.TooWetToWork(Wet(Pack(w), Resource.Hide)));
+        Assert.False(Conditions.Blocked(new(Wet(Pack(w), Resource.Hide)), ItemUse.Handwork));
         Assert.Null(Sim.Refusal(w, scrape));
     }
 
@@ -278,10 +278,10 @@ public class WetTests
         Sim.Step(w, new PutOn(P, "cure_hide", rack), 1);
         var t = Assert.Single(w.Racks[rack].Work.Working);
         Sim.Advance(w, 2 * 60);
-        Assert.True(Wetness.TooWetToWork(Effects.Severity(Items.MixedEffects(t.Put, t.Input), EffectKind.Wet)));
+        Assert.True(Conditions.Blocked(Wetness.WaterOf(t.Put, t.Input), ItemUse.StationWork));
         Assert.Equal(0, t.DonePct);
         Sim.Advance(w, 12 * 60);
-        Assert.False(Wetness.TooWetToWork(Effects.Severity(Items.MixedEffects(t.Put, t.Input), EffectKind.Wet)));
+        Assert.False(Conditions.Blocked(Wetness.WaterOf(t.Put, t.Input), ItemUse.StationWork));
         Assert.True(t.DonePct > 0);
     }
 

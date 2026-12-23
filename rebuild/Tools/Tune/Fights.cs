@@ -114,9 +114,6 @@ public sealed class Fights
         return new OneFight(w, tile, s, watch).Go();
     }
 
-    /// Whether Run can show this scenario's rounds: every fight, now that Sim reports its rounds.
-    public static bool Watchable(Scenario s) => true;
-
     /// One fight in its world. Drivers and policies follow the probe line for line.
     sealed class OneFight(World w, TileId tile, Scenario c, Action<TraceFrame>? watch)
     {
@@ -179,7 +176,7 @@ public sealed class Fights
             Fire.IgniteAll(f);
             if (Fire.AddFuel(f, Resource.PineFirewood, 5.0) < 5.0) throw new InvalidOperationException("the campfire's pine firewood was refused");
             var id = new FireId(w.NextFireId++);
-            for (long m = w.Minute - LitMinutesBefore + 1; m <= w.Minute; m++) Fire.Tick(f, id, m, []);
+            for (long m = w.Minute - LitMinutesBefore + 1; m <= w.Minute; m++) Fire.Tick(f, id, m, [], windLevel: 0);
             w.Fires[id] = f;
         }
 

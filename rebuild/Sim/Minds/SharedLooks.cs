@@ -5,7 +5,7 @@ namespace Survival;
 /// do to a pile or a body within the minute is seen at the next look.
 internal sealed class SharedLooks
 {
-    internal readonly record struct Eyes(TileId Tile, double SightM, double Nose);
+    internal readonly record struct Eyes(TileId Tile, SightReach Sight, double Nose);
 
     internal sealed class Look
     {

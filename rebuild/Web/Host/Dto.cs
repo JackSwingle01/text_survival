@@ -34,7 +34,7 @@ public sealed record ViewDto(
     IReadOnlyList<AlertDto> Alerts,
     PlaceDto Place,
     FireDto? Fire,
-    bool HoldsLitTorch,
+    double TorchLightTiles,
     IReadOnlyList<LocationFeatureDto> LocationFeatures,
     IReadOnlyList<VerbDto> Walk,
     IReadOnlyList<VerbDto> Tile,
@@ -100,9 +100,10 @@ public sealed record FireDto(string Phase, bool Burning, double FuelHours, doubl
 public sealed record FireFuelDto(string Name, double Kg, bool Burning, double Hours);
 
 /// One thing on the tile: its conditions, the action shown for it or Interact, and its menu.
-/// Icon: a person's or animal's own picture, the one the tile menu shows them by; null for the rest, which the page shows by Kind.
+/// Icon: the picture the tile menu shows a person, an animal or a pool by; null for the rest, which the page shows by Kind.
+/// Unfinished: a pile's unfinished work in words, which no verb in Menu names; null for the rest.
 public sealed record LocationFeatureDto(string Kind, string Name, IReadOnlyList<ConditionDto> Conditions, string? Action, bool Interact,
-    IReadOnlyList<VerbDto> Menu, string? Icon);
+    IReadOnlyList<VerbDto> Menu, string? Icon, IReadOnlyList<string>? Unfinished);
 public sealed record ConditionDto(string Name, bool Blocking);
 
 /// One verb. Id is what the client posts back. Kind is the activity's family, for icons and keys only.
@@ -222,7 +223,7 @@ public sealed record SurfaceDto(int I,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] double FelledLevel = 0,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] double PickedLevel = 0);
 
-/// A remembered tile with something on it. Fire: the phase as last seen; FireBurns: that phase has flame, which gives light. FireHoursLeft: the fuel
+/// A remembered tile with something on it. Fire: the phase as last seen; FireLightTiles: how far its flame lights the ground, for one in sight now; 0 without a flame. FireHoursLeft: the fuel
 /// reckoned when last beside it, aged to now; null when not known to be burning. SeenMinute: when.
 /// Station: "working" or "ready", as last seen beside it; null with nothing at its fire or racks. StationWhat and StationIcon:
 /// the resource Stations.Mark names, and its icon.
@@ -231,11 +232,11 @@ public sealed record SurfaceDto(int I,
 public sealed record PlaceMarkDto(int X, int Y, long SeenMinute, string? Fire, double? FireHoursLeft, string? Shelter, bool Carcass,
     bool Pile, bool Den, bool Hurt, string? Station = null, string? Forage = null, bool Bones = false, bool Body = false, bool Rack = false,
     bool Cache = false, bool Discovery = false, string? Bedding = null, bool Snare = false, string? SmallGame = null, long? SmallGameMinute = null,
-    string? StationWhat = null, string? StationIcon = null, bool Grave = false, bool FireBurns = false);
+    string? StationWhat = null, string? StationIcon = null, bool Grave = false, double FireLightTiles = 0);
 /// Name: a person's, where it is one. Activity: what a herd or a person was doing when seen, and which way a walk headed, with its icon.
-/// HoldsLitTorch: a person in sight now with a torch alight; false once only remembered.
+/// TorchLightTiles: how far the torch of a person in sight now lights the ground; 0 for no torch alight, or once only remembered.
 public sealed record SightingDto(int X, int Y, string Species, int Count, long Minute, string? Name = null, string? Activity = null, string? ActivityIcon = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool HoldsLitTorch = false);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] double TorchLightTiles = 0);
 /// Prints on a tile in sight near the player. Maker: the species' name; Print: how they are
 /// drawn, Words.PrintOf's word. Traffic: how many passed, as the
 /// prints read. Heading: the way the net traffic went; Pattern: heading for one way,

@@ -13,13 +13,14 @@ public class NoticingTests
     internal static TileId East(int tiles) => new(Centre.X + tiles, Centre.Y);
 
     /// Open plain, nothing growing, at 09:00 (world minute 0): the day's hours, when caribou are about. Under a clear sky
-    /// unless another is given.
-    internal static World Plain(WeatherSample? sky = null)
+    /// unless another is given; shape changes its ground.
+    internal static World Plain(WeatherSample? sky = null, Action<Terrain[,]>? shape = null)
     {
         const int size = 41;
         var terrain = new Terrain[size, size];
         for (int x = 0; x < size; x++)
             for (int y = 0; y < size; y++) terrain[x, y] = Terrain.Plain;
+        shape?.Invoke(terrain);
         var map = new GeneratedMap(size, size, terrain, new Cave[size, size], new int?[size, size], [], [], new(0, 0),
             new() { [new(size - 1, 0)] = 5 });
         var w = new World { Seed = 1, GeneratedMap = map, FixedWeather = sky ?? Clear, PoolCache = [] };

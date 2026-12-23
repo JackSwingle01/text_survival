@@ -33,6 +33,7 @@ public class NamesTests
     [InlineData(Resource.Stone, 0.9, 3, "3 stones")]
     [InlineData(Resource.Stone, 0.3, 1, "1 stone")]
     [InlineData(Resource.PineBranch, 2.5, 1, "1 pine branch")]
+    [InlineData(Resource.Chaga, 0.2, 2, "2 chaga")]
     [InlineData(Resource.Tallow, 0.12, 0, "120 g tallow")]
     [InlineData(Resource.Tallow, 1.2, 0, "1.2 kg tallow")]
     [InlineData(Resource.Tallow, 0.4996, 0, "0.5 kg tallow")]

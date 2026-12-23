@@ -158,6 +158,78 @@ public class LightTests
         Assert.Null(Sim.Refusal(torch, new Make(P, "crude_edge")));
     }
 
+    static double NightLight(Action<World, TileId> light, int tilesOff)
+    {
+        var w = NoticingTests.Plain();
+        w.Minute = 15 * 60;
+        light(w, NoticingTests.Centre);
+        return Weather.LightLevel(w, NoticingTests.East(tilesOff));
+    }
+
+    static void Pit(World w, TileId at, double kg) =>
+        w.Fires[new FireId(w.NextFireId++)] = new FireState { Tile = at, BurningKg = { [Resource.BirchBranch] = kg } };
+
+    static void Embers(World w, TileId at) =>
+        w.Fires[new FireId(w.NextFireId++)] = new FireState { Tile = at, HasEmbers = true, EmberDurationHours = 2, EmberHoursRemaining = 2, EmberStartTempF = 800 };
+
+    static void Torch(World w, TileId at) =>
+        w.Fires[new FireId(w.NextFireId++)] = new FireState { Tile = at, CarriedBy = NoticingTests.Person(w, at).Id, TorchMinutesLeft = 60 };
+
+    [Fact]
+    public void AFlame_LightsTheTilesAroundIt_FallingOffWithDistance()
+    {
+        double At(int tiles, double kg = 2) => NightLight((w, t) => Pit(w, t, kg), tiles);
+        Assert.Equal(1, Weather.SeeingPct(At(1)));
+        Assert.InRange(Weather.SeeingPct(At(2)), 0.4, 0.8);
+        Assert.InRange(Weather.SeeingPct(At(3)), 0.1, 0.4);
+        Assert.Equal(0, At(4));
+
+        double Torchlit(int tiles) => NightLight(Torch, tiles);
+        Assert.Equal(1, Weather.SeeingPct(Torchlit(0)));
+        Assert.InRange(Weather.SeeingPct(Torchlit(1)), 0.4, 0.9);
+        Assert.Equal(0, Torchlit(2));
+
+        Assert.Equal(0, NightLight(Embers, 0));
+        Assert.Equal(0, NightLight(Embers, 1));
+    }
+
+    [Fact]
+    public void ABiggerFire_ReachesFurther()
+    {
+        double[] sizes = [0.3, 1, 2, 5, 10];
+        for (int tiles = 1; tiles <= 8; tiles++)
+            for (int i = 1; i < sizes.Length; i++)
+                Assert.True(NightLight((w, t) => Pit(w, t, sizes[i]), tiles) >= NightLight((w, t) => Pit(w, t, sizes[i - 1]), tiles), $"{sizes[i]} kg, {tiles} tiles off");
+        Assert.True(NightLight((w, t) => Pit(w, t, 10), 5) > 0);
+    }
+
+    /// Rock stops a fire's light: the tile past a mountain stays dark, and the one beside it does not.
+    [Fact]
+    public void AFlame_ThrowsNoLightThroughRock()
+    {
+        var w = NoticingTests.Plain(shape: t => t[NoticingTests.East(1).X, NoticingTests.East(1).Y] = Terrain.Mountain);
+        w.Minute = 15 * 60;
+        Pit(w, NoticingTests.Centre, 5);
+        Assert.Equal(0, Weather.LightLevel(w, NoticingTests.East(2)));
+        Assert.True(Weather.LightLevel(w, NoticingTests.East(-2)) > 0);
+    }
+
+    [Fact]
+    public void Work_GoesOnByAFireBeside_SlowerTheFartherOff_UntilItIsTooFar()
+    {
+        double Pace(int tiles)
+        {
+            var w = NoticingTests.Plain();
+            w.Minute = 15 * 60;
+            Pit(w, NoticingTests.Centre, 2);
+            var me = NoticingTests.Person(w, NoticingTests.East(tiles));
+            return Work.TooDarkToWork(w, me) ? double.PositiveInfinity : Work.LightTimeFactor(w, me.Tile);
+        }
+        Assert.Equal(1, Pace(1));
+        Assert.True(Pace(2) > Pace(1) && Pace(3) > Pace(2));
+        Assert.Equal(double.PositiveInfinity, Pace(4));
+    }
+
     /// A forecast of the dark is the minute the dark comes: under the season's sun, whatever the sky.
     [Theory]
     [InlineData(0.0)]

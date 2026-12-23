@@ -25,8 +25,6 @@ import {
   idleOn,
   IDLE_MS,
   sameVerb,
-  featureSlot,
-  dockOrder,
   WORLD_GEN_MAX,
   CAMP_MAX,
   SEASONS,
@@ -49,7 +47,6 @@ import {
   esc,
   px,
   tip,
-  clothingTip,
   veilKey,
   deathFacts,
   lastHurt,
@@ -62,10 +59,8 @@ import {
   feltButton,
   feelsShares,
   drawerAfter,
-  clearOf,
   stackIcon,
   sleepForecast,
-  KIND_ICON,
   pressGate,
   WALK_SAVE_MS,
   savesAtLanding,
@@ -75,7 +70,24 @@ import {
   injuryClass,
   effectTrend,
   trendValues,
+  verbIcon,
+  verbTime,
+  smalls,
+  clothingTip,
+  clearOf,
 } from './util.js';
+import { dockVerbs, verbButton, BODY_KINDS } from './dock.js';
+import {
+  featureIcon,
+  featureName,
+  condChips,
+  hereFeature,
+  fireFeature,
+  campMenu,
+  featureKey,
+  lightVerb,
+  fuelVerbs,
+} from './features.js';
 
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -181,48 +193,9 @@ document.addEventListener(
 
 const allVerbs = (v) => [...v.locationFeatures.flatMap((t) => t.menu), ...v.walk, ...v.tile, ...v.packVerbs, ...v.make];
 const byId = (id) => allVerbs(S.view).find((x) => x.id === id) ?? S.view.combat?.actions.find((x) => x.id === id);
-const fireFeature = (v) => v.locationFeatures.find((t) => t.kind === 'fire');
-const CAMP_KINDS = new Set(['shelter', 'rack', 'cache']),
-  BODY_KINDS = new Set(['wash']);
-/** The camp's location features beside the fire, each a section of the camp drawer. */
-/** A location feature as a menu drawer holds on to it: its place in the list shifts as things come and go. */
-const featureKey = (t) => `${t.kind}|${t.name}`;
-const campFeatures = (v) => v.locationFeatures.filter((t) => CAMP_KINDS.has(t.kind) && t.menu.length);
-/** The verb that lights a fire here: the tile's "Start a fire", or the cold pit's own "Light the fire". */
-/** A fire that is burning or has embers to feed: it is tended, not started. */
-const fireLit = (v) => !!v.fire?.burning || v.fire?.phase === 'Embers';
-const lightVerb = (v) => v.tile.find((x) => x.kind === 'fire') ?? fireFeature(v)?.menu.find((x) => x.kind === 'fire');
-/** The fire's fuel verbs, in the popup's order: what its keys 1 to 9 put on. */
-const fuelVerbs = (v) => fireFeature(v)?.menu.filter((x) => x.kind === 'fuel') ?? [];
 const walkVerb = (v, dir) => v.walk.find((w) => w.dir === dir);
 const DIRS = { north: [0, -1], east: [1, 0], south: [0, 1], west: [-1, 0] };
 const dirTo = (from, to) => Object.keys(DIRS).find((d) => from.x + DIRS[d][0] === to.x && from.y + DIRS[d][1] === to.y);
-
-/** A location feature's icon, by its LocationFeatureKind. */
-const FEATURE_ICON = {
-  agent: 'ui/person',
-  body: 'body',
-  carcass: 'carcass',
-  pool: 'ui/water',
-  pile: 'ui/materials',
-  fire: 'fire',
-  shelter: 'shelter',
-  track: 'ui/tracks',
-  trodden: 'ui/tracks',
-  rack: 'curing',
-  cache: 'cache',
-  bedding: 'bed',
-  snare: 'ui/target',
-};
-/** A thing on the tile's own picture: a person's or animal's portrait where the host sends one, else its kind's. */
-const featureIcon = (t) => t.icon ?? FEATURE_ICON[t.kind] ?? 'ui/inspect';
-const verbIcon = (vb) => vb.icon ?? (vb.label.startsWith('Chop') ? 'forest' : (KIND_ICON[vb.kind] ?? 'ui/inspect'));
-/** What a verb costs in time, in words. */
-/** A verb's choice of lengths, shortest to longest, as briefly as a dock tile needs: "15m–1h", "1h–8h 30m". */
-const shortDur = (m) => (m < 60 ? `${m}m` : `${Math.floor(m / 60)}h${m % 60 ? ` ${m % 60}m` : ''}`);
-const durRange = (mins) => `${shortDur(Math.min(...mins))}–${shortDur(Math.max(...mins))}`;
-const verbTime = (vb) =>
-  vb.trip ? `${vb.trip.totalMinutes} min` : vb.minutes == null ? 'until done' : dur(vb.minutes);
 
 // ---------------------------------------------------------------- running a verb: paced chunks
 
@@ -877,131 +850,6 @@ const SHEETS = [
   ['save', 'ui/storage', SAVE_KEY, 'Save'],
 ];
 
-function verbButton(vb, { name = vb.label, sub = verbTime(vb), key = '', open = null, small = false } = {}) {
-  const refused = vb?.refused;
-  return `<button class="verb${small ? ' small' : ''}" ${open ? `data-open="${open}"` : `data-verb="${vb.id}"`} ${refused && !open ? 'aria-disabled="true"' : ''}
-      ${refused ? tip(name, [`b:${cap(refused)}`]) : key ? tip(name, [sub, `m:Press ${key}`]) : ''}>
-    ${img(verbIcon(vb), 'vi')}<span class="vn">${px(name)}${key ? ` <span class="key">${key}</span>` : ''}</span>
-    <span class="vt ${refused ? 'no' : ''}">${esc(refused ? cap(refused) : sub)}</span></button>`;
-}
-
-/** The recipe that makes a camp: off camp it is the one make a player looks for first, so the dock holds it. */
-const MAKE_CAMP = 'make_camp';
-
-function dockVerbs(v) {
-  const out = [];
-  const put = (slot, button) => out.push({ slot, html: button });
-  const fire = fireFeature(v),
-    light = lightVerb(v),
-    camp = campFeatures(v),
-    makeCamp = v.make.find((x) => x.make?.recipe === MAKE_CAMP);
-  if (fire || light)
-    put(
-      'fire',
-      verbButton(
-        { id: 'fire', kind: 'fire', label: 'Fire' },
-        {
-          name: fireLit(v) ? 'Fire' : 'Start fire',
-          sub: fireLit(v)
-            ? v.fire.fuelHours > 0
-              ? `${dur(v.fire.fuelHours * 60)} fuel`
-              : v.fire.phase.toLowerCase()
-            : light?.odds
-              ? `${pct(light.odds.totalPct)} chance`
-              : v.fire
-                ? v.fire.phase.toLowerCase()
-                : verbTime(light),
-          key: 'F',
-          open: 'fire',
-        },
-      ),
-    );
-  if (camp.length)
-    put(
-      'camp',
-      verbButton(
-        { id: 'camp', kind: 'improve', label: 'Camp' },
-        {
-          name: v.place.camp ? 'Camp' : cap(camp[0].name),
-          sub: `${camp.reduce((n, t) => n + t.menu.length, 0)} things to do`,
-          open: 'camp',
-        },
-      ),
-    );
-  else if (makeCamp && !v.place.camp) put('camp', verbButton(makeCamp, { sub: dur(makeCamp.make.workMinutes) }));
-  for (const t of v.locationFeatures) {
-    if (t.kind === 'fire' || CAMP_KINDS.has(t.kind) || t.menu.length === 0) continue;
-    const slot = featureSlot(t);
-    if (isForage(v, t)) {
-      put(
-        slot,
-        verbButton(t.menu[0], {
-          name: 'Forage',
-          sub: v.forage.quality ? `${v.forage.quality} ground` : 'unsearched',
-          key: 'G',
-          open: 'forage',
-        }),
-      );
-      continue;
-    }
-    if (t.action) {
-      const a = t.menu.find((x) => x.id === t.action);
-      put(
-        slot,
-        verbButton(a, {
-          sub: a.refused ? '' : verbTime(a),
-          key: a.kind === 'gather' && a.label === 'Forage' ? 'G' : '',
-        }),
-      );
-    } else if (t.interact) {
-      // A feature with a menu opens a drawer of its own; the pile's is its Items. A person shows as themself, not as the first thing to do with them.
-      const can = t.menu.filter((x) => !x.refused).length,
-        pile = t.kind === 'pile',
-        name = pile ? 'Items' : cap(t.name);
-      put(
-        slot,
-        verbButton(
-          {
-            ...t.menu[0],
-            kind: pile ? 'take' : t.menu[0].kind,
-            label: name,
-            refused: can ? null : t.menu[0].refused,
-            ...(t.kind === 'agent' && { icon: featureIcon(t) }),
-          },
-          {
-            name,
-            sub: pile ? `${can} to take` : `${can} things to do`,
-            open: `feature:${v.locationFeatures.indexOf(t)}`,
-          },
-        ),
-      );
-    }
-  }
-  for (const vb of v.tile) {
-    if (vb.kind === 'fire' || BODY_KINDS.has(vb.kind)) continue; // the Body drawer's
-    put(
-      vb.kind,
-      verbButton(vb, {
-        key: vb.kind === 'sleep' ? 'Z' : vb.kind === 'wait' ? 'Space' : '',
-        small: vb.kind === 'wait' || vb.kind === 'rest',
-        open: vb.durations && !vb.refused ? `time:${vb.kind}` : null,
-        sub: vb.durations ? durRange(vb.durations) : verbTime(vb),
-      }),
-    );
-  }
-  const makeable = v.make.filter((x) => x.kind === 'make' && !x.refused).length;
-  put(
-    'make',
-    verbButton(
-      { id: 'make', kind: 'make', label: 'Make' },
-      { name: 'Make', sub: makeable ? `${makeable} ready` : 'nothing yet', key: 'M', open: 'make' },
-    ),
-  );
-  return dockOrder(out)
-    .map((e) => e.html)
-    .join('');
-}
-
 /** Where the phone's verb grid is scrolled to: a dot for each place it stops, the current one lit. Off a phone they are hidden. */
 function dockDots(count) {
   const stops = Math.ceil(count / 2) - 1; // two columns show at once, so the grid stops at every column but the last
@@ -1199,8 +1047,6 @@ const progressLines = (p) =>
   [p.finishMinute != null ? `done about ${finishClock(p.finishMinute)}` : 'no finish', p.why].filter(Boolean);
 const finishClock = (m) => `${dayOf(m) !== S.view.clock.day ? `day ${dayOf(m)}, ` : ''}${clock(minuteOfDay(m))}`;
 
-/** Lines under a label, a <small> each. */
-const smalls = (lines) => lines.map((l) => `<small>${esc(l)}</small>`).join('');
 /** A row for a verb in a list: its label, its time or its refusal, and any lines under the label. */
 function menuItem(vb, { name = vb.label, sub = verbTime(vb), lines = [], pressed = false, open = null } = {}) {
   const button = menuButton(vb, { name, sub, lines, pressed, open });
@@ -1306,22 +1152,6 @@ function refusals(verbs) {
     )
     .join('');
 }
-const condChips = (t) => t.conditions.map((c) => `<span class="cond">${esc(c.name)}</span>`).join('');
-
-/** A thing on the tile, as a fact: what it is and its conditions. The pile's lines are what lies in it, its takes less the
- *  verb; a forage ground's, how searched it is. What can be done with it is its dock button's. */
-function hereFeature(v, t) {
-  const pile = t.kind === 'pile',
-    forage = isForage(v, t);
-  const lines = pile
-    ? t.menu.map((x) => x.label.replace(/^Take /, ''))
-    : forage && v.forage.quality
-      ? [`${cap(v.forage.quality)} ground`]
-      : [];
-  const name = pile ? 'Items' : forage ? 'Forage' : cap(t.name);
-  return `<div class="here-row"><div class="feature-h">${img(forage ? 'ui/foraging' : featureIcon(t))}<b>${px(name)}</b>${condChips(t)}</div>${smalls(lines)}</div>`;
-}
-
 /** What is here, as information only: no button acts in it, by ui-rules.md's "Here is for looking". Each thing's actions are
  *  its dock button's own menu, and the fire's the popup's. */
 function renderHere(_d, v) {
@@ -1357,7 +1187,7 @@ function renderFeature(d, v) {
     S.drawer = null;
     return renderDrawer();
   } // gone, or nothing left to do with it
-  head(featureIcon(t), t.kind === 'pile' ? 'Items' : cap(t.name), condChips(t));
+  head(featureIcon(t), featureName(v, t), condChips(t));
   setHtml(
     $('sideBody'),
     `<div class="menu">${t.menu
@@ -1368,12 +1198,11 @@ function renderFeature(d, v) {
 }
 
 function renderCamp(_d, v) {
-  head('shelter', v.place.camp ? 'Camp' : cap(campFeatures(v)[0]?.name ?? 'Camp'), '');
+  const camp = campMenu(v);
+  head(camp.icon, camp.name, '');
   setHtml(
     $('sideBody'),
-    `${campFeatures(v)
-      .map((t) => section(cap(t.name), campSection(t), '', FEATURE_ICON[t.kind]))
-      .join('')}`,
+    `${camp.features.map((t) => section(cap(t.name), campSection(t), '', featureIcon(t))).join('')}`,
   );
 }
 
@@ -1851,9 +1680,6 @@ async function renderSave(d) {
   );
 }
 
-/** The forage ground's feature: the one whose menu holds the forage screen's Keep Walking. */
-const isForage = (v, t) => v.forage && t.menu.some((x) => x.id === v.forage.walkVerb);
-
 // The forage screen, the old ForageOverlay in the prototype's style, in two: choose what to look for and how long;
 // then the search, its bar and finds as they turn up and the ground, until Done brings back the choice.
 function renderForage(d, v) {
@@ -2045,8 +1871,7 @@ function showReceipt(r) {
     <div class="span">${img('ui/clock')}${r.sinceMinute != null ? `${clock(minuteOfDay(r.sinceMinute))} to ${clock(minuteOfDay(r.minute))}` : clock(minuteOfDay(r.minute))}</div>${r.full ? '' : '<div class="span">What you can see for yourself</div>'}</header>
     <div class="lines">${lines || '<p class="note">Nothing changed.</p>'}</div>
     <footer><button class="act" data-act="continue">Continue <span class="key">Space</span></button></footer></div>`;
-  $('veil').hidden = false;
-  $('veil').dataset.kind = 'receipt';
+  setVeil('receipt');
 }
 /** New game over a run still going: a plate that asks first, so a stray tap cannot end the run. Keep playing
  *  leads; the button that ends the run wakes only after a moment, so the second tap of a double tap lands on nothing. */
@@ -2063,17 +1888,23 @@ async function confirmNew() {
         : 'This run ends here, and nothing of it is saved.'
     }</span><span></span></div></div>
     <footer><button class="act" data-act="continue">Keep playing</button><button class="act quiet" data-act="newsure" disabled>New game</button></footer></div>`;
-  $('veil').hidden = false;
-  $('veil').dataset.kind = 'confirm';
+  setVeil('confirm');
   setTimeout(() => {
     const b = $('veil').querySelector('[data-act="newsure"]');
     if (b) b.disabled = false;
   }, SURE_MS);
 }
+/** Puts the veil up as a kind, or takes it down with none. The veil itself stops only the pointer, so behind a run's
+ *  end, and the start screen a failed Continue leaves it for, the page is inert: no focus and no key press reaches it. */
+function setVeil(kind) {
+  const veil = $('veil');
+  veil.hidden = !kind;
+  veil.dataset.kind = kind;
+  for (const behind of [...$('app').children, $('firepop')])
+    if (behind !== veil) behind.inert = kind === 'end' || kind === 'start';
+}
 function closeVeil() {
-  if ($('veil').dataset.kind === 'end') return;
-  $('veil').hidden = true;
-  $('veil').dataset.kind = '';
+  if ($('veil').dataset.kind !== 'end') setVeil('');
 }
 
 /** A died view starts the death's clock the first time the page sees it: the page renders
@@ -2107,18 +1938,14 @@ function renderEnd() {
     veil = $('veil');
   if (v.outcome === 'surviving') {
     veil.classList.remove('dying', 'washed');
-    if (veil.dataset.kind === 'end') {
-      veil.hidden = true;
-      veil.dataset.kind = '';
-    }
+    if (veil.dataset.kind === 'end') setVeil('');
     return;
   }
   const died = v.outcome === 'died';
   if (died && !deathAt(dyingMsNow()).facts) {
     veil.innerHTML = '';
     veil.classList.add('dying');
-    veil.hidden = false;
-    veil.dataset.kind = 'end';
+    setVeil('end');
     return;
   }
   const asleep = died && !S.dying?.awake ? ' disabled' : '';
@@ -2147,8 +1974,7 @@ function renderEnd() {
   veil.innerHTML = `<div class="plate end ${v.outcome}" role="dialog"><header>${img(died ? 'body' : 'overlook', 'ico x2')}<h3>${died ? 'You died' : 'You crossed the pass'}</h3>
     ${body}
     <footer><button class="act" data-act="new"${asleep}>New game</button><button class="act quiet" data-act="resume"${asleep}>Continue from your last save</button></footer></div>`;
-  veil.hidden = false;
-  veil.dataset.kind = 'end';
+  setVeil('end');
 }
 
 /** A note in the narrative pane, in the page's own words: it never covers the map or the menus. */
@@ -2504,8 +2330,7 @@ async function loading(work) {
 async function loadBytes(bytes, note) {
   try {
     const v = await loading(() => client.load(bytes));
-    $('veil').hidden = true;
-    $('veil').dataset.kind = '';
+    setVeil('');
     S.strikes = [];
     S.notes = [];
     S.hurt = null;
@@ -2576,8 +2401,7 @@ async function newGame(seed) {
 }
 
 async function startNew(seed) {
-  $('veil').hidden = true;
-  $('veil').dataset.kind = '';
+  setVeil('');
   S.drawer = null;
   S.strikes = [];
   S.notes = [];
@@ -2682,8 +2506,7 @@ async function resume() {
       S.notes = [];
       S.hurt = null;
       apply(await loading(() => client.load(s.bytes)));
-      $('veil').hidden = true;
-      $('veil').dataset.kind = '';
+      setVeil('');
       gameReady();
       return;
     } catch (e) {
@@ -2744,8 +2567,7 @@ async function showStart(note = '') {
     ${advanced()}
     <footer>${s && !note ? '<button class="act" data-act="resume">Continue</button>' : ''}<button class="act ${s && !note ? 'quiet' : ''}" data-act="new">New game</button>
       ${note && s ? '<button class="act quiet" data-act="downloadsave">Download the save</button>' : ''}</footer></div>`;
-  $('veil').hidden = false;
-  $('veil').dataset.kind = 'start';
+  setVeil('start');
 }
 
 async function start() {

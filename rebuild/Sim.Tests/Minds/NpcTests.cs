@@ -203,7 +203,7 @@ public class NpcTests(ITestOutputHelper output)
         w.Minute = 12 * 60;
         npc.Body.CoreTempF = 94;
         var pit = Pit(w, camp, Resource.Stick, 0.3);
-        while (Fire.HoursItWillBurn(w, pit) > 10 / 60.0) Fire.Tick(pit, default, w.Minute, []);
+        while (Fire.HoursItWillBurn(w, pit) > 10 / 60.0) Fire.Tick(pit, default, w.Minute, [], windLevel: 0);
         Sim.Advance(w, 2);
         var resting = Assert.IsType<Rest>(Sim.ActivityOf(npc));
         for (int i = 0; i < 20 && Fire.IsActive(pit); i++)

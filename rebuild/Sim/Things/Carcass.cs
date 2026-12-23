@@ -245,12 +245,13 @@ public static class Carcasses
     public static double MeatKg(Carcass c) => c.Remaining.GetValueOrDefault(Resource.RawMeat) / ThoroughFactor(Resource.RawMeat);
 
     public static double TotalRemainingKg(Carcass c) => c.Remaining.Values.Sum();
-    public static bool AllCut(Carcass c) => TotalRemainingKg(c) < 0.01;
+    public const double AllCutBelowKg = 0.01;
+    public static bool AllCut(Carcass c) => TotalRemainingKg(c) < AllCutBelowKg;
 
     public static bool CanCut(Resource r, bool hasCuttingTool) => hasCuttingTool || r is not (Resource.Ivory or Resource.MammothHide);
 
     public static bool AllCut(Carcass c, bool hasCuttingTool) =>
-        c.Remaining.Where(x => CanCut(x.Key, hasCuttingTool)).Sum(x => x.Value) < 0.01;
+        c.Remaining.Where(x => CanCut(x.Key, hasCuttingTool)).Sum(x => x.Value) < AllCutBelowKg;
     public static bool IsButchered(Carcass c) => AllCut(c) && c.Pending.Count == 0;
 
     public static int RemainingMinutes(Carcass c, ButcherMode mode, bool hasCuttingTool = true) =>
@@ -344,7 +345,7 @@ public static class Carcasses
                 Items.AddPiece(ready, r, def.MaxPieceKg, effects);
                 left -= def.MaxPieceKg;
             }
-            if (c.Remaining.GetValueOrDefault(r) < 0.01)
+            if (c.Remaining.GetValueOrDefault(r) < AllCutBelowKg)
             {
                 int n = (int)Math.Ceiling(left / def.MaxPieceKg - 1e-9);
                 if (left >= def.MinPieceKg) for (int i = 0; i < n; i++) Items.AddPiece(ready, r, left / n, effects);

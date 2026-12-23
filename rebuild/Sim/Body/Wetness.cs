@@ -56,7 +56,7 @@ public static class Wetness
         return ItemWater.Of(r, wet, water.FrozenLevel + ItemEffects.FreezingPerMinute(r, kg, water.WetLevel, e) * minutes);
     }
 
-    public static HeldEffect[]? Effects(ItemWater water) => ItemEffects.EffectsOrNull(
+    public static HeldEffect[]? HeldEffectsOf(ItemWater water) => ItemEffects.EffectsOrNull(
         new HeldEffect[] { new(EffectKind.Wet, water.WetLevel, false), new(EffectKind.Frozen, water.FrozenLevel, false) }.Where(e => e.Severity > 0));
 
     public static double Of(Inventory inv, Resource r) => WaterOf(inv, r).WetLevel;
@@ -70,7 +70,7 @@ public static class Wetness
             return WaterOf(named, r);
         }
         var effects = Items.MixedEffects(inv, r);
-        return new(Survival.Effects.Severity(effects, EffectKind.Wet), Survival.Effects.Severity(effects, EffectKind.Frozen));
+        return new(Effects.Severity(effects, EffectKind.Wet), Effects.Severity(effects, EffectKind.Frozen));
     }
 
     public static ItemWater WaterOf(Piece p) => new(p.Severity(EffectKind.Wet), p.Severity(EffectKind.Frozen));
@@ -78,13 +78,6 @@ public static class Wetness
     public static IEnumerable<Piece> DriestFirst(IEnumerable<Piece> pieces) =>
         pieces.OrderBy(p => WaterOf(p).Stiff).ThenBy(p => WaterOf(p).WetLevel).ThenBy(p => WaterOf(p).FrozenLevel).ThenBy(p => p.Kg);
 
-    public static bool TooWetToLight(double wet) => wet >= Def.TinderLightsBelowLevel;
-
-    public static bool TakesASpark(ItemWater water) => !water.Stiff && !TooWetToLight(water.WetLevel);
-
-    public static bool TooWetToWork(double wet) => wet >= Def.WorkedBelowLevel;
-
-    /// How wet it goes on a fire, its ice counted as the more water its melting is worth.
     public static double FuelLevel(ItemWater water) => Math.Min(1, water.WetLevel * (1 + ItemEffects.Freezing.MeltHeatPct * water.FrozenLevel));
 
     public static double HeatFactor(double wet) => 1 - Def.FuelHeatLostSoakedPct * wet;

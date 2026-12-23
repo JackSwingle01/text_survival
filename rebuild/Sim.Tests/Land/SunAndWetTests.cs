@@ -77,7 +77,7 @@ public class SunAndWetTests
     public void AFire_BurnsOutSoonerInTheWind_AndAPitsWallsKeepSomeOfItOff()
     {
         static FireState Pit(PitType pit) => new() { Tile = default, Pit = pit, BurningKg = { [Resource.BirchBranch] = 3 } };
-        Assert.True(Fire.MinutesItWillBurn(Pit(PitType.Open), 0.8) < Fire.MinutesItWillBurn(Pit(PitType.Open)));
+        Assert.True(Fire.MinutesItWillBurn(Pit(PitType.Open), 0.8) < Fire.MinutesItWillBurn(Pit(PitType.Open), windLevel: 0));
         var w = TestWorlds.Bare(17);
         w.FixedWeather = new WeatherSample(0, WeatherCondition.Clear, 5, 0.8, 0, 0, WindDirection.North);
         var camp = Map.Of(w).Camp;

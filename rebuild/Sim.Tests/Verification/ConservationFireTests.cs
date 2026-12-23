@@ -75,7 +75,7 @@ public class ConservationFireTests
     {
         double before = Fire.TotalKg(f), bsl = f.BurnedSinceLitKg, charcoal = f.CharcoalKg;
         var stacks = Stacks(f);
-        Fire.Tick(f, new FireId(0), minute, []);
+        Fire.Tick(f, new FireId(0), minute, [], windLevel: 0);
         double settled = f.CharcoalKg > charcoal ? bsl : 0; // a dead fire settles all it had burned
         double counted = f.BurnedSinceLitKg - bsl + settled;
         t.Burned += counted;
@@ -147,7 +147,7 @@ public class ConservationFireTests
         {
             if (Fire.IsActive(x)) flame++;
             warm++;
-            Fire.Tick(x, new FireId(0), warm, []);
+            Fire.Tick(x, new FireId(0), warm, [], windLevel: 0);
             if (warm > 100_000) throw new InvalidOperationException("a fire that never goes out");
         }
         return (flame, warm);
@@ -236,7 +236,7 @@ public class ConservationFireTests
         for (int m = 1; m <= s.Minutes && kg > 0; m++)
         {
             var (left, b) = OldMinute(fuel, kg, (PitType)s.Pit);
-            Fire.Tick(f, new FireId(0), m, []);
+            Fire.Tick(f, new FireId(0), m, [], windLevel: 0);
             kg = left; burned += b;
             Assert.True(Math.Abs(Fire.BurningKg(f) - kg) <= 1e-12, $"{fuel} {(PitType)s.Pit}, minute {m}: {Fire.BurningKg(f):R} kg burning, the old model {kg:R}");
             if (Fire.IsActive(f)) Assert.True(Math.Abs(f.BurnedSinceLitKg - burned) <= 1e-12, $"{fuel}, minute {m}: burned {f.BurnedSinceLitKg:R}, the old model {burned:R}");
@@ -268,7 +268,7 @@ public class ConservationFireTests
     {
         var before = new Dictionary<Resource, double>(f.BurningKg);
         double total = Fire.BurningKg(f);
-        Fire.Tick(f, new FireId(0), 1, []);
+        Fire.Tick(f, new FireId(0), 1, [], windLevel: 0);
         if (f.BurningKg.Count != before.Count || Fire.BurningKg(f) <= 0) return null;
         return before.ToDictionary(x => x.Key, x => x.Value - f.BurningKg[x.Key]);
     }
@@ -288,7 +288,7 @@ public class ConservationFireTests
             $"{Show(new SortedDictionary<Resource, double>(kg.ToDictionary(x => x.Key, x => x.Value)))} ({(PitType)s.Pit}) lost {mixed:R} kg, pure fires {pure.Min():R}..{pure.Max():R}");
     }
 
-    static FireState Tap(FireState f) { Fire.Tick(f, new FireId(0), 1, []); return f; }
+    static FireState Tap(FireState f) { Fire.Tick(f, new FireId(0), 1, [], windLevel: 0); return f; }
 
     [Fact]
     public void Fire_AMix_BurnsBetweenItsFuels() => Mixes.Check(Between, iter: 400);

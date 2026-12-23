@@ -54,7 +54,7 @@ public class ForecastTests
     }
 
     static double FireHours(FireState? pit, Inventory fuel, ToolType? starter) =>
-        Fire.Forecast(new FireAsk(pit, PitType.Open, fuel, starter, 0)).Hours;
+        Fire.Forecast(new FireAsk(pit, PitType.Open, fuel, starter, 0, WindLevel: 0)).Hours;
 
     [Fact]
     public void WoodWithNoWayToLightIt_IsNoWarmth()
@@ -78,7 +78,7 @@ public class ForecastTests
         var w = At();
         var pit = w.Fires[PitWith(w, Resource.BirchBranch, 3)];
         var oak = Fuel((Resource.OakBranch, 4));
-        Assert.True(FireHours(pit, oak, starter: null) > (Fire.MinutesItWillBurn(pit) / 60.0));
+        Assert.True(FireHours(pit, oak, starter: null) > (Fire.MinutesItWillBurn(pit, windLevel: 0) / 60.0));
         var embersOnly = new FireState { Tile = Camp(w) };
         Assert.Equal(0, FireHours(embersOnly, oak, starter: null));
     }
@@ -87,11 +87,11 @@ public class ForecastTests
     [Fact]
     public void TheFireForecast_AgreesWithTheFireStruckAndFed()
     {
-        var ask = new FireAsk(null, PitType.Open, Fuel((Resource.BirchBark, 0.1), (Resource.Stick, 4.7), (Resource.OakBranch, 8)), ToolType.FireStriker, 8);
+        var ask = new FireAsk(null, PitType.Open, Fuel((Resource.BirchBark, 0.1), (Resource.Stick, 4.7), (Resource.OakBranch, 8)), ToolType.FireStriker, 8, WindLevel: 0);
         var forecast = Fire.Forecast(ask);
         Assert.Equal((int)Math.Round(forecast.Hours * 60), FireForecastTests.Stepped(ask, forecast));
         var burning = new FireState { Tile = default, BurningKg = { [Resource.PineBranch] = 2 } };
-        var fed = new FireAsk(burning, PitType.Open, Fuel((Resource.Stick, 2), (Resource.Bone, 3)), null, 8);
+        var fed = new FireAsk(burning, PitType.Open, Fuel((Resource.Stick, 2), (Resource.Bone, 3)), null, 8, WindLevel: 0);
         var fedForecast = Fire.Forecast(fed);
         Assert.Equal((int)Math.Round(fedForecast.Hours * 60), FireForecastTests.Stepped(fed with { Pit = Clone(burning) }, fedForecast));
     }
@@ -173,6 +173,29 @@ public class ForecastTests
             var r = Sim.Step(w, gather, forecast + 60);
             Assert.Equal((Work.TooDark, forecast), (r.Reason, r.MinutesElapsed));
         }, iter: 40);
+    }
+
+    /// The same by the light of a pit some tiles off, whose light falls short before its flame is out, or grows as it catches.
+    [Fact]
+    public void TheDarknessForecast_ByANeighbouringFire_IsTheMinuteItsLightFallsShort()
+    {
+        Gen.Select(Gen.Int[1, 4], Gen.Double[0.2, 6], Gen.Bool).Check(c =>
+        {
+            var (tiles, kg, asked) = c;
+            var w = NoticingTests.Plain();
+            w.Minute = 15 * 60;
+            var me = NoticingTests.Person(w, NoticingTests.East(tiles));
+            var pit = w.Fires[PitWith(w, Resource.Stick, kg)];
+            pit.Tile = NoticingTests.Centre;
+            int forecast = Work.MinutesUntilTooDark(w, me);
+            for (int minute = 0; minute < forecast; minute++)
+            {
+                Assert.False(Work.TooDarkToWork(w, me), $"dark at minute {minute} of {forecast}");
+                if (asked) Assert.Equal(forecast - minute, Work.MinutesUntilTooDark(w, me));
+                Fire.Tick(pit, default, w.Minute++, [], windLevel: 0);
+            }
+            Assert.True(Work.TooDarkToWork(w, me), $"still lit at minute {forecast}");
+        }, iter: 60);
     }
 
     // ---- Pools and Work: expected yield ----

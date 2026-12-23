@@ -11,6 +11,7 @@ internal sealed partial class Deciding
     {
         var keep = mind.Plan is { Goal.Kind: GoalKind.Food, Priority: >= Priority.Need } ? ForTheFire().ToHashSet() : [];
         if (PutDownSpare(keep) is { } spare) return spare;
+        if (Starter != null && ReadyTinder() is { } ready) return ready;
         var kit = KitGear(trip);
         bool InKit(Gear g) => kit.Any(k => ReferenceEquals(k, g));
         foreach (var g in pack.Gear.Where(g => !InKit(g) && !Carries(g)).OrderBy(g => g.Kind))
@@ -22,7 +23,7 @@ internal sealed partial class Deciding
 
     static bool Carries(Gear g) => Items.Def(g).CapacityBonusKg > 0 || Items.Def(g).Capabilities.Contains(Capability.WaterContainer);
 
-    /// The best weapon, the surest starter, the tools the trip's leaves need and one cutting tool: each from the pack,
+    /// The best weapon, the surest starter, the tools the trip's leaves need, one cutting tool and what clears the leaves' ways: each from the pack,
     /// or, at camp with none in the pack, off the camp pile. A trapper keeps the snares it carries.
     List<Gear> KitGear(IReadOnlyList<Leaf> trip)
     {
@@ -38,6 +39,11 @@ internal sealed partial class Deciding
             Fill(gear => gear.Where(g => Items.Def(g).Tool == tool && Items.Works(g)).OrderByDescending(Items.ChopFactor).FirstOrDefault());
         if (mind.Plan?.Goal.How == How.Snares) kit.AddRange(pack.Gear.Where(IsSnare));
         if (!kit.Any(Cuts)) Fill(gear => gear.Where(Cuts).OrderBy(Items.WeightKg).FirstOrDefault());
+        foreach (var clears in trip.Select(SourceOf).OfType<LocationFeature>().Where(f => LocationFeatures.Exists(world, f)).SelectMany(f => Conditions.Of(world, Id, f)).Where(c => c.Blocking).Select(c => Conditions.ClearedWith(c.Kind)))
+        {
+            bool Does(Gear g) => Items.Works(g) && Items.Def(g).Capabilities.Any(c => (c & clears) != 0);
+            if (!kit.Any(Does)) Fill(gear => gear.Where(Does).OrderBy(Items.WeightKg).FirstOrDefault());
+        }
         return kit;
     }
 
@@ -75,15 +81,26 @@ internal sealed partial class Deciding
             kg[remedy] = Math.Min(have, units * unitKg);
             dressings -= units;
         }
-        int strikes = KitStrikes;
-        foreach (var tinder in Items.KgByResource(pack).Keys.Where(Fire.IsTinder)
-            .OrderByDescending(r => Starter is ToolType t ? Fire.StartOdds(world, agent, t, r).TotalPct : 0).ThenBy(r => r))
-        {
-            var kept = Wetness.DriestFirst(Items.PiecesOf(pack, tinder)).Take(strikes).ToList();
-            kg[tinder] = kept.Sum(p => p.Kg);
-            strikes -= kept.Count;
-        }
+        foreach (var kept in TinderIn(pack).Take(KitStrikes).GroupBy(x => x.Tinder)) kg[kept.Key] = kept.Sum(x => x.Piece.Kg);
         return kitKg = kg;
+    }
+
+    IEnumerable<(Resource Tinder, Piece Piece)> TinderIn(Inventory held) => Items.KgByResource(held).Keys.Where(Fire.IsTinder)
+        .Select(r => (Tinder: r, Odds: Starter is ToolType t ? Fire.StartOdds(world, agent, t, r).TotalPct : 0)).OrderByDescending(x => x.Odds).ThenBy(x => x.Tinder)
+        .SelectMany(x => Wetness.DriestFirst(Items.PiecesOf(held, x.Tinder)), (x, piece) => (x.Tinder, Piece: piece)).OrderBy(x => Conditions.Blocked(Wetness.WaterOf(x.Piece), ItemUse.Spark));
+
+    /// Short of tinder a spark would take: some off the pile, or a wait for what is held to dry. A Critical goal goes with what there is.
+    Next? ReadyTinder()
+    {
+        bool Lights((Resource, Piece Piece) x) => !Conditions.Blocked(Wetness.WaterOf(x.Piece), ItemUse.Spark);
+        int lacking = KitStrikes - TinderIn(pack).Count(Lights);
+        if (lacking <= 0) return null;
+        if (PileHere is { } pile && TinderIn(pile).Where(Lights).Take(lacking).GroupBy(x => x.Tinder).FirstOrDefault() is { } dry && Take(dry.Key, dry.Sum(x => x.Piece.Kg), []) is { } take) return take;
+        if (mind.Plan is { Priority: Priority.Critical }) return null;
+        var here = Exposure.At(world, Here, Cover.Packed(Id)).Packed(Activities.HoldOf<Rest>().FireProximityFactor);
+        var waits = TinderIn(pack).Where(x => !Lights(x)).Take(lacking)
+            .Select(x => Conditions.ClearMinutes(x.Tinder, x.Piece.Kg, Wetness.WaterOf(x.Piece), ItemUse.Spark, here, MaxStintMinutes)).OfType<int>().ToList();
+        return waits.Count > 0 ? RestHere() with { Minutes = waits.Max(), ForecastMinutes = waits.Max() } : null;
     }
 
     double SpareKg(Resource r) => Math.Max(0, Items.Have(pack, r) - KitKg().GetValueOrDefault(r));

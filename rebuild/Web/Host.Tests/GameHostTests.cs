@@ -1324,7 +1324,7 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         var p = h.World.Agent(AgentId.Player);
         for (int i = 0; i < 96; i++) // two days and nights, half an hour at a time
         {
-            Assert.False(Fire.FlameOn(h.World, p.Tile), "a fire burns at the camp: this walk is by the sky's light alone");
+            Assert.Empty(Fire.FlamesOn(h.World, p.Tile)); // this walk is by the sky's light alone
             bool dark = Work.TooDarkToWork(h.World, p);
             Assert.True(dark == (v.Clock.DaylightLeftMinutes == 0),
                 $"at {v.Clock.MinuteOfDay / 60}:{v.Clock.MinuteOfDay % 60:00} the page shows {v.Clock.DaylightLeftMinutes} min of light, and work is {(dark ? "" : "not ")}too dark");
@@ -1375,7 +1375,7 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
     // ---- the ground on the map: in sight as it is, out of sight as last seen ----
 
     /// Ground is kept per class, so a scene's ground is set on the tile's whole class.
-    static void EditGround(World w, TileId t, Action<GroundState> edit)
+    static void EditGround(World w, TileId t, Action<GroundClassState> edit)
     {
         var g = Ground.At(w, t);
         edit(g);
@@ -1408,7 +1408,7 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
 
         var m = Map.Of(w);
         p.Tile = Enumerable.Range(0, m.Width).SelectMany(x => Enumerable.Range(0, m.Height).Select(y => new TileId(x, y)))
-            .First(f => m.TerrainAt(f).IsPassable() && m.SiteAt(f) == null && Math.Abs(f.X - camp.X) + Math.Abs(f.Y - camp.Y) > 2 * Sight.MaxTiles);
+            .First(f => m.TerrainAt(f).IsPassable() && m.SiteAt(f) == null && MapGen.Manhattan(f, camp) > 2 * Sight.MaxTiles);
         p.Crossing = null;
         Sim.Step(w, new Wait(AgentId.Player), 1);
         Shelters.PlaceBedding(w, camp, BeddingKind.SleepingBag, new Cause(null, "test")); // replaced while nobody looked
@@ -1442,7 +1442,7 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
 
         var m = Map.Of(w);
         p.Tile = Enumerable.Range(0, m.Width).SelectMany(x => Enumerable.Range(0, m.Height).Select(y => new TileId(x, y)))
-            .First(f => m.TerrainAt(f).IsPassable() && m.SiteAt(f) == null && Math.Abs(f.X - t.X) + Math.Abs(f.Y - t.Y) > 2 * Sight.MaxTiles);
+            .First(f => m.TerrainAt(f).IsPassable() && m.SiteAt(f) == null && MapGen.Manhattan(f, t) > 2 * Sight.MaxTiles);
         p.Crossing = null;
         Sim.Step(w, new Wait(AgentId.Player), 1);
         state.Trodden = null; // gone while nobody looked
@@ -1474,7 +1474,7 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
 
         var m = Map.Of(w);
         p.Tile = Enumerable.Range(0, m.Width).SelectMany(x => Enumerable.Range(0, m.Height).Select(y => new TileId(x, y)))
-            .First(f => m.TerrainAt(f).IsPassable() && m.SiteAt(f) == null && Math.Abs(f.X - t.X) + Math.Abs(f.Y - t.Y) > 2 * Sight.MaxTiles);
+            .First(f => m.TerrainAt(f).IsPassable() && m.SiteAt(f) == null && MapGen.Manhattan(f, t) > 2 * Sight.MaxTiles);
         p.Crossing = null;
         Sim.Step(w, new Wait(AgentId.Player), 1);
         ((ForageState)Pools.StateOf(w, id)!).Grazed.Clear(); // grown back while nobody looked
@@ -1507,7 +1507,7 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
 
         var m = Map.Of(w);
         p.Tile = Enumerable.Range(0, m.Width).SelectMany(x => Enumerable.Range(0, m.Height).Select(y => new TileId(x, y)))
-            .First(f => m.TerrainAt(f).IsPassable() && m.SiteAt(f) == null && Math.Abs(f.X - t.X) + Math.Abs(f.Y - t.Y) > 2 * Sight.MaxTiles);
+            .First(f => m.TerrainAt(f).IsPassable() && m.SiteAt(f) == null && MapGen.Manhattan(f, t) > 2 * Sight.MaxTiles);
         p.Crossing = null;
         Sim.Step(w, new Wait(AgentId.Player), 1);
         EditGround(w, t, g => g.Layers.RemoveAll(l => l.Material == SurfaceMaterial.Snow)); // gone while nobody looked
@@ -1557,7 +1557,7 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
 
         var m = Map.Of(w);
         p.Tile = Enumerable.Range(0, m.Width).SelectMany(x => Enumerable.Range(0, m.Height).Select(y => new TileId(x, y)))
-            .First(f => m.TerrainAt(f).IsPassable() && m.SiteAt(f) == null && Math.Abs(f.X - a.X) + Math.Abs(f.Y - a.Y) > 2 * Sight.MaxTiles);
+            .First(f => m.TerrainAt(f).IsPassable() && m.SiteAt(f) == null && MapGen.Manhattan(f, a) > 2 * Sight.MaxTiles);
         p.Crossing = null;
         Sim.Step(w, new Wait(AgentId.Player), 1);
         var far = Enumerable.Range(0, m.Width).Select(x => new TileId(x, m.Height - 1)).First(t => !Memory.Of(p).Explored!.Contains(t));
@@ -1709,9 +1709,26 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         Assert.Null(Sim.Refusal(h.World, new Make(AgentId.Player, "crude_edge")));
         var pit = h.World.Fires.Values.Single();
         PlaceMarkDto Mark() => Parse(h.View()).Map.Places.Single(p => p.Fire != null);
-        Assert.True(Mark().FireBurns);
+        Assert.Equal(Fire.LightTiles(pit), Mark().FireLightTiles);
+        Assert.True(Mark().FireLightTiles > 1);
         (pit.HasEmbers, pit.EmberHoursRemaining) = (true, 1);
-        Assert.Equal(("Embers", false), (Mark().Fire, Mark().FireBurns));
+        Assert.Equal(("Embers", 0.0), (Mark().Fire, Mark().FireLightTiles));
+    }
+
+    /// The map never tells how a fire out of sight burns now: it is marked as last seen, and lights nothing.
+    [Fact]
+    public void A_remembered_fire_out_of_sight_is_marked_but_lights_nothing()
+    {
+        var h = new GameHost();
+        h.NewGame(Seed);
+        Scenarios.Apply(h, "nightfire");
+        var (w, me) = (h.World, h.World.Agent(AgentId.Player));
+        var away = new TileId(me.Tile.X + 5, me.Tile.Y);
+        Assert.False(Sight.InSight(w, me, away));
+        w.Fires[new FireId(w.NextFireId++)] = new FireState { Tile = away, BurningKg = { [Resource.BirchBranch] = 0.5 } };
+        Memory.Of(me).Places[away] = new TileMemory { SeenMinute = w.Minute - 60, Fire = FirePhase.Steady };
+        var mark = Parse(h.View()).Map.Places.Single(p => (p.X, p.Y) == (away.X, away.Y));
+        Assert.Equal(("Steady", 0.0), (mark.Fire, mark.FireLightTiles));
     }
 
     /// A lit torch is told of the player and of whoever they see carrying one now, never of someone out of sight: the map
@@ -1721,10 +1738,10 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
     {
         var h = new GameHost();
         h.NewGame(Seed);
-        Assert.False(Parse(h.View()).HoldsLitTorch);
+        Assert.Equal(0, Parse(h.View()).TorchLightTiles);
         var v = Parse(Scenarios.Apply(h, "torchlight"));
-        Assert.True(v.HoldsLitTorch);
-        Assert.DoesNotContain(v.Map.Sightings, s => s.HoldsLitTorch);
+        Assert.True(v.TorchLightTiles > 0);
+        Assert.DoesNotContain(v.Map.Sightings, s => s.TorchLightTiles > 0);
 
         var w = h.World;
         var me = w.Agent(AgentId.Player);
@@ -1732,15 +1749,15 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         Assert.Equal(me.Tile, companion.Tile);
         w.Fires.Values.Single(f => f.CarriedBy == AgentId.Player).CarriedBy = companion.Id;
         v = Parse(h.View());
-        Assert.False(v.HoldsLitTorch);
-        var carrier = Assert.Single(v.Map.Sightings, s => s.HoldsLitTorch);
+        Assert.Equal(0, v.TorchLightTiles);
+        var carrier = Assert.Single(v.Map.Sightings, s => s.TorchLightTiles > 0);
         Assert.Equal((me.Tile.X, me.Tile.Y), (carrier.X, carrier.Y));
 
         Run(h, v.Walk.First(x => x.Refused == null));
         var inView = Sight.InView(w, me).ToHashSet();
         companion.Tile = Enumerable.Range(0, Map.Of(w).Width).Select(x => new TileId(x, 0)).First(t => !inView.Contains(t));
         Assert.True(Fire.HoldsLitTorch(w, companion.Id));
-        Assert.DoesNotContain(Parse(h.View()).Map.Sightings, s => s.HoldsLitTorch);
+        Assert.DoesNotContain(Parse(h.View()).Map.Sightings, s => s.TorchLightTiles > 0);
     }
 
     /// Frostbite is told in the journal, so its line needs an icon like any other: without one, the act that brought it threw.
@@ -1833,7 +1850,7 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         TileId? Shore(TileId t) => Enum.GetValues<Direction>().Select(d => Map.Step(t, d)).Where(Land).Cast<TileId?>().FirstOrDefault();
         var lake = all.First(t => m.TerrainAt(t) == Terrain.Water && m.SiteAt(t) == null && m.CaveAt(t) == Cave.None && Shore(t) != null);
         var shore = Shore(lake)!.Value;
-        var far = all.First(f => m.TerrainAt(f).IsPassable() && m.SiteAt(f) == null && Math.Abs(f.X - lake.X) + Math.Abs(f.Y - lake.Y) > 2 * Sight.MaxTiles);
+        var far = all.First(f => m.TerrainAt(f).IsPassable() && m.SiteAt(f) == null && MapGen.Manhattan(f, lake) > 2 * Sight.MaxTiles);
         void Look(TileId at)
         {
             p.Tile = at;

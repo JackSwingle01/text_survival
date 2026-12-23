@@ -67,6 +67,42 @@ public class SearchBodyTests
         Assert.NotNull(Sim.Refusal(w, new SearchBody(P, dead)));
     }
 
+    static (World W, AgentId Dead) DeadWithOnlyAProject()
+    {
+        var (w, dead) = DeadHere();
+        w.Agent(dead).Body.Worn.Clear();
+        var pack = Items.PackOf(w.Agent(dead))!;
+        Items.TakeEverything(pack);
+        var club = new MakeProject { Recipe = "stone_club", MinutesDone = 5 };
+        Items.AddPiece(club.Materials, Resource.Stone, 0.5);
+        pack.Projects = [club];
+        return (w, dead);
+    }
+
+    [Fact]
+    public void AScatteredSkeleton_LeavesUnfinishedWork_WhenThatIsAllItCarried()
+    {
+        var (w, dead) = DeadWithOnlyAProject();
+        var tile = w.Agent(dead).Tile;
+        w.Agent(dead).Body.EffectiveHoursDead = Remains.SkeletalHours(w.Agent(dead).Body.WeightKg) + Remains.ScatterHours;
+        Sim.Advance(w, 60);
+        Assert.False(w.Agents.ContainsKey(dead), "scattered to bones");
+        var club = Assert.Single(w.Tiles[tile].Pile?.Projects ?? []);
+        Assert.Equal(("stone_club", 5.0), (club.Recipe, club.MinutesDone));
+        Assert.Contains(LocationFeatures.At(w, tile), f => f.Kind == LocationFeatureKind.Pile);
+    }
+
+    [Fact]
+    public void ABody_IsSearched_ForUnfinishedWork_WhenThatIsAllItCarries()
+    {
+        var (w, dead) = DeadWithOnlyAProject();
+        var search = new SearchBody(P, dead);
+        Assert.Null(Sim.Refusal(w, search)?.Reason);
+        Sim.Step(w, search, Work.SearchBodyMinutes);
+        Assert.Equal("stone_club", Assert.Single(w.Tiles[w.Agent(dead).Tile].Pile?.Projects ?? []).Recipe);
+        Assert.Equal(Remains.NothingOnIt, Sim.Refusal(w, search)?.Reason);
+    }
+
     [Fact]
     public void An_Npc_IsOffered_TheSearch_AndRunsIt()
     {

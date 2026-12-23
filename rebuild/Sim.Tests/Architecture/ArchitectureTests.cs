@@ -81,7 +81,7 @@ public class ArchitectureTests
         Assert.True(uses.Count == 0, string.Join("\n", uses));
     }
 
-    /// Review 9: a herd's feeding wrote the carcass's meat directly. What is left on a carcass changes
+    /// What is left on a carcass changes
     /// only through Carcasses, so butchering's ledgers and anything else it keeps cannot be skipped.
     [Fact]
     public void OnlyCarcasses_ChangesWhatIsLeftOnACarcass()
@@ -205,6 +205,7 @@ public class ArchitectureTests
         (@"\bScent\.OfCache\(", "reads a cache's scent", []),
         (@"\bCarcasses\.Scent\(", "reads a carcass's scent", []),
         (@"\.SmellFactor\b", "reads a nose", SpeciesLoading),
+        (@"\.DarkSightPct\b", "reads eyes for the dark", [.. SpeciesLoading, ("Sight.cs", "ReachFrom", "how far eyes reach, which noticing starts from")]),
         (@"\.PerceptionFactor\b", "reads a sight's perception",
             [.. SpeciesLoading, ("Food.cs", "RoamTiles", "how far an animal roams, not noticing")]),
         (@"\.StealthFactor\b", "reads a target's stealth",

@@ -13,13 +13,13 @@ public static class Memories
     public static TileId? CampOf(World world, Agent agent) =>
         agent.Mind.Camp;
 
-    /// The player's minute of looking: a look around when due, events filed, the tile underfoot taken in. Coming back to a tile with something to tell adds a Noticed event.
+    /// The player's minute of looking: a look around when due or when new ground shows, events filed, the tile underfoot taken in. Coming back to a tile with something to tell adds a Noticed event.
     public static bool Witness(World world, Agent agent, List<WorldEvent> events, ref int filed)
     {
         var mem = Of(agent).Place(world, agent.Tile);
         bool back = mem?.VisitedMinute != world.Minute - 1;
         bool knew = mem?.VisitedMinute != null;
-        bool nearer = (back || world.Minute % GlanceMinutes == 0) && Glance(world, agent, events);
+        bool nearer = (back || world.Minute % GlanceMinutes == 0 || SeesNewGround(world, agent)) && Glance(world, agent, events);
         var seen = events.Skip(filed).Where(e => e.Minute == world.Minute && Sim.Witnesses(world, agent, e) && Onlooked(e)).ToList();
         Journal.File(world, events, ref filed); // what this minute told is in the journal before the receipt reads it
         var receipt = Receipt(world, agent, agent.Tile);
@@ -27,6 +27,9 @@ public static class Memories
         if (seen.Count > 0) events.Add(new Witnessed(world.Minute, agent.Id, agent.Tile, seen));
         return nearer;
     }
+
+    /// Ground comes into view without a step when the light grows: a fire lit, or the dawn.
+    static bool SeesNewGround(World world, Agent agent) => Sight.InView(world, agent).Any(t => !Of(agent).KnowsGround(t));
 
     public static bool Onlooked(WorldEvent e) => e switch
     {

@@ -158,6 +158,9 @@ internal sealed partial class Deciding
             case Gather or HuntSmallGame:
                 Runner.Worked(step with { WorkMinutes = Math.Max(0, step.WorkMinutes - next.Minutes) });
                 break;
+            case var clears when clears == FirstClear(LeafOf(step))?.Activity:
+                Runner.Worked(step with { WorkMinutes = Math.Max(MinStintMinutes, step.WorkMinutes - (int)next.ForecastMinutes) });
+                break;
         }
         return StepWork.Do(AsMove(next));
     }

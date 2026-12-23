@@ -1,4 +1,4 @@
-Last modified: 2026-12-03
+Last modified: 2026-12-23
 
 # Conditions are derived, never stored
 
@@ -7,3 +7,5 @@ What an action sees about a thing (buried, frozen to the ground, occupied, shut,
 Amended 2026-12-03 (#469): Frozen in is read from a carcass's Frozen and how long it has lain still since it was last broken free or cut (`Carcass.LooseMinute`, a fact about the carcass, not the condition), so breaking it free, butchering it, or a thaw clears it. Like Shut, it holds for some agents and not others: it bars hands, and an animal feeds on a frozen carcass where it lies.
 
 Amended 2026-12-02 (#467, from the spec `documentation/specs/2026-11-30-architecture-refactors.md`): Occupied clears through the encounter, waiting or fire, not Contest; the layering is stated.
+
+Amended 2026-12-22: an item's wet and frozen now come from `Conditions` too, by what the item is wanted for (`ItemUse`): damp tinder takes no spark, while the same damp stick has a dry heart. They have no clearing verb; `Conditions.ClearMinutes` forecasts the wait where the thing lies. Minds plan by one rule: clearing what blocks a source is part of its work, and what cannot be cleared is passed over.
