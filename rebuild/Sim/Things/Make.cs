@@ -138,8 +138,8 @@ public enum MakeCategory { FireStarting, CuttingTool, HuntingWeapon, Lighting, P
 /// What the place must have for the work to start, and to go on: a closed list. Wet or cold hands
 /// and impairment never block; they slow the work and worsen the odds. Tent: one carried, to start. MoundPit: a
 /// mound fire pit here, its fire out. Trees: a standing tree on the tile.
-/// DryMaterials: what it takes is dry enough to work, checked before it is taken.
-public enum Requirement { Light, Fire, Frost, Shelter, Dry, NoShelter, Tent, MoundPit, Trees, DryMaterials }
+/// DryMaterials: what it takes is dry enough to work, checked before it is taken. DryHeart: it is not wet to its heart, frozen or not.
+public enum Requirement { Light, Fire, Frost, Shelter, Dry, NoShelter, Tent, MoundPit, Trees, DryMaterials, DryHeart }
 
 /// Count pieces of the discrete alternatives or Kg of the continuous ones, the first listed tried first.
 public sealed record MaterialInput(IReadOnlyList<Resource> AnyOf, double Kg, int Count = 0)
@@ -273,6 +273,11 @@ public static class Making
     public static string Doing(Recipe r) => Verb(r) + "ing";
     public static string Label(Recipe r, string? target) => target == null ? r.Name : $"{r.Name} {Names.GearWords(target)}";
 
+    public static string UnfinishedLabel(MakeProject p) => $"unfinished: {Names.Lower(Label(Recipes.Get(p.Recipe), p.Target))}";
+
+    public static IReadOnlyList<string> UnfinishedOnPile(World world, TileId tile) =>
+        [.. (world.Tiles.GetValueOrDefault(tile)?.Pile?.Projects ?? []).Select(UnfinishedLabel)];
+
     public static IEnumerable<Gear> Held(Agent agent, Inventory pack) => pack.Gear.Concat(agent.Body.Worn);
 
     /// The most worn held piece of the kind, in the pack or worn, with condition to restore.
@@ -390,14 +395,10 @@ public static class Making
     /// The very pieces and amounts it would take, each dry enough to work.
     static Refusal? WetMaterial(Stores from, Recipe r, IReadOnlyList<Resource>? prefer)
     {
-        if (!r.Requires.Contains(Requirement.DryMaterials)) return null;
-        var wet = Draws(from, r, prefer)
-            .SelectMany(d => d.Pieces?.Select(p => new ItemWater(p.Severity(EffectKind.Wet), p.Severity(EffectKind.Frozen))) ?? [Wetness.WaterOf(d.Store, d.Resource)], (d, water) => (d.Resource, Wet: water.WetLevel, water.Stiff, water.FrozenLevel))
-            .FirstOrDefault(x => x.Stiff || Wetness.TooWetToWork(x.Wet));
-        if (wet.Stiff) return new($"the {Names.Of(wet.Resource)} is frozen stiff: thaw it", new MissingState(Lack.DryMaterial, ItemEffects.Freezing.StiffFromLevel, wet.FrozenLevel));
-        return wet.Wet > 0
-            ? new($"the {Names.Of(wet.Resource)} is too wet to work: let it dry", new MissingState(Lack.DryMaterial, Wetness.Def.WorkedBelowLevel, wet.Wet))
-            : null;
+        ItemUse? wanted = r.Requires.Contains(Requirement.DryHeart) ? ItemUse.Heart : r.Requires.Contains(Requirement.DryMaterials) ? ItemUse.Handwork : null;
+        return wanted is not { } use ? null
+            : Draws(from, r, prefer).SelectMany(d => d.Pieces?.Select(Wetness.WaterOf) ?? [Wetness.WaterOf(d.Store, d.Resource)], (d, water) => Conditions.Refusal(d.Resource, water, use))
+                .FirstOrDefault(refused => refused != null);
     }
 
     /// Something carried takes what it needs off the pile into the pack: it must fit there.
@@ -590,7 +591,7 @@ public static class Making
                 if (discrete)
                 {
                     int used = usedPieces.GetValueOrDefault((store, res));
-                    var pieces = Items.PiecesOf(store, res).Skip(used).Take(left).ToList();
+                    var pieces = Wetness.DriestFirst(Items.PiecesOf(store, res)).Skip(used).Take(left).ToList();
                     if (pieces.Count == 0) continue;
                     usedPieces[(store, res)] = used + pieces.Count;
                     left -= pieces.Count;
@@ -615,7 +616,7 @@ public static class Making
         foreach (var d in Draws(from, r, prefer))
             if (d.FromPile)
                 Items.TakeFrom(world, agent.Id, null, d.Resource, d.Kg, events, into, chosen: d.Pieces is { } pieces ? new ChosenPieces(pieces) : null);
-            else if (d.Pieces is { } pieces) Items.MovePieces(d.Store, into, d.Resource, pieces.Count);
+            else if (d.Pieces is { } pieces) Items.Move(d.Store, into, d.Resource, d.Kg, chosen: new ChosenPieces(pieces));
             else
             {
                 double took = Items.Take(d.Store, d.Resource, d.Kg, out var effects);
@@ -786,7 +787,8 @@ public static class Making
             foreach (var (res, kg) in Items.Totals(materials)) spent[res] = spent.GetValueOrDefault(res) + kg;
             var made = r.Result.Resource!.Value;
             double kgMade = r.Result.SharePct > 0 ? r.Result.SharePct * Math.Max(0, inputKg - wastedKg) : r.Result.Kg * Math.Clamp((inputKg - wastedKg) / inputKg, 0, 1);
-            if (Items.IsDiscrete(made))
+            if (Items.IsDiscrete(made) && r.Result.Count == 0) Items.AddKg(gained, made, kgMade);
+            else if (Items.IsDiscrete(made))
             {
                 int pieces = r.Result.Count + ExtraPieces(effects, made);
                 for (int i = 0; i < pieces; i++) Items.AddPiece(gained, made, kgMade / pieces);

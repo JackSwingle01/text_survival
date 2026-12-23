@@ -136,6 +136,16 @@ public static class Remedies
         return (effect, wound);
     }
 
+    /// The ice in the dose TakeADose would take.
+    public static double FrozenKgOfADose(Inventory pack, Resource remedy)
+    {
+        if (!HasADose(pack, remedy)) return 0;
+        var dose = new Inventory();
+        if (Items.IsDiscrete(remedy)) Items.MovePieces(Items.CopyResources(pack), dose, remedy, 1);
+        else Items.Move(Items.CopyResources(pack), dose, remedy, DoseKg(remedy)!.Value);
+        return ItemEffects.FrozenKg(dose, remedy);
+    }
+
     static void TakeADose(Inventory pack, Resource remedy)
     {
         if (Items.IsDiscrete(remedy)) Items.TakePieces(pack, remedy, 1);

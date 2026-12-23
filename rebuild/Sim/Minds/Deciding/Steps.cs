@@ -120,7 +120,7 @@ internal sealed partial class Deciding
             case StepVerb.Eat: return EatWhereItLies(head);
             // A wait in force (WaitOn) hands back to Choose, which goes on to what else it does.
             case StepVerb.Wait: return StepWork.HandBack;
-            case StepVerb.Drink: return Allowed<Drink>() is { } drink ? StepWork.Do(new Move(drink, Work.DrinkMinutes, Work.DrinkMinutes)) : StepWork.Failed(mark: true);
+            case StepVerb.Drink: return Allowed<Drink>() is { } drink ? StepWork.Do(new Move(drink, DrinkMinutes(drink), DrinkMinutes(drink))) : StepWork.Failed(mark: true);
             case StepVerb.Rest: return SleepHere() is { } rest ? StepWork.Do(AsMove(rest)) : StepWork.HandBack;
             case StepVerb.Work: return WorkHere();
             case StepVerb.Pack when (PackKit(TripLeaves()) ?? WaterForTrip()) is { } packing: return StepWork.Do(AsMove(packing));
@@ -157,6 +157,9 @@ internal sealed partial class Deciding
                 return StepWork.Finish(AsMove(next));
             case Gather or HuntSmallGame:
                 Runner.Worked(step with { WorkMinutes = Math.Max(0, step.WorkMinutes - next.Minutes) });
+                break;
+            case var clears when clears == FirstClear(LeafOf(step))?.Activity:
+                Runner.Worked(step with { WorkMinutes = Math.Max(MinStintMinutes, step.WorkMinutes - (int)next.ForecastMinutes) });
                 break;
         }
         return StepWork.Do(AsMove(next));
@@ -295,7 +298,7 @@ internal sealed partial class Deciding
     {
         Stat.Warmth => Hands && AtFireSite && Cold ? LightOrTend(HoursToDaylight()) : null,
         Stat.Water => !Hands ? null
-            : DrinkHere() is { } drink ? new(drink, Work.DrinkMinutes, Work.DrinkMinutes)
+            : DrinkHere() is { } drink ? new(drink, DrinkMinutes(drink), DrinkMinutes(drink))
             : PileHere is { } s && Items.Have(s, Resource.Water) > DustKg && (DrinksStillNow || !Stagnant(s)) ? Take(Resource.Water, Math.Min(KitWaterL, Items.Have(s, Resource.Water)), [])
             : MeltHere(),
         Stat.Health => ActedOn(PrioritiesNow) <= PrioritiesNow[Goal.Health] ? TreatFromPack() : null,

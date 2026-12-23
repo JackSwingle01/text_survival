@@ -13,6 +13,10 @@ debt: hours awake not yet repaid, felt only past a normal waking day, and repaid
 runs. A starving body splits each day's deficit between fat and muscle by Forbes' rule, so the leaner
 it is, the faster it wastes.
 
+Since 2026-12-22 Forbes' constant goes by a kind's weight: a person's own value made a starving fox waste nearly all
+muscle and a mammoth nearly none, for their size alone. The same rule runs backwards: what a full store cannot hold
+goes back on as muscle and fat, up to a fresh body's muscle, so a hungry spell no longer costs muscle for good.
+
 We turned down three things.
 - **Deprivation subtracting from moving and manipulation**, as the rebuild had it: one destroyed leg
   plus thirst and tiredness made a body unable to walk to water, and the refusal blamed the leg.

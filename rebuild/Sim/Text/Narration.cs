@@ -67,7 +67,7 @@ public static class Narration
             Died x => x.Who == me,
             Exhausted x => x.Who == me,
             FullyRested x => x.Who == me,
-            SleptBadly x => x.Who == me,
+            SleptLightly x => x.Who == me,
             FoundRemains x => x.Who == me,
             FireLit x => x.By == me,
             FireStartFailed x => x.Who == me,
@@ -133,7 +133,7 @@ public static class Narration
             Died x => (Me(x.Who) ? "You die." : $"{Who(x.Who)} dies.", Tone.Bad),
             Exhausted x => ($"{Is(x.Who)} exhausted.", Tone.Bad),
             FullyRested x => ($"{Is(x.Who)} fully rested.", Tone.Good),
-            SleptBadly x => ($"{Does(x.Who, "sleep")} badly, alone.", Tone.Bad),
+            SleptLightly x => ($"{(Me(x.Who) ? "You" : Who(x.Who))} slept more lightly, being alone.", Tone.Bad),
             FoundRemains x => ($"{Does(x.Who, "find")} {Names.Person(world, x.Dead)}'s {Names.Of(x.Remains)}.", Tone.Bad),
             FireLit x => ($"{Does(x.By, "light")} a fire.", Tone.Good),
             FireStartFailed x => ($"The fire fails to catch ({Pct(x.ChancePct)} chance).", Tone.Bad),
@@ -243,7 +243,6 @@ public static class Narration
             TrafficPattern.NorthSouth => "north-south traffic",
             TrafficPattern.EastWest => "east-west traffic",
             TrafficPattern.Mixed => "mixed traffic",
-            _ => throw new ArgumentOutOfRangeException(nameof(s), s.Pattern, null),
         }) + (s.FreshnessPct > 0.8 ? ", fresh" : s.FreshnessPct < 0.3 ? ", old" : "");
 
     /// A place as a sentence names it: "Forest Camp", "the plain", "the forest by the river".

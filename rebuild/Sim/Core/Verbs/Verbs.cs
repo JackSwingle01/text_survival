@@ -28,13 +28,7 @@ public static class Verbs
             foreach (var t in LocationFeatures.At(world, agent.Tile))
                 if (Seen(world, who, t))
                     features.Add(new LocationFeatureVerbs(t, () => NameOf(world, t),
-                        // Buried is cleared by digging out, Frozen in by breaking it free.
-                        () => [.. Conditions.Of(world, who, t).Select(c => c.Kind switch
-                        {
-                            ConditionKind.Buried => c with { Clear = Ready(("Dig it out", new DigOut(who), Work.DigMinutes(world, t.Tile))) },
-                            ConditionKind.FrozenIn => c with { Clear = Ready(("Break it free", new BreakFree(who, t.Index), Work.BreakFreeMinutes(world, t.Tile, t.Index))) },
-                            _ => c,
-                        })],
+                        () => [.. Conditions.Of(world, who, t).Select(c => Conditions.Clearing(world, who, t, c.Kind) is { } clear ? c with { Clear = Ready(clear) } : c)],
                         () => new Offers(world, agent, Describe(world, agent, t, pack))));
             return features;
         }
@@ -55,7 +49,7 @@ public static class Verbs
                 if (Fire.PitAt(world, agent.Tile) == null) tile.Add(("Start a fire", Light(world, who, pack, PitType.Open), 1));
                 if (Items.Tool(pack, ToolType.Torch) != null) tile.Add(("Light a torch", new LightTorch(who), 1));
             }
-            if (Feeding.WaterHere(world, agent)) tile.Add(("Drink", new Drink(who), Work.DrinkMinutes));
+            if (Feeding.WaterHere(world, agent)) tile.Add(("Drink", new Drink(who), Work.DrinkMinutesFor(world, agent, new Drink(who))));
             if (pack != null && Work.WashWouldHelp(agent.Body)) tile.Add(("Wash", new Wash(who), Work.WashMinutes));
             if (SmallGame.GroundAt(world, agent.Tile) != null) tile.Add(("Hunt small game", new HuntSmallGame(who), ForageMinutes));
             return new(world, agent, tile);
@@ -79,7 +73,7 @@ public static class Verbs
                             carried.Add(($"Put {Names.Dose(r)} on {Names.Wound(region, region.Injuries[i])}", new UseRemedy(who, r, region.Name, i), Work.DressMinutes));
                 foreach (var (r, kg) in Items.Totals(pack))
                     if (Remedies.HasADose(pack, r) && Remedies.Helps(agent.Body, r))
-                        carried.Add(($"{(Remedies.IsDrunk(r) ? "Drink" : "Chew")} {Names.Dose(r)}", new UseRemedy(who, r), Work.DraughtMinutes));
+                        carried.Add(($"{(Remedies.IsDrunk(r) ? "Drink" : "Chew")} {Names.Dose(r)}", new UseRemedy(who, r), Work.DraughtMinutesFor(pack, r)));
                 foreach (var (r, kg) in Items.Totals(pack))
                     if (kg > 0)
                     {
@@ -211,8 +205,8 @@ public static class Verbs
     static StartFire Light(World world, AgentId who, Inventory pack, PitType pit)
     {
         var tool = Fire.BestStarter(world, world.Agent(who), pack, pack.Gear) is { } starter ? Items.Def(starter).Tool!.Value : ToolType.HandDrill;
-        var tinder = Fire.TinderToStrike(pack, TinderKg);
-        return new StartFire(who, tool, tinder, TinderKg, Items.WouldMoveKg(pack, Resource.Stick, KindlingKg), pit);
+        var tinder = Fire.TinderToStrike(pack);
+        return new StartFire(who, tool, tinder, Fire.StrikePiece(pack, tinder)?.Kg ?? TinderKg, Items.WouldMoveKg(pack, Resource.Stick, KindlingKg), pit);
     }
 
     static bool Seen(World world, AgentId who, LocationFeature t) => t.Kind switch
@@ -398,9 +392,9 @@ public static class Verbs
         var pit = world.Fires[new FireId(t.Index)];
         var menu = new List<(string, Activity, int)>();
         foreach (var (r, kg) in have)
-            if (Fire.IsFuel(r)) menu.Add(($"Add {Names.Of(r)}", new AddFuel(who, r, Items.WouldMoveKg(pack!, r, FuelKg)), 1));
+            if (Fire.MostKg(pit, r) is > 0 and var mostKg) menu.Add(($"Add {Names.Of(r)}", new AddFuel(who, r, Items.WouldMoveKg(pack!, r, Math.Min(FuelKg, mostKg))), 1));
         if (!Fire.IsActive(pit) && pack != null) menu.Add(("Light the fire", Light(world, who, pack, pit.Pit), 1));
-        if (pit.CharcoalKg > 0) menu.Add(("Gather charcoal", new GatherCharcoal(who), 1));
+        if (Fire.HasCharcoal(pit)) menu.Add(("Gather charcoal", new GatherCharcoal(who), 1));
         menu.AddRange(StationVerbs(world, who, StationKind.Fire, Stations.At(world, new FireId(t.Index)), null, pack));
         return menu;
     }
@@ -420,7 +414,7 @@ public static class Verbs
                     new PutOn(who, r.Id, rack), Stations.HandlingMinutes));
         if (Items.HasResources(station.Ready)) menu.Add(($"Take {Items.Describe(station.Ready)}", new TakeFinished(who, rack), Stations.HandlingMinutes));
         foreach (var x in station.Working)
-            menu.Add(($"Take back {Names.Amount(x.Input, x.InputKg, 1)}", new TakeBack(who, x.Input, x.InputKg, rack), Stations.HandlingMinutes));
+            menu.Add(($"Take back {Names.Amount(x.Input, x.InputKg, Items.Count(x.Put, x.Input))}", new TakeBack(who, x.Input, x.InputKg, rack), Stations.HandlingMinutes));
         foreach (var o in station.Ongoing)
             menu.Add((Stations.StopLabel(o.Recipe), new StopWork(who, o.Recipe), Stations.HandlingMinutes));
         return menu;

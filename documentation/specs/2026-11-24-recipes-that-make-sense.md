@@ -1,4 +1,4 @@
-Last modified: 2026-11-24
+Last modified: 2026-12-22
 
 # Recipes that make sense
 
@@ -234,6 +234,8 @@ gathering and camp comforts about half a day.
 - This lands first, so every recipe below is tested through one seam.
 
 ### Resources: discrete or continuous, in data
+
+Since 2026-12-22 every solid is discrete, by the decision "Solids stay in pieces"; the lists below are as first specified.
 
 - Each resource row in the item data states whether it is discrete or continuous. A discrete resource
   states the weight range of its pieces. The inventory keeps discrete resources as individual pieces,

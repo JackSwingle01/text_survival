@@ -279,8 +279,8 @@ public static class Pools
         }
     }
 
-    /// Content/loot.json rolled: one salvage item per resource, plus the gear. Scale counts the pieces; a continuous
-    /// resource's kilos are scaled again, a discrete one's pieces keep their weights.
+    /// Content/loot.json rolled: one salvage item per resource, plus the gear. Scale counts the rolls, and
+    /// scales each roll's kilos again before they split into pieces.
     internal static (List<StockItem> Items, List<Gear> Gear) RollLoot(IReadOnlyList<LootRoll> table, Rng rng, double scale = 1)
     {
         var kg = new SortedDictionary<Resource, List<double>>();
@@ -293,7 +293,8 @@ public static class Pools
                 int pieces = (int)Math.Ceiling((r.Pieces is [var lo, var hi] ? Between(rng, lo, hi + 1) : 1) * scale);
                 var rolled = Pieces(rng, pieces, r.Kg![0], r.Kg[1]);
                 if (!kg.TryGetValue(res, out var all)) kg[res] = all = [];
-                all.AddRange(Items.IsDiscrete(res) ? rolled : [rolled.Sum() * scale]);
+                all.AddRange(Items.IsDiscrete(res)
+                    ? rolled.SelectMany(kg => Items.Split(res, kg * scale)) : [rolled.Sum() * scale]);
             }
             else if (r.Gear != null)
             {
@@ -392,7 +393,7 @@ public static class Pools
     static string VerbOf(string stock, string? verb) => verb ?? throw new InvalidOperationException($"{stock} is a stock with no verb");
 
     /// How high a find stands, for how far snow buries it: a bush, a salvage pile, a detail on the ground.
-    static double PlacementHeightM(StockKind kind) => kind switch { StockKind.Salvage => 0.3, StockKind.Detail => 0.25, _ => 0.6 };
+    static double PlacementHeightM(StockKind kind) => kind switch { StockKind.Salvage => 0.3, StockKind.Detail => 0.25, StockKind.Harvest => 0.6 };
 
     internal static PoolDef Make(FindDef d, Rng rng, double revealAtHours, IReadOnlyList<SmallGameEntry>? smallGameAnimals = null)
     {
@@ -494,8 +495,8 @@ public static class Pools
 
     static void AddUnit(Inventory to, StockItem item)
     {
-        if (item.PieceKgs != null && Items.IsDiscrete(item.Resource)) Items.AddPieces(to, item.Resource, item.PieceKgs);
-        else Items.AddUnit(to, item.Resource, item.KgPerUnit);
+        if (item.PieceKgs != null) foreach (double kg in item.PieceKgs) Items.AddKg(to, item.Resource, kg);
+        else Items.AddKg(to, item.Resource, item.KgPerUnit);
     }
 
     static TileState TileOf(World world, TileId tile)

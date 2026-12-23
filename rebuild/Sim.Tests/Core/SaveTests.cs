@@ -39,6 +39,18 @@ public class SaveTests
         Assert.Contains($"format {Save.Format}", e.Message);
     }
 
+    /// A mind writes no empty pack; one with only unfinished work in it is not empty.
+    [Fact]
+    public void APackHoldingOnlyUnfinishedWork_IsSaved()
+    {
+        var w = TestWorlds.New(17);
+        var pack = Items.Pack(w, AgentId.Player);
+        Items.TakeEverything(pack);
+        pack.Projects = [new MakeProject { Recipe = "stone_club" }];
+        var loaded = Items.Pack(TestWorlds.Load(Save.ToJson(w)), AgentId.Player);
+        Assert.Equal("stone_club", Assert.Single(loaded.Projects ?? []).Recipe);
+    }
+
     record ToyV1(int Minute, string Name);
     record ToyV2(int Minute, string Name, double SnowM);
     record ToyRenamed(int Minute, string Label);
@@ -224,7 +236,7 @@ public class SaveFixtureTests
         // A club made, with what it is made of, and a second one half done in the pack.
         Items.Pack(w, P).Gear.Add(Items.Make("flint_knife"));
         Items.AddPieces(Items.Pack(w, P), Resource.Stone, [0.4, 0.5]);
-        Items.Add(Items.Pack(w, P), Resource.PlantFiber, 0.1);
+        TestKit.Give(Items.Pack(w, P), Resource.PlantFiber, 0.1);
         Sim.Step(w, new Make(P, "stone_club"), Verbs.UntilDoneMinutes);
         Sim.Step(w, new Make(P, "stone_club"), 8);
         // Snow melting at the fire: a litre waiting and half of the next done.
@@ -245,11 +257,11 @@ public class SaveFixtureTests
         Sim.Step(w, new Wait(P), 6);
         // A curing rack with berries half dried and finished dried meat waiting on it.
         var rack = Stations.Build(w, w.Agent(P).Tile);
-        Items.Add(Items.Pack(w, P), Resource.Berries, 0.3);
+        TestKit.Give(Items.Pack(w, P), Resource.Berries, 0.3);
         Sim.Step(w, new PutOn(P, "dry_berries", rack), 1);
         w.Racks[rack].Work.Ready.Pieces[Resource.DriedMeat] = [0.2];
         // A good meal and a day without hunger behind it, and the NPC asleep where it dropped.
-        Body.Eat(w.Agent(P).Body, 2500);
+        Body.Eat(w.Agent(P).Body, Species.Human, 2500);
         w.Agent(P).Body.MinutesWithoutHunger = 24 * 60;
         w.Agent(npc).Body.SleepDebtMinutes = 48 * 60;
         Effects.Set(w.Agent(npc).Body, EffectKind.Asleep, 40 / 90.0);
@@ -274,7 +286,7 @@ public class SaveFixtureTests
         // waiting on its carcass with the decay it was cut at.
         Items.AddPiece(Items.Pack(w, P), Resource.RawMeat, 0.3);
         Items.AddPiece(Items.Pack(w, P), Resource.RawMeat, 0.35, ItemEffects.SpoilingAt(0.6));
-        Items.Add(Items.Pack(w, P), Resource.Berries, 0.2, ItemEffects.SpoilingAt(0.3)); // an amount's Spoiling
+        Items.AddKg(Items.Pack(w, P), Resource.Berries, 0.2, ItemEffects.SpoilingAt(0.3)); // an amount's Spoiling
         Items.AddPiece(Items.Pack(w, P), Resource.RawFish, 0.5, [new(EffectKind.Frozen, 0.8, false)]); // a frozen fish
         Effects.Set(w.Agent(P).Body, EffectKind.Nauseous, 0.4);
         // Willow bark tea drunk half a dose ago, and a cup of chaga tea carried: a draught's effect and a tea.
@@ -336,7 +348,7 @@ public class SaveFixtureTests
         (w.Tiles.TryGetValue(denPool.Tile, out var denTile) ? denTile : w.Tiles[denPool.Tile] = new TileState()).Pools = new() { [denPool.Index] = new DenState { RaidedMinute = w.Minute - 60 } };
         // A wet log on the fire and wet tinder carried: a fire's fuel wetness and an amount's Wet.
         Fire.AddFuel(w.Fires[Fire.PitAt(w, camp)!.Value], Resource.PineBranch, 1, wetLevel: 0.6);
-        Items.Add(Items.Pack(w, P), Resource.BirchBark, 0.05, [new(EffectKind.Wet, 0.4, false)]);
+        Items.AddKg(Items.Pack(w, P), Resource.BirchBark, 0.05, [new(EffectKind.Wet, 0.4, false)]);
         // Snow dug off a tile's placements: the snow fallen then, kept on the tile.
         Ground.DigOut(w, new TileId(camp.X - 2, camp.Y));
         // Snow melted from the camp: the water taken and the snow fallen then, kept on the tile.

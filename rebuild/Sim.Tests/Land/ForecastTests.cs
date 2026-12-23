@@ -128,26 +128,23 @@ public class ForecastTests
         Assert.Equal((Lack.FireRoomKg, 0.15), (room.Lack, room.Need));
     }
 
-    // ---- Fire: a sliver is not a top-up ----
+    // ---- Fire: a piece goes on whole ----
 
     [Fact]
-    public void AddFuel_RefusesASliver_WithTheRoomItNeeds()
+    public void AddFuel_RefusesAPieceItHasNoRoomFor_WithTheRoomItNeeds()
     {
         var w = At();
-        Give(w, (Resource.BirchBranch, 5), (Resource.Stick, 0.05), (Resource.Tinder, 1));
-        var pit = w.Fires[PitWith(w, Resource.BirchBranch, Fire.MaxFuelKg(PitType.Open) - 0.1)];
+        Give(w, (Resource.BirchBranch, 5), (Resource.Stick, 0.1), (Resource.Peat, 1));
+        var pit = w.Fires[PitWith(w, Resource.BirchBranch, Fire.MaxFuelKg(PitType.Open) - 0.15)];
         // A log goes on whole or not at all: a nearly full fire refuses it, naming the room a log needs.
         var refused = Sim.Refusal(w, new AddFuel(P, Resource.BirchBranch, 1));
         Assert.Equal("the fire has no room for a whole birch branch", refused?.Reason);
         var room = Assert.IsType<MissingState>(refused!.Missing);
         Assert.Equal((Lack.FireRoomKg, Items.LightestKg(Items.Pack(w, P), Resource.BirchBranch)), (room.Lack, room.Need));
-        Assert.Equal(0.1, room.Have!.Value, 6);
-        // An amount that would only fill a sliver of the room is refused as before.
-        var sliver = Sim.Refusal(w, new AddFuel(P, Resource.Tinder, 1));
-        Assert.Equal("the fire is full", sliver?.Reason);
-        Assert.Equal((Lack.FireRoomKg, Fire.SliverKg), (((MissingState)sliver!.Missing!).Lack, ((MissingState)sliver.Missing!).Need));
-        Assert.Null(Sim.Refusal(w, new AddFuel(P, Resource.Stick, 0.05))); // a small stick that fits is no sliver
-        Assert.Equal(Fire.MaxFuelKg(PitType.Open) - 0.1, Fire.TotalKg(pit), 9);
+        Assert.Equal(0.15, room.Have!.Value, 6);
+        Assert.Equal("the fire has no room for a whole turf of peat", Sim.Refusal(w, new AddFuel(P, Resource.Peat, 1))?.Reason);
+        Assert.Null(Sim.Refusal(w, new AddFuel(P, Resource.Stick, 0.1))); // a small stick that fits
+        Assert.Equal(Fire.MaxFuelKg(PitType.Open) - 0.15, Fire.TotalKg(pit), 9);
     }
 
     // ---- Work: darkness ----
@@ -568,7 +565,7 @@ public class ForecastTests
         var tile = new TileId(20, 2);
         var pile = Items.PileAt(w, tile, new Cause(AgentId.Player, "put down by the player"));
         TestKit.GivePieces(pile, Resource.RawMeat, 2);
-        Items.Add(pile, Resource.Berries, 1);
+        TestKit.Give(pile, Resource.Berries, 1);
         var wolf = PlannerTests.Animal(w, Species.Wolf, tile);
         TestKit.SetHunger(wolf, 0.6);
         var source = Assert.NotNull(Fauna.StoreAt(w, wolf, wolf.Mind, tile));
@@ -577,7 +574,7 @@ public class ForecastTests
         Sim.Advance(w, 1);
         Assert.Equal(kcal - burn + source.KcalPerMinute, KcalHeld(wolf.Body), 3);
         Assert.Equal(meat - 0.1, Items.Have(w.Tiles[tile].Pile!, Resource.RawMeat), 9);
-        Assert.Equal(1, Items.Have(w.Tiles[tile].Pile!, Resource.Berries));
+        Assert.Equal(1, Items.Have(w.Tiles[tile].Pile!, Resource.Berries), 9);
     }
 
     /// A hungry bear on meat buried in snow: Fauna.StoreAt's break-in is the cache's, minutes it spends digging
@@ -621,8 +618,8 @@ public class ForecastTests
         var w = PlannerTests.Strip();
         var tile = new TileId(20, 2);
         var work = w.Racks[Stations.Build(w, tile)].Work;
-        work.Working.Add(new Transformation { Recipe = "dry_meat", Input = Resource.RawMeat, InputKg = 1, SetBy = AgentId.Player });
-        work.Working.Add(new Transformation { Recipe = "dry_berries", Input = Resource.Berries, InputKg = 0.5, SetBy = AgentId.Player });
+        work.Working.Add(new Transformation { Recipe = "dry_meat", Input = Resource.RawMeat, Put = TestKit.Of(Resource.RawMeat, 1), SetBy = AgentId.Player });
+        work.Working.Add(new Transformation { Recipe = "dry_berries", Input = Resource.Berries, Put = TestKit.Of(Resource.Berries, 0.5), SetBy = AgentId.Player });
         var wolf = PlannerTests.Animal(w, Species.Wolf, tile);
         TestKit.SetHunger(wolf, 0.6);
         var source = Assert.NotNull(Fauna.StoreAt(w, wolf, wolf.Mind, tile));
@@ -801,13 +798,14 @@ public class ForecastTests
     public void ARefusalNamesWhatIsMissing_AndHowMuch()
     {
         var w = WithStriker();
-        Give(w, (Resource.BirchBark, 0.02), (Resource.Stick, 0.4));
+        Give(w, (Resource.Stick, 0.4));
         var tinder = Sim.Refusal(w, Strike(0.05, 0))!;
-        Assert.Equal("not enough birch bark", tinder.Reason);
+        Assert.Equal("no birch bark", tinder.Reason);
         var short1 = Assert.IsType<MissingResource>(tinder.Missing);
         Assert.Equal([Resource.BirchBark], short1.AnyOf);
-        Assert.Equal(0.03, short1.Kg, 9);
-        var kindling = Assert.IsType<MissingResource>(Sim.Refusal(w, Strike(0.02, 1))!.Missing);
+        Assert.Equal(0.05, short1.Kg, 9);
+        Give(w, (Resource.BirchBark, 0.05));
+        var kindling = Assert.IsType<MissingResource>(Sim.Refusal(w, Strike(0.05, 1))!.Missing);
         Assert.Equal(0.6, kindling.Kg, 9);
 
         var noTool = At();

@@ -14,9 +14,9 @@ public static class ItemEffects
 
     public static FreezingDef Freezing => Content.Tables.Effects[EffectKind.Frozen].Freezing!;
 
-    internal readonly record struct ItemAir(double AirF, double InsulationLevel)
+    internal readonly record struct ItemAir(double AirF, double HeatedAirF, double InsulationLevel)
     {
-        public static ItemAir Of(StandingExposure e) => new(e.ItemAirF, e.InsulationLevel);
+        public static ItemAir Of(StandingExposure e) => new(e.ItemAirF, e.HeatedAirF, e.InsulationLevel);
     }
 
     /// After the fires and stations step and before anyone lives the minute (Scheduler.Minute), so a thing handed over or
@@ -26,7 +26,7 @@ public static class ItemEffects
         foreach (var agent in world.Agents.Values)
             if (Items.PackOf(agent) is { } pack)
             {
-                Func<StandingExposure> packed = () => Exposure.At(world, agent.Tile, Cover.Packed(agent.Id)).Packed;
+                Func<StandingExposure> packed = () => Exposure.At(world, agent.Tile, Cover.Packed(agent.Id)).Packed(Sim.FireProximityFactor(world, agent));
                 Step(pack, packed, packed: true);
                 foreach (var project in pack.Projects ?? [])
                     Step(project.Materials, packed, packed: true);
@@ -68,8 +68,7 @@ public static class ItemEffects
         StandingExposure? here = null;
         StandingExposure Here() => here ??= where();
         Step(s.Ready, Here);
-        foreach (var t in s.Working)
-            if (Next(t.Input, t.InputKg, t.InputEffects ?? [], Here) is { } next) t.InputEffects = next;
+        foreach (var t in s.Working) Step(t.Put, Here);
     }
 
     static HeldEffect[]? Next(Resource r, double kg, HeldEffect[] effects, Func<StandingExposure> where, bool packed = false)
@@ -78,31 +77,32 @@ public static class ItemEffects
         bool spoils = def.SpoilingRateFactor > 0 && Effects.Severity(effects, EffectKind.Spoiling) < 1;
         bool fades = effects.Any(e => Effects.SeverityPerHour(e.Kind) != 0);
         double wet = Effects.Severity(effects, EffectKind.Wet);
-        bool wets = def.GetsWet && (wet > 0 || !packed && Wetness.ItemWettingPerMinute(where()) > 0);
-        if (!def.Freezes && !spoils && !fades && !wets) return null;
+        bool wets = def.SoaksUpPerKg > 0 && (wet > 0 || !packed && Wetness.ItemWettingPerMinute(where()) > 0);
+        if (def.WaterPct <= 0 && !spoils && !fades && !wets) return null;
         var here = where();
-        var growths = Growths(r, kg, here.InsulationLevel);
-        if (!wets) return Next(effects, growths, here.ItemAirF, NoDrive);
         var water = Wetness.ItemNext(new(wet, Effects.Severity(effects, EffectKind.Frozen)), here, 1, r, kg);
-        return Next(effects, growths, here.ItemAirF, [EffectDrive.Level(EffectKind.Wet, water.WetLevel), EffectDrive.Level(EffectKind.Frozen, water.FrozenLevel)]);
+        return Next(effects, Growths(r, kg, wet, ItemAir.Of(here)), here.ItemAirF,
+            [EffectDrive.Level(EffectKind.Wet, water.WetLevel), EffectDrive.Level(EffectKind.Frozen, water.FrozenLevel)]);
     }
 
-    /// Frozen is slower by the weight to the two thirds (conduction scales with size squared) and by insulation.
-    internal static EffectGrowth[] Growths(Resource r, double kg, double insulationLevel, bool spoils = true)
+    internal static EffectGrowth[] Growths(Resource r, double kg, double wet, ItemAir air, bool spoils = true)
     {
         var def = Items.Resources[r];
         var growths = new List<EffectGrowth>(2);
         if (spoils && def.SpoilingRateFactor > 0) growths.Add(new(EffectKind.Spoiling, def.SpoilingRateFactor));
-        if (def.Freezes)
-            growths.Add(new(EffectKind.Frozen, FreezingRate(kg, insulationLevel)));
+        if (Freezes(r, wet)) growths.Add(new(EffectKind.Frozen, FreezingRate(r, kg, wet, air.InsulationLevel), air.HeatedAirF));
         return growths.Count == 0 ? NoGrowth : [.. growths];
     }
 
-    internal static double FrozenNext(double frozen, StandingExposure e, double kg, int minutes) =>
-        Math.Clamp(frozen + Effects.FreezingPerMinute(Freezing, e.HeatedAirF, FreezingRate(kg, e.InsulationLevel)) * minutes, 0, 1);
+    public static bool Freezes(Resource r, double wet) => Items.Resources[r].WaterAt(wet) >= Freezing.FromWaterPct - 1e-9;
 
-    internal static double FreezingRate(double kg, double insulationLevel) =>
-        (1 - Math.Clamp(insulationLevel, 0, Exposure.MaxInsulationLevel)) / Math.Pow(Math.Max(kg, 1e-3) / Freezing.AtKg, 2.0 / 3);
+    internal static double FreezingPerMinute(Resource r, double kg, double wet, StandingExposure e) =>
+        Effects.FreezingPerMinute(Freezing, e.HeatedAirF, FreezingRate(r, kg, wet, e.InsulationLevel));
+
+    /// Slower by the weight to the two thirds (conduction scales with size squared), by the water there is to freeze and by insulation.
+    static double FreezingRate(Resource r, double kg, double wet, double insulationLevel) =>
+        (1 - Math.Clamp(insulationLevel, 0, Exposure.MaxInsulationLevel)) / Math.Pow(Math.Max(kg, 1e-3) / Freezing.AtKg, 2.0 / 3)
+        * Freezing.AtWaterPct / Math.Max(Items.Resources[r].WaterAt(wet), Freezing.FromWaterPct);
 
     internal static HeldEffect[] Next(HeldEffect[] effects, EffectGrowth[] growths, double airF, EffectDrive[]? drives = null)
     {
@@ -111,21 +111,34 @@ public static class ItemEffects
         return next;
     }
 
-    /// Frozen is kept only if the made thing freezes too and no heat made it; heat clears Stagnant, as boiling would.
+    /// What of a thing's effects what is made of it can hold too; heat thaws it, and clears Stagnant, as boiling would.
     public static HeldEffect[]? MadeFrom(HeldEffect[]? input, Resource made, bool heated) =>
-        input == null || ((Items.Resources[made].Freezes || Items.Resources[made].GetsWet) && !heated) ? input
-        : EffectsOrNull(input.Where(e => e.Kind != EffectKind.Frozen && !(heated && e.Kind == EffectKind.Stagnant)));
+        input == null ? null : EffectsOrNull(input.Where(e =>
+            !(heated && (e.Kind is EffectKind.Frozen or EffectKind.Stagnant)) && (e.Kind != EffectKind.Frozen || Freezes(made, Effects.Severity(input, EffectKind.Wet)))));
 
     public static HeldEffect[] CutFrom(HeldEffect[] carcass, Resource r)
     {
         var def = Items.Resources[r];
-        return [.. carcass.Where(e => e.Kind == EffectKind.Spoiling && def.SpoilingRateFactor > 0 || e.Kind == EffectKind.Frozen && def.Freezes)];
+        return [.. carcass.Where(e => e.Kind == EffectKind.Spoiling && def.SpoilingRateFactor > 0 || e.Kind == EffectKind.Frozen && Freezes(r, 0))];
     }
 
     /// A frozen thing's work, slower by how frozen it is, up to the factor when frozen through.
     public static double FrozenSlowing(double factor, double frozen) => 1 + (factor - 1) * frozen;
 
     public static double FrozenKg(Inventory inv, Resource r) => Items.Have(inv, r) * Effects.Severity(Items.MixedEffects(inv, r), EffectKind.Frozen);
+
+    public static double LiquidWaterKg(Inventory inv) => Items.Have(inv, Resource.Water) - FrozenKg(inv, Resource.Water);
+
+    /// Water runs out from around its ice, so what is liquid comes away first. Ice: how much of what was taken was frozen.
+    internal static (double Kg, double IceKg) TakeWater(Inventory inv, double kg)
+    {
+        double ice = FrozenKg(inv, Resource.Water), iceTaken = Math.Clamp(kg - LiquidWaterKg(inv), 0, ice);
+        double taken = Items.Take(inv, Resource.Water, kg), left = Items.Have(inv, Resource.Water);
+        if (ice > 0 && left > 0)
+            Items.SetAmountEffects(inv, Resource.Water, [.. Items.AmountEffectsOf(inv, Resource.Water)
+                .Select(e => e.Kind == EffectKind.Frozen ? e with { Severity = Math.Clamp((ice - iceTaken) / left, 0, 1) } : e).Where(e => e.Severity > 0)]);
+        return (taken, iceTaken);
+    }
 
     internal static HeldEffect[]? EffectsOrNull(IEnumerable<HeldEffect> effects) => effects.ToArray() is { Length: > 0 } a ? a : null;
 

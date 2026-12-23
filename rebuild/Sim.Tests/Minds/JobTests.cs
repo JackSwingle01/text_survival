@@ -373,16 +373,16 @@ public class JobTests
         Assert.Contains(report, line => line.StartsWith("  In the night, ") && line.EndsWith(" died at camp: the cold."));
     }
 
-    /// A member woken alone in the night is told at first light, though no tile's journal files it; one who slept through is not.
+    /// A member who slept alone is told at first light, though no tile's journal files it; one with company is not.
     [Fact]
-    public void TheNightsReport_SaysWhoSleptBadlyAlone()
+    public void TheNightsReport_SaysWhoSleptLightlyAlone()
     {
         var (w, person, _) = Morning();
         var day = new BandDay(w.Minute, [new PersonDay(person.Id, null, null, false, null, AtCamp: true)], default, default);
-        Assert.DoesNotContain(BandWords.Report(w, Band.Night(w, day, [])), line => line.Contains("slept badly"));
-        var night = Band.Night(w, day, [new SleptBadly(w.Minute, person.Id, person.Tile)]);
-        Assert.Equal([person.Id], night.SleptBadly);
-        Assert.Contains($"  In the night, {Names.Person(w, person.Id)} slept badly, alone.", BandWords.Report(w, night));
+        Assert.DoesNotContain(BandWords.Report(w, Band.Night(w, day, [])), line => line.Contains("more lightly"));
+        var night = Band.Night(w, day, [new SleptLightly(w.Minute, person.Id, person.Tile)]);
+        Assert.Equal([person.Id], night.SleptLightly);
+        Assert.Contains($"  In the night, {Names.Person(w, person.Id)} slept more lightly, being alone.", BandWords.Report(w, night));
     }
 
     /// The walk to the ground the store's planner chose is one plan for the job, walked tile by tile to its step there, not

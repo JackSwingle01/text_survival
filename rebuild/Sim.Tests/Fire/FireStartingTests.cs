@@ -18,6 +18,71 @@ public class FireStartingTests
         return w;
     }
 
+    public static TheoryData<Resource> EveryTinder => [.. Fire.Tinders];
+
+    /// Tinder starts a fire and never feeds one: a burning or a cold pit is not offered it, and embers, waiting to be started again, are.
+    [Theory]
+    [MemberData(nameof(EveryTinder))]
+    public void Tinder_StartsAFireOrItsEmbers_AndFeedsNone(Resource tinder)
+    {
+        var w = Night(out var pack);
+        if (Items.IsDiscrete(tinder)) TestKit.GivePieces(pack, tinder, 2);
+        else TestKit.Give(pack, tinder, 0.5);
+        TestKit.GivePieces(pack, Resource.BirchFirewood, 1);
+        var pit = new FireState { Tile = w.Agent(P).Tile, Pit = PitType.Open, BurningKg = { [Resource.Stick] = 1 } };
+        w.Fires[new FireId(w.NextFireId++)] = pit;
+        var add = new AddFuel(P, tinder, 0.2);
+        bool Offered() => Verbs.At(w, P).LocationFeatures.SelectMany(t => t.Menu).Any(v => v.Activity is AddFuel a && a.Fuel == tinder);
+        Refused($"{Names.Of(tinder)} lights a fire and is no use on a burning one");
+        Assert.Equal(Resource.BirchFirewood, Fire.NextFuel(pit, pack)?.Fuel);
+        pack.Pieces.Remove(Resource.BirchFirewood);
+        Assert.Null(Fire.NextFuel(pit, pack));
+
+        pit.BurningKg.Clear();
+        Refused($"{Names.Of(tinder)} lights a fire: strike it");
+
+        (pit.HasEmbers, pit.EmberHoursRemaining, pit.EmberDurationHours, pit.EmberStartTempF) = (true, 1, 1, 600);
+        Assert.Null(Sim.Refusal(w, add));
+        Assert.True(Offered());
+        Assert.Null(Next()); // nothing for it to light
+        pit.EmberHoursRemaining = 0.05; // too cool for the log
+        TestKit.GivePieces(pack, Resource.PineFirewood, 1);
+        Assert.Equal(tinder, Next()?.Fuel);
+        double had = Items.Have(pack, tinder), aStrikes = Items.WouldMoveKg(pack, tinder, Verbs.TinderKg);
+        Sim.Step(w, add, 1);
+        Assert.True(Fire.IsActive(pit));
+        Assert.Equal(aStrikes, had - Items.Have(pack, tinder), 9);
+
+        FuelToAdd? Next() => Fire.Forecast(new FireAsk(pit, pit.Pit, pack, null, 12)).Next;
+        void Refused(string why)
+        {
+            Assert.Equal(Names.Cap(why), Sim.Refusal(w, add)?.Reason);
+            Assert.False(Offered());
+        }
+    }
+
+    /// A strike's worth burns at half its peak heat, too cool for birch but for the hottest tinders.
+    [Theory]
+    [MemberData(nameof(EveryTinder))]
+    public void Tinder_IsLaidOnEmbers_OnlyWhereTheWoodThenCatches(Resource tinder)
+    {
+        var w = Night(out var pack);
+        if (Items.IsDiscrete(tinder)) TestKit.GivePieces(pack, tinder, 2);
+        else TestKit.Give(pack, tinder, 0.5);
+        TestKit.GivePieces(pack, Resource.BirchFirewood, 1);
+        var pit = new FireState { Tile = w.Agent(P).Tile, Pit = PitType.Open, HasEmbers = true, EmberHoursRemaining = 0.1, EmberDurationHours = 1, EmberStartTempF = 600 };
+        w.Fires[new FireId(w.NextFireId++)] = pit;
+        var next = Fire.Forecast(new FireAsk(pit, pit.Pit, pack, null, 12)).Next;
+        if (tinder == Resource.Tinder) Assert.Null(next);
+        if (next == null) return;
+        for (int minute = 0; minute < 10; minute++, next = Fire.NextFuel(pit, pack))
+        {
+            if (next is { } step) Assert.Null(Sim.Refusal(w, new AddFuel(P, step.Fuel, step.Kg)));
+            Sim.Step(w, next is { } put ? new AddFuel(P, put.Fuel, put.Kg) : new Wait(P), 1);
+        }
+        Assert.True(pit.BurningKg.ContainsKey(Resource.BirchFirewood));
+    }
+
     [Fact]
     public void TheStrikeALight_IsPairedInTheDark_WithNoTool()
     {
@@ -56,7 +121,7 @@ public class FireStartingTests
         var r = Recipes.Get("resin_tinder");
         Assert.Empty(r.Tools);
         Assert.Equal(5, r.Minutes);
-        Items.Add(pack, Resource.Tinder, 0.04);
+        TestKit.Give(pack, Resource.Tinder, 0.04);
         Items.Add(pack, Resource.PineResin, 0.01);
         Sim.Step(w, new Make(P, "resin_tinder"), Verbs.UntilDoneMinutes);
         Assert.Equal(0.05, Items.Have(pack, Resource.ResinTinder), 9);
@@ -69,7 +134,7 @@ public class FireStartingTests
         for (int tries = 0; !Sim.Step(w, strike, 1).Events.OfType<FireLit>().Any(); tries++)
         {
             Assert.True(tries < 4, "the striker kept failing");
-            Items.Add(pack, Resource.ResinTinder, Verbs.TinderKg);
+            TestKit.Give(pack, Resource.ResinTinder, Verbs.TinderKg);
         }
         Assert.NotNull(Fire.PitAt(w, w.Agent(P).Tile));
     }

@@ -91,9 +91,11 @@ public static class Band
         return day with
         {
             Night = [.. awake.Where(m => !Sim.IsAlive(world.Agent(m))).Select(m => Told(world, m, camp, night, null))],
-            SleptBadly = [.. awake.Where(m => Sim.IsAlive(world.Agent(m)) && night.Any(e => e is SleptBadly s && s.Who == m))],
+            SleptLightly = [.. awake.Where(m => Sim.IsAlive(world.Agent(m)) && (night.Any(e => e is SleptLightly s && s.Who == m) || SleepsLightly(world.Agent(m))))],
         };
     }
+
+    static bool SleepsLightly(Agent person) => person.Doing?.Activity is Sleep && Body.Lonely(person.Body) > 0;
 
     static PersonDay Told(World world, AgentId who, TileId camp, IReadOnlyList<WorldEvent> events, Goal? atDawn)
     {

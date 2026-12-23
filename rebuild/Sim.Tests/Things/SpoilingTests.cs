@@ -87,7 +87,7 @@ public class SpoilingTests
             Sim.Advance(w, 60);
             if (work.Working.Count > 0)
             {
-                double now = Effects.Severity(work.Working[0].InputEffects ?? [], EffectKind.Spoiling);
+                double now = Effects.Severity(Items.MixedEffects(work.Working[0].Put, work.Working[0].Input), EffectKind.Spoiling);
                 Assert.True(now > drying, $"hour {hour}: {now} after {drying}");
                 drying = now;
             }
@@ -103,11 +103,11 @@ public class SpoilingTests
     {
         var w = MakeTests.Noon(out var pack, tempC: 8);
         var rack = Stations.Build(w, Map.Of(w).Camp);
-        Items.Add(pack, Resource.Berries, 0.3, ItemEffects.SpoilingAt(0.4));
+        Items.AddKg(pack, Resource.Berries, 0.3, ItemEffects.SpoilingAt(0.4));
         Sim.Step(w, new PutOn(P, "dry_berries", rack), 1);
         var work = w.Racks[rack].Work;
         for (int hour = 0; hour < 10 * 24 && Items.Have(work.Ready, Resource.DriedBerries) == 0; hour++) Sim.Advance(w, 60);
-        double dried = Effects.Severity(Items.AmountEffectsOf(work.Ready, Resource.DriedBerries), EffectKind.Spoiling);
+        double dried = Items.PiecesOf(work.Ready, Resource.DriedBerries).Min(p => p.Severity(EffectKind.Spoiling));
         Assert.True(dried > 0.4, $"{dried}");
     }
 
@@ -233,7 +233,7 @@ public class SpoilingTests
         Items.AddPiece(one, Resource.RawMeat, 0.6, ItemEffects.SpoilingAt(0.6));
         Assert.Equal("3 cuts of raw meat, 5–60% spoiled", Names.Held(one, Resource.RawMeat));
         var berries = new Inventory();
-        Items.Add(berries, Resource.Berries, 0.2, ItemEffects.SpoilingAt(0.25));
+        Items.AddKg(berries, Resource.Berries, 0.2, ItemEffects.SpoilingAt(0.25));
         Assert.EndsWith(", 25% spoiled", Names.Held(berries, Resource.Berries));
     }
 
@@ -243,14 +243,14 @@ public class SpoilingTests
     public void AnAmountAddedToAStack_MixesInByWeight_AndASplitCopies()
     {
         var a = new Inventory();
-        Items.Add(a, Resource.Berries, 0.3, ItemEffects.SpoilingAt(0.6));
-        Items.Add(a, Resource.Berries, 0.1);
-        Assert.Equal(0.45, Effects.Severity(Items.AmountEffectsOf(a, Resource.Berries), EffectKind.Spoiling), 12);
+        Items.AddKg(a, Resource.Honey, 0.3, ItemEffects.SpoilingAt(0.6));
+        TestKit.Give(a, Resource.Honey, 0.1);
+        Assert.Equal(0.45, Effects.Severity(Items.AmountEffectsOf(a, Resource.Honey), EffectKind.Spoiling), 12);
         var b = new Inventory();
-        Items.Move(a, b, Resource.Berries, 0.1);
-        Assert.Equal(0.45, Effects.Severity(Items.AmountEffectsOf(b, Resource.Berries), EffectKind.Spoiling), 12);
-        Assert.Equal(0.45, Effects.Severity(Items.AmountEffectsOf(a, Resource.Berries), EffectKind.Spoiling), 12);
-        Items.MoveAll(a, b, Resource.Berries);
+        Items.Move(a, b, Resource.Honey, 0.1);
+        Assert.Equal(0.45, Effects.Severity(Items.AmountEffectsOf(b, Resource.Honey), EffectKind.Spoiling), 12);
+        Assert.Equal(0.45, Effects.Severity(Items.AmountEffectsOf(a, Resource.Honey), EffectKind.Spoiling), 12);
+        Items.MoveAll(a, b, Resource.Honey);
         Assert.Null(a.AmountEffects);
     }
 
@@ -258,7 +258,7 @@ public class SpoilingTests
     public void NauseaReadsAnEatenAmountsSpoiling_AsAPiecesWouldBe()
     {
         var eaten = new Inventory();
-        Items.Add(eaten, Resource.Berries, 0.1, ItemEffects.SpoilingAt(0.8));
+        Items.AddKg(eaten, Resource.Berries, 0.1, ItemEffects.SpoilingAt(0.8));
         Assert.Equal(Nausea.Chance(Resource.Berries, 0.8), Nausea.Chance(eaten, Resource.Berries), 12);
         Assert.True(Nausea.Chance(eaten, Resource.Berries) > 0);
     }
@@ -269,9 +269,9 @@ public class SpoilingTests
         var w = MakeTests.Noon(out var pack);
         Items.AddPiece(pack, Resource.RawMeat, 0.3, ItemEffects.SpoilingAt(0.1));
         Items.AddPiece(pack, Resource.RawMeat, 0.5, ItemEffects.SpoilingAt(0.65));
-        Items.Add(pack, Resource.Berries, 0.2, ItemEffects.SpoilingAt(0.3));
+        Items.AddKg(pack, Resource.Honey, 0.2, ItemEffects.SpoilingAt(0.3));
         var loaded = Items.Pack(TestWorlds.Load(Save.ToJson(w)), P);
         Assert.Equal(Items.PiecesOf(pack, Resource.RawMeat), Items.PiecesOf(loaded, Resource.RawMeat));
-        Assert.Equal(Items.AmountEffectsOf(pack, Resource.Berries), Items.AmountEffectsOf(loaded, Resource.Berries));
+        Assert.Equal(Items.AmountEffectsOf(pack, Resource.Honey), Items.AmountEffectsOf(loaded, Resource.Honey));
     }
 }

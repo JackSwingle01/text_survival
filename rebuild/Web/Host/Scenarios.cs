@@ -6,7 +6,7 @@ namespace Survival.Web;
 /// of the boundary a player's client uses; the page calls it only for ?scenario=.
 public static class Scenarios
 {
-    public static readonly IReadOnlyList<string> Names = ["supplied", "fight", "dead", "won", "winter", "trails", "bleeding", "wounds", "frostbite", "fall", "nauseous", "teas", "sore", "cough", "cuts", "wet", "carcass", "frozen", "dusk", "nightfire", "freezing", "torchlight", "warming", "lowfire", "buried", "frozenin", "occupied", "dead-body", "fed", "sheet", "remains", "found", "used", "used-winter", "opinion", "asked", "cold", "spent", "deprived", "working", "prowler", "body", "den", "melted", "lonely"];
+    public static readonly IReadOnlyList<string> Names = ["supplied", "fight", "dead", "won", "winter", "trails", "bleeding", "wounds", "frostbite", "fall", "nauseous", "teas", "sore", "cough", "cuts", "wet", "carcass", "frozen", "dusk", "nightfire", "freezing", "torchlight", "warming", "lowfire", "buried", "frozenin", "occupied", "dead-body", "unfinished", "fed", "sheet", "remains", "found", "used", "used-winter", "opinion", "asked", "cold", "spent", "deprived", "working", "prowler", "body", "den", "melted", "lonely"];
 
     /// Prints laid for a scenario lie this near the player, where a few animals' fresh prints are noticed.
     const double PrintsNoticedTiles = 2;
@@ -52,8 +52,8 @@ public static class Scenarios
                     var pack = Items.Pack(w, AgentId.Player);
                     Items.AddPiece(pack, Resource.BirchBranch, 3);
                     Items.AddPieces(pack, Resource.Stone, [0.3, 0.3, 0.3]);
-                    Items.Add(pack, Resource.PlantFiber, 0.3);
-                    Items.Add(pack, Resource.BirchBark, 0.1);
+                    Items.AddKg(pack, Resource.PlantFiber, 0.3);
+                    Items.AddKg(pack, Resource.BirchBark, 0.1);
                     break;
                 }
             // A lone wolf on the player's tile, stalked: the player's hunt opens on the grid.
@@ -81,7 +81,7 @@ public static class Scenarios
                     Body.Damage(p.Body, new DamageInfo(0.6, DamageType.Sharp, BodyTarget.RightLeg), rng);
                     var pack = Items.Pack(w, AgentId.Player);
                     Items.AddPiece(pack, Resource.MossBandage, 0.25);
-                    Items.Add(pack, Resource.SphagnumMoss, 0.05);
+                    Items.AddKg(pack, Resource.SphagnumMoss, 0.05);
                     break;
                 }
             // A shallow cut and a deep one: the Injuries panel's rows at two severities.
@@ -121,7 +121,7 @@ public static class Scenarios
                     var pack = Items.Pack(w, AgentId.Player);
                     Items.AddPiece(pack, Resource.RawMeat, 0.4, ItemEffects.SpoilingAt(0.05));
                     Items.AddPiece(pack, Resource.RawMeat, 0.5, ItemEffects.SpoilingAt(0.6));
-                    Items.Add(pack, Resource.JuniperBerry, 0.04);
+                    Items.AddKg(pack, Resource.JuniperBerry, 0.04);
                     Effects.Set(p.Body, EffectKind.Nauseous, 0.7);
                     break;
                 }
@@ -129,7 +129,7 @@ public static class Scenarios
             case "wet":
                 {
                     var pack = Items.Pack(w, AgentId.Player);
-                    Items.Add(pack, Resource.Tinder, 0.05, [new(EffectKind.Wet, 0.6, false)]);
+                    Items.AddKg(pack, Resource.Tinder, 0.05, [new(EffectKind.Wet, 0.6, false)]);
                     Items.AddPiece(pack, Resource.Stick, 0.3, [new(EffectKind.Wet, 0.15, false)]);
                     Items.AddPiece(pack, Resource.Stick, 0.4, [new(EffectKind.Wet, 0.7, false)]);
                     Items.AddPiece(pack, Resource.Hide, 1.5, [new(EffectKind.Wet, 0.4, false)]);
@@ -158,7 +158,7 @@ public static class Scenarios
                     var pack = Items.Pack(w, AgentId.Player);
                     Items.AddPiece(pack, Resource.WillowBarkTea, 0.36);
                     Items.AddPiece(pack, Resource.ChagaTea, 0.4);
-                    Items.Add(pack, Resource.WillowBark, 0.06);
+                    Items.AddKg(pack, Resource.WillowBark, 0.06);
                     Effects.Set(p.Body, EffectKind.Pain, 0.6);
                     Effects.Set(p.Body, EffectKind.Fever, 0.5);
                     break;
@@ -176,7 +176,7 @@ public static class Scenarios
                 {
                     var pack = Items.Pack(w, AgentId.Player);
                     Items.AddPiece(pack, Resource.PineNeedleTea, 0.36);
-                    Items.Add(pack, Resource.PineNeedles, 0.06);
+                    Items.AddKg(pack, Resource.PineNeedles, 0.06);
                     Effects.Set(p.Body, EffectKind.Cough, 0.5);
                     break;
                 }
@@ -202,6 +202,20 @@ public static class Scenarios
                     var dead = w.Agent(Npc.Spawn(w, p.Tile));
                     Items.PackOf(dead)!.Gear.Add(Items.Make("wooden_spear"));
                     dead.Body.Worn.Add(Items.Make("bear_hide_chest"));
+                    dead.Body.BloodPct = 0;
+                    Body.MarkDead(dead.Body, w.Minute, Body.TheCold);
+                    break;
+                }
+            // A person dead of the cold on the player's tile with only a half-made club, and no one else about to put anything
+            // down: searched, the pile holds only that.
+            case "unfinished":
+                {
+                    foreach (var other in w.Agents.Values.Where(a => Remains.IsPerson(a) && a.Id != p.Id).Select(a => a.Id).ToList()) Agents.Remove(w, other);
+                    var dead = w.Agent(Npc.Spawn(w, p.Tile));
+                    var pack = Items.PackOf(dead)!;
+                    Items.TakeEverything(pack);
+                    pack.Projects = [new MakeProject { Recipe = "stone_club", MinutesDone = 5 }];
+                    dead.Body.Worn.Clear();
                     dead.Body.BloodPct = 0;
                     Body.MarkDead(dead.Body, w.Minute, Body.TheCold);
                     break;

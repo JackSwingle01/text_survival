@@ -132,8 +132,6 @@ public static class Sim
 
     public static bool LivesTheFullBody(Species species) => SpeciesTable.Of(species).Body == BodyKind.Human;
 
-    static bool SleepsBy(Activity activity) => Activities.Of(activity).Holds is { Sleeping: true };
-
     static bool Awake(Agent agent, Activity? activity) =>
         (activity == null || Activities.Of(activity).Holds is not { Sleeping: true }) && agent.Members.Any(b => Body.IsAlive(b) && !Body.IsAsleep(b));
 
@@ -147,6 +145,7 @@ public static class Sim
     public static readonly StopReason PredatorInSight = StopReason.Stopped("a predator in sight");
     public static readonly StopReason WorsePriority = StopReason.Stopped("a worse priority");
     public static readonly StopReason SomethingToGoFor = StopReason.Stopped("something to go for in sight");
+    public static readonly StopReason FireBurnedDown = StopReason.Stopped("the fire burned down to embers");
     public static readonly StopReason SetUpon = StopReason.Stopped("set upon");
 
     internal static void EndDoing(World world, Agent agent, List<WorldEvent> events)
@@ -305,7 +304,12 @@ public static class Sim
     internal static StopReason? LiveBodies(World world, Agent agent, Activity activity, List<WorldEvent> events)
     {
         agent.Mind.Fear = Math.Max(0, agent.Mind.Fear - Fauna.FearDecayPerMinute);
-        if (!LivesTheFullBody(agent.Species)) return Fauna.Tick(world, agent, events, activity) ?? Company.Live(world, agent, SleepsBy(activity), events);
+        if (!LivesTheFullBody(agent.Species))
+        {
+            var stopped = Fauna.Tick(world, agent, events, activity);
+            Company.Live(world, agent);
+            return stopped;
+        }
         int feltBefore = Deprivations.Felt(agent.Body);
         var interrupt = LivePersonsBody(world, agent, activity, events);
         TellDeprivations(world, agent, feltBefore, events);
@@ -316,7 +320,7 @@ public static class Sim
     {
         var body = agent.Body;
         var interrupt = Body.Tick(world, agent, Surroundings(world, agent, activity), events);
-        if (Body.IsAlive(body)) interrupt ??= Company.Live(world, agent, SleepsBy(activity) && !Body.IsAsleep(body), events);
+        Company.Live(world, agent);
         body.WoundsLivedThroughMinute = Math.Max(body.WoundsLivedThroughMinute, world.Minute);
         if (agent.Mind.TargetFatKg > 0 && Body.IsAlive(body)) Npc.AdaptTargetFat(agent.Mind, body);
         return interrupt;
@@ -331,8 +335,14 @@ public static class Sim
 
     static Hold HoldOf(World world, TileId tile, Activity activity) => Activities.Of(activity).HoldAt(world, tile, activity);
 
+    internal static double FireProximityFactor(World world, Agent agent) =>
+        ActivityOf(agent) is { } doing ? HoldOf(world, agent.Tile, AsLived(agent, doing)).FireProximityFactor : 0;
+
     /// A shelter's heat rides with the fire's radiant heat, so the body withholds it as you warm to a sweat.
     static double FireBonusF(Fire.Warmth warmth, Hold hold) => warmth.PitHeatF * hold.FireProximityFactor + warmth.ShelterHeatF;
+
+    static double HandsClo(Agent agent, Hold hold) =>
+        Items.SlotClo(agent.Body.Worn, EquipSlot.Hands) + (hold.HandsTucked ? Items.SlotClo(agent.Body.Worn, EquipSlot.Chest) : 0);
 
     static double BeddingF(BeddingProps? bedding, Hold hold) => hold.Sleeping ? bedding?.WarmthBonusF ?? 0 : 0;
 
@@ -362,7 +372,7 @@ public static class Sim
             FireBonusF = FireBonusF(warmth, hold),
             TorchHeatF = warmth.TorchHeatF,
             ClothingClo = agent.Body.ClothingClo,
-            HandsClo = Items.SlotClo(agent.Body.Worn, EquipSlot.Hands),
+            HandsClo = HandsClo(agent, hold),
             FeetClo = Items.SlotClo(agent.Body.Worn, EquipSlot.Feet),
             ClothingWeightKg = agent.Body.ClothingWeightKg,
             ActivityFactor = hold.ActivityFactor,
@@ -457,7 +467,7 @@ public static class Sim
             FireBonusF = FireBonusF(e.Warmth, hold),
             TorchHeatF = e.Warmth.TorchHeatF,
             ClothingClo = agent.Body.ClothingClo,
-            HandsClo = Items.SlotClo(agent.Body.Worn, EquipSlot.Hands),
+            HandsClo = HandsClo(agent, hold),
             FeetClo = Items.SlotClo(agent.Body.Worn, EquipSlot.Feet),
             ClothingWeightKg = agent.Body.ClothingWeightKg,
             ActivityFactor = hold.ActivityFactor,

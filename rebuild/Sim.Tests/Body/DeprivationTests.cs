@@ -24,7 +24,7 @@ public class DeprivationTests
         {
             case Deprivation.Thirsty: Body.Drink(b, Body.MaxHydrationMl); break;
             case Deprivation.Tired: b.SleepDebtMinutes = 0; break;
-            case Deprivation.Hungry: Body.Eat(b, Body.CaloriesCapacityKcal(b)); break;
+            case Deprivation.Hungry: Body.Eat(b, Species.Human, Body.CaloriesCapacityKcal(b)); break;
         }
     }
 

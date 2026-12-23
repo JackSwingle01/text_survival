@@ -33,10 +33,10 @@ public class WetTests
     {
         var w = Under(WeatherCondition.Rainy, tempC: 5, precipitationPct: 0.8);
         var pile = Items.PileAt(w, Camp(w));
-        Items.Add(pile, Resource.Tinder, 0.1);
-        Items.Add(Pack(w), Resource.Tinder, 0.1);
+        TestKit.Give(pile, Resource.Tinder, 0.1);
+        TestKit.Give(Pack(w), Resource.Tinder, 0.1);
         Sim.Advance(w, 2 * 60);
-        Assert.True(Wetness.TooWetToLight(Wet(pile, Resource.Tinder)), $"{Wet(pile, Resource.Tinder)}");
+        Assert.True(Conditions.Blocked(new(Wet(pile, Resource.Tinder)), ItemUse.Spark), $"{Wet(pile, Resource.Tinder)}");
         Assert.Equal(0, Wet(Pack(w), Resource.Tinder));
         Assert.Matches(@", \d+% wet$", Names.Held(pile, Resource.Tinder));
     }
@@ -50,7 +50,7 @@ public class WetTests
         Shelters.Place(w, Camp(w), new ShelterDef("Lean-to", ShelterKind.LeanTo, Insulation: 0.3, Overhead: 0.8, Wind: 0.5,
             InsulationCap: 0.3, OverheadCap: 0.8, WindCap: 0.5));
         var pile = Items.PileAt(w, Camp(w));
-        Items.Add(pile, Resource.Tinder, 0.1);
+        TestKit.Give(pile, Resource.Tinder, 0.1);
         Sim.Advance(w, 60);
         Assert.Equal(0, Wet(pile, Resource.Tinder));
     }
@@ -158,7 +158,7 @@ public class WetTests
     {
         var w = Under(WeatherCondition.Cloudy, tempC: -10);
         var pile = Items.PileAt(w, Camp(w));
-        Items.Add(pile, Resource.Tinder, 0.1, WetAt(0.6));
+        Items.AddKg(pile, Resource.Tinder, 0.1, WetAt(0.6));
         var body = w.Agent(P).Body;
         Effects.Add(body, EffectKind.Wet, 0.6);
         Sim.Advance(w, 6 * 60);
@@ -187,7 +187,7 @@ public class WetTests
     {
         var w = Under(WeatherCondition.Cloudy, tempC: -5);
         MakeTests.Burning(w);
-        Items.Add(Pack(w), Resource.Tinder, 0.1, WetAt(0.8));
+        Items.AddKg(Pack(w), Resource.Tinder, 0.1, WetAt(0.8));
         Sim.Advance(w, 60);
         Assert.True(Wet(Pack(w), Resource.Tinder) < 0.5, $"{Wet(Pack(w), Resource.Tinder)}");
     }
@@ -199,13 +199,13 @@ public class WetTests
     {
         var w = Under(WeatherCondition.Cloudy, tempC: 10, windLevel: 0.2);
         Pack(w).Gear.Add(Items.Make("fire_striker"));
-        Items.Add(Pack(w), Resource.Tinder, 0.1, WetAt(0.8));
+        Items.AddKg(Pack(w), Resource.Tinder, 0.1, WetAt(0.8));
         var strike = new StartFire(P, ToolType.FireStriker, Resource.Tinder, Verbs.TinderKg, 0);
         var refused = Sim.Refusal(w, strike);
         Assert.NotNull(refused);
         Assert.Contains("too wet", refused.Reason);
         Sim.Advance(w, 16 * 60);
-        Assert.False(Wetness.TooWetToLight(Wet(Pack(w), Resource.Tinder)), $"{Wet(Pack(w), Resource.Tinder)}");
+        Assert.False(Conditions.Blocked(new(Wet(Pack(w), Resource.Tinder)), ItemUse.Spark), $"{Wet(Pack(w), Resource.Tinder)}");
         Assert.Null(Sim.Refusal(w, strike));
     }
 
@@ -213,9 +213,9 @@ public class WetTests
     public void AStrike_TakesTheDryTinder_OverASurerWetOne()
     {
         var pack = new Inventory();
-        Items.Add(pack, Resource.BirchBark, 0.1, WetAt(0.9));
-        Items.Add(pack, Resource.Tinder, 0.1);
-        Assert.Equal(Resource.Tinder, Fire.TinderToStrike(pack, Verbs.TinderKg));
+        Items.AddKg(pack, Resource.BirchBark, 0.1, WetAt(0.9));
+        TestKit.Give(pack, Resource.Tinder, 0.1);
+        Assert.Equal(Resource.Tinder, Fire.TinderToStrike(pack));
     }
 
     [Fact]
@@ -263,7 +263,7 @@ public class WetTests
         Assert.NotNull(refused);
         Assert.Contains("too wet", refused.Reason);
         Sim.Advance(w, 16 * 60);
-        Assert.False(Wetness.TooWetToWork(Wet(Pack(w), Resource.Hide)));
+        Assert.False(Conditions.Blocked(new(Wet(Pack(w), Resource.Hide)), ItemUse.Handwork));
         Assert.Null(Sim.Refusal(w, scrape));
     }
 
@@ -278,10 +278,10 @@ public class WetTests
         Sim.Step(w, new PutOn(P, "cure_hide", rack), 1);
         var t = Assert.Single(w.Racks[rack].Work.Working);
         Sim.Advance(w, 2 * 60);
-        Assert.True(Wetness.TooWetToWork(Effects.Severity(t.InputEffects!, EffectKind.Wet)));
+        Assert.True(Conditions.Blocked(Wetness.WaterOf(t.Put, t.Input), ItemUse.StationWork));
         Assert.Equal(0, t.DonePct);
         Sim.Advance(w, 12 * 60);
-        Assert.False(Wetness.TooWetToWork(Effects.Severity(t.InputEffects ?? [], EffectKind.Wet)));
+        Assert.False(Conditions.Blocked(Wetness.WaterOf(t.Put, t.Input), ItemUse.StationWork));
         Assert.True(t.DonePct > 0);
     }
 
@@ -289,7 +289,7 @@ public class WetTests
     public void ThePackLine_ReadsHowWet()
     {
         var inv = new Inventory();
-        Items.Add(inv, Resource.Tinder, 0.1, WetAt(0.4));
+        Items.AddKg(inv, Resource.Tinder, 0.1, WetAt(0.4));
         Assert.EndsWith(", 40% wet", Names.Held(inv, Resource.Tinder));
         Items.AddPiece(inv, Resource.Stick, 0.3, WetAt(0.2));
         Items.AddPiece(inv, Resource.Stick, 0.4, WetAt(0.7));

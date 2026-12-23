@@ -210,7 +210,7 @@ public static class Carcasses
     /// disagree. Its staging hours, like its Spoiling, stand still while frozen.
     internal static void Step(Carcass c, ItemEffects.ItemAir air)
     {
-        var growths = ItemEffects.Growths(Resource.RawMeat, LyingKg(c), air.InsulationLevel, spoils: HasSoftTissue(c) && Spoiling(c) < 1);
+        var growths = ItemEffects.Growths(Resource.RawMeat, LyingKg(c), 0, air, spoils: HasSoftTissue(c) && Spoiling(c) < 1);
         c.EffectiveHours += Remains.HoursPerMinute(air.AirF) * (1 - Effects.MeanSeverity(c.Effects, EffectKind.Frozen, growths, air.AirF, 1));
         c.Effects = ItemEffects.Next(c.Effects, growths, air.AirF);
     }

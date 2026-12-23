@@ -307,7 +307,7 @@ public class ContentTests
 
     [Theory]
     // Keys are enum names exactly as spelled: the JSON reader alone would take these.
-    [InlineData("items.json", "\"Tinder\": { \"category\": \"Fuel\", \"getsWet\": true, \"form\": \"Continuous\" },", "\"tinder\": { \"category\": \"Fuel\", \"getsWet\": true, \"form\": \"Continuous\" },", "no Resource 'tinder'")]
+    [InlineData("items.json", "\"Tinder\": { \"category\"", "\"tinder\": { \"category\"", "no Resource 'tinder'")]
     [InlineData("species.json", "\"Fox\": {", "\"Fox, Wolf\": {", "no Species 'Fox, Wolf'")]
     [InlineData("effects.json", "\"Wet\":", "\"Soggy\":", "no EffectKind 'Soggy'")]
     [InlineData("weather.json", "\"humidityLevel\": 1 }", "\"humidityLevel\": 9 }", "humidityLevel 9 is outside 0-1")]

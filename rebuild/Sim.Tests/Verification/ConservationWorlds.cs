@@ -69,8 +69,7 @@ static class ConservationWorlds
             With(s.Ready);
             var working = new Inventory();
             foreach (var x in s.Working)
-                if (Items.IsDiscrete(x.Input)) Items.AddPiece(working, x.Input, x.InputKg); // throws on a piece out of its range
-                else Items.Add(working, x.Input, x.InputKg);
+                Items.AddAll(working, x.Put); // throws on a piece out of its range
             With(working);
         }
         return all;

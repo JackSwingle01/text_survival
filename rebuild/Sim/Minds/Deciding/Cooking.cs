@@ -21,7 +21,7 @@ internal sealed partial class Deciding
     bool MixesStagnant(Inventory from) => Stagnant(pack) && !Stagnant(from);
 
     /// The Stagnant water, a Critical thirst's reserve, is poured out where as much fresh water is there to take; with less, that is left.
-    Next? PourStagnantFor(Inventory from) => Items.Have(from, Resource.Water) >= Items.Have(pack, Resource.Water) - DustKg
+    Next? PourStagnantFor(Inventory from) => ItemEffects.FrozenKg(pack, Resource.Water) <= DustKg && Items.Have(from, Resource.Water) >= Items.Have(pack, Resource.Water) - DustKg
         && Allowed<PourOut>(amount: p => p with { Liters = Items.Have(pack, Resource.Water) }) is { } pour ? new(pour, 1, 1) : null;
 
     Next? WaitFor(long? finish)

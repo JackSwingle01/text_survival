@@ -2,11 +2,11 @@ using CsCheck;
 using Survival;
 using Survival.Tests.Verification;
 
-/// The effect registry's laws (documentation/verification.md): bounds, time-splitting, direction,
+/// The effect registry's laws: bounds, time-splitting, direction,
 /// fixed point and merge, checked over generated call sequences rather than picked numbers. The
 /// reference model below restates each operation from the definition table alone.
-/// Every law runs once for a body and once for an item (#427): the body through its own calls, the item through the
-/// kernel over the same rows (Gens.ItemDefs), so the two are checked by the same tests.
+/// Every law runs once for a body and once for an item: the body through its own calls, the item through the
+/// kernel over the same rows, so the two are checked by the same tests.
 public class EffectsPropertyTests
 {
     static EffectDef Def(EffectKind kind) => Content.Tables.Effects[kind];
@@ -34,8 +34,8 @@ public class EffectsPropertyTests
                 $"{x[i].Kind}: {x[i].Severity:R} vs {y[i].Severity:R} (tolerance {tolerance})");
     }
 
-    /// Decay, restated from the table: drift at the hourly rate, stop at the treatment floor
-    /// (never raising an effect up to it), clamp to 1, drop at zero.
+    /// Decay, restated from the table: drift at the hourly rate, let the treatment floor
+    /// stop a fall without raising an effect up to it, clamp to 1, drop at zero.
     static List<(EffectKind, double, bool)> DecayReference(IEnumerable<HeldEffect> effects, int minutes) =>
         effects
             .Select(e =>
@@ -140,7 +140,7 @@ public class EffectsPropertyTests
     }
 
     /// Left alone, everything that fades is gone, what needs treatment rests at its floor, and what
-    /// holds (wetness) holds: a fixed point further decay does not move.
+    /// has no hourly rate holds: a fixed point further decay does not move.
     [Theory, MemberData(nameof(Holders))]
     public void Decay_SettlesAtAFixedPoint(EffectHolder holder)
     {
@@ -148,7 +148,7 @@ public class EffectsPropertyTests
         {
             var h = Gens.HolderAfter(holder, ops);
             var before = h.Effects.ToDictionary(e => e.Kind, e => (e.Severity, e.RequiresTreatment));
-            h.Decay(20_000); // longer than the slowest fade (0.02/h from full)
+            h.Decay(20_000); // longer than the slowest fade from full
             foreach (var (kind, (severity, treat)) in before)
             {
                 double rate = Def(kind).SeverityPerHour;
@@ -175,7 +175,7 @@ public class EffectsPropertyTests
     // ---- add: the merge law ----
 
     /// The worse of old and new wins: max is commutative and lands on one of its inputs. Whether it
-    /// needs treatment is part of the result, so it commutes too. (Bleeding is the injuries', BleedingTests.)
+    /// needs treatment is part of the result, so it commutes too.
     [Theory, MemberData(nameof(Holders))]
     public void Add_Merges_Commutatively_WithinItsBounds(EffectHolder holder)
     {
@@ -252,9 +252,8 @@ public class EffectsPropertyTests
         }
     }
 
-    /// Regression: a shock that worsened past its threshold (then 0.5) never needed treatment, while one
-    /// that started there did. Shock has no threshold now (no treatment exists: body review A5), so
-    /// however it worsens it needs none; worsening past a threshold is Add_RequiresTreatment's law.
+    /// Nothing treats shock, so it has no threshold and however it worsens it needs no treatment;
+    /// worsening past a threshold is Add_RequiresTreatment's law.
     [Fact]
     public void Add_ShockWorsened_NeedsNoTreatment()
     {
@@ -389,7 +388,7 @@ public class EffectsPropertyTests
     // ---- what effects do to the body ----
 
     /// The readouts are each effect's full-severity row scaled by its severity and summed, and nothing
-    /// from an effect that is not there (hunger, thirst and tiredness are not effects: DeprivationTests). Read through the faculties of a whole human, whose capacities are each
+    /// from an effect that is not there. Read through the faculties of a whole human, whose capacities are each
     /// one less the summed loss, held in 0..1: speed is its moving, vision its sight and perception the mean of its sight
     /// and hearing, each times its consciousness for the last two; dexterity is manipulation times half of
     /// one plus consciousness, less what wet hands take. Unconscious, the limbs give nothing.
@@ -402,7 +401,7 @@ public class EffectsPropertyTests
             var b = Gens.BodyAfter(ops);
             var losses = new double[Enum.GetValues<BodyFunction>().Length];
             double core = 0;
-            // What another effect masks of this one (Eased on Pain and Fever), at the masker's severity.
+            // What another effect masks of this one, at the masker's severity.
             double Left(EffectKind kind, Func<EffectDef, IReadOnlyDictionary<EffectKind, double>?> masks) =>
                 Math.Max(0, 1 - b.Effects.Sum(m => masks(Def(m.Kind))?.GetValueOrDefault(kind) * m.Severity ?? 0));
             foreach (var e in b.Effects)

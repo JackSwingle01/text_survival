@@ -10,7 +10,7 @@ public static class Activities
         new ActivityDef<Sleep>("sleep")
         {
             Refuse = (_, _) => null, AsleepMay = _ => true, Holds = Hold.Asleep, Chunking = Chunking.InChunks, Page = _ => "sleep",
-            Offer = (_, _, _, v) => v with { Durations = Verbs.SleepDurations },
+            Offer = (_, _, _, v) => v with { Durations = Verbs.SleepDurations }, End = (w, a, _, events) => Company.EndSleep(w, a, events),
         },
     ];
 

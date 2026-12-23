@@ -67,13 +67,13 @@ namespace Survival;
 [JsonDerivedType(typeof(Answered), "answered")]
 [JsonDerivedType(typeof(Asked), "asked")]
 [JsonDerivedType(typeof(GoesFor), "goesfor")]
-[JsonDerivedType(typeof(SleptBadly), "sleptbadly")]
+[JsonDerivedType(typeof(SleptLightly), "sleptlightly")]
 [JsonDerivedType(typeof(FoundRemains), "foundremains")]
 public abstract record WorldEvent(long Minute, TileId Tile);
 
 public sealed record EffectStarted(long Minute, AgentId Who, TileId Tile, EffectKind Kind) : WorldEvent(Minute, Tile);
 public sealed record EffectEnded(long Minute, AgentId Who, TileId Tile, EffectKind Kind) : WorldEvent(Minute, Tile);
-/// The body's first injury began to bleed, or its last one clotted (Bleeding).
+/// The body's first injury began to bleed, or its last one clotted.
 public sealed record BleedingStarted(long Minute, AgentId Who, TileId Tile) : WorldEvent(Minute, Tile);
 public sealed record BleedingStopped(long Minute, AgentId Who, TileId Tile) : WorldEvent(Minute, Tile);
 /// A store fell below its line, or a need was met: told across the person's whole minute, eating and drinking included.
@@ -82,8 +82,8 @@ public sealed record DeprivationEnded(long Minute, AgentId Who, TileId Tile, Dep
 public sealed record Died(long Minute, AgentId Who, TileId Tile) : WorldEvent(Minute, Tile);
 public sealed record Exhausted(long Minute, AgentId Who, TileId Tile) : WorldEvent(Minute, Tile);
 public sealed record FullyRested(long Minute, AgentId Who, TileId Tile) : WorldEvent(Minute, Tile);
-/// Woken by too little company.
-public sealed record SleptBadly(long Minute, AgentId Who, TileId Tile) : WorldEvent(Minute, Tile);
+/// As a sleep with too little company ends.
+public sealed record SleptLightly(long Minute, AgentId Who, TileId Tile) : WorldEvent(Minute, Tile);
 /// Who found what is left of one it had learned what to think of, on Tile: their body, their bones or their grave.
 public sealed record FoundRemains(long Minute, AgentId Who, AgentId Dead, TileId Tile, SignKind Remains) : WorldEvent(Minute, Tile);
 
@@ -96,12 +96,12 @@ public sealed record FireDied(long Minute, FireId Fire, TileId Tile) : WorldEven
 
 /// A crossing completed: the agent now stands on To, which is the event's Tile. FirstArrival: a person who had never stood on To.
 public sealed record Moved(long Minute, AgentId Who, TileId From, TileId To, bool FirstArrival = false) : WorldEvent(Minute, To);
-/// Kind and Site: the injury it left (none when clothing took it all); By: what dealt it.
+/// Kind and Site: the injury it left, if it left one; By: what dealt it.
 public sealed record Injured(long Minute, AgentId Who, TileId Tile, string Region, DamageType Type, double Amount,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] InjuryKind? Kind = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] InjurySite? Site = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] Cause? By = null) : WorldEvent(Minute, Tile);
-/// A hand's or a foot's frostbite has broken the skin (Injury.IsOpen): told once, not each minute it deepens.
+/// A hand's or a foot's frostbite has broken the skin: told once, not each minute it deepens.
 public sealed record Frostbitten(long Minute, AgentId Who, TileId Tile, string Region, InjurySite Site) : WorldEvent(Minute, Tile);
 public sealed record CrossedThePass(long Minute, AgentId Who, TileId Tile) : WorldEvent(Minute, Tile);
 
@@ -114,9 +114,9 @@ public sealed record Dropped(long Minute, AgentId Who, TileId Tile, string What)
 public sealed record LeftBehind(long Minute, AgentId Who, TileId Tile, Resource Resource, double Kg, int Pieces = 0,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] CacheKind? From = null) : WorldEvent(Minute, Tile);
 public sealed record PutOnPile(long Minute, AgentId Who, TileId Tile, Resource Resource, double Kg, int Pieces = 0) : WorldEvent(Minute, Tile);
-/// Taken: by someone whose camp this was not, as it stood when they took it (Journal.IsNotable).
-/// By: who took it, kept on the event since the taker may die or leave ("taken by a bear").
-/// From: the kind of station it was taken off (Stations.Eat), null for the pile.
+/// Taken: by someone whose camp this was not, as it stood when they took it.
+/// By: who took it, kept on the event since the taker may die or leave.
+/// From: the kind of station it was taken off, null for the pile.
 public sealed record PickedUp(long Minute, AgentId Who, TileId Tile, Resource Resource, double Kg, bool Taken, int Pieces = 0, Cause? By = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] StationKind? From = null) : WorldEvent(Minute, Tile);
 /// A hidden pool found by searching. Only this agent now knows it.
@@ -131,10 +131,10 @@ public sealed record Washed(long Minute, AgentId Who, TileId Tile, WashedIn In) 
 public sealed record Butchered(long Minute, AgentId Who, TileId Tile, int Carcass, bool Finished) : WorldEvent(Minute, Tile);
 
 public sealed record SmallGameTaken(long Minute, AgentId Who, TileId Tile, Species Species, int Carcass) : WorldEvent(Minute, Tile);
-/// A snare took one, out of its setter's sight: they learn of it by checking (SnareChecked).
+/// A snare took one, out of its setter's sight: they learn of it by checking.
 public sealed record SnareCaught(long Minute, TileId Tile, SnareId Snare, AgentId SetBy, Species Species, int Carcass) : WorldEvent(Minute, Tile);
 public sealed record SnareBroken(long Minute, TileId Tile, SnareId Snare, AgentId By, Species Species) : WorldEvent(Minute, Tile);
-/// Caught: the animal taken out (by a broken snare, what is left), null for none. UsedUp, or BrokenBy (SnareBroken): it is gone.
+/// Caught: whose carcass came out, or what a broken snare left of one, null for none. UsedUp, or BrokenBy: it is gone.
 public sealed record SnareChecked(long Minute, AgentId Who, TileId Tile, Species? Caught, bool UsedUp, Species? BrokenBy = null) : WorldEvent(Minute, Tile);
 /// An animal member died on Tile: a carcass of this species and mass. By struck the blow; null if it bled out.
 public sealed record Killed(long Minute, AgentId Agent, Species Species, double MassKg, TileId Tile, AgentId? By) : WorldEvent(Minute, Tile);
@@ -147,16 +147,16 @@ public sealed record WoundedEscaped(long Minute, AgentId Agent, Species Species,
     : WorldEvent(Minute, Tile);
 
 public sealed record SkillLeveledUp(long Minute, AgentId Who, TileId Tile, Skill Skill, int Level) : WorldEvent(Minute, Tile);
-/// What changed on a remembered tile since the player last saw it (Memories.Receipt).
+/// What changed on a remembered tile since the player last saw it.
 public sealed record Noticed(long Minute, AgentId Who, TileId Tile, Receipt Receipt) : WorldEvent(Minute, Tile);
-/// What others did where the player stood, awake, this minute (Memories.Witness). Neither this nor Noticed is filed in a journal: each is a reading of one.
+/// What others did where the player stood, awake, this minute. Neither this nor Noticed is filed in a journal: each is a reading of one.
 public sealed record Witnessed(long Minute, AgentId Who, TileId Tile, IReadOnlyList<WorldEvent> Seen) : WorldEvent(Minute, Tile);
 public sealed record Gave(long Minute, AgentId Who, AgentId To, TileId Tile, Resource Resource, double Kg, int Pieces, bool Needed) : WorldEvent(Minute, Tile);
 public enum TalkEnd { Left, FellAsleep, Died }
 public sealed record TalkEnded(long Minute, AgentId Who, AgentId With, TileId Tile, int MinutesShared, TalkEnd Why) : WorldEvent(Minute, Tile);
 public sealed record Answered(long Minute, AgentId Who, AgentId To, TileId Tile, Proposal Proposal, Answer Answer, Goal? Goal = null,
     double? Opinion = null, Stat? Need = null) : WorldEvent(Minute, Tile);
-/// A person at Need asked another for water or food before going for its own (Proposals.Made).
+/// A person at Need asked another for water or food before going for its own.
 public sealed record Asked(long Minute, AgentId Who, AgentId Of, TileId Tile, Stat For) : WorldEvent(Minute, Tile);
 /// A person travelling with others set out from Tile on a plan at Need or worse: it says what for.
 public sealed record GoesFor(long Minute, AgentId Who, TileId Tile, Stat For) : WorldEvent(Minute, Tile);

@@ -5,17 +5,15 @@ using static Survival.Tests.Verification.ConservationWorlds;
 namespace Survival.Tests.Verification;
 
 /// Law 1: items are neither made nor lost. Across any run of the player's activities, with a dead
-/// person scattering beside them, the kilograms of each resource held as items (ConservationWorlds.ItemKg)
+/// person scattering beside them, the kilograms of each resource held as items
 /// change by exactly what the declared sources and sinks say, step by step:
 ///
 ///   Δ items[r] = butchered[r] + melted[r] + charcoal[r] + cooked[r]
 ///              - eaten[r] - drunk[r] - put on a fire[r] - tinder spent on a failed strike[r]
 ///              - raw cooked[r] - cut pieces weathered away with their carcass[r]
 ///
-/// Every term is read off something other than the inventories: events (Ate, Drank, FuelAdded,
-/// FireStartFailed), the carcasses' own YieldKg, the fire's charcoal, the pit's room. Moves (put down,
-/// pick up, a full pack dropping to the ground, cut pieces waiting on a carcass, wearing, a skeleton
-/// scattering into a pile) have no term: they must net to zero. Gear by kind is constant.
+/// Every term is read off something other than the inventories: events, the carcasses' own YieldKg, the fire's charcoal, the pit's room. Moves between
+/// holders have no term: they must net to zero. Gear by kind is constant.
 /// Feeding at a pile and work-pool gathering are separate properties below.
 public class ConservationItemsTests
 {
@@ -122,10 +120,10 @@ public class ConservationItemsTests
             }
         if (a is StartFire start && step.Events.Any(e => e is FireLit lit && lit.By == P))
         {
-            // Into the pit what it has room for; the rest stays in the pack (Fire.Start).
+            // Into the pit what it has room for; the rest stays in the pack.
             double max = Fire.MaxFuelKg(start.Pit), t0 = before.PitTotalKg;
             double tinder = t0 < max ? Math.Min(start.TinderKg, max - t0) : 0;
-            // Kindling in whole sticks, as many as the pit has room for (Items.Move).
+            // Kindling in whole sticks, as many as the pit has room for.
             double kindling = start.KindlingKg > 0 && t0 + tinder < max ? Items.WouldMoveKg(before.Pack, Resource.Stick, start.KindlingKg, max - t0 - tinder) : 0;
             AddTo(d, start.Tinder, -tinder);
             AddTo(d, Resource.Stick, -kindling);
@@ -194,7 +192,7 @@ public class ConservationItemsTests
                     $"op {i} {a} ({step.MinutesElapsed} min, {step.Reason}): {r} moved {delta:R}, declared {want:R}, leak {delta - want:R}");
             }
             Assert.Equal(before.Gear, GearCount(w));
-            Assert.Null(BrokenPiece(w)); // after any take, drop, burn, eat, cook or butchering, every piece is whole (#142)
+            Assert.Null(BrokenPiece(w)); // after any take, drop, burn, eat, cook or butchering, every piece is whole
             Assert.Empty(notes);
             if (!Sim.IsAlive(player)) return;
         }
@@ -209,7 +207,7 @@ public class ConservationItemsTests
 
     // ---- feeding at a pile: the ravens' take is the only sink, and it is bounded ----
 
-    /// AtFire: a cold pit on the tile too, a piece of raw meat on it and a cooked cut waiting (#192).
+    /// AtFire: a cold pit on the tile too, a piece of raw meat on it and a cooked cut waiting.
     public sealed record PileFeedScene(int Ravens, double[] PileKg, int Minutes, bool AtFire = false);
 
     static readonly Resource[] FedPile =
@@ -219,8 +217,8 @@ public class ConservationItemsTests
         Gen.Frequency((1, Gen.Const(0.0)), (3, Gen.Double[0, 2])).Array[FedPile.Length], Gen.Int[60, 3000],
         Gen.Bool, (m, kg, min, fire) => new PileFeedScene(m, kg, min, fire));
 
-    /// A pile nobody keeps, ravens beside it: only what a raven's diet takes leaves (Fauna.Eats), never more than a feeding
-    /// minute's 0.1 kg a raven, with a torn cut's remnant under its least piece (0.05 kg), and nothing else moves. Food at
+    /// A pile nobody keeps, ravens beside it: only what a raven's diet takes leaves, never more than a feeding
+    /// minute's 0.1 kg a raven, with a torn cut's remnant under its least piece, and nothing else moves. Food at
     /// a cold fire there is eaten by the same rule, and nothing on it cooks.
     static void FeedAtPile(PileFeedScene s)
     {
@@ -233,7 +231,7 @@ public class ConservationItemsTests
             var pit = new FireId(w.NextFireId++);
             w.Fires[pit] = new FireState { Tile = tile };
             var station = new StationState();
-            station.Working.Add(new Transformation { Recipe = "cook_meat", Input = Resource.RawMeat, InputKg = 0.8, SetBy = P });
+            station.Working.Add(new Transformation { Recipe = "cook_meat", Input = Resource.RawMeat, Put = TestKit.Of(Resource.RawMeat, 0.8), SetBy = P });
             Items.AddPiece(station.Ready, Resource.CookedMeat, 0.6);
             w.Stations[pit] = station;
         }
@@ -269,8 +267,8 @@ public class ConservationItemsTests
     static readonly Gen<GatherScene> GatherScenes = Gen.Select(Gen.Int[0, 2], Gen.Double[0, 14], Gen.Int[1, 240], Gen.Int[0, 4],
         (k, fill, m, f) => new GatherScene(k, fill, m, f));
 
-    /// Work.Minute's haul (WorkSession.Got, the declared source) lands whole: in the pack up to its
-    /// room, the rest on the tile's pile (Items.Receive), and nothing else moves.
+    /// Work.Minute's haul lands whole: in the pack up to its
+    /// room, the rest on the tile's pile, and nothing else moves.
     static void Gathering(GatherScene s)
     {
         var w = Bare(5);
@@ -306,7 +304,7 @@ public class ConservationItemsTests
             Assert.True(Math.Abs(delta - Items.Have(session.Got, r)) <= Tolerance, $"{r}: got {Items.Have(session.Got, r):R}, items moved {delta:R}");
         }
         Assert.Equal(gear, GearCount(w));
-        Assert.Null(BrokenPiece(w)); // forage, felling and stock yield whole pieces in range (#142)
+        Assert.Null(BrokenPiece(w)); // forage, felling and stock yield whole pieces in range
     }
 
     [Fact]

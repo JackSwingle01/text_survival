@@ -27,20 +27,20 @@ public static partial class Body
 
     public static bool CanBurst(BodyState body, Running running) => SprintReservePct(body) >= BurstCostPct(running);
 
-    public static void Burst(BodyState body, Running running)
+    public static void Burst(BodyState body, Species species, Running running)
     {
         Spend(body, BurstCostPct(running));
         double seconds = running.Motion.BurstPct * running.Motion.SprintSeconds;
-        SpendKcal(body, BurstMetabolicFactor * MetabolismKcalPerDay(body, 1.0) / 86_400 * seconds);
+        SpendKcal(body, species, BurstMetabolicFactor * MetabolismKcalPerDay(body, 1.0) / 86_400 * seconds);
     }
 
-    public static double SprintUntilSpent(BodyState body, Running running) => Sprint(body, running, SprintSecondsLeft(body, running));
+    public static double SprintUntilSpent(BodyState body, Species species, Running running) => Sprint(body, species, running, SprintSecondsLeft(body, running));
 
-    public static double Sprint(BodyState body, Running running, double seconds)
+    public static double Sprint(BodyState body, Species species, Running running, double seconds)
     {
         var (metres, after) = SprintPlan(body, running, seconds);
         Spend(body, SprintReservePct(body) - after);
-        Cover(body, running, metres);
+        Cover(body, species, running, metres);
         return metres;
     }
 
@@ -60,17 +60,17 @@ public static partial class Body
     public static double SprintSecondsLeft(BodyState body, Running running) =>
         SprintReservePct(body) * running.Motion.SprintSeconds * running.SpeedPct;
 
-    public static void Cover(BodyState body, Running running, double metres) =>
-        SpendKcal(body, running.Motion.RunCostJPerKgM * metres * (body.WeightKg + running.CarriedKg) / JoulesPerKcal);
+    public static void Cover(BodyState body, Species species, Running running, double metres) =>
+        SpendKcal(body, species, running.Motion.RunCostJPerKgM * metres * (body.WeightKg + running.CarriedKg) / JoulesPerKcal);
 
     /// Returns what the store and reserves could not pay; the heart answers for it the next minute lived.
-    public static double SpendKcal(BodyState body, double kcal)
+    public static double SpendKcal(BodyState body, Species species, double kcal)
     {
         if (kcal <= 0) return 0;
         double fromStore = Math.Min(kcal, body.CaloriesKcal);
         body.CaloriesKcal -= fromStore;
         if (kcal - fromStore <= 0) return 0;
-        var (fatKg, muscleKg, unpaid) = ReserveBurn(body, kcal - fromStore);
+        var (fatKg, muscleKg, unpaid) = ReserveBurn(body, species, kcal - fromStore);
         body.FatKg -= fatKg;
         body.MuscleKg -= muscleKg;
         return unpaid;

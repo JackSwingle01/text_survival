@@ -48,13 +48,12 @@ public static class Wetness
 
     /// Through its thickness, as cold does: by weight to the two thirds.
     public static double PaceFactor(Resource r, double kg) =>
-        Items.Resources[r].IsWood ? Math.Pow(kg / StickKg, -2.0 / 3) : 1;
+        Items.Resources[r].Wood ? Math.Pow(kg / StickKg, -2.0 / 3) : 1;
 
     public static ItemWater ItemNext(ItemWater water, StandingExposure e, int minutes, Resource r, double kg)
     {
-        double wet = ItemNext(water.WetLevel, e, minutes, PaceFactor(r, kg), water.FrozenLevel);
-        double perMinute = Survival.Effects.FreezingPerMinute(ItemEffects.Freezing, e.HeatedAirF, ItemEffects.FreezingRate(kg, e.InsulationLevel) / Math.Max(water.WetLevel, ItemEffects.Freezing.FromWetLevel));
-        return ItemWater.Of(wet, water.FrozenLevel + perMinute * minutes);
+        double wet = Items.Resources[r].SoaksUpPerKg > 0 ? ItemNext(water.WetLevel, e, minutes, PaceFactor(r, kg), water.FrozenLevel) : 0;
+        return ItemWater.Of(r, wet, water.FrozenLevel + ItemEffects.FreezingPerMinute(r, kg, water.WetLevel, e) * minutes);
     }
 
     public static HeldEffect[]? Effects(ItemWater water) => ItemEffects.EffectsOrNull(
@@ -74,13 +73,11 @@ public static class Wetness
         return new(Survival.Effects.Severity(effects, EffectKind.Wet), Survival.Effects.Severity(effects, EffectKind.Frozen));
     }
 
-    public static bool TooWetToLight(double wet) => wet >= Def.TinderLightsBelowLevel;
+    public static ItemWater WaterOf(Piece p) => new(p.Severity(EffectKind.Wet), p.Severity(EffectKind.Frozen));
 
-    public static bool TakesASpark(ItemWater water) => !water.Stiff && !TooWetToLight(water.WetLevel);
+    public static IEnumerable<Piece> DriestFirst(IEnumerable<Piece> pieces) =>
+        pieces.OrderBy(p => WaterOf(p).Stiff).ThenBy(p => WaterOf(p).WetLevel).ThenBy(p => WaterOf(p).FrozenLevel).ThenBy(p => p.Kg);
 
-    public static bool TooWetToWork(double wet) => wet >= Def.WorkedBelowLevel;
-
-    /// How wet it goes on a fire, its ice counted as the more water its melting is worth.
     public static double FuelLevel(ItemWater water) => Math.Min(1, water.WetLevel * (1 + ItemEffects.Freezing.MeltHeatPct * water.FrozenLevel));
 
     public static double HeatFactor(double wet) => 1 - Def.FuelHeatLostSoakedPct * wet;
@@ -88,4 +85,4 @@ public static class Wetness
     public static double CatchFactor(double wet) => 1 - Def.FuelCatchLostSoakedPct * wet;
 }
 
-public sealed record WetDef(double TinderLightsBelowLevel, double WorkedBelowLevel, double FuelHeatLostSoakedPct, double FuelCatchLostSoakedPct);
+public sealed record WetDef(double TinderLightsBelowLevel, double WorkedBelowLevel, double HeartDryBelowLevel, double FuelHeatLostSoakedPct, double FuelCatchLostSoakedPct);

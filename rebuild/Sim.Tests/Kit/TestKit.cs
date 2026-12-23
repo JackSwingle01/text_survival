@@ -111,7 +111,8 @@ static class TestKit
         for (int i = 0; i < 30; i++)
         {
             var (a, minutes) = Minds.Decide(w, npc, events ?? []);
-            if (a is not (PutDown or PutDownGear or PickUpGear)) return (a, minutes);
+            bool packing = a is PutDown or PutDownGear or PickUpGear || a is PickUp && MindOf(npc).Steps is [{ Verb: StepVerb.Pack }, ..];
+            if (!packing) return (a, minutes);
             Sim.Step(w, a, 1);
         }
         throw new InvalidOperationException($"{npc.Id} was still packing after 30 steps");
@@ -227,6 +228,11 @@ static class TestKit
         [Resource.CookedFish] = 0.5,
         [Resource.DriedFish] = 0.5,
         [Resource.RawFat] = 0.5,
+        [Resource.Tinder] = 0.05,
+        [Resource.BirchBark] = 0.05,
+        [Resource.Usnea] = 0.05,
+        [Resource.Amadou] = 0.05,
+        [Resource.PlantFiber] = 0.1,
     };
 
     /// Kilos of r for setting a scene: an amount of a continuous resource, or as many nominal pieces of a discrete one
@@ -242,6 +248,14 @@ static class TestKit
         while (n > 1 && kg / n < def.MinPieceKg) n--;
         if (kg / n < def.MinPieceKg) return; // the property tests draw any kilos, and less than one piece is none
         for (int i = 0; i < n; i++) Items.AddPiece(inv, r, kg / n);
+    }
+
+    /// An inventory of just that.
+    public static Inventory Of(Resource r, double kg)
+    {
+        var inv = new Inventory();
+        Items.AddKg(inv, r, kg);
+        return inv;
     }
 
     /// count nominal pieces of a discrete r.

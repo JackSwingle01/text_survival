@@ -88,7 +88,7 @@ public class FireDeterrenceTests(ITestOutputHelper output)
         for (int minute = 1; minute <= limitMinutes; minute++)
         {
             var me = w.Agent(P).Body;
-            Body.Eat(me, 50);
+            Body.Eat(me, Species.Human, 50);
             me.HydrationMl = Body.MaxHydrationMl;
             Sim.Step(w, new Rest(P), 1);
             if (w.Agent(pack).Tile == here) return (minute, pit == null ? 0 : Fire.IntensityPct(pit));

@@ -19,7 +19,7 @@ public class Phase3GateTests
     {
         var me = w.Agent(P);
         if (!Body.IsAlive(me.Body)) me.Members[0] = BodyState.BaselineHuman();
-        Body.Eat(me.Body, 2000);
+        Body.Eat(me.Body, Species.Human, 2000);
         me.Body.HydrationMl = Body.MaxHydrationMl;
         me.Body.SleepDebtMinutes = 0;
         var pack = Items.Pack(w, P);

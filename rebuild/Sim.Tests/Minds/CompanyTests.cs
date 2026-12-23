@@ -279,8 +279,7 @@ public class CompanyTests(ITestOutputHelper output)
         Assert.Equal(Goal.Company, person.Mind.Plan?.Goal);
     }
 
-    /// Asleep with no company it repays less and wakes, and the player's log says why, though no tile's journal files it;
-    /// beside a friend it sleeps through.
+    /// Asleep with no company it repays less but sleeps through, and the player's log says why once, when the sleep ends.
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
@@ -294,11 +293,12 @@ public class CompanyTests(ITestOutputHelper output)
             Opinion.Set(player, friend, 0.5);
         }
         player.Body.CompanyPct = alone ? 0 : 1;
+        player.Body.SleepDebtMinutes = 48 * 60;
         Assert.Equal(alone ? 0.75 : 1, Body.AloneSleepPct(player.Body), 3);
-        var lines = new List<string>();
-        for (int i = 0; i < 8; i++)
-            lines.AddRange(Narration.Heard(w, Sim.Step(w, new Sleep(player.Id), 60).Events).Select(n => n.Text));
+        var night = Sim.Step(w, new Sleep(player.Id), 480);
+        var lines = Narration.Heard(w, night.Events).Select(n => n.Text).ToList();
         output.WriteLine(string.Join("\n", lines));
-        Assert.Equal(alone, lines.Contains("You sleep badly, alone."));
+        Assert.Equal(480, night.MinutesElapsed);
+        Assert.Equal(alone ? 1 : 0, lines.Count(l => l == "You slept more lightly, being alone."));
     }
 }

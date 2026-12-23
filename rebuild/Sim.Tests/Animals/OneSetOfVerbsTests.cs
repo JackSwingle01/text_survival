@@ -72,7 +72,7 @@ public class OneSetOfVerbsTests
         var w = TestWorlds.New(3);
         var tile = Grass(w);
         w.Agent(P).Tile = tile;
-        Items.Add(Items.PackOf(w.Agent(P))!, Resource.Berries, 0.5);
+        Items.AddKg(Items.PackOf(w.Agent(P))!, Resource.Berries, 0.5);
         var caribou = w.Agent(Agents.Spawn(w, Species.Caribou, tile));
         TestKit.SetHunger(caribou, 0.6);
         CrippledVerbsTests.KnockedOut(caribou.Body);

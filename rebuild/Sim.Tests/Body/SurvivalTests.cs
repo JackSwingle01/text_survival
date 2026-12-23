@@ -2,7 +2,7 @@ using static TestKit;
 
 namespace Survival.Tests;
 
-/// Ported from text_survival.Tests/Survival (SurvivalProcessor, Warmth, Wetness, SleepByFire)
+/// Ported from text_survival.Tests/Survival,
 /// plus the effect registry's rules.
 public class SurvivalTests
 {
@@ -99,7 +99,7 @@ public class SurvivalTests
         {
             if (minute % 60 == 0)
             {
-                Body.Eat(b, Body.MetabolismKcalPerDay(b, 1.0) / 24);
+                Body.Eat(b, Species.Human, Body.MetabolismKcalPerDay(b, 1.0) / 24);
                 Body.Drink(b, Body.MaxHydrationMl - b.HydrationMl);
             }
             Body.Update(b, Room(), rng);
@@ -115,7 +115,7 @@ public class SurvivalTests
         b.CaloriesKcal = 0;
         Live(b, Room(), 1);
         Assert.True(Deprivations.Has(b, Deprivation.Hungry));
-        Body.Eat(b, Body.MaxCaloriesKcal);
+        Body.Eat(b, Species.Human, Body.MaxCaloriesKcal);
         int lastHungry = 0, firstWellFed = 0;
         LiveAtMaintenance(b, 3 * 1440, minute =>
         {
@@ -138,7 +138,7 @@ public class SurvivalTests
         Assert.True(Deprivations.Has(b, Deprivation.Hungry));
         Assert.False(Effects.Has(b, EffectKind.WellFed));
 
-        Body.Eat(b, Body.MaxCaloriesKcal);
+        Body.Eat(b, Species.Human, Body.MaxCaloriesKcal);
         int lastHungry = 0, firstWellFed = 0;
         LiveAtMaintenance(b, 2 * 1440, minute =>
         {
@@ -237,7 +237,7 @@ public class SurvivalTests
         Assert.True(sleeps.Min() <= 20 && sleeps.Max() >= 85, $"sleeps {sleeps.Min()}-{sleeps.Max()}");
     }
 
-    /// Asleep, a body is not rolled again, and awake short of the collapse onset (36 h) it is never rolled.
+    /// Asleep, a body is not rolled again, and awake short of the collapse onset it is never rolled.
     [Fact]
     public void ShortOfTheCollapseOnset_NoBodyFallsAsleep()
     {
@@ -268,20 +268,20 @@ public class SurvivalTests
         var d = Body.Process(b, Room(), 60);
         double burnedKcal = Body.MetabolismKcalPerDay(b, 1.0) / 24;
         Assert.Equal(burnedKcal, d.FatBurnedKg * Body.KcalPerKgFat + d.MuscleBurnedKg * Body.KcalPerKgMuscle, 9);
-        Assert.Equal(Body.ForbesConstantKg / (Body.ForbesConstantKg + fatBefore), d.MuscleBurnedKg / (d.FatBurnedKg + d.MuscleBurnedKg), 9);
+        Assert.Equal(Body.ForbesConstantKg(Species.Human) / (Body.ForbesConstantKg(Species.Human) + fatBefore), d.MuscleBurnedKg / (d.FatBurnedKg + d.MuscleBurnedKg), 9);
         Body.Apply(b, d, TestRng());
         Assert.Equal(0, b.CaloriesKcal);
         Assert.True(b.FatKg < fatBefore);
     }
 
-    /// Old game: food never became fat - eating past a full store threw the surplus away (bug, fixed).
+    /// Unlike the old game, which threw the surplus away, food eaten past a full store becomes fat.
     [Fact]
     public void Eat_PastAFullStore_BecomesFat_NothingLost()
     {
         var b = Baseline();
         b.CaloriesKcal = 1500;
         double fatBefore = b.FatKg;
-        Body.Eat(b, 3000);
+        Body.Eat(b, Species.Human, 3000);
         Assert.Equal(Body.MaxCaloriesKcal, b.CaloriesKcal, 9);
         Assert.Equal(2500 / Body.KcalPerKgFat, b.FatKg - fatBefore, 9); // kcal in = kcal stored + kcal laid down
     }
@@ -295,7 +295,7 @@ public class SurvivalTests
         var rng = TestRng();
         for (int minute = 0; minute < 3 * 1440; minute++)
         {
-            if (minute % 1440 == 720) Body.Eat(b, 4500); // one big meal a day, well over a day's burn
+            if (minute % 1440 == 720) Body.Eat(b, Species.Human, 4500); // one big meal a day, well over a day's burn
             Body.Update(b, Room(), rng);
         }
         Assert.True(b.FatKg > 7.5 + 0.2, $"fat {b.FatKg:0.000} kg after three well-fed days");
@@ -330,7 +330,7 @@ public class SurvivalTests
         return -1;
     }
 
-    /// Body review B4 (decided 2026-11-21): about three days without water at rest.
+    /// Body review B4: about three days without water at rest.
     [Fact]
     public void Dehydration_KillsInAboutThreeDays_AtRest()
     {
@@ -378,7 +378,7 @@ public class SurvivalTests
         int minutes = MinutesToDeath(b, ctx, 2 * 1440, body => { if (crossed == null && body.CoreTempF < 95) crossed = minute; minute++; });
         Assert.True(minutes > 0, "lived two days naked in the cold");
         Assert.Equal("the cold", Body.CauseOfDeath(b).What);
-        // Naked in the Wind Gap's 2.5 the core falls past 74 before the heart stops (73.9): 72 is the floor.
+        // Naked in the Wind Gap's 2.5 the core falls past 74 before the heart stops: 72 is the floor.
         Assert.InRange(b.CoreTempF, 72, 86);
         Assert.InRange((minutes - crossed!.Value) / 60.0, 0.5, 8);
     }
@@ -474,8 +474,8 @@ public class SurvivalTests
         Assert.Equal(rested.BloodHealedPct, spent.BloodHealedPct, 12);
     }
 
-    /// #336: healing × (1 − 0.5 hungry)(1 − 0.5 thirsty). Thirst is full only at an empty store, which
-    /// heals nothing, so full thirst is read a millilitre above it.
+    /// Thirst is full only at an empty store, which heals nothing, so full thirst is read a millilitre
+    /// above it.
     [Fact]
     public void HungerAndThirst_EachHalveHealingAtFull_AndBothQuarterIt()
     {
@@ -508,7 +508,7 @@ public class SurvivalTests
     }
 
     /// #336: the hard stops are an empty water store, a core below 95 °F, and a body dying of either or of
-    /// starvation (an empty stomach with the reserves spent).
+    /// starvation.
     [Fact]
     public void NothingHeals_WithAnEmptyWaterStore_ACoreBelow95_OrStarving()
     {
@@ -868,7 +868,7 @@ public class SurvivalTests
         Assert.Equal(0.2 + 0.01 + 0.004 - drying, wet.Severity, 9);
     }
 
-    /// The floor (#435): below freezing with no fire, wet clothes still dry, slowly; a fire dries them far faster.
+    /// The floor: below freezing with no fire, wet clothes still dry, slowly; a fire dries them far faster.
     [Fact]
     public void WetClothes_BelowFreezing_DrySlowly_AndAFireDriesThemFaster()
     {
@@ -917,7 +917,7 @@ public class SurvivalTests
         Assert.Equal(2, b.Regions.Sum(r => r.Injuries.Count));
     }
 
-    /// No remedy clears Frostbite, so it keeps no floor (#348; decisions/2026-11-21-no-effect-needs-a-missing-treatment.md).
+    /// No remedy clears Frostbite, so by decisions/2026-11-21-no-effect-needs-a-missing-treatment.md it keeps no floor.
     [Fact]
     public void Effects_DecayAndClear()
     {
@@ -955,7 +955,7 @@ public class SurvivalTests
         Assert.False(Effects.Has(open, EffectKind.Bloody), "six hours and still bloody");
     }
 
-    /// Body review A6: a level set this minute reads as computed: at 96.9 °F, Shivering is (97 - 96.9)/5.
+    /// Body review A6: a level set this minute reads as computed.
     [Fact]
     public void ALevelSetThisMinute_ReadsAsTheStepComputedIt()
     {

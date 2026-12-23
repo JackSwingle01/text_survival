@@ -5,18 +5,17 @@ namespace Survival.Web;
 
 /// The whole boundary between a UI and the game: NewGame, Act, View, Save, Load. JSON in, JSON views
 /// out, bytes for saves; no Sim type crosses it, so the same calls can sit behind JSExport in a Web
-/// Worker (rebuild/Web/App) or behind HTTP on a server.
+/// Worker or behind HTTP on a server.
 ///
-/// The action vocabulary is the game's own: every view lists verbs (Verbs.At, and Combat's round
-/// actions in a fight) under ids, and the client posts an id back. The host keeps the exact activity
+/// The action vocabulary is the game's own: every view lists verbs under ids,
+/// and the client posts an id back. The host keeps the exact activity
 /// behind each id, for that view only: an id from an older view is refused, never guessed at.
 ///
 /// Time is paced by the client. Posting a verb sets it under way; posting {"advance":N} runs it for up to N
 /// more game minutes, so a long action comes back as many views and the clock is seen to move. Waiting,
 /// resting, sleeping, walking and making run in those chunks, because Sim continues each of them
-/// across steps (a crossing resumes; a project in the pack is picked up where it was left). Work (foraging,
-/// butchering, cooking) runs in those chunks too, held between them (Sim.Step with more), so it is one
-/// session however it is cut, and a stop ends it at the minute it was pressed (Sim.Finish).
+/// across steps. Work runs in those chunks too, held between them, so it is one session however it is cut,
+/// and a stop ends it at the minute it was pressed.
 public sealed class GameHost
 {
     World? _world;
@@ -31,7 +30,7 @@ public sealed class GameHost
     // Sim looks around on the first minute awake, which falls in whatever the player does next, so
     // the minute sleep ended is what tells that look's news is the morning's.
     long? _sleptUntil;
-    // The tile whose menu each view carries (ActDto.Look).
+    // The tile whose menu each view carries.
     TileId? _look;
 
     public const int MaxLog = 80;
@@ -151,6 +150,11 @@ public sealed class GameHost
             }
         }
         else throw new ArgumentException("An act names a verb, an advance, a wait, a stop or a look");
+        if (_underway is { Finished: true, SleptLightly: { } slept } over)
+        {
+            foreach (var line in Narration.Heard(W, [slept])) _log.Add(Words.Log(line));
+            over.SleptLightly = null;
+        }
         if (_underway is not { Finished: false } && BodyTakesOver() is { } asleep) _underway = asleep;
         return View();
     }
@@ -196,14 +200,16 @@ public sealed class GameHost
         public TileId From { get; } = from;
         public Direction? Dir { get; } = dir;
         public int Done { get; set; }
-        /// Work held in Sim between its chunks (Sim.Step with more): a stop must finish it.
+        /// Work held in Sim between its chunks: a stop must finish it.
         public bool Held { get; set; }
         /// Its work session, ended or held: what the forage screen draws its finds from.
         public WorkSession? Session { get; set; }
         public bool Finished { get; private set; }
-        /// How it ended (Sim's StepOutcome, or stopped by the client), once it has.
+        /// How it ended, once it has.
         public string? Outcome { get; private set; }
         public string? Reason { get; private set; }
+        /// The last chunk's, told once the whole sleep ends: Sim ends a sleep with each of the client's chunks.
+        public SleptLightly? SleptLightly { get; set; }
         /// How the fight ended, when a step of it ended one: said in place of Sim's bare "fight over".
         public string? EncounterEnding { get; set; }
         public void Finish(string outcome, string? reason)
@@ -214,8 +220,8 @@ public sealed class GameHost
         public void Finish(StepResult r) => Finish(r.Outcome.ToString().ToLowerInvariant(), EncounterEnding ?? r.Reason);
     }
 
-    /// minutes: how long to run it, one of the verb's durations, where it offers a choice. choice: which of its
-    /// variants (Verb.Variants), by index; the verb's own activity when none.
+    /// minutes: how long to run it, one of the verb's durations, where it offers a choice. choice: the index of one
+    /// of its variants; the verb's own activity when none.
     Underway UnderwayFor(Verb v, int? minutes, int? choice)
     {
         if (choice is int c)
@@ -234,10 +240,10 @@ public sealed class GameHost
         return underway;
     }
 
-    /// Dropped asleep from exhaustion (Body.IsAsleep), the player has nothing to choose until they wake:
-    /// the activity under way is the body's own sleep, run in the client's chunks like any other, and no stop
-    /// ends it (a stop ends it, and the next is the sleep again). Only while that sleep can run: a
-    /// fight holds a sleeper to its rounds, and its view offers them.
+    /// Dropped asleep from exhaustion, the player has nothing to choose until they wake:
+    /// the activity under way is the body's own sleep, run in the client's chunks like any other, and a stop only
+    /// brings the same sleep back. Only while that sleep can run: a fight holds a sleeper to its rounds,
+    /// and its view offers them.
     Underway? BodyTakesOver()
     {
         var p = W.Agent(AgentId.Player);
@@ -268,7 +274,7 @@ public sealed class GameHost
         underway.Held = more && Sim.WorkUnderWay(w, AgentId.Player) != null;
         Took(underway, r);
         // A chunk that ran all its minutes with no reason has only reached the client's chunk boundary;
-        // anything else (a stop with a reason: arrived, made, interrupted, refused) is its end.
+        // anything else is its end.
         if (r.Reason != null || r.MinutesElapsed < minutes || underway.Done >= (underway.Budget ?? Verbs.UntilDoneMinutes)) underway.Finish(r);
     }
 
@@ -277,7 +283,8 @@ public sealed class GameHost
         underway.Done += r.MinutesElapsed;
         foreach (var n in r.Events.OfType<Noticed>().Where(n => n.Who == AgentId.Player && Woke(underway, n)))
             _receipt = Morning(n.Receipt);
-        foreach (var line in Narration.Heard(W, r.Events))
+        underway.SleptLightly = r.Events.OfType<SleptLightly>().LastOrDefault(e => e.Who == AgentId.Player);
+        foreach (var line in Narration.Heard(W, r.Events).Where(l => l.Event is not SleptLightly))
         {
             _log.Add(Words.Log(line));
             if (underway.Activity is Fight) _encounterLog.Add(Words.Log(line));
