@@ -39,6 +39,18 @@ public class SaveTests
         Assert.Contains($"format {Save.Format}", e.Message);
     }
 
+    /// A mind writes no empty pack; one with only unfinished work in it is not empty.
+    [Fact]
+    public void APackHoldingOnlyUnfinishedWork_IsSaved()
+    {
+        var w = TestWorlds.New(17);
+        var pack = Items.Pack(w, AgentId.Player);
+        Items.TakeEverything(pack);
+        pack.Projects = [new MakeProject { Recipe = "stone_club" }];
+        var loaded = Items.Pack(TestWorlds.Load(Save.ToJson(w)), AgentId.Player);
+        Assert.Equal("stone_club", Assert.Single(loaded.Projects ?? []).Recipe);
+    }
+
     record ToyV1(int Minute, string Name);
     record ToyV2(int Minute, string Name, double SnowM);
     record ToyRenamed(int Minute, string Label);

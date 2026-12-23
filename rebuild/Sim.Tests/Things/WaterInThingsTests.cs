@@ -97,7 +97,7 @@ public class WaterInThingsTests
         Sim.Step(w, new Make(P, "shaved_tinder"), Verbs.UntilDoneMinutes);
         var shaved = Items.PiecesOf(pack, Resource.Tinder).ToList();
         Assert.Equal(before + 2, shaved.Count);
-        Assert.All(shaved, p => Assert.True(Wetness.TakesASpark(Wetness.WaterOf(p))));
+        Assert.All(shaved, p => Assert.False(Conditions.Blocked(Wetness.WaterOf(p), ItemUse.Spark)));
         Assert.Equal(0, Items.Count(pack, Resource.Stick));
     }
 

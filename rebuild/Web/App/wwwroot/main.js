@@ -1308,13 +1308,13 @@ function refusals(verbs) {
 }
 const condChips = (t) => t.conditions.map((c) => `<span class="cond">${esc(c.name)}</span>`).join('');
 
-/** A thing on the tile, as a fact: what it is and its conditions. The pile's lines are what lies in it, its takes less the
- *  verb; a forage ground's, how searched it is. What can be done with it is its dock button's. */
+/** A thing on the tile, as a fact: what it is and its conditions. The pile's lines are what lies in it: its takes less the
+ *  verb, then its unfinished work, which has no take; a forage ground's, how searched it is. What can be done with it is its dock button's. */
 function hereFeature(v, t) {
   const pile = t.kind === 'pile',
     forage = isForage(v, t);
   const lines = pile
-    ? t.menu.map((x) => x.label.replace(/^Take /, ''))
+    ? [...t.menu.map((x) => x.label.replace(/^Take /, '')), ...t.unfinished]
     : forage && v.forage.quality
       ? [`${cap(v.forage.quality)} ground`]
       : [];
@@ -2045,8 +2045,7 @@ function showReceipt(r) {
     <div class="span">${img('ui/clock')}${r.sinceMinute != null ? `${clock(minuteOfDay(r.sinceMinute))} to ${clock(minuteOfDay(r.minute))}` : clock(minuteOfDay(r.minute))}</div>${r.full ? '' : '<div class="span">What you can see for yourself</div>'}</header>
     <div class="lines">${lines || '<p class="note">Nothing changed.</p>'}</div>
     <footer><button class="act" data-act="continue">Continue <span class="key">Space</span></button></footer></div>`;
-  $('veil').hidden = false;
-  $('veil').dataset.kind = 'receipt';
+  setVeil('receipt');
 }
 /** New game over a run still going: a plate that asks first, so a stray tap cannot end the run. Keep playing
  *  leads; the button that ends the run wakes only after a moment, so the second tap of a double tap lands on nothing. */
@@ -2063,17 +2062,23 @@ async function confirmNew() {
         : 'This run ends here, and nothing of it is saved.'
     }</span><span></span></div></div>
     <footer><button class="act" data-act="continue">Keep playing</button><button class="act quiet" data-act="newsure" disabled>New game</button></footer></div>`;
-  $('veil').hidden = false;
-  $('veil').dataset.kind = 'confirm';
+  setVeil('confirm');
   setTimeout(() => {
     const b = $('veil').querySelector('[data-act="newsure"]');
     if (b) b.disabled = false;
   }, SURE_MS);
 }
+/** Puts the veil up as a kind, or takes it down with none. The veil itself stops only the pointer, so behind a run's
+ *  end, and the start screen a failed Continue leaves it for, the page is inert: no focus and no key press reaches it. */
+function setVeil(kind) {
+  const veil = $('veil');
+  veil.hidden = !kind;
+  veil.dataset.kind = kind;
+  for (const behind of [...$('app').children, $('firepop')])
+    if (behind !== veil) behind.inert = kind === 'end' || kind === 'start';
+}
 function closeVeil() {
-  if ($('veil').dataset.kind === 'end') return;
-  $('veil').hidden = true;
-  $('veil').dataset.kind = '';
+  if ($('veil').dataset.kind !== 'end') setVeil('');
 }
 
 /** A died view starts the death's clock the first time the page sees it: the page renders
@@ -2107,18 +2112,14 @@ function renderEnd() {
     veil = $('veil');
   if (v.outcome === 'surviving') {
     veil.classList.remove('dying', 'washed');
-    if (veil.dataset.kind === 'end') {
-      veil.hidden = true;
-      veil.dataset.kind = '';
-    }
+    if (veil.dataset.kind === 'end') setVeil('');
     return;
   }
   const died = v.outcome === 'died';
   if (died && !deathAt(dyingMsNow()).facts) {
     veil.innerHTML = '';
     veil.classList.add('dying');
-    veil.hidden = false;
-    veil.dataset.kind = 'end';
+    setVeil('end');
     return;
   }
   const asleep = died && !S.dying?.awake ? ' disabled' : '';
@@ -2147,8 +2148,7 @@ function renderEnd() {
   veil.innerHTML = `<div class="plate end ${v.outcome}" role="dialog"><header>${img(died ? 'body' : 'overlook', 'ico x2')}<h3>${died ? 'You died' : 'You crossed the pass'}</h3>
     ${body}
     <footer><button class="act" data-act="new"${asleep}>New game</button><button class="act quiet" data-act="resume"${asleep}>Continue from your last save</button></footer></div>`;
-  veil.hidden = false;
-  veil.dataset.kind = 'end';
+  setVeil('end');
 }
 
 /** A note in the narrative pane, in the page's own words: it never covers the map or the menus. */
@@ -2504,8 +2504,7 @@ async function loading(work) {
 async function loadBytes(bytes, note) {
   try {
     const v = await loading(() => client.load(bytes));
-    $('veil').hidden = true;
-    $('veil').dataset.kind = '';
+    setVeil('');
     S.strikes = [];
     S.notes = [];
     S.hurt = null;
@@ -2576,8 +2575,7 @@ async function newGame(seed) {
 }
 
 async function startNew(seed) {
-  $('veil').hidden = true;
-  $('veil').dataset.kind = '';
+  setVeil('');
   S.drawer = null;
   S.strikes = [];
   S.notes = [];
@@ -2682,8 +2680,7 @@ async function resume() {
       S.notes = [];
       S.hurt = null;
       apply(await loading(() => client.load(s.bytes)));
-      $('veil').hidden = true;
-      $('veil').dataset.kind = '';
+      setVeil('');
       gameReady();
       return;
     } catch (e) {
@@ -2744,8 +2741,7 @@ async function showStart(note = '') {
     ${advanced()}
     <footer>${s && !note ? '<button class="act" data-act="resume">Continue</button>' : ''}<button class="act ${s && !note ? 'quiet' : ''}" data-act="new">New game</button>
       ${note && s ? '<button class="act quiet" data-act="downloadsave">Download the save</button>' : ''}</footer></div>`;
-  $('veil').hidden = false;
-  $('veil').dataset.kind = 'start';
+  setVeil('start');
 }
 
 async function start() {

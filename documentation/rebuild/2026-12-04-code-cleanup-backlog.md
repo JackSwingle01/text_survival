@@ -1,4 +1,4 @@
-Last modified: 2026-12-08
+Last modified: 2026-12-23
 
 # Code cleanup backlog
 
@@ -12,7 +12,7 @@ a number, what a run does) is an issue for the queue, not a cleanup PR. Paths ar
 names a file and a member, never a line.
 
 - `Land/Shelter.cs` (`Shelters.CampOverhang`), `Core/World.cs` (bedding `BeddingKind.Camp`), `Things/Pools.cs`
-  (`Pools.Drawn`), `Land/Map.cs` (`Map.WindFactor`, `OverheadCover`, `Visibility`, `PlaceName`) - the camp's tile
+  (`Pools.Drawn`), `Land/Map.cs` (`Map.CampRow`, `PlaceName`) - the camp's tile
   (its Overhang, bedding, thin forage, wind, cover, visibility, name) is code, not content: it moves when the camp
   becomes a content site (below).
 - `Content/terrain.json` felling (`firewoodKg`), `discoveries.json` (`DryWoodStack`, `Deadfall`) - a piece of

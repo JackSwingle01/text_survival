@@ -521,7 +521,7 @@ public class TileSheetTests
     public void A_pile_is_its_weight_then_its_food_fuel_water_and_the_rest_each_with_its_goods()
     {
         var pile = new SortedDictionary<Resource, double> { [Resource.CookedMeat] = 0.5, [Resource.Berries] = 0.2, [Resource.BirchBranch] = 2, [Resource.Stone] = 1.5 };
-        var e = TileSheet.PileEntry(pile, visited: 90);
+        var e = TileSheet.PileEntry(pile, visited: 90, unfinished: []);
         Assert.Equal(new SheetFactDto("cache", "Pile", "4.2 kg", 90), e.Fact);
         double kcal = 0.5 * Items.Resources[Resource.CookedMeat].KcalPerKg + 0.2 * Items.Resources[Resource.Berries].KcalPerKg;
         Assert.Equal([("Food", $"{kcal.ToString("#,0", System.Globalization.CultureInfo.InvariantCulture)} kcal"), ("Fuel", "2 kg"), ("Water", "0 L"), ("Other", "1.5 kg")],
@@ -530,6 +530,26 @@ public class TileSheetTests
         Assert.Equal([Names.Title(Resource.CookedMeat), Names.Title(Resource.Berries)], e.Parts![0].Lines.Select(l => l.Label));
         Assert.Equal((Names.Title(Resource.Stone), "1.5 kg"), Assert.Single(e.Parts![3].Lines) is var stone ? (stone.Label, stone.Value) : default);
         Assert.Empty(e.Parts![2].Lines);
+    }
+
+    /// Standing on it, the player sees a half-made club on the pile, with other goods or without; from memory the sheet can't tell.
+    [Fact]
+    public void Unfinished_work_on_the_pile_underfoot_is_on_the_sheet()
+    {
+        var h = new GameHost();
+        h.NewGame(Seed);
+        var w = h.World;
+        var p = w.Agent(AgentId.Player);
+        foreach (var npc in w.Agents.Values.Where(a => a.Id != p.Id).Select(a => a.Id).ToList()) Agents.Remove(w, npc); // no one adds to the pile
+        var pile = Items.PileAt(w, p.Tile);
+        pile.Projects = [new MakeProject { Recipe = "stone_club" }];
+        Sim.Step(w, new Wait(AgentId.Player), 1);
+        SheetEntryDto OnTheSheet() => Group(Look(h, p.Tile), "Here").Entries.Single(e => e.Fact.Label == "Pile");
+        Assert.Equal(["Unfinished: stone club"], OnTheSheet().Lines.Select(l => l.Label));
+
+        Items.AddPiece(pile, Resource.Stone, 1);
+        Sim.Step(w, new Wait(AgentId.Player), 1);
+        Assert.Equal([Names.Title(Resource.Stone), "Unfinished: stone club"], OnTheSheet().Parts!.Single(x => x.Fact.Label == "Other").Lines.Select(l => l.Label));
     }
 
     /// Underfoot, the player's own camp pile on the sheet has its parts, as it is now.

@@ -273,6 +273,11 @@ public static class Making
     public static string Doing(Recipe r) => Verb(r) + "ing";
     public static string Label(Recipe r, string? target) => target == null ? r.Name : $"{r.Name} {Names.GearWords(target)}";
 
+    public static string UnfinishedLabel(MakeProject p) => $"unfinished: {Names.Lower(Label(Recipes.Get(p.Recipe), p.Target))}";
+
+    public static IReadOnlyList<string> UnfinishedOnPile(World world, TileId tile) =>
+        [.. (world.Tiles.GetValueOrDefault(tile)?.Pile?.Projects ?? []).Select(UnfinishedLabel)];
+
     public static IEnumerable<Gear> Held(Agent agent, Inventory pack) => pack.Gear.Concat(agent.Body.Worn);
 
     /// The most worn held piece of the kind, in the pack or worn, with condition to restore.
@@ -390,16 +395,10 @@ public static class Making
     /// The very pieces and amounts it would take, each dry enough to work.
     static Refusal? WetMaterial(Stores from, Recipe r, IReadOnlyList<Resource>? prefer)
     {
-        bool heart = r.Requires.Contains(Requirement.DryHeart);
-        if (!heart && !r.Requires.Contains(Requirement.DryMaterials)) return null;
-        double below = heart ? Wetness.Def.HeartDryBelowLevel : Wetness.Def.WorkedBelowLevel;
-        var wet = Draws(from, r, prefer)
-            .SelectMany(d => d.Pieces?.Select(Wetness.WaterOf) ?? [Wetness.WaterOf(d.Store, d.Resource)], (d, water) => (d.Resource, Wet: water.WetLevel, water.Stiff, water.FrozenLevel))
-            .FirstOrDefault(x => x.Stiff && !heart || x.Wet >= below);
-        if (wet.Stiff && !heart) return new($"the {Names.Of(wet.Resource)} is frozen stiff: thaw it", new MissingState(Lack.DryMaterial, ItemEffects.Freezing.StiffFromLevel, wet.FrozenLevel));
-        return wet.Wet > 0
-            ? new(heart ? $"the {Names.PieceWord(wet.Resource)} is wet to its heart: let it dry" : $"the {Names.Of(wet.Resource)} is too wet to work: let it dry", new MissingState(Lack.DryMaterial, below, wet.Wet))
-            : null;
+        ItemUse? wanted = r.Requires.Contains(Requirement.DryHeart) ? ItemUse.Heart : r.Requires.Contains(Requirement.DryMaterials) ? ItemUse.Handwork : null;
+        return wanted is not { } use ? null
+            : Draws(from, r, prefer).SelectMany(d => d.Pieces?.Select(Wetness.WaterOf) ?? [Wetness.WaterOf(d.Store, d.Resource)], (d, water) => Conditions.Refusal(d.Resource, water, use))
+                .FirstOrDefault(refused => refused != null);
     }
 
     /// Something carried takes what it needs off the pile into the pack: it must fit there.

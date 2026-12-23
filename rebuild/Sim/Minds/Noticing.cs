@@ -88,7 +88,7 @@ public sealed class Noticing
             SignKind.Carcass or SignKind.Bones or SignKind.Body =>
                 Math.Min(1, Math.Sqrt(RemainsKg(t) / PlainestRemainsKg)) * (sign.Kind == SignKind.Bones ? BonesFactor : 1) * Unburied(sign, RemainsHiddenM),
             SignKind.Pile or SignKind.FirePit or SignKind.Shelter or SignKind.Bedding => MadeFeatureFactor,
-            SignKind.Prints => sign.Prints is { } p ? Math.Min(MadeFeatureFactor, PrintsFactorPerDepth * p.Depth * p.FreshnessPct)
+            SignKind.Prints => sign.Prints is { } p ? Math.Min(MadeFeatureFactor, PrintsFactorPerDepth * p.Depth)
                 : throw new ArgumentException($"{t}: prints without their reading", nameof(sign)),
             SignKind.Trail => TroddenFactor * Tracks.TroddenAt(world, t.Tile, Map.Step(t.Tile, t.TrailDirection!.Value)) * Unburied(sign, GroundSignHiddenM),
             SignKind.Trodden => TroddenFactor * Tracks.TroddenAt(world, t.Tile) * Unburied(sign, GroundSignHiddenM),
