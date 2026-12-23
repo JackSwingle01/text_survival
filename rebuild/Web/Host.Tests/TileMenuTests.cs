@@ -50,8 +50,8 @@ public class TileMenuTests
         Assert.Equal(Assert.Single(Look(h, p.Tile).Actors).Icon, her.Icon);
     }
 
-    /// A pool carries the picture of what it is, since its kind says only that it is a pool; any other thing
-    /// carries none, and the page uses its kind's.
+    /// A pool carries the picture of what it is, since its kind says only that it is a pool; any other location feature
+    /// that is no one carries none, and the page uses its kind's.
     [Fact]
     public void A_pool_carries_the_icon_of_what_it_is()
     {
@@ -65,7 +65,8 @@ public class TileMenuTests
 
         Items.AddPiece(Items.PileAt(w, p.Tile), Resource.Stone, 0.3);
         v = JsonSerializer.Deserialize(h.View(), HostJson.Default.ViewDto)!;
-        Assert.Null(Assert.Single(v.LocationFeatures, t => t.Kind == "pile").Icon);
+        Assert.Single(v.LocationFeatures, t => t.Kind == "pile");
+        Assert.All(v.LocationFeatures, t => Assert.Equal(t.Kind is "agent" or "pool", t.Icon != null));
     }
 
     /// Water that is drawn is a water drop, and a stock of anything else is not.

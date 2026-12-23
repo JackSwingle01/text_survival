@@ -111,7 +111,7 @@ static class Words
                 ResourceCategory.Material => "ui/materials",
             };
 
-    /// A pool's icon where the page names one: the Here row, its dock button and the tile's sheet.
+    /// A pool's icon, by what it is: its LocationFeatureKind says only that it is a pool.
     public static string PoolIcon(PoolDef def) => def switch
     {
         ForagePool => "ui/foraging",

@@ -1,6 +1,6 @@
 // The location features on the player's tile, read off the view: which is which, and each one's row in the Here drawer.
 
-import { cap, esc, img, px, smalls } from './util.js';
+import { cap, esc, img, MARK_ICON, px, smalls } from './util.js';
 
 export const fireFeature = (v) => v.locationFeatures.find((t) => t.kind === 'fire');
 /** A fire that is burning or has embers to feed: it is tended, not started. */
@@ -20,26 +20,19 @@ export const isForage = (v, t) => v.forage && t.menu.some((x) => x.id === v.fora
 /** A location feature as a menu drawer holds on to it: its place in the list shifts as things come and go. */
 export const featureKey = (t) => `${t.kind}|${t.name}`;
 
-/** A location feature's icon by its LocationFeatureKind, for the kinds whose picture the host does not send. */
+/** A location feature's icon by its LocationFeatureKind, for the kinds whose picture the host does not send: the map's
+ *  mark, with its own for a kind the map marks another way or not at all. */
 const FEATURE_ICON = {
-  body: 'body',
-  carcass: 'carcass',
+  ...MARK_ICON,
   pile: 'ui/materials',
   fire: 'fire',
-  shelter: 'shelter',
   track: 'ui/tracks',
   trodden: 'ui/tracks',
-  rack: 'curing',
-  cache: 'cache',
-  bedding: 'bed',
-  snare: 'trap',
-  grave: 'ui/burial',
 };
-/** A location feature's icon, the same on its dock button, its row in Here and its drawer. */
 export const featureIcon = (t) => t.icon ?? FEATURE_ICON[t.kind];
 export const featureName = (v, t) => (t.kind === 'pile' ? 'Items' : isForage(v, t) ? 'Forage' : cap(t.name));
 
-/** The camp button's menu: the camp's on its own tile, elsewhere named and drawn as the first thing in it. */
+/** The camp button's menu: the camp's on its own tile, elsewhere named and drawn as the first location feature in it. */
 export function campMenu(v) {
   const features = v.locationFeatures.filter((t) => CAMP_KINDS.has(t.kind) && t.menu.length);
   const lead = v.place.camp ? null : features[0];

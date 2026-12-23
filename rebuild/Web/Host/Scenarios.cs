@@ -40,6 +40,15 @@ public static class Scenarios
         w.Minute = WinterMinute;
     }
 
+    /// The nearest open tile east or west of this one.
+    static TileId OpenBeside(World w, TileId c, string scenario)
+    {
+        var m = Map.Of(w);
+        return Enumerable.Range(1, 4).SelectMany(r => new TileId[] { new(c.X + r, c.Y), new(c.X - r, c.Y) })
+            .Cast<TileId?>().FirstOrDefault(t => m.InBounds(t!.Value) && m.TerrainAt(t.Value).IsPassable())
+            ?? throw new InvalidOperationException($"The {scenario} scenario needs open ground beside camp; seed {w.Seed} has none");
+    }
+
     public static string Apply(GameHost host, string name)
     {
         var w = host.World;
@@ -398,10 +407,7 @@ public static class Scenarios
             // kill, on an open tile beside camp, the wolves gone again and the player stood on it.
             case "found":
                 {
-                    var m = Map.Of(w);
-                    var tile = Enumerable.Range(1, 4).SelectMany(r => new TileId[] { new(p.Tile.X + r, p.Tile.Y), new(p.Tile.X - r, p.Tile.Y) })
-                        .Cast<TileId?>().FirstOrDefault(t => m.InBounds(t!.Value) && m.TerrainAt(t.Value).IsPassable())
-                        ?? throw new InvalidOperationException($"The found scenario needs open ground beside camp; seed {w.Seed} has none");
+                    var tile = OpenBeside(w, p.Tile, name);
                     var wolves = Agents.SpawnGroup(w, Species.Wolf, tile, 2);
                     for (int draw = 0; ; draw++)
                     {
@@ -433,10 +439,7 @@ public static class Scenarios
             case "rack":
             case "cache":
                 {
-                    var m = Map.Of(w);
-                    var tile = Enumerable.Range(1, 4).SelectMany(r => new TileId[] { new(p.Tile.X + r, p.Tile.Y), new(p.Tile.X - r, p.Tile.Y) })
-                        .Cast<TileId?>().FirstOrDefault(t => m.InBounds(t!.Value) && m.TerrainAt(t.Value).IsPassable())
-                        ?? throw new InvalidOperationException($"The {name} scenario needs open ground beside camp; seed {w.Seed} has none");
+                    var tile = OpenBeside(w, p.Tile, name);
                     if (name == "rack")
                     {
                         w.Racks[new RackId(w.NextRackId++)] = new RackState { Tile = tile };

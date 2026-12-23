@@ -19,3 +19,6 @@ Revised: no scenario stood the player by a rack or a cache off camp → two scen
 Revised: with pools drawn by the host, the page's `ui/inspect` fallback only hid a kind with no icon, and a grave had none → the fallback goes, a grave takes the map's burial icon, and a node test reads `LocationFeatureKind` and holds that each kind has one.
 Follow-up: a one-press button for a stock shows the forage leaf, its verb's kind, where the stock's Here row shows the magnifying glass, as the "Break up the pine" button beside "Massive fallen pine" does. The ticket covers only buttons that open a menu.
 Follow-up: the pile's icon on the map is `loot`, where Here and the dock show `ui/materials`.
+Revised (review): `FEATURE_ICON` copied eight of the map's mark icons, which is how the snare drifted → it is built from `MARK_ICON`, with its own only for a pile, a fire and tracks.
+Revised (review): the old tile sheet drew every found stock, a spring too, by the magnifying glass → `PoolIcon` draws a stock of water as the water drop there as well as in Here.
+Revised (review): the rewritten `TileMenuTests` line held only that a pile carries no icon → it holds again that no kind but a person, an animal or a pool does.
