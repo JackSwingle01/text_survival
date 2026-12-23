@@ -1308,13 +1308,13 @@ function refusals(verbs) {
 }
 const condChips = (t) => t.conditions.map((c) => `<span class="cond">${esc(c.name)}</span>`).join('');
 
-/** A thing on the tile, as a fact: what it is and its conditions. The pile's lines are what lies in it, its takes less the
- *  verb; a forage ground's, how searched it is. What can be done with it is its dock button's. */
+/** A thing on the tile, as a fact: what it is and its conditions. The pile's lines are what lies in it: its takes less the
+ *  verb, then its unfinished work, which has no take; a forage ground's, how searched it is. What can be done with it is its dock button's. */
 function hereFeature(v, t) {
   const pile = t.kind === 'pile',
     forage = isForage(v, t);
   const lines = pile
-    ? t.menu.map((x) => x.label.replace(/^Take /, ''))
+    ? [...t.menu.map((x) => x.label.replace(/^Take /, '')), ...t.unfinished]
     : forage && v.forage.quality
       ? [`${cap(v.forage.quality)} ground`]
       : [];

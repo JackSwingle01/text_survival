@@ -40,7 +40,7 @@ public static class Save
             {
                 nameof(Mind.Steps) or nameof(Mind.Route) or nameof(Mind.FailedSources) or nameof(Mind.Skills)
                     => (_, value) => value is System.Collections.ICollection { Count: > 0 },
-                nameof(Mind.Pack) => (_, value) => value is Inventory pack && (!Items.IsEmpty(pack) || pack.Projects != null),
+                nameof(Mind.Pack) => (_, value) => value is Inventory pack && !Items.IsEmpty(pack),
                 nameof(Mind.FledMinute) or nameof(Mind.LastEncounterMinute) => (_, value) => value is long minute && minute != Mind.Never,
                 _ => p.ShouldSerialize,
             };

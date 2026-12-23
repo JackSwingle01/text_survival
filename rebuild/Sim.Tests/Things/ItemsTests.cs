@@ -239,6 +239,32 @@ public class ItemsTests
         Assert.Contains(axe, pack.Gear);
     }
 
+    /// Taking the last stick off a pile leaves the half-made club that lay beside it.
+    [Fact]
+    public void APile_HoldingOnlyUnfinishedWork_IsKept()
+    {
+        var w = New();
+        var me = w.Agent(P);
+        var pile = Items.PileAt(w, me.Tile);
+        Items.AddPiece(pile, Resource.BirchBranch, 1);
+        pile.Projects = [new MakeProject { Recipe = "stone_club" }];
+        Items.TakeFrom(w, P, null, Resource.BirchBranch, 1, [], Items.Pack(w, P));
+        Assert.Equal(0, Items.Have(pile, Resource.BirchBranch));
+        Assert.Equal("stone_club", Assert.Single(w.Tiles.GetValueOrDefault(me.Tile)?.Pile?.Projects ?? []).Recipe);
+    }
+
+    /// The words hold for a thing being made, a recipe named as a verb, and a repair alike.
+    [Fact]
+    public void Describe_NamesUnfinishedWork_AfterWhatElseIsThere()
+    {
+        var pile = new Inventory
+        {
+            Projects = [new() { Recipe = "stone_club" }, new() { Recipe = "scrape_hide" }, new() { Recipe = "sharpen", Target = "flint_knife" }],
+        };
+        pile.Gear.Add(Items.Make("bone_needle"));
+        Assert.Equal("Bone Needle, unfinished: stone club, unfinished: scrape a hide, unfinished: sharpen flint knife", Items.Describe(pile));
+    }
+
     [Fact]
     public void AnAnimal_CarriesNothing_AndCannotWork()
     {
