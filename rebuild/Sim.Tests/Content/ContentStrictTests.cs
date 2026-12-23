@@ -31,7 +31,7 @@ public class ContentStrictTests
     // ---- 1. an enum value inside a row is one of its names, exactly ----
 
     [Theory]
-    // Comma lists: the stock reader ORs them together ("Prey, Predator" was Predator; "Pine, Oak" was RawFish).
+    // Comma lists: the stock reader ORs them together.
     [InlineData("species.json", "\"role\": \"Predator\"", "\"role\": \"Prey, Predator\"", "no Role 'Prey, Predator'")]
     [InlineData("species.json", "\"grazes\": [ \"grass\" ]", "\"grazes\": [ \"Pine, Oak\" ]", "no fodder 'Pine, Oak'")]
     [InlineData("species.json", "\"grazes\": [ \"BirchPolypore\"", "\"grazes\": [ \"SphagnumMoss, Usnea\"", "no fodder 'SphagnumMoss, Usnea'")]
@@ -52,7 +52,7 @@ public class ContentStrictTests
     public void Loader_RefusesAnEnumValue_NotSpelledAsItsName(string file, string from, string to, string named) =>
         Assert.Contains(named, BrokenIn(file, from, to));
 
-    // ---- 1b. every resource is discrete or continuous, and every table counts it that way (#142) ----
+    // ---- 1b. every resource is discrete or continuous, and every table counts it that way ----
 
     [Theory]
     [InlineData("items.json", "\"Stone\": { \"category\": \"Material\", \"form\": \"Discrete\", \"pieceKg\": [0.08, 1.5] }", "\"Stone\": { \"category\": \"Material\" }", "Stone is neither discrete nor continuous")]
@@ -78,7 +78,7 @@ public class ContentStrictTests
         Assert.Contains(named, BrokenIn(file, from, to));
 
     /// Waste and saving on a discrete input are whole pieces, no more than the recipe takes; on a continuous one, a
-    /// share (#289). The refusal names the recipe and the outcome.
+    /// share. The refusal names the recipe and the outcome.
     [Theory]
     [InlineData("\"fail:waste_material:HideStrip:1=.05\"", "\"fail:waste_material:HideStrip:0.5=.05\"", "hide_belt", "fail:waste_material:HideStrip:0.5=0.05", "HideStrip is whole pieces")]
     [InlineData("\"fail:waste_material:HideStrip:1=.05\"", "\"fail:waste_material:HideStrip:3=.05\"", "hide_belt", "fail:waste_material:HideStrip:3=0.05", "3 pieces of HideStrip, above the 2 it takes")]
@@ -94,7 +94,7 @@ public class ContentStrictTests
         Assert.Contains($"recipes.json {recipe}: {outcome}: {named}", message);
     }
 
-    // ---- 1c. a repair works on pieces that wear, each kind by one recipe, none a tool of its own repair (#148) ----
+    // ---- 1c. a repair works on pieces that wear, each kind by one recipe, none a tool of its own repair ----
 
     [Theory]
     [InlineData("\"repairs\": [\"crude_edge\", \"worn_knife\"", "\"repairs\": [\"ground_stone_axe\", \"worn_knife\"", "ground_stone_axe never wears")]
@@ -106,7 +106,7 @@ public class ContentStrictTests
     public void Loader_RefusesARepair_ThatCannotWork(string from, string to, string named) =>
         Assert.Contains(named, BrokenIn("recipes.json", from, to));
 
-    // ---- 1c. a recipe worked by a station rolls nothing, takes one piece and names what drives it (#184) ----
+    // ---- 1c. a recipe worked by a station rolls nothing, takes one piece and names what drives it ----
 
     [Theory]
     [InlineData("recipes.json", "\"inputs\": [ { \"of\": \"RawMeat\", \"count\": 1 } ], \"tools\": [], \"requires\": [], \"minutes\": 15", "\"inputs\": [ { \"of\": \"RawMeat\", \"count\": 1 } ], \"tools\": [\"Cutting\"], \"requires\": [], \"minutes\": 15", "uses no tools")]
@@ -124,7 +124,7 @@ public class ContentStrictTests
     public void Loader_RefusesAStationRecipe_ThatIsNotOnePieceRolledNothing_AndAPitWithNoRoom(string file, string from, string to, string named) =>
         Assert.Contains(named, BrokenIn(file, from, to));
 
-    // ---- 1d. the rack: an amount up to a cap goes on, and a rack is built (#187) ----
+    // ---- 1d. the rack: an amount up to a cap goes on, and a rack is built ----
 
     [Theory]
     [InlineData("\"result\": { \"resource\": \"DriedBerries\", \"count\": 7, \"sharePct\": 0.3 }", "\"result\": { \"resource\": \"DriedBerries\", \"g\": 150 }", "as a sharePct (0-1] of its input")]
@@ -146,7 +146,7 @@ public class ContentStrictTests
     // A fall with no target or kind of hit would land on a random part as blunt.
     [InlineData("accidents.json", "{ \"target\": \"Chest\", \"type\": \"Blunt\", \"amount\": 0.10 }", "{ \"amount\": 0.10 }", "target")]
     [InlineData("accidents.json", "{ \"target\": \"Chest\", \"type\": \"Blunt\", \"amount\": 0.10 }", "{ \"target\": \"Chest\", \"amount\": 0.10 }", "type")]
-    // A species with no nose or no scent of its own would smell nothing, or never be smelled (spec "Scent").
+    // A species with no nose or no scent of its own would smell nothing, or never be smelled.
     [InlineData("species.json", "\"smellFactor\": 2.5, \"baseScent\": 1.2, ", "\"baseScent\": 1.2, ", "smellFactor")]
     [InlineData("species.json", "\"smellFactor\": 2.5, \"baseScent\": 1.2, ", "\"smellFactor\": 2.5, ", "baseScent")]
     public void Loader_RefusesAStructRow_MissingAField(string file, string from, string to, string named) =>
@@ -164,7 +164,7 @@ public class ContentStrictTests
     [InlineData("effects.json", "\"Fever\": { \"severityPerHour\": 0, \"treatmentAboveSeverity\": null, ", "\"Fever\": { \"severityPerHour\": 0, ", "treatmentAboveSeverity")]
     [InlineData("items.json", "\"Water\": { \"category\": \"Water\", \"hydrationMlPerKg\": 1000, \"waterPct\": 1, \"form\": \"Continuous\" }", "\"Water\": { \"category\": \"Water\", \"form\": \"Continuous\" }", "water Water needs its hydrationMlPerKg")]
     [InlineData("items.json", "\"maxDurability\": 3, ", "", "maxDurability")]
-    // An axe that left its speed out would chop at some unstated rate (#145).
+    // An axe that left its speed out would chop at some unstated rate.
     [InlineData("items.json", "\"tool\": \"Axe\", \"chopFactor\": 1.5, ", "\"tool\": \"Axe\", ", "flint_axe: axes, and only axes, state their chopFactor")]
     [InlineData("items.json", "\"tool\": \"Knife\", \"weapon\": { \"damage\": 3.89", "\"tool\": \"Knife\", \"chopFactor\": 1, \"weapon\": { \"damage\": 3.89", "obsidian_knife: axes, and only axes, state their chopFactor")]
     [InlineData("items.json", "\"chopFactor\": 1.5", "\"chopFactor\": 0", "flint_axe: chopFactor 0 (above 0)")]
@@ -213,14 +213,14 @@ public class ContentStrictTests
     public void Loader_RefusesAValueOutOfRange_OrRowsThatDisagree(string file, string from, string to, string named) =>
         Assert.Contains(named, BrokenIn(file, from, to));
 
-    // ---- 2b. three diets, each with its foods; every herbivore with its grazing list (#122) ----
+    // ---- 2b. three diets, each with its foods; every herbivore with its grazing list ----
 
     [Theory]
     [InlineData("\"diet\": \"Herbivore\", \"grazes\": [ \"grass\" ],", "\"diet\": \"Herbivore\",", "species.json Bison: a herbivore needs a grazing list")]
     [InlineData("\"grazes\": [ \"grass\" ]", "\"grazes\": []", "species.json Bison: a herbivore needs a grazing list")]
     [InlineData("\"grazes\": [ \"grass\" ]", "\"grazes\": [ \"grass\", \"Berries\" ]", "species.json Bison: a grazing list names pasture fields or forage items, not both")]
     [InlineData("\"grazeKcalPerMinute\": 35", "\"grazeKcalPerMinute\": 0", "species.json Bison: a grazing list needs grazeKcalPerMinute above 0")]
-    // No meat-eater lives on an abstract rate: small game is hunted (#697).
+    // No meat-eater lives on an abstract rate: small game is hunted.
     [InlineData("\"grazeKcalPerMinute\": 0, \"strikeBackResolve\": -0.2, \"chaseLimitSeconds\": 240", "\"grazeKcalPerMinute\": 15, \"strikeBackResolve\": -0.2, \"chaseLimitSeconds\": 240", "species.json Wolf: a grazing list needs grazeKcalPerMinute above 0, and a rate needs a list")]
     [InlineData("\"diet\": \"Herbivore\"", "\"diet\": \"Browser\"", "no Diet 'Browser'")]
     [InlineData(",\n  \"Herbivore\": []", "", "species.json diets: no row for Herbivore")]
@@ -230,7 +230,7 @@ public class ContentStrictTests
     public void Loader_RefusesAHerbivoreWithNoGrazingList_OrADietWithNoFoodList(string from, string to, string named) =>
         Assert.Contains(named, BrokenIn("species.json", from, to));
 
-    // ---- 2c. abilities and caches (#125) ----
+    // ---- 2c. abilities and caches ----
 
     [Theory]
     [InlineData("species.json", "\"abilities\": [ \"Digs\" ]", "\"abilities\": [ \"Swims\" ]", "no Ability 'Swims'")]

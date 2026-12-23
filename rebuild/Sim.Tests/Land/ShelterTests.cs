@@ -612,10 +612,10 @@ public class ShelterTests
         w.Agent(P).Body.CoreTempF = 98.6;
         var r = Sim.Step(w, new Make(P, "snow_shelter"), 200);
         // The cold has reached the hands, and dexterity slows building.
-        // The wind cools the hands: the build is done in 69 minutes, before the fingers in thin handwraps frostbite.
+        // The hands go numb in thin handwraps as they dig, two minutes' worth.
         var body = w.Agent(P).Body;
         Assert.True(Body.Share(body, Species.Human, Faculty.Dexterity) < 1);
-        Assert.Equal((Shelters.BuiltReason, 69), (r.Stop, r.MinutesElapsed));
+        Assert.Equal((Shelters.BuiltReason, 71), (r.Stop, r.MinutesElapsed));
         Assert.Equal(ShelterKind.SnowShelter, Shelters.At(w, tile)!.Kind);
     }
 

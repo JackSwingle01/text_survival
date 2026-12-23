@@ -1,19 +1,19 @@
 namespace Survival;
 
-/// How far a tile's small game has been taken down (0 untouched, 1 none left) as of Minute; it regrows from there (SmallGame).
+/// How far a tile's small game has been taken down as of Minute; it regrows from there.
 public readonly record struct SmallGameStock(double TakenLevel, long Minute);
 
-/// A tile's small game as a person last hunted it: its density times the stock left, read on forage's tiers (Pools.QualityWord).
+/// A tile's small game as a person last hunted it: its density times the stock left, read on forage's tiers.
 public readonly record struct SmallGameSeen(double Density, long Minute);
 
-/// Small game (GLOSSARY): ambient prey read from the ground's density and mix, drawn down by every taker; a carcass once taken.
+/// Small game: ambient prey read from the ground's density and mix, drawn down by every taker; a carcass once taken.
 public static class SmallGame
 {
     public readonly record struct Forecast(double CatchPct, double Kcal, double ButcherMinutes);
 
     public const string NoneHere = "no small game here";
 
-    // D: the animals a tile of density 1 holds (each taken lowers the stock by its share); a throw from close at what
+    // D: the animals a tile of density 1 holds; a throw from close at what
     // breaks cover; a hand's snatch; the spread of a tile's draw around its density; a pounce at quarry its match.
     const double AnimalsAtDensityOne = 30, ThrowDistanceM = 3, EmptyHandedHitPct = 0.02, DensitySpreadPct = 0.3, PounceHitPct = 0.2;
     /// April 1 to August 31: the stock regrows only in the breeding season, at forage's rate.
@@ -31,7 +31,7 @@ public static class SmallGame
         {
             Refuse = Refusal,
             Minute = Minute,
-            Holds = Hold.Walking,
+            Holds = Hold.Hunting,
             Chunking = Chunking.InChunks,
             Page = _ => "huntsmallgame",
             Offer = (world, agent, _, v) => v with
@@ -42,7 +42,7 @@ public static class SmallGame
         },
     ];
 
-    /// The tile's small game: the ground's (BaseAt), richer by each small-game hotspot hidden there, found or not.
+    /// The tile's small game: the ground's, richer by each small-game hotspot hidden there, found or not.
     public static SmallGameMix? GroundAt(World world, TileId tile)
     {
         if (!world.SmallGameCache.TryGetValue(tile, out var known)) world.SmallGameCache[tile] = known = BaseAt(world.Seed, Map.Of(world), tile);
@@ -79,7 +79,7 @@ public static class SmallGame
         state.SmallGame = new SmallGameStock(level, world.Minute);
     }
 
-    /// Drops a stock grown back to full, so the save holds only what differs (Tracks.Sweep, hourly).
+    /// Drops a stock grown back to full, so the save holds only what differs.
     internal static void DropRegrown(World world, TileState tile)
     {
         if (tile.SmallGame is { } s && Regrown(s, world.Minute) <= 0) tile.SmallGame = null;
@@ -116,7 +116,7 @@ public static class SmallGame
         place.SmallGame = new SmallGameSeen(ground.Density * StockPct(world, hunter.Tile), world.Minute);
     }
 
-    /// Each kind's hazard a minute of being taken: encounters with it, times the taker's chance at it (a hunter's hit, a snare's take).
+    /// Each kind's hazard a minute of being taken: encounters with it, times the taker's chance at it.
     internal static (Species Species, double PerMinute)[] Rates(World world, SmallGameMix ground, double stockPct, long minute, Func<Species, double> takePct)
     {
         double weights = 0;
@@ -130,7 +130,7 @@ public static class SmallGame
         return rates;
     }
 
-    /// A minute's roll: a kind drawn by its rate (never one at 0) is taken, its whole carcass left and the stock lowered.
+    /// A minute's roll: a kind with any rate, drawn by it, is taken, its whole carcass left and the stock lowered.
     internal static Carcass? Roll(World world, TileId tile, SmallGameMix ground, (Species Species, double PerMinute)[] rates, Rng rng, Cause cause)
     {
         double sum = rates.Sum(r => r.PerMinute);
@@ -152,7 +152,7 @@ public static class SmallGame
     static double HunterPct(Agent hunter, AbilityContext seeing) =>
         Math.Min(1, Body.Perception(hunter.Body, seeing)) * Body.Share(hunter.Body, hunter.Species, Faculty.Speed);
 
-    /// The best of its pounce, a hand's snatch, and a throw carried (the thrown-weapon rule, its size term unclamped).
+    /// The best of its pounce, a hand's snatch, and a throw carried.
     public static double HitPct(Agent hunter, Species quarry)
     {
         double kg = SpeciesTable.Of(quarry).WeightKg;
@@ -164,7 +164,7 @@ public static class SmallGame
         return best;
     }
 
-    /// Its speed against the quarry's, times their sizes (Combat.TargetSizeFactor); quarry heavier than it is held down too (mass ratio squared, D).
+    /// Its speed against the quarry's, times their sizes; D: quarry heavier than it is held down too.
     static double PouncePct(Agent hunter, Species quarry)
     {
         var q = SpeciesTable.Of(quarry);
