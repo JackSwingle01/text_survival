@@ -1,4 +1,4 @@
-Last modified: 2026-12-22
+Last modified: 2026-12-23
 
 # Calm animals and things step five minutes at once
 
@@ -8,7 +8,8 @@ every five minutes, on the world's clock, so every way of stepping the world sti
 - **A calm animal** (`Fauna.Stride`): whole, unafraid, winded by nothing, wanting for nothing that harms it, and sleeping, resting,
   standing or grazing. It lives up to five minutes of its body and its bite at once and then counts them down. It still looks about
   on every glance and is still stirred by a threat, and hurt, afraid, walking, hunting or feeding on a kill it goes minute by minute.
-  A stride cut short is not lived again (`BodyState.WoundsLivedThroughMinute`).
+  A stride cut short is not lived again
+  (`BodyState.StrideLivedThroughMinute`), except for wounds, which a stride never lives: an animal hurt mid-stride bleeds at once.
 - **Every stack and carcass** (`ItemEffects.StepMinutes`): wetting, drying, freezing and rotting.
 
 An animal also settles to what it does for longer: a bite is chosen for five minutes and not one, grazing for up to an hour and

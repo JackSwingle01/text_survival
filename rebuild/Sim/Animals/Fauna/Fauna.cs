@@ -112,6 +112,11 @@ public static partial class Fauna
     internal static int Stride(World world, Agent animal, Doing d) =>
         d.Activity is Sleep or Rest or Wait or Eat { From.Kind: LocationFeatureKind.Pool } && IsCalm(animal) ? Math.Clamp(d.MinutesLeft, 1, StrideMinutes - (int)((world.Minute - 1) % StrideMinutes)) : 1;
 
+    internal static int Unstridden(World world, BodyState body, int minutes) => MinutesSince(world, body.StrideLivedThroughMinute, minutes);
+
+    static int MinutesSince(World world, long livedThroughMinute, int minutes) =>
+        (int)Math.Clamp(world.Minute + minutes - 1 - livedThroughMinute, 0, minutes);
+
     /// Asleep while it sleeps. In a fight the dead stay listed for the aftermath, because units name members by index.
     public static StopReason? Tick(World world, Agent animal, List<WorldEvent> events, Activity? doing = null, int minutes = 1)
     {
@@ -120,13 +125,11 @@ public static partial class Fauna
         bool anyDied = false, anyHurt = false;
         foreach (var body in animal.Members)
         {
-            // Less what it lived in a fight's rounds, or in a stride cut short.
-            long through = world.Minute + minutes - 1;
-            int due = (int)Math.Min(minutes, through - body.WoundsLivedThroughMinute);
-            if (due <= 0) continue;
-            body.WoundsLivedThroughMinute = through;
+            if (world.Minute + minutes - 1 <= body.WoundsLivedThroughMinute) continue;
+            int due = MinutesSince(world, Math.Max(body.WoundsLivedThroughMinute, body.StrideLivedThroughMinute), minutes);
+            body.WoundsLivedThroughMinute = Math.Max(body.WoundsLivedThroughMinute, world.Minute);
             if (body.Effects.Count > 0 || body.SprintSpentLevel > 0 || Bleeding.IsBleeding(body)) Body.TickWounds(body, world.Rng("body", animal.Id));
-            if (Body.IsAlive(body)) Live(world, animal, body, doing is Sleep, due);
+            if (due > 0 && Body.IsAlive(body)) Live(world, animal, body, doing is Sleep, due);
             // Dead of thirst its brain is gone, not mending: dead whether or not it reads as hurt.
             if (!Body.IsAlive(body)) anyDied = true;
             else

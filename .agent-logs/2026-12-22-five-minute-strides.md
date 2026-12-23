@@ -11,3 +11,4 @@ body now keeps how far it has lived, and strides end on the clock's five minutes
 Revised: turning tiered JIT off halves the first two days (10 s to 4 s on day 1) but costs about 8% of every later day, and the fast
 suite takes the same time either way with PGO off. Left as it is. GC settings made no difference.
 Tests changed: nine expected a one-minute step (rest, burn, spoiling handed over, a rack's drying forecast, a hare's grazing) or read the sky by member name.
+Revised (review): one mark held both a stride and its wounds, so an animal hurt mid-stride stopped bleeding for up to 4 minutes, and its bite and company had no mark at all → `StrideLivedThroughMinute` marks what a stride lived, and wounds run on their own mark.

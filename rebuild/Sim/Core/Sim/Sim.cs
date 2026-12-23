@@ -266,6 +266,8 @@ public static class Sim
             // Its last member fell in a fight whose aftermath has not taken the dead yet: nobody walks or eats.
             if (interrupt == null && !IsAlive(agent)) interrupt = StopReason.Died;
             if (interrupt == null) interrupt = d.Def.LivesMinute(world, agent, d, events);
+            // Last, since its needs, company and bite each live only what no stride has.
+            if (stride > 1 && IsAlive(agent)) agent.Body.StrideLivedThroughMinute = world.Minute + stride - 1;
         }
         else
         {
@@ -314,7 +316,7 @@ public static class Sim
         if (!LivesTheFullBody(agent.Species))
         {
             var stopped = Fauna.Tick(world, agent, events, activity, minutes);
-            Company.Live(world, agent, minutes);
+            if (agent.Members is [var body]) Company.Live(world, agent, Fauna.Unstridden(world, body, minutes));
             return stopped;
         }
         int feltBefore = Deprivations.Felt(agent.Body);

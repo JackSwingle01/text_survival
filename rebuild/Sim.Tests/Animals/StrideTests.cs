@@ -56,6 +56,40 @@ public class StrideTests
         Assert.Equal(2 * Fauna.StrideMinutes * perMinute, before - caribou.Body.HydrationMl, 0.01 * perMinute);
     }
 
+    /// A stride lives its bite and its company with its body: frightened out of one, it has none of them again in the same minutes.
+    [Fact]
+    public void AStrideCutShort_BitesAndKeepsCompanyOnce()
+    {
+        var (w, caribou) = Resting();
+        TestKit.SetHunger(caribou, 0.5);
+        caribou.Body.CompanyPct = 0.5;
+        caribou.Doing = new Doing { Plain = TestKit.Grazing(caribou.Id, caribou.Tile), MinutesLeft = 30 };
+        double hungry = caribou.Body.CaloriesKcal;
+        Sim.Advance(w, 1);
+        var (fed, company) = (caribou.Body.CaloriesKcal, caribou.Body.CompanyPct);
+        Assert.True(fed > hungry && company < 0.5);
+        caribou.Mind.Fear = 1;
+        Sim.Advance(w, Fauna.StrideMinutes - 1);
+        Assert.IsType<Eat>(caribou.Doing?.Activity);
+        Assert.Equal((fed, company), (caribou.Body.CaloriesKcal, caribou.Body.CompanyPct));
+        Sim.Advance(w, 1);
+        Assert.True(caribou.Body.CaloriesKcal > fed && caribou.Body.CompanyPct < company);
+    }
+
+    /// A stride lives no wounds, so what is dealt in the middle of one runs from the next minute, while its water is not lost twice.
+    [Fact]
+    public void AnAnimalHurtMidStride_LivesItsWoundsAtOnce()
+    {
+        var (w, caribou) = Resting();
+        Lies(caribou, 30);
+        Sim.Advance(w, 1);
+        double water = caribou.Body.HydrationMl;
+        caribou.Body.SprintSpentLevel = 0.5;
+        Sim.Advance(w, 1);
+        Assert.True(caribou.Body.SprintSpentLevel < 0.5);
+        Assert.Equal(water, caribou.Body.HydrationMl);
+    }
+
     [Fact]
     public void ASaveMidStride_LivesOnTheSame()
     {
