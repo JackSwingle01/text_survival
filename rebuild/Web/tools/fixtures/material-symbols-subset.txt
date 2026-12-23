@@ -22,6 +22,8 @@ chips
 clear_day
 close
 cloud
+cloud_off
+cloud_upload
 construction
 content_cut
 deceased

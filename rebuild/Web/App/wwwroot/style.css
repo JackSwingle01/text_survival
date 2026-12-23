@@ -2122,7 +2122,7 @@ button {
   font-style: normal;
   font-weight: 400;
   font-display: block;
-  src: url("fonts/material-symbols.woff2?v=1a9e08cb1f") format("woff2");
+  src: url("fonts/material-symbols.woff2?v=60184cc3cd") format("woff2");
 }
 /* The page turns ligatures off for its text; the glyphs need them. */
 .ms {
