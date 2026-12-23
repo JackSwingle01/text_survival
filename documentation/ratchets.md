@@ -1,4 +1,4 @@
-Last modified: 2026-12-22
+Last modified: 2026-12-23
 
 # Ratchets
 
@@ -19,17 +19,17 @@ the issues without filing them.
 
 ## Adding a ratchet
 
-Add the check with its exception list first (a test, or a CI step), then a section here:
+Add the check with its exception list first, then a section here:
 
-- `## name`: a short lower-case name, used in the issue title (`Ratchet: name`).
+- `## name`: a short lower-case name, used in the issue title.
 - `- **batch:** N`: items per issue. Size it so one PR stays easy to review.
 - A `bash` code block: the `remaining` command, run from the repository root. It prints one item
   per line, in the order to take them, and exits 0 whether or not any are left. It runs under
-  `bash -eo pipefail`, so guard a `grep` that may match nothing (`{ grep ... || true; }`).
+  `bash -eo pipefail`, so a `grep` that may match nothing goes in `{ grep ... || true; }`.
 - The job: what to do to each item, and the check that proves it's done. It goes into the issue
   word for word, so it must leave no decision to Jack.
-- A paragraph starting `When empty:`: what to remove once nothing is left (the empty list, the
-  exemption code), so the check holds everywhere.
+- A paragraph starting `When empty:`: what to remove once nothing is left, so the check holds
+  everywhere.
 
 ## comments
 
@@ -39,15 +39,12 @@ Add the check with its exception list first (a test, or a CI step), then a secti
 python3 .github/scripts/comment_hygiene.py remaining
 ```
 
-Bring each file's comment share (comment lines over non-blank lines) to 10% or under (any file may
-have 3 comment lines whatever its share), then commit:
+Bring each file within the comment limit that `.github/scripts/comment_hygiene.py` sets, then commit:
 the pre-commit hook's `./run lint --fix` takes it off `.github/comment-share-allowed.txt`. Comments say
-why only (`principles-code.md`, "Self-documenting"; `documentation/clean-room-architecture.md`,
-"Comments say why only"). Delete history, restated code and narration. Where a comment explains
-what the code does, rename or extract until the code says it. Keep every comment that gives a
-reason the code can't, and shorten it. Change no behaviour: the fast suite
-(`dotnet test rebuild/Sim.Tests --filter "Category!=Slow"`) stays green with no test changed except
-the list entries. `./run lint` passes.
+why only, as `principles-code.md`, "Self-documenting", has it. Delete history, restated code and
+narration. Where a comment explains what the code does, rename or extract until the code says it. Keep
+every comment that gives a reason the code can't, and shorten it. Change no behaviour: the fast suite
+stays green with no test changed except the list entries. `./run lint` passes.
 
 When empty: delete `.github/comment-share-allowed.txt` and the ceiling branch in
 `.github/scripts/comment_hygiene.py`, so every Sim file is held to the 10% limit.
@@ -64,23 +61,19 @@ awk '/EnumCatchAll = new\(\)/{f=1;next} f&&/^ *};/{exit} f' rebuild/Sim.Tests/Ar
 Each item is a `file:member` on `EnumCatchAll` in `rebuild/Sim.Tests/Architecture/EnumCatchAllTests.cs`:
 a switch expression on an enum, in that member, with a catch-all arm: one with no `when` whose pattern
 every value matches: `_`, `var x`, an empty property pattern `{ }`, or the enum's own type `Foo f`.
-The entry gives how many such switches the member has and the enums they switch on. Take the entry off `EnumCatchAll` first: `EnumSwitches_HaveNoCatchAllArm` then fails and lists each catch-all's
-line. Replace each catch-all with explicit arms that give the same result for every named value of the
-enum: list the named values the catch-all can still be reached by (those with no arm of their own, and
-those whose only arms have a `when` clause), grouped with `or` into one arm per result, and give that
-arm the catch-all's result unchanged (a `throw` stays the same `throw`). For example `CombatAI.cs:StateAllows`
-ends `_ => action == CombatAction.Wait`, and `FighterState` has `Gone` and `Down` with no arm, so the
+The entry gives how many such switches the member has and the enums they switch on. Take the entry off
+`EnumCatchAll` first: `EnumSwitches_HaveNoCatchAllArm` then fails and lists each catch-all's line.
+Replace each catch-all with explicit arms that give the same result for every named value of the enum:
+take each named value that no other arm handles without a `when`, group them with `or` into one arm per
+result, and give that arm the catch-all's result unchanged. For example `CombatAI.cs:StateAllows` ends
+`_ => action == CombatAction.Wait`, and `FighterState` has `Gone` and `Down` with no arm, so the
 catch-all becomes `FighterState.Gone or FighterState.Down => action == CombatAction.Wait`. Where the
 result used the variable a `var x =>` arm declared, use the switch's governing expression in its place.
-Where every named value already has an arm without `when` (the catch-all only throws for values outside
-the enum's names), delete the catch-all. Change no other arm. Behaviour is
-unchanged for every named value; the only difference is that a value outside the enum's names now
-throws `SwitchExpressionException`, which is accepted (`rebuild/Sim/Sim.csproj` keeps CS8524 quiet for
-this reason). The build proves every named value is covered (CS8509 is an error in Sim and the web host; CS8510 flags a
-value listed twice). `EnumSwitches_HaveNoCatchAllArm` passes
-(`dotnet test rebuild/Sim.Tests -c Release --filter "FullyQualifiedName~EnumCatchAllTests"`), and the
-fast suite (`dotnet test rebuild/Sim.Tests -c Release --filter "Category!=Slow&Category!=LongRun"`)
-stays green with no test changed except the list entries.
+Where every named value already has an arm without `when`, delete the catch-all. Change no other arm.
+Behaviour is unchanged for every named value; the only difference is that a value outside the enum's
+names now throws `SwitchExpressionException`, which is accepted. The build proves every named value is
+covered. `EnumSwitches_HaveNoCatchAllArm` passes, and the quick tests stay green with no test changed
+except the list entries.
 
 When empty: delete `EnumCatchAll`, and make `EnumSwitches_HaveNoCatchAllArm` fail on any catch-all arm
 in an enum switch expression in the Sim with no exception list.
@@ -98,33 +91,26 @@ Each item is a file on `MultiTypeFiles` in `rebuild/Sim.Tests/Architecture/OneTy
 declares more than one counted type: a class, struct, interface, or record with a body. An enum or a
 record with no body does not count, and the parts of a partial type count as one type. The entry names
 the counted types past the file's first. Give every counted type its own file, named for it
-(`Gear.cs`; a generic `ActivityDef<T>` goes in `ActivityDef{T}.cs`), placed this way:
+with any type parameters in braces, and place it this way:
 
-- Make a folder named for the file (`Things/Items.cs` becomes `Things/Items/`) and move the file and the
-  new files into it. If the file already sits in a folder named for its type or for the partial type it
-  is a part of (`Body/Body.cs`, `Body/BodySurvival.cs`, `Combat/CombatObserver.cs`), put the new files
-  beside it instead and make no folder.
-- When the new folder is named for a partial type (`Animals/Fauna/`), move that type's other partial
-  files into it too.
+- Make a folder beside the file, named for it without the `.cs`, and move the file and the new files
+  into it. If the file already sits in a folder named for its type or for the partial type it
+  is a part of, put the new files beside it instead and make no folder.
+- When the new folder is named for a partial type, move that type's other partial files into it too.
 - The original file keeps the type it is named for, or its part of a partial type. If no type is named
-  for it (`Make.cs`), it goes once its types have their own files.
+  for it, it goes once its types have their own files.
 - Each enum and bodiless record goes with the type that uses it most; where that is unclear, it stays
   with the file's main type.
 - Don't nest a type to get it off the count.
 
 Move only: keep the namespace, and change no code, name or comment beyond the `using` lines a move needs.
-Point every reference to an old file at the new one: entries in other tests' lists that name the file
-(`EnumCatchAll`'s `File.cs:Member` keys,
-`SpeciesNamedInCode`, and any list a failing test names), `SimFile("…")` lookups, the
-`mutate` globs in `rebuild/Sim.Tests/stryker-config*.json` (widen a glob so every moved type is still
-mutated, e.g. `**/Effects.cs` becomes `**/Effects/*.cs`), `rebuild/Sim.Tests/mutation-paths.txt`, and
-docs in `documentation/` (not `old/`, `review/` or dated docs) that name the file's path. Then take the
-file off `MultiTypeFiles`. `RebuildFiles_HoldOneTypeEach` passes
-(`dotnet test rebuild/Sim.Tests -c Release --filter "FullyQualifiedName~OneTypePerFileTests"`),
-`rebuild/Tools/Fingerprint/fingerprint.sh --against origin/main` shows no difference, and the fast suite
-(`dotnet test rebuild/Sim.Tests -c Release --filter "Category!=Slow&Category!=LongRun"`) stays green with
-no test changed except list entries and file references. For a file under `rebuild/Tools/Tune`, also
-`dotnet test rebuild/Tools/Tune.Tests -c Release`.
+Point every reference to an old file at the new one: entries in other tests' lists that name the file,
+`SimFile("…")` lookups, the `mutate` globs in `rebuild/Sim.Tests/stryker-config*.json`, widened until
+they still mutate every moved type, `rebuild/Sim.Tests/mutation-paths.txt`, and the evergreen docs in
+`documentation/` that name the file's path. Then take the file off `MultiTypeFiles`.
+`RebuildFiles_HoldOneTypeEach` passes, `rebuild/Tools/Fingerprint/fingerprint.sh --against origin/main`
+shows no difference, and the quick tests stay green with no test changed except list entries and file
+references. For a file under `rebuild/Tools/Tune`, also `dotnet test rebuild/Tools/Tune.Tests -c Release`.
 
 When empty: delete `MultiTypeFiles` and pass `CountRatchet` an empty list in its place, so
 `RebuildFiles_HoldOneTypeEach` fails on any file in the rebuild with more than one counted type.
@@ -151,8 +137,11 @@ as plain prose. Never move an aside out of its parentheses into a colon, a dash 
 that keeps it as it was, and the review turns it down. Keep every fact a reader needs that has no
 other home. Then run `./run lint --fix`, which drops the file's entry from the allowance list once it
 holds none. `./run lint` passes, the file's `show` prints nothing, and for code
-`python3 .github/scripts/cleanup_proof.py --base origin/main --out /tmp/proof` proves the change alters
-no behaviour.
+`python3 .github/scripts/cleanup_proof.py --base origin/main --out /tmp/proof --allow
+.github/parentheticals-allowed.txt --acorn /tmp/acorn/node_modules` proves the change alters no
+behaviour. Commit first, since the proof reads commits, and install acorn for it with
+`npm install --prefix /tmp/acorn --no-save acorn`. When the proof asks for `--chrome`, pass it as
+AGENTS.md's "Verify steps" say.
 
 When empty: nothing to delete, since a doc with no entry already may hold none. If `parentheticals-code`
 has already retired, delete `.github/parentheticals-allowed.txt` and its reading in `parentheticals.py`.
@@ -179,8 +168,11 @@ as plain prose. Never move an aside out of its parentheses into a colon, a dash 
 that keeps it as it was, and the review turns it down. Keep every fact a reader needs that has no
 other home. Then run `./run lint --fix`, which drops the file's entry from the allowance list once it
 holds none. `./run lint` passes, the file's `show` prints nothing, and for code
-`python3 .github/scripts/cleanup_proof.py --base origin/main --out /tmp/proof` proves the change alters
-no behaviour.
+`python3 .github/scripts/cleanup_proof.py --base origin/main --out /tmp/proof --allow
+.github/parentheticals-allowed.txt --acorn /tmp/acorn/node_modules` proves the change alters no
+behaviour. Commit first, since the proof reads commits, and install acorn for it with
+`npm install --prefix /tmp/acorn --no-save acorn`. When the proof asks for `--chrome`, pass it as
+AGENTS.md's "Verify steps" say.
 
 When empty: nothing to delete, since a file with no entry already may hold none. If
 `parentheticals-docs` has already retired, delete `.github/parentheticals-allowed.txt` and its reading in

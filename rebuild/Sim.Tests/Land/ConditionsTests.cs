@@ -81,6 +81,32 @@ public class ConditionsTests
     }
 
     [Fact]
+    public void AThingsWater_BarsAUseOfIt_ByTheUse()
+    {
+        var damp = new ItemWater(0.15);
+        Assert.Null(Conditions.Of(Resource.Tinder, damp, ItemUse.Spark));
+        Assert.Equal(ConditionKind.Frozen, Conditions.Of(Resource.Tinder, damp with { FrozenLevel = 1 }, ItemUse.Spark)?.Kind);
+        Assert.Equal(ConditionKind.Wet, Conditions.Of(Resource.Tinder, new(1), ItemUse.Spark)?.Kind);
+        Assert.Null(Conditions.Of(Resource.Stick, damp with { FrozenLevel = 1 }, ItemUse.Heart));
+        Assert.Null(Conditions.Of(Resource.Hide, damp with { FrozenLevel = 1 }, ItemUse.StationWork));
+        Assert.NotNull(Conditions.Of(Resource.Hide, damp with { FrozenLevel = 1 }, ItemUse.Handwork));
+    }
+
+    /// The forecast is the drying rule run ahead, so the thing is clear on the minute it names and not before.
+    [Fact]
+    public void ClearMinutes_IsWhenTheDryingRuleClearsIt_AndNullWhereNothingDries()
+    {
+        var byAFire = new StandingExposure(0, 50, 0.1, Precipitation.None, 1, 8);
+        var soaked = new ItemWater(0.8, 1);
+        int minutes = Assert.NotNull(Conditions.ClearMinutes(Resource.Tinder, 0.05, soaked, ItemUse.Spark, byAFire, 240));
+        Assert.InRange(minutes, 1, 240);
+        ItemWater After(int m) => Enumerable.Range(0, m).Aggregate(soaked, (x, _) => Wetness.ItemNext(x, byAFire, 1, Resource.Tinder, 0.05));
+        Assert.False(Conditions.Blocked(After(minutes), ItemUse.Spark));
+        Assert.True(Conditions.Blocked(After(minutes - 1), ItemUse.Spark));
+        Assert.Null(Conditions.ClearMinutes(Resource.Tinder, 0.05, soaked, ItemUse.Spark, byAFire with { FireHeatF = 0 }, 240));
+    }
+
+    [Fact]
     public void DiggingsRefusal_NamesTheMissingDiggingTool()
     {
         var (w, pool) = OnAFoundStock(Frost);
@@ -89,6 +115,7 @@ public class ConditionsTests
         var refused = Sim.Refusal(w, new DigOut(P));
         Assert.Equal(new Refusal(Work.NothingToDigWith, new MissingCapability(Capability.Digging)), refused);
         Assert.Equal(new MissingCapability(Capability.Digging), Conditions.Of(w, P, pool).Single(c => c.Kind == ConditionKind.Buried).Missing);
+        Assert.Null(Conditions.ClearMinutes(w, P, pool));
         Assert.Equal(0, Sim.Step(w, new DigOut(P), 60).MinutesElapsed);
     }
 

@@ -102,10 +102,6 @@ public static class TerrainProps
 
     public static int BaseTraversalMinutes(this Terrain t) => Rows[(int)t].TraversalMinutes ?? int.MaxValue;
 
-    public static double BaseHazardLevel(this Terrain t) => Rows[(int)t].Hazard;
-
-    public static double BaseWindFactor(this Terrain t) => Rows[(int)t].Wind;
-
     public static int TraversalMinutes(this EdgeType e) => Edges[(int)e].TraversalMinutes;
 
     public static bool IsBlocking(this EdgeType e) => Edges[(int)e].Blocking;
@@ -272,8 +268,24 @@ public static class Map
         return wall(from, to) || wall(to, from);
     }
 
-    public static double TerrainHazardLevel(GeneratedMap m, TileId t) =>
-        m.SiteAt(t)?.Hazard ?? (t == m.Camp ? 0 : m.CaveAt(t) is var c and not Cave.None ? c.Row().Hazard : m.TerrainAt(t).BaseHazardLevel());
+    readonly record struct PlaceRow(double Hazard, double Wind, double Cover, double Visibility);
+
+    static readonly PlaceRow CampRow = new(Hazard: 0, Wind: 0.4, Cover: 0.3, Visibility: 0.8);
+
+    static PlaceRow PlaceRowAt(GeneratedMap m, TileId t)
+    {
+        if (m.SiteAt(t) is { } site) return new(site.Hazard, site.Wind, site.Cover, site.Visibility);
+        if (t == m.Camp) return CampRow;
+        if (m.CaveAt(t) is var c and not Cave.None)
+        {
+            var cave = c.Row();
+            return new(cave.Hazard, cave.Wind, cave.Cover, cave.Visibility);
+        }
+        var terrain = m.TerrainAt(t).Row();
+        return new(terrain.Hazard, terrain.Wind, terrain.Cover, terrain.Visibility);
+    }
+
+    public static double TerrainHazardLevel(GeneratedMap m, TileId t) => PlaceRowAt(m, t).Hazard;
 
     /// The ground plus frozen water. River ice is thin (0.15 for any ice, 0.2 more for thin); a site's own
     /// water replaces the river's. Thickness is fixed: only whether it is there follows the date (IsFrozen).
@@ -324,25 +336,14 @@ public static class Map
         return Math.Max(1, (int)Math.Round((terrainMinutes + hazardMinutes) * TileTraversalFactor(m, t)));
     }
 
-    public static double WindFactor(GeneratedMap m, TileId t) =>
-        m.SiteAt(t)?.Wind ?? (t == m.Camp ? 0.4 : m.CaveAt(t) is var c and not Cave.None ? c.Row().Wind : m.TerrainAt(t).BaseWindFactor());
+    public static double WindFactor(GeneratedMap m, TileId t) => PlaceRowAt(m, t).Wind;
 
     /// Overhead cover 0-1: canopy, overhang, cave roof; keeps sun, rain and snow off ground and person alike.
-    public static double OverheadCover(GeneratedMap m, TileId t)
-    {
-        if (m.SiteAt(t) is { } site) return site.Cover;
-        if (t == m.Camp) return 0.3;
-        return m.CaveAt(t) is var c and not Cave.None ? c.Row().Cover : m.TerrainAt(t).Row().Cover;
-    }
+    public static double OverheadCover(GeneratedMap m, TileId t) => PlaceRowAt(m, t).Cover;
 
     public static double TemperatureDeltaF(GeneratedMap m, TileId t) => m.SiteAt(t)?.TemperatureDeltaF ?? 0;
 
-    public static double Visibility(GeneratedMap m, TileId t)
-    {
-        if (m.SiteAt(t) is { } site) return site.Visibility;
-        if (t == m.Camp) return 0.8;
-        return m.CaveAt(t) is var c and not Cave.None ? c.Row().Visibility : m.TerrainAt(t).Row().Visibility;
-    }
+    public static double Visibility(GeneratedMap m, TileId t) => PlaceRowAt(m, t).Visibility;
 
     public static bool IsDark(GeneratedMap m, TileId t) => m.SiteAt(t)?.Dark ?? m.CaveAt(t) == Cave.Floor;
 

@@ -393,7 +393,7 @@ public static class Pools
     static string VerbOf(string stock, string? verb) => verb ?? throw new InvalidOperationException($"{stock} is a stock with no verb");
 
     /// How high a find stands, for how far snow buries it: a bush, a salvage pile, a detail on the ground.
-    static double PlacementHeightM(StockKind kind) => kind switch { StockKind.Salvage => 0.3, StockKind.Detail => 0.25, _ => 0.6 };
+    static double PlacementHeightM(StockKind kind) => kind switch { StockKind.Salvage => 0.3, StockKind.Detail => 0.25, StockKind.Harvest => 0.6 };
 
     internal static PoolDef Make(FindDef d, Rng rng, double revealAtHours, IReadOnlyList<SmallGameEntry>? smallGameAnimals = null)
     {
