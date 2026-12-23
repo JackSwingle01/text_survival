@@ -30,3 +30,4 @@ Revised: #1171 makes wind burn a fire faster → the forecast of a neighbouring 
 Revised: `darkness.test.mjs` held that a fire out of sight lights nothing on the page → the Sim's side sends no reach for one, so the rule and its test moved to `MapView` and `GameHostTests`, whose torch and fire assertions now read tiles in place of yes or no
 Revised (review): "faint prints underfoot" above understates it: any prints underfoot in full dark are missed unless the ground is searched → kept, by the same scaling; so are a wolf or sabertooth on a dark diagonal, and a bear is noticed two tiles off
 Revised (review): the forecast of the dark takes the longest single flame, where the light adds two flames up → kept: it errs dark by a sliver, only where two fires each fall just short
+Revised (review): how a flame lights a tile was written in both `LightNow` and the forecast → `Firelight.LevelAt` is the one rule

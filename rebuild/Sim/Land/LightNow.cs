@@ -1,6 +1,10 @@
 namespace Survival;
 
-public readonly record struct Firelight(TileId Tile, double ReachTiles);
+public readonly record struct Firelight(TileId Tile, double ReachTiles)
+{
+    internal double LevelAt(GeneratedMap map, TileId tile) =>
+        MapGen.StraightLine(Tile, tile) is var tiles && tiles < ReachTiles && Sight.NoWallBetween(map, Tile, tile) ? Weather.FlameLevel(ReachTiles, tiles) : 0;
+}
 
 /// The light this minute, for reading many tiles in one look: the flames are gathered once.
 public sealed class LightNow
@@ -36,9 +40,7 @@ public sealed class LightNow
     double Lit(TileId tile, double sky)
     {
         double dark = 1 - sky;
-        foreach (var f in Flames)
-            if (MapGen.StraightLine(f.Tile, tile) is var tiles && tiles < f.ReachTiles && Sight.NoWallBetween(map, f.Tile, tile))
-                dark *= 1 - Weather.FlameLevel(f.ReachTiles, tiles);
+        foreach (var f in Flames) dark *= 1 - f.LevelAt(map, tile);
         return 1 - dark;
     }
 }

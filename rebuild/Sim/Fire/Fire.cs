@@ -750,11 +750,11 @@ public static class Fire
         return burn;
     }
 
-    static int MinutesItWillLight(FireState f, double tiles, double windLevel)
+    static int MinutesItWillLight(FireState f, GeneratedMap map, TileId tile, double windLevel)
     {
         var burn = BurnAhead(f, windLevel);
         int from = burn.LightTiles.Length - burn.Minutes, minutes = 0;
-        while (minutes < burn.Minutes && !Weather.IsDark(Weather.FlameLevel(burn.LightTiles[from + minutes], tiles))) minutes++;
+        while (minutes < burn.Minutes && !Weather.IsDark(new Firelight(f.Tile, burn.LightTiles[from + minutes]).LevelAt(map, tile))) minutes++;
         return minutes;
     }
 
@@ -776,12 +776,13 @@ public static class Fire
     public static int MinutesOfLightLeft(World world, AgentId who)
     {
         var tile = world.Agent(who).Tile;
+        var map = Map.Of(world);
         int minutes = 0;
         foreach (var f in world.Fires.Values)
         {
             if (f.CarriedBy == who) minutes = Math.Max(minutes, (int)Math.Ceiling(f.TorchMinutesLeft));
-            if (f.CarriedBy != null || MapGen.StraightLine(f.Tile, tile) is var tiles && tiles >= LightTiles(f)) continue;
-            if (Sight.NoWallBetween(Map.Of(world), f.Tile, tile)) minutes = Math.Max(minutes, MinutesItWillLight(f, tiles, WindLevelAt(world, f.Tile, f.Pit)));
+            if (f.CarriedBy == null && new Firelight(f.Tile, LightTiles(f)).LevelAt(map, tile) > 0)
+                minutes = Math.Max(minutes, MinutesItWillLight(f, map, tile, WindLevelAt(world, f.Tile, f.Pit)));
         }
         return minutes;
     }
