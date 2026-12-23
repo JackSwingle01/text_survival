@@ -243,7 +243,6 @@ public static class Narration
             TrafficPattern.NorthSouth => "north-south traffic",
             TrafficPattern.EastWest => "east-west traffic",
             TrafficPattern.Mixed => "mixed traffic",
-            _ => throw new ArgumentOutOfRangeException(nameof(s), s.Pattern, null),
         }) + (s.FreshnessPct > 0.8 ? ", fresh" : s.FreshnessPct < 0.3 ? ", old" : "");
 
     /// A place as a sentence names it: "Forest Camp", "the plain", "the forest by the river".

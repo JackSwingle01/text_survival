@@ -182,7 +182,7 @@ public static class Stations
             double rate = DryingFactor(here);
             if (!burning && rate <= 0) return null;
             // The minute's work reads the wet the last minute's step left; this minute's step then dries it.
-            bool tooWet = Wetness.TooWetToWork(water.WetLevel);
+            bool tooWet = Conditions.Blocked(water, ItemUse.StationWork);
             water = Wetness.ItemNext(water, here, 1, t.Input, t.InputKg);
             if (!tooWet && Advance(ref donePct, rate / workFactor, r)) return minute;
         }
@@ -533,7 +533,7 @@ public static class Stations
         {
             var r = Recipes.Get(t.Recipe);
             // A hide too wet to work dries where it is before it cures.
-            if (Wetness.TooWetToWork(Wetness.Of(t.Put, t.Input))) continue;
+            if (Conditions.Blocked(Wetness.WaterOf(t.Put, t.Input), ItemUse.StationWork)) continue;
             double done = t.DonePct;
             bool finished = Advance(ref done, rate / (t.WorkFactor ?? 1), r);
             t.DonePct = done;

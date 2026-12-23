@@ -52,26 +52,32 @@ public class SunTests
         Assert.Equal(rising, before < after);
     }
 
-    [Theory]
-    [InlineData(MidSummer, 13.3)]
-    [InlineData(MidWinter, 13.3)]
-    [InlineData(Equinox, 10.5)]
-    public void TheSun_IsNearTheHorizon_AboutHalfOfEveryDay_AndAsItRisesAndSets(int dayOfYear, double hours)
+    public static TheoryData<int, Species> CrepuscularDays()
     {
-        var minutes = MinutesOf(dayOfYear).ToList();
-        Assert.InRange(minutes.Count(Sun.IsNearHorizon) / 60.0, hours - 0.3, hours + 0.3);
-        for (int i = 1; i < minutes.Count; i++)
-            if (Sun.HeightDeg(minutes[i]) > 0 != Sun.HeightDeg(minutes[i - 1]) > 0) Assert.True(Sun.IsNearHorizon(minutes[i]));
+        var days = new TheoryData<int, Species>();
+        foreach (var kind in Enum.GetValues<Species>().Where(s => SpeciesTable.Of(s).Activity == ActivityPattern.Crepuscular))
+            foreach (int day in new[] { MidSummer, Equinox, MidWinter }) days.Add(day, kind);
+        return days;
     }
 
-    [Fact]
-    public void ALowSun_LastsAllWintersDay_AndAllSummersNight()
+    [Theory]
+    [MemberData(nameof(CrepuscularDays))]
+    public void ACrepuscularAnimal_IsAboutForItsWakingHours_InEverySeason_AndAsTheSunRisesAndSets(int dayOfYear, Species kind)
     {
-        bool AtNoon(int day) => Sun.IsNearHorizon(Midnight(day) + Sun.NoonMinuteOfDay);
-        bool AtMidnight(int day) => Sun.IsNearHorizon(Midnight(day));
-        Assert.Equal((true, false), (AtNoon(MidWinter), AtMidnight(MidWinter)));
-        Assert.Equal((false, true), (AtNoon(MidSummer), AtMidnight(MidSummer)));
+        var minutes = MinutesOf(dayOfYear).ToList();
+        Assert.Equal(24 - SpeciesTable.Of(kind).SleepHoursPerDay, minutes.Count(m => About(m, kind)) / 60.0, 0.1);
+        for (int i = 1; i < minutes.Count; i++)
+            if (Sun.HeightDeg(minutes[i]) > 0 != Sun.HeightDeg(minutes[i - 1]) > 0) Assert.True(About(minutes[i], kind));
     }
+
+    [Theory]
+    [InlineData(MidSummer, false, true)]
+    [InlineData(Equinox, false, false)]
+    [InlineData(MidWinter, true, false)]
+    public void AWolf_IsAboutAllSummersNight_AndAllWintersDay(int dayOfYear, bool atNoon, bool atMidnight) =>
+        Assert.Equal((atNoon, atMidnight), (About(Midnight(dayOfYear) + Sun.NoonMinuteOfDay, Species.Wolf), About(Midnight(dayOfYear), Species.Wolf)));
+
+    static bool About(long minute, Species kind) => Sun.IsNearHorizon(minute, SleepDebt.WakingDayMinutes(SpeciesTable.Of(kind)));
 
     [Theory]
     [InlineData(MidSummer)]

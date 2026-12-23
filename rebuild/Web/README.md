@@ -224,7 +224,7 @@ build queue back. Run the workflow by hand, with `force`, to deploy when nothing
 screenshots to `shots/`, and exits non-zero on any console error, uncaught exception or failed load.
 
 ```bash
-node tools/shots.mjs /tmp/text-survival-web/wwwroot --run          # walk, forage, light a fire, make a staff, save, load
+node tools/shots.mjs /tmp/text-survival-web/wwwroot --run          # walk, forage, light a fire, make a staff, save, load, die
 node tools/shots.mjs /tmp/text-survival-web/wwwroot --shot fire    # one state; repeat --shot for more
 node tools/shots.mjs /tmp/text-survival-web/wwwroot --all --phone  # every state on every screen; fails if a layout scrolls
 node tools/shots.mjs /tmp/text-survival-web/wwwroot --run --replay # the run, logged (?log), then replayed: the same world or fail

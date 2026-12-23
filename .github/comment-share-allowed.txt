@@ -7,8 +7,6 @@
 23 rebuild/Sim/Core/Sim/Doing.cs
 16 rebuild/Sim/Core/Sim/Scheduler.cs
 23 rebuild/Sim/Core/Verbs/Here.cs
-27 rebuild/Sim/Core/Verbs/Refusal.cs
-40 rebuild/Sim/Core/Verbs/Verb.cs
 25 rebuild/Sim/Core/World.cs
 20 rebuild/Sim/Core/WorldEvent.cs
 18 rebuild/Sim/Fire/FireState.cs

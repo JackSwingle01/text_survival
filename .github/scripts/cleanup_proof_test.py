@@ -2,7 +2,8 @@
 """cleanup_proof.py on throwaway git repos: python3 .github/scripts/cleanup_proof_test.py
 
 Covers what needs no build: Markdown-only changes pass as docs, a path a cleanup may never touch is
-rejected whatever else changed, and an empty branch is rejected. The comments and refactor classes
+rejected whatever else changed, --allow lets a named allowance file through, and an empty branch is
+rejected. The comments and refactor classes
 build the game, so they are proven on real branches instead (the cleanup workflow's own runs).
 """
 
@@ -14,6 +15,9 @@ import tempfile
 import unittest
 
 PROOF = os.path.join(os.path.dirname(os.path.abspath(__file__)), "cleanup_proof.py")
+
+
+ALLOWANCE = ".github/parentheticals-allowed.txt"
 
 
 def git(repo, *args):
@@ -47,10 +51,13 @@ class CleanupProofTests(unittest.TestCase):
         git(self.repo, "add", "-A")
         git(self.repo, "commit", "-q", "--allow-empty", "-m", message)
 
-    def prove(self):
+    def prove(self, *args):
         out = os.path.join(self.tmp.name, "out")
         r = subprocess.run(
-            [sys.executable, PROOF, "--base", "base", "--out", out], cwd=self.repo, capture_output=True, text=True
+            [sys.executable, PROOF, "--base", "base", "--out", out, *args],
+            cwd=self.repo,
+            capture_output=True,
+            text=True,
         )
         with open(os.path.join(out, "result.json")) as f:
             return r.returncode, json.load(f)
@@ -74,6 +81,30 @@ class CleanupProofTests(unittest.TestCase):
         self.commit("docs and the proof itself")
         code, result = self.prove()
         self.assertEqual((code, result["class"]), (1, "rejected"))
+
+    def test_an_allowance_change_is_refused_by_default(self):
+        self.write("README.md", "b\n")
+        self.write(ALLOWANCE, "1 README.md\n")
+        self.commit("docs and the allowance")
+        code, result = self.prove()
+        self.assertEqual((code, result["class"]), (1, "rejected"))
+        self.assertIn(ALLOWANCE, result["reasons"][0])
+
+    def test_an_allowed_allowance_file_leaves_the_rest_to_be_proved(self):
+        self.write("README.md", "b\n")
+        self.write(ALLOWANCE, "1 README.md\n")
+        self.commit("docs and the allowance")
+        code, result = self.prove("--allow", ALLOWANCE)
+        self.assertEqual((code, result["class"], result["passed"]), (0, "docs", True))
+        self.assertIn(ALLOWANCE, " ".join(result["reasons"]))
+
+    def test_allowing_one_file_allows_no_other(self):
+        self.write(ALLOWANCE, "1 README.md\n")
+        self.write(".github/scripts/cleanup_proof.py", "pass\n")
+        self.commit("the allowance and the proof itself")
+        code, result = self.prove("--allow", ALLOWANCE)
+        self.assertEqual((code, result["class"]), (1, "rejected"))
+        self.assertIn(".github/scripts/cleanup_proof.py", result["reasons"][0])
 
     def test_content_numbers_are_behaviour(self):
         self.write("rebuild/Sim/Content/fire.json", "{}\n")

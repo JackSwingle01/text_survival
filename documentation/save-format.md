@@ -1,4 +1,4 @@
-Last modified: 2026-12-22
+Last modified: 2026-12-23
 
 # The rebuild's save format
 
@@ -67,6 +67,7 @@ lives in code, and changing any of them is a `MeaningChange`:
 - Ids (`AgentId`, `TileId`, `FireId`, `EdgeId`, `PoolId`, `StreamName`) are written by their own converters.
 - A `Fodder`, the key of a forage pool's grazing, is written by `FodderConverter`: an item by its `Resource` name,
   a pasture field by its `Pasture` name in lower case, so renaming a `Pasture` member is a `MeaningChange`.
+- A remembered print's `TrackSign.Depth` is the depth left when it was seen, not when it was made.
 - An encounter's `FireCell` is always written, since (0,0) is a cell.
 
 ## After the rebuild is finished

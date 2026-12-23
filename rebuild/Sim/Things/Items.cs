@@ -130,7 +130,7 @@ public sealed class Inventory
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public SortedDictionary<Resource, HeldEffect[]>? AmountEffects { get; set; }
     public List<Gear> Gear { get; init; } = [];
-    /// One per recipe, and per target of a repair; null when there are none.
+    /// In a pack, one per recipe, and per target of a repair; a pile may hold several people's. Null when there are none.
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public List<MakeProject>? Projects { get; set; }
 }
@@ -293,8 +293,7 @@ public static class Items
 
     public static bool HasResources(Inventory inv) => inv.Amounts.Count > 0 || inv.Pieces.Count > 0;
 
-    /// No resources and no gear, projects aside.
-    public static bool IsEmpty(Inventory inv) => !HasResources(inv) && inv.Gear.Count == 0;
+    public static bool IsEmpty(Inventory inv) => !HasResources(inv) && inv.Gear.Count == 0 && inv.Projects is not { Count: > 0 };
 
     /// A continuous amount, with its effects mixed into what is held by weight. A discrete resource comes in pieces.
     public static void Add(Inventory inv, Resource r, double kg, HeldEffect[]? effects = null)
@@ -832,7 +831,8 @@ public static class Items
 
     public static string Describe(Inventory inv) =>
         string.Join(", ", Totals(inv).Select(x => Names.Held(inv, x.Resource))
-            .Concat(inv.Gear.Select(g => Def(g).Name)));
+            .Concat(inv.Gear.Select(g => Def(g).Name))
+            .Concat((inv.Projects ?? []).Select(Making.UnfinishedLabel)));
 
     public static List<Gear> StartingClothes() => [.. Content.Tables.StartingClothes.Select(Make)];
 

@@ -105,11 +105,11 @@
         "Human": {
           "Minute": 148,
           "Heading": "West",
-          "Traffic": 3.565817764847588,
+          "Traffic": 3.0628215786309565,
           "HeaviestIndividual": 1,
           "DirectionX": -1,
-          "DirectionY": -0.9019015974597088,
-          "NorthSouthTraffic": 0.9019015974597088,
+          "DirectionY": -0.6527038423724022,
+          "NorthSouthTraffic": 0.6527038423724022,
           "EastWestTraffic": 1,
           "SnowFallenM": 0.5782954326540056
         }
@@ -206,12 +206,12 @@
         "Human": {
           "Minute": 150,
           "Heading": "West",
-          "Traffic": 4.632288599900249,
+          "Traffic": 3.7554757744345086,
           "HeaviestIndividual": 1,
-          "DirectionX": -0.03603221522541544,
-          "DirectionY": -0.9064224454086808,
-          "NorthSouthTraffic": 0.9064224454086808,
-          "EastWestTraffic": 1.8235576385298955,
+          "DirectionX": -0.11709529295537728,
+          "DirectionY": -0.6858763441934231,
+          "NorthSouthTraffic": 0.6858763441934231,
+          "EastWestTraffic": 1.402059278749401,
           "SnowFallenM": 0.822263818304911
         }
       },
@@ -298,12 +298,12 @@
         "Human": {
           "Minute": 62,
           "Heading": "West",
-          "Traffic": 2.4498268306621487,
+          "Traffic": 2.30590462423567,
           "HeaviestIndividual": 1,
-          "DirectionX": -0.03851602578537827,
+          "DirectionX": -0.14226063904544106,
           "DirectionY": 0,
           "NorthSouthTraffic": 0,
-          "EastWestTraffic": 1.9614839742146217,
+          "EastWestTraffic": 1.857739360954559,
           "SnowFallenM": 0.5782954326540056
         }
       }
@@ -338,7 +338,7 @@
         "Wolf": {
           "Minute": 150,
           "Heading": "North",
-          "Traffic": 4.60149944836382,
+          "Traffic": 3.700018685801235,
           "HeaviestIndividual": 0.8017837257372732,
           "DirectionX": 0,
           "DirectionY": 0,
@@ -895,7 +895,7 @@
                     "Pattern": "Heading",
                     "Heading": "West",
                     "AgeMinutes": 2,
-                    "Depth": 1,
+                    "Depth": 0.9979474054868107,
                     "NorthSouthTraffic": 0,
                     "EastWestTraffic": 1
                   }
@@ -983,12 +983,12 @@
                   "MadeMinute": 148,
                   "Prints": {
                     "Maker": "Human",
-                    "FreshnessPct": 0.9924277221744475,
-                    "Traffic": 4,
-                    "Pattern": "Mixed",
+                    "FreshnessPct": 0.9921056288916378,
+                    "Traffic": 3,
+                    "Pattern": "Heading",
                     "Heading": "West",
                     "AgeMinutes": 10,
-                    "Depth": 1.3553349206647434,
+                    "Depth": 1.2897737783128578,
                     "NorthSouthTraffic": 1,
                     "EastWestTraffic": 1
                   }
@@ -1083,14 +1083,14 @@
                   "MadeMinute": 150,
                   "Prints": {
                     "Maker": "Human",
-                    "FreshnessPct": 0.9921625667217031,
-                    "Traffic": 5,
+                    "FreshnessPct": 0.9916738643619607,
+                    "Traffic": 4,
                     "Pattern": "EastWest",
                     "Heading": "North",
                     "AgeMinutes": 10,
-                    "Depth": 1.460910085888207,
+                    "Depth": 1.3637122131704598,
                     "NorthSouthTraffic": 1,
-                    "EastWestTraffic": 2
+                    "EastWestTraffic": 1
                   }
                 },
                 {
@@ -1159,14 +1159,14 @@
                   "MadeMinute": 62,
                   "Prints": {
                     "Maker": "Human",
-                    "FreshnessPct": 0.9196424497457375,
+                    "FreshnessPct": 0.9183999782395407,
                     "Traffic": 2,
                     "Pattern": "EastWest",
                     "Heading": "West",
                     "AgeMinutes": 96,
-                    "Depth": 1.2260769065425938,
+                    "Depth": 1.1088836785547775,
                     "NorthSouthTraffic": 0,
-                    "EastWestTraffic": 2
+                    "EastWestTraffic": 1
                   }
                 }
               ]
@@ -2386,12 +2386,12 @@
                   "MadeMinute": 148,
                   "Prints": {
                     "Maker": "Human",
-                    "FreshnessPct": 0.9962138610872238,
-                    "Traffic": 4,
-                    "Pattern": "Mixed",
+                    "FreshnessPct": 0.996052814445819,
+                    "Traffic": 3,
+                    "Pattern": "Heading",
                     "Heading": "West",
                     "AgeMinutes": 5,
-                    "Depth": 1.3553349206647434,
+                    "Depth": 1.2949052645958312,
                     "NorthSouthTraffic": 1,
                     "EastWestTraffic": 1
                   }
@@ -2477,13 +2477,13 @@
                   "Prints": {
                     "Maker": "Human",
                     "FreshnessPct": 1,
-                    "Traffic": 5,
+                    "Traffic": 4,
                     "Pattern": "EastWest",
                     "Heading": "North",
                     "AgeMinutes": 0,
-                    "Depth": 1.460910085888207,
+                    "Depth": 1.3751619984941996,
                     "NorthSouthTraffic": 1,
-                    "EastWestTraffic": 2
+                    "EastWestTraffic": 1
                   }
                 },
                 {

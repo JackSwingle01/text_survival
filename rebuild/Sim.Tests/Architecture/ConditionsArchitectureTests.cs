@@ -12,14 +12,22 @@ public class ConditionsArchitectureTests
     static bool IsOrIsIn(IType t, Type of) => BodyTierTests.IsOrIsIn(t, of);
 
     /// What deciding a blocking condition takes: making a Condition, and reading who occupies a feature, which
-    /// abilities a cache lets in, or how long a carcass has lain still. Each as (declaring type, member name prefix).
+    /// abilities a cache lets in, how long a carcass has lain still, or how wet or frozen bars a thing. Each as (declaring type, member name prefix).
     static readonly (Type Type, string Member)[] Decisions =
     [
         (typeof(Condition), ".ctor"),
         (typeof(Fauna), "Occupants("),
         (typeof(CacheRow), "get_LetsIn("),
         (typeof(Carcass), "get_LooseMinute("),
+        (typeof(WetDef), "get_TinderLightsBelowLevel("),
+        (typeof(WetDef), "get_WorkedBelowLevel("),
+        (typeof(WetDef), "get_HeartDryBelowLevel("),
+        (typeof(ItemWater), "get_Stiff("),
+        (typeof(FreezingDef), "get_StiffFromLevel("),
     ];
+
+    /// Reads that decide nothing: the loader checks the numbers, a record compares itself, and the driest first is only an order.
+    static readonly string[] NoDecision = ["Content.", "WetDef.", "FreezingDef.", "ItemWater.", "Wetness.DriestFirst"];
 
     /// Each member of these types, other than Conditions' own, that makes a decision only Conditions makes,
     /// as "Type.Member: what it calls". Lambdas, local functions and iterators count as the member they are written in.
@@ -35,7 +43,8 @@ public class ConditionsArchitectureTests
                     .Select(d => $"{d.TargetMember.DeclaringType.Name}.{d.TargetMember.Name.Split((char)40)[0]}").ToHashSet();
                 if (calls.Count == 0) continue;
                 string typeName = type.FullName.StartsWith("Survival.") ? type.FullName["Survival.".Length..] : type.FullName;
-                yield return $"{typeName}.{member.Name.Split('(')[0]}: {string.Join(", ", calls.Order(StringComparer.Ordinal))}";
+                string found = $"{typeName}.{member.Name.Split('(')[0]}";
+                if (!NoDecision.Any(n => found.StartsWith(n, StringComparison.Ordinal))) yield return $"{found}: {string.Join(", ", calls.Order(StringComparer.Ordinal))}";
             }
     }
 
@@ -51,6 +60,7 @@ public class ConditionsArchitectureTests
     {
         public static Condition Made() => new(ConditionKind.Shut, "shut", true);
         public static bool LetsIn(CacheRow row) => row.LetsIn.HasFlag(Ability.Hands);
+        public static bool TooWet(ItemWater water) => water.WetLevel >= Wetness.Def.WorkedBelowLevel;
         public static int Occupied(World w, LocationFeature t) => new[] { t }.Sum(f => Fauna.Occupants(w, f, AgentId.Player).Count);
     }
 
@@ -58,7 +68,7 @@ public class ConditionsArchitectureTests
     public void ADecisionOutsideConditions_IsFound_UnderTheMemberItIsWrittenIn()
     {
         static string Sample(string m) => $"Tests.ConditionsArchitectureTests+BreachingSample.{m}";
-        Assert.Equal([Sample("LetsIn: CacheRow.get_LetsIn"), Sample("Made: Condition..ctor"), Sample("Occupied: Fauna.Occupants")],
+        Assert.Equal([Sample("LetsIn: CacheRow.get_LetsIn"), Sample("Made: Condition..ctor"), Sample("Occupied: Fauna.Occupants"), Sample("TooWet: WetDef.get_WorkedBelowLevel")],
             DecisionsOutsideConditions(CapacityReadTests.Compiled.Value.Types.Where(t => IsOrIsIn(t, typeof(BreachingSample)))).Order(StringComparer.Ordinal));
     }
 
