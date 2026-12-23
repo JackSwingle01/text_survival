@@ -214,7 +214,7 @@ internal sealed partial class Deciding
         Via.Gather => Work.GatherHold(world, new PoolId(leaf.Tile, leaf.Index)),
         Via.Butcher => Activities.HoldOf<Butcher>(),
         Via.Hunt => Activities.HoldOf<HuntSmallGame>(),
-        _ => Activities.HoldOf<Wait>(),
+        Via.PickUp => Activities.HoldOf<Wait>(),
     };
 
     /// The survival filter: the trip ends above the Critical line, or no colder than staying here as long would. A body whose
@@ -333,6 +333,6 @@ internal sealed partial class Deciding
         Via.Gather => Offer<Gather>(g => g.Pool == leaf.Index && g.Focus == leaf.For.Focus) ?? Offer<Gather>(g => g.Pool == leaf.Index && g.Focus == ForageFocus.General),
         Via.Butcher => Offer<Butcher>(b => b.Carcass == leaf.Index && b.Mode == ButcherMode.QuickStrip) ?? Offer<Butcher>(b => b.Carcass == leaf.Index),
         Via.Hunt => Offer<HuntSmallGame>(),
-        _ => throw new ArgumentOutOfRangeException(nameof(leaf), leaf.Via, "A pick-up is taken off the pile (Take)"),
+        Via.PickUp => throw new ArgumentOutOfRangeException(nameof(leaf), leaf.Via, "A pick-up is taken off the pile (Take)"),
     };
 }
