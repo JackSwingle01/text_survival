@@ -36,6 +36,28 @@ public class CliTests
         Assert.Contains("place: ", text);
     }
 
+    /// With no verb to name it, the view and `verbs` say themselves that it is there.
+    [Fact]
+    public void A_pile_holding_only_unfinished_work_says_so()
+    {
+        var (host, cli, output) = Start();
+        var tile = host.World.Agent(AgentId.Player).Tile;
+        foreach (var npc in host.World.Agents.Values.Where(a => a.Id != AgentId.Player).Select(a => a.Id).ToList())
+            Agents.Remove(host.World, npc); // alone: no one puts anything more on it
+        Items.PileAt(host.World, tile).Projects = [new MakeProject { Recipe = "stone_club" }];
+        cli.Run("wait 1");
+        var pile = Assert.Single(cli.View.LocationFeatures, f => f.Kind == "pile");
+        Assert.Empty(pile.Menu);
+        Assert.Equal(["unfinished: stone club"], pile.Unfinished);
+        foreach (var command in (string[])["verbs", "verbs pile"])
+        {
+            output.GetStringBuilder().Clear();
+            cli.Run(command);
+            Assert.Contains("  [pile] unfinished: stone club", output.ToString());
+            Assert.DoesNotContain("no heading", output.ToString());
+        }
+    }
+
     [Fact]
     public void Verbs_numbers_every_verb_of_the_view_in_its_order()
     {

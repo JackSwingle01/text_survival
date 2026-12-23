@@ -5,45 +5,6 @@ public enum StationKind { Fire, Rack }
 
 public enum StationDriver { Heat, Drying }
 
-/// GLOSSARY: Transformation. Keeps the very pieces or amount put on, so taking them back returns them as they were.
-public sealed class Transformation
-{
-    public required string Recipe { get; init; }
-    public required Resource Input { get; init; }
-    /// Only of Input. Its effects step each minute while it is worked, and what it makes keeps them: heat does not undo rot.
-    public required Inventory Put { get; init; }
-    [System.Text.Json.Serialization.JsonIgnore] public double InputKg => Items.Have(Put, Input);
-    /// Times the recipe's time, set when it is put on: a frozen piece cooks slower. Null is 1.
-    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
-    public double? WorkFactor { get; init; }
-    public required AgentId SetBy { get; init; }
-    public double DonePct { get; set; }
-}
-
-/// GLOSSARY: Transformation, one with no input held: each full share of the work takes the tile's snow and adds its result.
-public sealed class Ongoing
-{
-    public required string Recipe { get; init; }
-    public required AgentId SetBy { get; init; }
-    public double DonePct { get; set; }
-}
-
-public sealed class StationState
-{
-    public List<Transformation> Working { get; init; } = [];
-    public List<Ongoing> Ongoing { get; init; } = [];
-    public Inventory Ready { get; set; } = new();
-    /// The places finished amounts hold: amounts merge in Ready, and each still takes its place. Finished pieces are counted.
-    public int ReadyAmounts { get; set; }
-}
-
-/// Never wears, never removed.
-public sealed class RackState
-{
-    public required TileId Tile { get; init; }
-    public StationState Work { get; init; } = new();
-}
-
 public sealed record TransformationFinished(long Minute, TileId Tile, LocationFeature Station, AgentId SetBy, string Recipe, Resource Made, double Kg)
     : WorldEvent(Minute, Tile);
 
@@ -189,7 +150,7 @@ public static class Stations
     {
         if (r.Station != StationKind.Fire) throw new ArgumentException($"{r.Id} is not worked at a fire", nameof(r));
         long minute = world.Minute;
-        foreach (var ahead in Fire.Ahead(world.Fires[pit], Fire.WindLevelAt(world, world.Fires[pit].Tile, world.Fires[pit].Pit)))
+        foreach (var ahead in Fire.Ahead(world, world.Fires[pit]))
         {
             minute++;
             if (Advance(ref donePct, HeatRatePct(ahead) / workFactor, r)) return minute;
@@ -211,7 +172,7 @@ public static class Stations
         if (Fire.PitAt(world, tile) is FireId id)
         {
             pit = world.Fires[id];
-            ahead = Fire.Ahead(pit, Fire.WindLevelAt(world, tile, pit.Pit)).GetEnumerator();
+            ahead = Fire.Ahead(world, pit).GetEnumerator();
         }
         for (long minute = world.Minute + 1; ; minute++)
         {
@@ -221,7 +182,7 @@ public static class Stations
             double rate = DryingFactor(here);
             if (!burning && rate <= 0) return null;
             // The minute's work reads the wet the last minute's step left; this minute's step then dries it.
-            bool tooWet = Wetness.TooWetToWork(water.WetLevel);
+            bool tooWet = Conditions.Blocked(water, ItemUse.StationWork);
             water = Wetness.ItemNext(water, here, 1, t.Input, t.InputKg);
             if (!tooWet && Advance(ref donePct, rate / workFactor, r)) return minute;
         }
@@ -572,7 +533,7 @@ public static class Stations
         {
             var r = Recipes.Get(t.Recipe);
             // A hide too wet to work dries where it is before it cures.
-            if (Wetness.TooWetToWork(Wetness.Of(t.Put, t.Input))) continue;
+            if (Conditions.Blocked(Wetness.WaterOf(t.Put, t.Input), ItemUse.StationWork)) continue;
             double done = t.DonePct;
             bool finished = Advance(ref done, rate / (t.WorkFactor ?? 1), r);
             t.DonePct = done;

@@ -25,7 +25,7 @@ public class FireForecastCacheTests
         EmberStartTempF = 900,
     };
 
-    static readonly FireAsk Base = new(null, PitType.Open, Fuel(), ToolType.FireStriker, 8);
+    static readonly FireAsk Base = new(null, PitType.Open, Fuel(), ToolType.FireStriker, 8, WindLevel: 0);
 
     static string Told(FireForecast f) => JsonSerializer.Serialize(f);
 
@@ -80,11 +80,11 @@ public class FireForecastCacheTests
             Assert.NotSame(before, cache.Of(ask));
             Assert.Equal(Told(Fire.Forecast(ask)), Told(cache.Of(ask)));
         }
-        Follows(Burning(), p => Fire.Tick(p, default, 0, []));
+        Follows(Burning(), p => Fire.Tick(p, default, 0, [], windLevel: 0));
         Follows(Burning(), p => p.UnburnedKg[Resource.BirchFirewood] = 2);
         Follows(Burning(), p => p.WetLevel = new() { [Resource.BirchBranch] = 0.4 });
         Follows(Burning(), p => p.Pit = PitType.Stone);
-        Follows(Embers(0.5), p => Fire.Tick(p, default, 0, []));
+        Follows(Embers(0.5), p => Fire.Tick(p, default, 0, [], windLevel: 0));
         Follows(Embers(0.5), p => p.EmberStartTempF = 500);
         Follows(Embers(0.5), p => p.EmberDurationHours = 2);
     }

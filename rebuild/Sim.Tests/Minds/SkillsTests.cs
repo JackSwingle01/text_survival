@@ -104,8 +104,7 @@ public class SkillsTests
         Assert.True(lit && missed);
     }
 
-    /// Review: a success paid 3 for 0.05 kg of tinder and a pinch of kindling with no fuel to follow,
-    /// so an NPC went from level 3 to 7 in six hours. A fire that dies on its kindling teaches a miss's worth.
+    /// A fire that dies on its kindling teaches a miss's worth.
     [Fact]
     public void AFireThatNeverTakesALog_TeachesNoMoreThanAMiss()
     {
@@ -130,9 +129,8 @@ public class SkillsTests
         Assert.Fail("no seed lit the fire");
     }
 
-    /// Review: the rest of a strike's Firecraft was paid only when someone fed the fire a log (Feed), so a
-    /// strike onto a pit already laid with logs never earned it. It is paid when the fire is sure to take
-    /// a log, at the strike itself, whoever looks at the fire afterwards and whenever.
+    /// The rest of a strike's Firecraft is paid when the fire is sure to take a log, which on a pit already laid
+    /// with logs is at the strike itself, whoever looks at the fire afterwards and whenever.
     [Fact]
     public void AStrikeOntoLaidLogs_TeachesThree_AtTheStrike()
     {
@@ -260,7 +258,7 @@ public class SkillsTests
 
     /// Practice wins back what spoiling meat would cost, and nothing past a clean cut: at the most
     /// practice a careful butcher takes exactly the careful share of the meat (65% of the muscle), however
-    /// it rots during the cut (review: the factor multiplied every yield, 120% of the cut at level 20).
+    /// it rots during the cut.
     [Fact]
     public void Butchering_YieldsMore_FromSpoilingMeat_AndNeverMoreThanTheCut()
     {

@@ -16,9 +16,9 @@ public sealed class SurfaceLayer
     public double FrozenFractionPct { get; set; }
 }
 
-/// A ground class's snow, water and ice, never saved. Depths are metres of a one-square-metre
+/// Snow, water and ice, never saved. Depths are metres of a one-square-metre
 /// column. Water is conserved: WaterAddedM = held + drained + evaporated + overflowed, always.
-public sealed class GroundState
+public sealed class GroundClassState
 {
     public List<SurfaceLayer> Layers { get; init; } = [];
     public double WaterAddedM { get; set; }
@@ -99,22 +99,22 @@ public static class Ground
         m.StageAt(t) != null || m.CaveAt(t) != Cave.None ? SubstrateProfile.Rock : SubstrateProfile.For(m.TerrainAt(t));
 
     /// Frozen through by default, with the starting water entered in the ledger.
-    public static GroundState Baseline(SubstrateProfile sub, double initialFrozenFractionPct = 1.0)
+    public static GroundClassState Baseline(SubstrateProfile sub, double initialFrozenFractionPct = 1.0)
     {
         var ground = new SurfaceLayer { Material = SurfaceMaterial.Ground, ThicknessM = sub.ThicknessM };
         SetStoredWaterM(ground, sub, sub.PoreVolumeM * sub.InitialSaturationPct,
             sub.PoreVolumeM * sub.InitialSaturationPct * initialFrozenFractionPct);
-        var state = new GroundState { Layers = [ground] };
+        var state = new GroundClassState { Layers = [ground] };
         state.WaterAddedM = StoredWaterM(state, sub);
         return state;
     }
 
     /// A copy the caller may change without changing the world. Nothing per tile is stored: trodden and melted snow are read over it.
-    public static GroundState At(World world, TileId tile) =>
+    public static GroundClassState At(World world, TileId tile) =>
         OfClass(world, tile, Substrate(Map.Of(world), tile), world.Minute / StepMinutes * StepMinutes);
 
     /// Test seam, unsaved and never called in play: puts the tile's ground class in this state from its LastUpdatedMinute on.
-    internal static void SetClassState(World world, TileId tile, GroundState state)
+    internal static void SetClassState(World world, TileId tile, GroundClassState state)
     {
         var m = Map.Of(world);
         (world.GroundCache ??= [])[ClassOf(m, tile, Substrate(m, tile))] = Copy(state);
@@ -124,7 +124,7 @@ public static class Ground
     /// The minute a step reads its sky at: fronts hold for longer, and the middle is the moving sun's average to first order.
     internal static long MidStepMinute(long start) => start + StepMinutes / 2 + 1;
 
-    static void StepTo(World world, TileId tile, GroundState state, SubstrateProfile sub, long target)
+    static void StepTo(World world, TileId tile, GroundClassState state, SubstrateProfile sub, long target)
     {
         var column = new Column(state, sub);
         for (long start = state.LastUpdatedMinute; start < target; start += StepMinutes)
@@ -138,12 +138,12 @@ public static class Ground
 
     /// Every tile of a GroundClass shares ground, so a whole-map pass pays once per class, with the result the long
     /// way gives. A minute before the cache's is lived again from the history start.
-    static GroundState OfClass(World world, TileId tile, SubstrateProfile sub, long target)
+    static GroundClassState OfClass(World world, TileId tile, SubstrateProfile sub, long target)
     {
         var m = Map.Of(world);
         var key = ClassOf(m, tile, sub);
         var cache = world.GroundCache ??= [];
-        GroundState state;
+        GroundClassState state;
         if (cache.TryGetValue(key, out var known) && known.LastUpdatedMinute <= target) state = Copy(known);
         else
         {
@@ -162,7 +162,7 @@ public static class Ground
     static GroundClass ClassOf(GeneratedMap m, TileId tile, SubstrateProfile sub) =>
         new(sub, Map.OverheadCover(m, tile), Map.TemperatureDeltaF(m, tile), Map.WindFactor(m, tile));
 
-    static GroundState Copy(GroundState s) => new()
+    static GroundClassState Copy(GroundClassState s) => new()
     {
         Layers = [.. s.Layers.Select(l => new SurfaceLayer
         {
@@ -266,7 +266,7 @@ public static class Ground
         ? Math.Max(0, taken.WaterM - (SnowFallenM(world, tile) - taken.SnowFallenM) * LooseSnowIceFraction / IceExpansion) : 0;
 
     /// How deep snow at this packing lies that holds this much water.
-    public static double SnowDepthOfWaterM(double waterEquivalentM, double packingLevel) => waterEquivalentM * IceExpansion / SnowIceFraction(packingLevel);
+    public static double SnowDepthOfWaterM(double waterEquivalentM, double snowPackingLevel) => waterEquivalentM * IceExpansion / SnowIceFraction(snowPackingLevel);
 
     /// Melting kilos of the tile's snow: they come off the whole tile, so the tile's depth falls by microns a litre.
     public static void TakeSnow(World world, TileId tile, double waterKg)
@@ -296,14 +296,14 @@ public static class Ground
         state.SnowFallenWhenDugM = SnowFallenM(world, tile);
     }
 
-    public static void Advance(GroundState s, SubstrateProfile sub, int minutes, SurfaceWeather weather)
+    public static void Advance(GroundClassState s, SubstrateProfile sub, int minutes, SurfaceWeather weather)
     {
         var column = new Column(s, sub);
         for (int remaining = minutes; remaining > 0; remaining -= MaxStepMinutes)
             column.Step(Math.Min(remaining, MaxStepMinutes), weather);
     }
 
-    public static double StoredWaterM(GroundState s, SubstrateProfile sub) => s.Layers.Sum(l => TotalWaterM(l, sub));
+    public static double StoredWaterM(GroundClassState s, SubstrateProfile sub) => s.Layers.Sum(l => TotalWaterM(l, sub));
 
     static double SnowIceFraction(double compactionPct) =>
         LooseSnowIceFraction + Math.Clamp(compactionPct, 0, 1) * (DenseSnowIceFraction - LooseSnowIceFraction);
@@ -351,7 +351,7 @@ public static class Ground
     }
 
     /// Working view of one tile's state; holds nothing beyond water in transit within one operation.
-    internal sealed class Column(GroundState state, SubstrateProfile sub)
+    internal sealed class Column(GroundClassState state, SubstrateProfile sub)
     {
         readonly List<SurfaceLayer> _layers = state.Layers;
         double _displacedWaterM;

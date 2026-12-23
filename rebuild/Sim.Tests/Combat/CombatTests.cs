@@ -857,7 +857,7 @@ public class CombatTests
         Assert.Empty(w.Encounters);
     }
 
-    /// Review 2 F1: Advance while the player is in a fight waits it out round by round, so the
+    /// Advance while the player is in a fight waits it out round by round, so the
     /// fight goes on: a bleeding player dies in it and the wolves are free again.
     [Fact]
     public void AdvanceWhileInAFight_FightsWaitingRounds_UntilItEnds()

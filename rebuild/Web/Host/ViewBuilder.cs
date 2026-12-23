@@ -42,8 +42,11 @@ sealed class ViewBuilder(World world, int gen, AgentId? who = null)
             var menu = verbs.Select(Dto).ToList();
             string? action = t.Action is { } a ? menu[IndexIn(verbs, a)].Id : null;
             var f = t.LocationFeature;
-            string? icon = f.Kind == LocationFeatureKind.Agent ? Words.SpeciesIcon(world.Agent(new AgentId(f.Index)).Species) : null;
-            return new LocationFeatureDto(Words.Code(f.Kind), t.Name, [.. t.Conditions.Select(c => new ConditionDto(c.Name, c.Blocking))], action, t.Interact, menu, icon);
+            string? icon = f.Kind == LocationFeatureKind.Agent ? Words.SpeciesIcon(world.Agent(new AgentId(f.Index)).Species)
+                : f.Kind == LocationFeatureKind.Pool ? Words.PoolIcon(Pools.Def(world, new PoolId(f.Tile, f.Index)))
+                : null;
+            return new LocationFeatureDto(Words.Code(f.Kind), t.Name, [.. t.Conditions.Select(c => new ConditionDto(c.Name, c.Blocking))], action, t.Interact, menu, icon,
+                f.Kind == LocationFeatureKind.Pile ? Making.UnfinishedOnPile(world, f.Tile) : null);
         }).ToList();
         var walk = here.Walk.Select(Dto).ToList();
         var tile = here.Tile.Where(v => v.Refused?.Never != true).Select(Dto).ToList();
@@ -180,7 +183,7 @@ sealed class ViewBuilder(World world, int gen, AgentId? who = null)
             Words.Code(sky.Precipitation), Math.Round(sky.PrecipitationPct, 2));
     }
 
-    /// Where the rest bar stands at each line `Priorities.RestPriority` turns at; it falls straight between them.
+    /// Where the rest bar stands at each priority's line; it falls straight between them.
     public const double RestedAtWantPct = 0.5, RestedAtNeedPct = 0.35, RestedAtExhaustedPct = 0.15;
 
     public static double RestedPct(BodyState b)
@@ -188,8 +191,9 @@ sealed class ViewBuilder(World world, int gen, AgentId? who = null)
         var human = SpeciesTable.Of(Species.Human);
         (double Debt, double Shown)[] lines =
         [
-            (0, 1), (SleepDebt.WakingDayMinutes(human), RestedAtWantPct), (SleepDebt.OnsetMinutes(human), RestedAtNeedPct),
-            (SleepDebt.CollapseOnsetMinutes(human), RestedAtExhaustedPct), (SleepDebt.FullMinutes(human), 0),
+            (Priorities.RestLineMinutes(human, Priority.None), 1), (Priorities.RestLineMinutes(human, Priority.Want), RestedAtWantPct),
+            (Priorities.RestLineMinutes(human, Priority.Need), RestedAtNeedPct), (Priorities.RestLineMinutes(human, Priority.Critical), RestedAtExhaustedPct),
+            (SleepDebt.FullMinutes(human), 0),
         ];
         int i = Array.FindLastIndex(lines, x => b.SleepDebtMinutes >= x.Debt);
         if (i < 0) return 1;
@@ -250,7 +254,7 @@ sealed class ViewBuilder(World world, int gen, AgentId? who = null)
             list.Add(new("overloaded", "Overloaded", "warn", 35, "ui/backpack", [$"{Items.CarriedKg(_player):0.0} kg carried, clothes included", "Moving slower"]));
         foreach (var (id, s) in Memories.Seen(world, _player))
             if (Fauna.IsPredator(s.Species) && world.Minute - s.Minute <= NearbyMinutes
-                && Math.Abs(s.Tile.X - _player.Tile.X) + Math.Abs(s.Tile.Y - _player.Tile.Y) <= NearbyTiles)
+                && MapGen.Manhattan(s.Tile, _player.Tile) <= NearbyTiles)
             {
                 list.Add(new("predator-" + id.Value, $"{Names.Title(s.Species)} nearby", "danger", 75, Words.SpeciesIcon(s.Species),
                     [$"{s.Count} seen {Ago(world.Minute - s.Minute)}", "A fire keeps it off"]));

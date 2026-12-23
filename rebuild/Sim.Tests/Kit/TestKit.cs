@@ -40,7 +40,7 @@ static class TestKit
     public static SurfaceWeather GroundSky(double airF, double wind, double sun, double snowfallWeM, double rainfallM, double? widerAirWaterM = null) =>
         new(airF, wind, sun, snowfallWeM, rainfallM, widerAirWaterM ?? GroundAir.CapacityM(airF) * GroundAir.OrdinaryHumidityLevel);
 
-    public static void EditGround(World world, TileId tile, Action<GroundState, SubstrateProfile> edit)
+    public static void EditGround(World world, TileId tile, Action<GroundClassState, SubstrateProfile> edit)
     {
         var state = Ground.At(world, tile);
         edit(state, Ground.Substrate(Map.Of(world), tile));
@@ -111,7 +111,8 @@ static class TestKit
         for (int i = 0; i < 30; i++)
         {
             var (a, minutes) = Minds.Decide(w, npc, events ?? []);
-            if (a is not (PutDown or PutDownGear or PickUpGear)) return (a, minutes);
+            bool packing = a is PutDown or PutDownGear or PickUpGear || a is PickUp && MindOf(npc).Steps is [{ Verb: StepVerb.Pack }, ..];
+            if (!packing) return (a, minutes);
             Sim.Step(w, a, 1);
         }
         throw new InvalidOperationException($"{npc.Id} was still packing after 30 steps");

@@ -76,7 +76,7 @@ public class FireDeterrenceTests(ITestOutputHelper output)
         Fire.AddFuel(f, Resource.Stick, kindlingKg);
         Fire.IgniteAll(f);
         if (pineKg > 0) Fire.AddFuel(f, Resource.PineBranch, pineKg);
-        for (long m = minute - LitMinutesBefore + 1; m <= minute; m++) Fire.Tick(f, new FireId(0), m, []);
+        for (long m = minute - LitMinutesBefore + 1; m <= minute; m++) Fire.Tick(f, new FireId(0), m, [], windLevel: 0);
         return f;
     }
 

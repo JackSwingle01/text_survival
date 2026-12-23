@@ -1375,7 +1375,7 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
     // ---- the ground on the map: in sight as it is, out of sight as last seen ----
 
     /// Ground is kept per class, so a scene's ground is set on the tile's whole class.
-    static void EditGround(World w, TileId t, Action<GroundState> edit)
+    static void EditGround(World w, TileId t, Action<GroundClassState> edit)
     {
         var g = Ground.At(w, t);
         edit(g);
@@ -1408,7 +1408,7 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
 
         var m = Map.Of(w);
         p.Tile = Enumerable.Range(0, m.Width).SelectMany(x => Enumerable.Range(0, m.Height).Select(y => new TileId(x, y)))
-            .First(f => m.TerrainAt(f).IsPassable() && m.SiteAt(f) == null && Math.Abs(f.X - camp.X) + Math.Abs(f.Y - camp.Y) > 2 * Sight.MaxTiles);
+            .First(f => m.TerrainAt(f).IsPassable() && m.SiteAt(f) == null && MapGen.Manhattan(f, camp) > 2 * Sight.MaxTiles);
         p.Crossing = null;
         Sim.Step(w, new Wait(AgentId.Player), 1);
         Shelters.PlaceBedding(w, camp, BeddingKind.SleepingBag, new Cause(null, "test")); // replaced while nobody looked
@@ -1442,7 +1442,7 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
 
         var m = Map.Of(w);
         p.Tile = Enumerable.Range(0, m.Width).SelectMany(x => Enumerable.Range(0, m.Height).Select(y => new TileId(x, y)))
-            .First(f => m.TerrainAt(f).IsPassable() && m.SiteAt(f) == null && Math.Abs(f.X - t.X) + Math.Abs(f.Y - t.Y) > 2 * Sight.MaxTiles);
+            .First(f => m.TerrainAt(f).IsPassable() && m.SiteAt(f) == null && MapGen.Manhattan(f, t) > 2 * Sight.MaxTiles);
         p.Crossing = null;
         Sim.Step(w, new Wait(AgentId.Player), 1);
         state.Trodden = null; // gone while nobody looked
@@ -1474,7 +1474,7 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
 
         var m = Map.Of(w);
         p.Tile = Enumerable.Range(0, m.Width).SelectMany(x => Enumerable.Range(0, m.Height).Select(y => new TileId(x, y)))
-            .First(f => m.TerrainAt(f).IsPassable() && m.SiteAt(f) == null && Math.Abs(f.X - t.X) + Math.Abs(f.Y - t.Y) > 2 * Sight.MaxTiles);
+            .First(f => m.TerrainAt(f).IsPassable() && m.SiteAt(f) == null && MapGen.Manhattan(f, t) > 2 * Sight.MaxTiles);
         p.Crossing = null;
         Sim.Step(w, new Wait(AgentId.Player), 1);
         ((ForageState)Pools.StateOf(w, id)!).Grazed.Clear(); // grown back while nobody looked
@@ -1507,7 +1507,7 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
 
         var m = Map.Of(w);
         p.Tile = Enumerable.Range(0, m.Width).SelectMany(x => Enumerable.Range(0, m.Height).Select(y => new TileId(x, y)))
-            .First(f => m.TerrainAt(f).IsPassable() && m.SiteAt(f) == null && Math.Abs(f.X - t.X) + Math.Abs(f.Y - t.Y) > 2 * Sight.MaxTiles);
+            .First(f => m.TerrainAt(f).IsPassable() && m.SiteAt(f) == null && MapGen.Manhattan(f, t) > 2 * Sight.MaxTiles);
         p.Crossing = null;
         Sim.Step(w, new Wait(AgentId.Player), 1);
         EditGround(w, t, g => g.Layers.RemoveAll(l => l.Material == SurfaceMaterial.Snow)); // gone while nobody looked
@@ -1557,7 +1557,7 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
 
         var m = Map.Of(w);
         p.Tile = Enumerable.Range(0, m.Width).SelectMany(x => Enumerable.Range(0, m.Height).Select(y => new TileId(x, y)))
-            .First(f => m.TerrainAt(f).IsPassable() && m.SiteAt(f) == null && Math.Abs(f.X - a.X) + Math.Abs(f.Y - a.Y) > 2 * Sight.MaxTiles);
+            .First(f => m.TerrainAt(f).IsPassable() && m.SiteAt(f) == null && MapGen.Manhattan(f, a) > 2 * Sight.MaxTiles);
         p.Crossing = null;
         Sim.Step(w, new Wait(AgentId.Player), 1);
         var far = Enumerable.Range(0, m.Width).Select(x => new TileId(x, m.Height - 1)).First(t => !Memory.Of(p).Explored!.Contains(t));
@@ -1850,7 +1850,7 @@ public class GameHostTests(Xunit.Abstractions.ITestOutputHelper output)
         TileId? Shore(TileId t) => Enum.GetValues<Direction>().Select(d => Map.Step(t, d)).Where(Land).Cast<TileId?>().FirstOrDefault();
         var lake = all.First(t => m.TerrainAt(t) == Terrain.Water && m.SiteAt(t) == null && m.CaveAt(t) == Cave.None && Shore(t) != null);
         var shore = Shore(lake)!.Value;
-        var far = all.First(f => m.TerrainAt(f).IsPassable() && m.SiteAt(f) == null && Math.Abs(f.X - lake.X) + Math.Abs(f.Y - lake.Y) > 2 * Sight.MaxTiles);
+        var far = all.First(f => m.TerrainAt(f).IsPassable() && m.SiteAt(f) == null && MapGen.Manhattan(f, lake) > 2 * Sight.MaxTiles);
         void Look(TileId at)
         {
             p.Tile = at;

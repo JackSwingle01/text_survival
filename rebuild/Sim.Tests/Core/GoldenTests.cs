@@ -34,7 +34,7 @@ public class GoldenTests
             if (m == 8) Fire.AddFuel(f, Resource.PineBranch, 3.0);
             if (m == 40) Fire.AddFuel(f, Resource.BirchBranch, 4.0);
             if (m == 90) Fire.AddFuel(f, Resource.OakBranch, 3.0);
-            Fire.Tick(f, new FireId(0), m, events);
+            Fire.Tick(f, new FireId(0), m, events, windLevel: 0);
         }
         Assert.Equal(tempF, Fire.TemperatureF(f), Digits);
         Assert.Equal(burningKg, Fire.BurningKg(f), Digits);
@@ -108,7 +108,7 @@ public class GoldenTests
         Fire.IgniteAll(f);
         Fire.AddFuel(f, Resource.BirchBranch, 3.0);
         var events = new List<WorldEvent>();
-        for (int m = 1; m <= 30; m++) Fire.Tick(f, new FireId(0), m, events);
+        for (int m = 1; m <= 30; m++) Fire.Tick(f, new FireId(0), m, events, windLevel: 0);
         world.Fires[new FireId(world.NextFireId++)] = f;
 
         // An exposed tile: WeatheredAirF's defaults.
@@ -143,7 +143,7 @@ public class GoldenTests
         Fire.IgniteAll(f);
         Fire.AddFuel(f, Resource.BirchBranch, 3.0);
         var events = new List<WorldEvent>();
-        for (int i = 1; i <= 30; i++) Fire.Tick(f, new FireId(0), i, events);
+        for (int i = 1; i <= 30; i++) Fire.Tick(f, new FireId(0), i, events, windLevel: 0);
         world.Fires[new FireId(world.NextFireId++)] = f;
         var ctx = Sim.Surroundings(world, world.Agent(AgentId.Player), new Wait(AgentId.Player));
         Assert.Equal(CampWarmedAirF, ctx.AirTempF, Digits);

@@ -171,7 +171,7 @@ public class Phase3GateTests
         Assert.Equal(Save.ToJson(straight), Save.ToJson(resumed));
     }
 
-    /// Review 2: cases that step several times in a row must not step a player who died in one of them.
+    /// Cases that step several times in a row must not step a player who died in one of them.
     [Fact]
     public void ALongMixedRun_NeverStepsADeadPlayer()
     {

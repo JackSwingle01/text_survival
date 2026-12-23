@@ -66,8 +66,9 @@ static class TileSheet
             entries.Add(new(new(Fire.Burns(phase) ? "fire" : "embers", "Fire pit", Names.Title(phase)), lines));
         }
         if (glimpse.Shelter is { } shelter) entries.Add(One("shelter", "Shelter", shelter));
+        IReadOnlyList<string> unfinished = underfoot ? Making.UnfinishedOnPile(world, t) : [];
         foreach (var sign in mem?.Signs ?? [])
-            if (SignEntry(sign, mem!, visited) is { } entry) entries.Add(entry);
+            if (SignEntry(sign, mem!, visited, unfinished) is { } entry) entries.Add(entry);
         if (mem?.Rack == true)
             entries.Add(new(new("curing", "Rack", null, visited), underfoot
                 ? [.. Stations.RackContentsAt(world, t).Select(Content)]
@@ -76,9 +77,9 @@ static class TileSheet
         // As last checked, even underfoot: what it holds now is learned by checking it.
         if (mem?.Snare is { } snare) entries.Add(One("trap", Items.GearKinds[snare.Gear].Name, SnareWord(snare), snare.Minute));
         var discovered = Memory.Of(person).Discovered.Where(id => id.Tile == t).Select(id => Pools.Def(world, id)).ToList();
-        foreach (var stock in discovered.OfType<StockPool>()) entries.Add(One("ui/inspect", stock.Name));
-        foreach (var hotspot in discovered.OfType<SmallGameFind>()) entries.Add(One("ui/inspect", hotspot.Name));
-        foreach (var den in discovered.OfType<SmallGameDen>()) entries.Add(One("ui/target", den.Name));
+        foreach (var stock in discovered.OfType<StockPool>()) entries.Add(One(Words.PoolIcon(stock), stock.Name));
+        foreach (var hotspot in discovered.OfType<SmallGameFind>()) entries.Add(One(Words.PoolIcon(hotspot), hotspot.Name));
+        foreach (var den in discovered.OfType<SmallGameDen>()) entries.Add(One(Words.PoolIcon(den), den.Name));
         if (glimpse.Den) entries.Add(One("danger", "Den"));
         if (mem?.Danger.HasFlag(Danger.Hurt) == true) entries.Add(One("ui/blood", "You were hurt here"));
         if (glimpse.Trees) entries.Add(One("forest", "Standing trees"));
@@ -91,7 +92,7 @@ static class TileSheet
 
     /// A held sign as its trace reads (TileMemory.Signs), with what standing there told of the same thing (its mark, as of
     /// the visit). A fire pit and a shelter are the look from afar's own entries.
-    static SheetEntryDto? SignEntry(SeenSign sign, TileMemory mem, long? visited) => sign.Kind switch
+    static SheetEntryDto? SignEntry(SeenSign sign, TileMemory mem, long? visited, IReadOnlyList<string> unfinished) => sign.Kind switch
     {
         SignKind.FirePit or SignKind.Shelter => null,
         SignKind.Bedding => One("bed", "Bedding", sign.Name),
@@ -107,7 +108,7 @@ static class TileSheet
             null => One("body", "A body"),
         },
         // Seen from afar, a pile's goods are not known.
-        SignKind.Pile => PileEntry(mem.Pile ?? [], visited),
+        SignKind.Pile => PileEntry(mem.Pile ?? [], visited, unfinished),
         SignKind.Prints => sign.Prints is { } p ? new(new(Words.TrackIcon(p.Maker), "Prints", Names.Title(p.Maker)), [
                 new("ui/tracks", "Count", p.Traffic.ToString(System.Globalization.CultureInfo.InvariantCulture)),
                 new("ui/follow", "Heading", p.Pattern == TrafficPattern.Heading ? Names.Title(p.Heading) : "Mixed"),
@@ -124,21 +125,24 @@ static class TileSheet
     };
 
     /// A pile by its weight, in four parts that are always there, so the sheet keeps its height as its goods change: its food by
-    /// what it would feed, its fuel, its water and the rest; each opens to its goods. Seen from afar, it holds nothing known.
-    public static SheetEntryDto PileEntry(IReadOnlyDictionary<Resource, double> pile, long? visited)
+    /// what it would feed, its fuel, its water and the rest; each opens to its goods, the rest to
+    /// unfinished work too. Seen from afar, it holds nothing known.
+    public static SheetEntryDto PileEntry(IReadOnlyDictionary<Resource, double> pile, long? visited, IReadOnlyList<string> unfinished)
     {
         var parts = pile.Where(p => p.Value > 0).GroupBy(p => PartOf(p.Key)).ToDictionary(g => g.Key, g => g.ToList());
         List<KeyValuePair<Resource, double>> of(PilePart part) => parts.GetValueOrDefault(part) ?? [];
         double kg(PilePart part) => of(part).Sum(p => p.Value);
         SheetEntryDto part(PilePart part, string icon, string label, string value) =>
             new(new(icon, label, value), [.. of(part).Select(p => new SheetFactDto(icon, Names.Title(p.Key), Names.InLiters(p.Key) ? Names.Liters(p.Value) : Names.Kg(p.Value)))]);
-        if (pile.Count == 0) return new(new("cache", "Pile"), []);
+        List<SheetFactDto> projects = [.. unfinished.Select(work => new SheetFactDto("ui/project", Names.Cap(work)))];
+        if (pile.Count == 0) return new(new("cache", "Pile"), projects);
         double kcal = of(PilePart.Food).Sum(p => p.Value * Items.Resources[p.Key].KcalPerKg);
+        var other = part(PilePart.Other, "ui/materials", "Other", Names.Kg(kg(PilePart.Other)));
         return new(new("cache", "Pile", Names.Kg(pile.Values.Sum()), visited), [], Parts: [
             part(PilePart.Food, "ui/food", "Food", $"{kcal.ToString("#,0", System.Globalization.CultureInfo.InvariantCulture)} kcal"),
             part(PilePart.Fuel, "ui/fuel", "Fuel", Names.Kg(kg(PilePart.Fuel))),
             part(PilePart.Water, "ui/water", "Water", Names.Liters(kg(PilePart.Water))),
-            part(PilePart.Other, "ui/materials", "Other", Names.Kg(kg(PilePart.Other))),
+            other with { Lines = [.. other.Lines, .. projects] },
         ]);
     }
 

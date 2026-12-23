@@ -49,7 +49,7 @@
   "PineNeedles": "handful of pine needles|handfuls of pine needles",
   "Usnea": "tuft of usnea|tufts of usnea",
   "SphagnumMoss": "clump of sphagnum moss|clumps of sphagnum moss",
-  "Chaga": "chaga|chagas",
+  "Chaga": "chaga|chaga",
   "Stick": "stick|sticks",
   "PineBranch": "pine branch|pine branches",
   "BirchBranch": "birch branch|birch branches",
@@ -257,7 +257,9 @@
   "Soothed": "soothed",
   "Spoiling": "spoiled",
   "Frozen": "frozen",
-  "Stagnant": "stagnant"
+  "Stagnant": "stagnant",
+  "NumbHands": "numb in the hands",
+  "NumbFeet": "numb in the feet"
  },
  "BodyFunction": {
   "Moving": "moving",

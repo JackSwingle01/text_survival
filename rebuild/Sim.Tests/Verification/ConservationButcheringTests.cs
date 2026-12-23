@@ -322,7 +322,7 @@ public class ConservationButcheringTests
         var whole = CutAll(s, blade: true, s.SkillLo, [total]);
         bool finished = Carcasses.AllCut(split) || Carcasses.AllCut(whole);
         double cutApart = CarcassResources.Sum(r => Math.Abs(split.CutKg.GetValueOrDefault(r) - whole.CutKg.GetValueOrDefault(r)));
-        Assert.True(cutApart <= (finished ? 0.01 : 1e-9), $"cut split {Show(split.CutKg)}, whole {Show(whole.CutKg)} (finished {finished})");
+        Assert.True(cutApart <= (finished ? Carcasses.AllCutBelowKg : 1e-9), $"cut split {Show(split.CutKg)}, whole {Show(whole.CutKg)} (finished {finished})");
         if (!finished)
             foreach (var r in CarcassResources)
                 Assert.True(Math.Abs(split.YieldKg.GetValueOrDefault(r) - whole.YieldKg.GetValueOrDefault(r)) <= 1e-9,

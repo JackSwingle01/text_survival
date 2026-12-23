@@ -38,7 +38,7 @@ public class NpcFireTests(ITestOutputHelper output)
         var fuel = Items.CopyResources(MindOf(npc).Pack);
         if (w.Tiles.GetValueOrDefault(camp)?.Pile is { } pile) Items.AddAll(fuel, Items.CopyResources(pile));
         var starter = Fire.Starters.Where(t => Items.Tool(MindOf(npc).Pack, t) != null).Cast<ToolType?>().FirstOrDefault();
-        return Fire.Forecast(new FireAsk(Fire.CurrentPitAt(w, camp), PitType.Open, fuel, starter, hours));
+        return Fire.Forecast(new FireAsk(Fire.CurrentPitAt(w, camp), PitType.Open, fuel, starter, hours, WindLevel: 0));
     }
 
     /// Each has looked about by day first: the dark shows a person none of the ground they do not already know.

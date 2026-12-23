@@ -18,7 +18,7 @@ public class FireForecastTests
     }
 
     static FireForecast Ask(Inventory fuel, double hoursWanted, FireState? pit = null, ToolType? starter = ToolType.FireStriker, PitType newPit = PitType.Open) =>
-        Fire.Forecast(new FireAsk(pit, newPit, fuel, starter, hoursWanted));
+        Fire.Forecast(new FireAsk(pit, newPit, fuel, starter, hoursWanted, WindLevel: 0));
 
     static Inventory With(Inventory fuel, Resource r, double kg)
     {
@@ -102,7 +102,7 @@ public class FireForecastTests
         var f = Ask(Offer((Resource.OakBranch, 4)), hoursWanted: 2, pit, starter: null);
         Assert.Equal(1, f.StrikePct);
         Assert.Equal(Resource.OakBranch, f.Next?.Fuel);
-        Assert.True(f.Hours > (Fire.MinutesItWillBurn(pit) / 60.0));
+        Assert.True(f.Hours > (Fire.MinutesItWillBurn(pit, windLevel: 0) / 60.0));
         Assert.Null(Ask(Offer((Resource.OakBranch, 4)), hoursWanted: 2, pit: null).Next); // cold: none until the strike
     }
 
@@ -120,7 +120,7 @@ public class FireForecastTests
             {
                 Fire.AddFuel(f, Resource.Stick, PitKg);
                 Fire.IgniteAll(f);
-                while (Fire.BurningKg(f) > 0) Fire.Tick(f, default, 0, []);
+                while (Fire.BurningKg(f) > 0) Fire.Tick(f, default, 0, [], windLevel: 0);
                 return f;
             }
             f.BurningKg[Resource.Stick] = 0.5;
@@ -128,7 +128,7 @@ public class FireForecastTests
             return f;
         }
 
-        public FireAsk Ask() => new(Pit(), PitType, OfferInv(), Starter ? ToolType.FireStriker : null, HoursWanted);
+        public FireAsk Ask() => new(Pit(), PitType, OfferInv(), Starter ? ToolType.FireStriker : null, HoursWanted, WindLevel: 0);
 
         public Inventory OfferInv()
         {

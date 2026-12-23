@@ -37,8 +37,8 @@
 //     (absent for what walks). A raven: 1 (D; ravens cover 100 m in seconds).
 //   sleepHoursPerDay: the hours a day it sleeps; its waking hours over these are its base repay rate (SleepDebt)
 //     (a person's 8). Grazers sleep little, hunters a lot (D, from the literature's ranges).
-//   activity: Diurnal (by day, most in the morning and evening), Crepuscular (the sun near the horizon: dawn, dusk, a
-//     short summer night and a winter day), Nocturnal, or Midday (by day,
+//   activity: Diurnal (by day, most in the morning and evening), Crepuscular (its waking hours a day, those
+//     with the sun nearest the horizon: dawn, dusk, a short summer night and a winter day), Nocturnal, or Midday (by day,
 //     most at midday): its active hours, the share of its kind about at each minute (Fauna.ActivityPct). Outside them it would
 //     rather rest, watches less and is warier (Fauna.ActiveNow); small game is taken by the share about (SmallGame).
 //     The spec's list, with the hare crepuscular (D).

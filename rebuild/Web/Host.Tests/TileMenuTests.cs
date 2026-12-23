@@ -40,7 +40,7 @@ public class TileMenuTests
     }
 
     /// The companion as a thing on the tile, the dock's button for her, carries the picture her tile menu row shows, whatever
-    /// her menu's first verb; a feature that is no one carries none, and the page uses its kind's.
+    /// her menu's first verb.
     [Fact]
     public void The_companion_as_a_location_feature_carries_the_icon_her_tile_menu_row_shows()
     {
@@ -48,7 +48,34 @@ public class TileMenuTests
         var v = JsonSerializer.Deserialize(h.View(), HostJson.Default.ViewDto)!;
         var her = Assert.Single(v.LocationFeatures, t => t.Kind == "agent");
         Assert.Equal(Assert.Single(Look(h, p.Tile).Actors).Icon, her.Icon);
-        Assert.All(v.LocationFeatures.Where(t => t.Kind != "agent"), t => Assert.Null(t.Icon));
+    }
+
+    /// A pool carries the picture of what it is, since its kind says only that it is a pool; any other location feature
+    /// that is no one carries none, and the page uses its kind's.
+    [Fact]
+    public void A_pool_carries_the_icon_of_what_it_is()
+    {
+        var (h, w, p) = NewGame();
+        var v = JsonSerializer.Deserialize(Scenarios.Apply(h, "den"), HostJson.Default.ViewDto)!;
+        string? IconOf(string name) => Assert.Single(v.LocationFeatures, t => t.Name == name).Icon;
+        Assert.Equal("ui/target", IconOf("Den in the Deadfall"));
+        Assert.Equal("forest", IconOf("Forest Trees"));
+        Assert.Equal("ui/foraging", Assert.Single(v.LocationFeatures, t => t.Menu.Any(x => x.Id == v.Forage!.WalkVerb)).Icon);
+        Assert.Equal(Assert.Single(Look(h, p.Tile).Sheet!.Groups.SelectMany(g => g.Entries), e => e.Fact.Label == "Den in the Deadfall").Fact.Icon, IconOf("Den in the Deadfall"));
+
+        Items.AddPiece(Items.PileAt(w, p.Tile), Resource.Stone, 0.3);
+        v = JsonSerializer.Deserialize(h.View(), HostJson.Default.ViewDto)!;
+        Assert.Single(v.LocationFeatures, t => t.Kind == "pile");
+        Assert.All(v.LocationFeatures, t => Assert.Equal(t.Kind is "agent" or "pool", t.Icon != null));
+    }
+
+    /// Water that is drawn is a water drop, and a stock of anything else is not.
+    [Fact]
+    public void Only_a_stock_of_water_has_the_water_icon()
+    {
+        StockPool Stock(Resource r) => new("A stock", "Take it", StockKind.Harvest, 1, [new StockItem(r, 1, 1)], 0);
+        Assert.Equal("ui/water", Words.PoolIcon(Stock(Resource.Water)));
+        Assert.NotEqual("ui/water", Words.PoolIcon(Stock(Resource.Stone)));
     }
 
     /// A herd in sight: each animal its own row, named by species and numbered, one of the herd, doing what the map's hover says.
@@ -77,7 +104,7 @@ public class TileMenuTests
         var m = Map.Of(w);
         var stealthiest = Enum.GetValues<Species>().Where(s => s != Species.Human).MaxBy(s => SpeciesTable.Of(s).StealthFactor);
         var hidden = Sight.InView(w, p).Where(t => m.TerrainAt(t).IsPassable() && !w.Agents.Values.Any(a => a.Tile == t))
-            .OrderByDescending(t => Math.Abs(t.X - p.Tile.X) + Math.Abs(t.Y - p.Tile.Y))
+            .OrderByDescending(t => MapGen.Manhattan(t, p.Tile))
             .Select(t => w.Agent(Agents.SpawnGroup(w, stealthiest, t, 1)[0]))
             .First(a => !Noticing.Of(w, p).Notices(a));
         Assert.True(Sight.InSight(w, p, hidden.Tile));

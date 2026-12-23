@@ -81,7 +81,7 @@ public class ArchitectureTests
         Assert.True(uses.Count == 0, string.Join("\n", uses));
     }
 
-    /// Review 9: a herd's feeding wrote the carcass's meat directly. What is left on a carcass changes
+    /// What is left on a carcass changes
     /// only through Carcasses, so butchering's ledgers and anything else it keeps cannot be skipped.
     [Fact]
     public void OnlyCarcasses_ChangesWhatIsLeftOnACarcass()

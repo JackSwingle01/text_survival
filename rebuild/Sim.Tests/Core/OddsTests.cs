@@ -181,8 +181,8 @@ public class OddsTests
             Assert.InRange(Risk(h) - Risk(h - 0.01), 0, 0.0035); // steepest at the top: 1.0 vs 0.99
     }
 
-    /// The weather term is named for what earned it (review: a cloudy sky got the +15% that heavy
-    /// precipitation earned, and was labelled Cloudy).
+    /// The weather term is named for what earned it, so heavy precipitation from a cloudy sky is not
+    /// labelled Cloudy.
     [Fact]
     public void InjuryOdds_WeatherTerm_IsNamedForItsCause()
     {
