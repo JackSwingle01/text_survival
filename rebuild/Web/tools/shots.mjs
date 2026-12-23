@@ -684,6 +684,9 @@ const STATES = {
       `(() => { const i = window.ui.S.view.locationFeatures.findIndex(t => JSON.stringify(t).includes('Den in the Deadfall')); document.querySelector('[data-open="feature:' + i + '"]').click(); return true; })()`,
     ],
   },
+  // Off camp: the dock's button for a rack, a cache and the pile beside each, by its row in Here, one icon for each thing.
+  rack: { scenario: 'rack', steps: [page.open('here')] },
+  cache: { scenario: 'cache', steps: [page.open('here')] },
   // A discovery's carcass dead of something: a frozen hare a wolf killed and ate from, on the tile sheet.
   'found-kill': { scenario: 'found', steps: [placeSheet('q.carcass')] },
   // Used ground: worked, grazed, felled and picked ground, alone and together, on forest, plain, marsh and hills,

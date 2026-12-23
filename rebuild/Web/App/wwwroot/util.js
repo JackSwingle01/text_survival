@@ -154,6 +154,8 @@ export const KIND_ICON = {
   work: 'ui/gear',
   other: 'ui/inspect',
 };
+export const verbIcon = (vb) =>
+  vb.icon ?? (vb.label.startsWith('Chop') ? 'forest' : (KIND_ICON[vb.kind] ?? 'ui/inspect'));
 /** The sky's word as the old weather strip drew it. */
 export const SKY_SYMBOL = {
   clear: 'wb_sunny',
@@ -201,6 +203,12 @@ export function clock(minuteOfDay) {
 }
 export const dur = (m) =>
   m >= 60 ? `${Math.floor(m / 60)}h ${String(Math.round(m % 60)).padStart(2, '0')}m` : `${Math.round(m)} min`;
+const shortDur = (m) => (m < 60 ? `${m}m` : `${Math.floor(m / 60)}h${m % 60 ? ` ${m % 60}m` : ''}`);
+/** A verb's choice of lengths, shortest to longest, as briefly as a dock tile needs: "15m–1h", "1h–8h 30m". */
+export const durRange = (mins) => `${shortDur(Math.min(...mins))}–${shortDur(Math.max(...mins))}`;
+/** What a verb costs in time, in words. */
+export const verbTime = (vb) =>
+  vb.trip ? `${vb.trip.totalMinutes} min` : vb.minutes == null ? 'until done' : dur(vb.minutes);
 export const ago = (m) =>
   m < 2
     ? 'just now'
@@ -302,6 +310,8 @@ const ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ESC[c]);
 /** Text for the pixel face: it draws "fi" and "fl" as one glyph, so a zero-width non-joiner keeps them apart. */
 export const px = (s) => esc(s).replace(/f(?=[il])/g, 'f‌');
+/** Lines under a label, a <small> each. */
+export const smalls = (lines) => lines.map((l) => `<small>${esc(l)}</small>`).join('');
 
 /** The clothing bar's tip, wherever the bar shows: its stats, from ClothingDto, each named with a muted line saying what
  *  it is. [title, lines], for tip on the game page or titleTip where there is no hover tip. */
