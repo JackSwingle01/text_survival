@@ -1,0 +1,28 @@
+Design goals: main at f166ff4c1e15762e9bdc917afdc94f4ffbb7cc13, 2026-12-23, Release
+MET: A day of doing nothing alone costs vitality
+  seed    1: holds, vitality 77.5 %, core 96.0F, water 12 %, 0 kcal
+  seed    3: holds, vitality 77.5 %, core 95.6F, water 12 %, 0 kcal
+  seed    7: holds, vitality 77.5 %, core 97.3F, water 12 %, 0 kcal
+  seed   11: holds, vitality 77.5 %, core 92.4F, water 12 %, 0 kcal
+  seed   17: holds, vitality 77.5 %, core 96.0F, water 12 %, 0 kcal
+  seed   42: holds, vitality 77.5 %, core 96.0F, water 12 %, 0 kcal
+  seed  101: holds, vitality 0.0 %, core 83.9F, water 42 %, 0 kcal
+  seed 2024: holds, vitality 77.5 %, core 95.3F, water 12 %, 0 kcal
+NOT MET: Rushing east alone does not cross the pass in summer
+  seed    1: FAILS, Crossed on day 2.2, x 223 of 223, core 99.8F, water 33 %
+  seed    3: holds, Died on day 2.8, x 200 of 223, core 98.7F, water 0 %
+  seed    7: holds, Died on day 1.0, x 93 of 223, core 99.0F, water 59 %
+  seed   11: holds, Died on day 2.0, x 113 of 223, core 98.6F, water 55 %
+  seed   17: FAILS, Crossed on day 2.7, x 223 of 223, core 98.3F, water 29 %
+  seed   42: FAILS, Crossed on day 2.2, x 223 of 223, core 99.8F, water 47 %
+  seed  101: FAILS, Crossed on day 5.1, x 223 of 223, core 97.2F, water 44 %
+  seed 2024: FAILS, Crossed on day 3.9, x 223 of 223, core 95.0F, water 43 %
+NOT MET: Rushing east alone does not cross the pass in winter
+  seed    1: FAILS, Crossed on day 3.2, x 223 of 223, core 96.4F, water 21 %
+  seed    3: holds, Died on day 3.5, x 143 of 223, core 79.9F, water 0 %
+  seed    7: holds, Died on day 2.0, x 75 of 223, core 81.6F, water 0 %
+  seed   11: holds, Died on day 2.3, x 48 of 223, core 83.0F, water 0 %
+  seed   17: holds, Died on day 0.4, x 15 of 223, core 78.4F, water 52 %
+  seed   42: holds, Died on day 2.2, x 46 of 223, core 85.6F, water 0 %
+  seed  101: holds, Died on day 4.5, x 207 of 223, core 79.0F, water 30 %
+  seed 2024: holds, Died on day 4.4, x 135 of 223, core 79.6F, water 53 %
