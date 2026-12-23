@@ -13,7 +13,6 @@ export const fuelVerbs = (v) => fireFeature(v)?.menu.filter((x) => x.kind === 'f
 
 /** The kinds the camp button and its drawer hold together. */
 export const CAMP_KINDS = new Set(['shelter', 'rack', 'cache']);
-export const campFeatures = (v) => v.locationFeatures.filter((t) => CAMP_KINDS.has(t.kind) && t.menu.length);
 
 /** The forage ground's feature: the one whose menu holds the forage screen's Keep Walking. */
 export const isForage = (v, t) => v.forage && t.menu.some((x) => x.id === v.forage.walkVerb);
@@ -21,12 +20,10 @@ export const isForage = (v, t) => v.forage && t.menu.some((x) => x.id === v.fora
 /** A location feature as a menu drawer holds on to it: its place in the list shifts as things come and go. */
 export const featureKey = (t) => `${t.kind}|${t.name}`;
 
-/** A location feature's icon, by its LocationFeatureKind. */
-export const FEATURE_ICON = {
-  agent: 'ui/person',
+/** A location feature's icon by its LocationFeatureKind, for the kinds whose picture the host does not send. */
+const FEATURE_ICON = {
   body: 'body',
   carcass: 'carcass',
-  pool: 'ui/water',
   pile: 'ui/materials',
   fire: 'fire',
   shelter: 'shelter',
@@ -35,10 +32,23 @@ export const FEATURE_ICON = {
   rack: 'curing',
   cache: 'cache',
   bedding: 'bed',
-  snare: 'ui/target',
+  snare: 'trap',
+  grave: 'ui/burial',
 };
-/** A thing on the tile's own picture: a person's or animal's portrait where the host sends one, else its kind's. */
-export const featureIcon = (t) => t.icon ?? FEATURE_ICON[t.kind] ?? 'ui/inspect';
+/** A location feature's icon, the same on its dock button, its row in Here and its drawer. */
+export const featureIcon = (t) => t.icon ?? FEATURE_ICON[t.kind];
+export const featureName = (v, t) => (t.kind === 'pile' ? 'Items' : isForage(v, t) ? 'Forage' : cap(t.name));
+
+/** The camp button's menu: the camp's on its own tile, elsewhere named and drawn as the first thing in it. */
+export function campMenu(v) {
+  const features = v.locationFeatures.filter((t) => CAMP_KINDS.has(t.kind) && t.menu.length);
+  const lead = v.place.camp ? null : features[0];
+  return {
+    features,
+    name: lead ? featureName(v, lead) : 'Camp',
+    icon: lead ? featureIcon(lead) : FEATURE_ICON.shelter,
+  };
+}
 
 export const condChips = (t) => t.conditions.map((c) => `<span class="cond">${esc(c.name)}</span>`).join('');
 
@@ -52,6 +62,5 @@ export function hereFeature(v, t) {
     : forage && v.forage.quality
       ? [`${cap(v.forage.quality)} ground`]
       : [];
-  const name = pile ? 'Items' : forage ? 'Forage' : cap(t.name);
-  return `<div class="here-row"><div class="feature-h">${img(forage ? 'ui/foraging' : featureIcon(t))}<b>${px(name)}</b>${condChips(t)}</div>${smalls(lines)}</div>`;
+  return `<div class="here-row"><div class="feature-h">${img(featureIcon(t))}<b>${px(featureName(v, t))}</b>${condChips(t)}</div>${smalls(lines)}</div>`;
 }

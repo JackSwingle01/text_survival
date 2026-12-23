@@ -111,6 +111,18 @@ static class Words
                 ResourceCategory.Material => "ui/materials",
             };
 
+    /// A pool's icon where the page names one: the Here row, its dock button and the tile's sheet.
+    public static string PoolIcon(PoolDef def) => def switch
+    {
+        ForagePool => "ui/foraging",
+        TreePool => "forest",
+        StockPool s when s.Items.Any(i => i.Resource == Resource.Water) => "ui/water",
+        StockPool or SmallGameFind => "ui/inspect",
+        SmallGameDen => "ui/target",
+        ShelterFind => "shelter",
+        _ => throw new NotSupportedException($"No icon for a {def.GetType().Name}"),
+    };
+
     static string Icon(WorldEvent e) => e switch
     {
         EffectStarted or EffectEnded or BleedingStarted or BleedingStopped or Frostbitten or DeprivationStarted or DeprivationEnded => "ui/effects",

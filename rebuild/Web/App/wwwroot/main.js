@@ -79,11 +79,11 @@ import {
 import { dockVerbs, verbButton, BODY_KINDS } from './dock.js';
 import {
   featureIcon,
-  FEATURE_ICON,
+  featureName,
   condChips,
   hereFeature,
   fireFeature,
-  campFeatures,
+  campMenu,
   featureKey,
   lightVerb,
   fuelVerbs,
@@ -1187,7 +1187,7 @@ function renderFeature(d, v) {
     S.drawer = null;
     return renderDrawer();
   } // gone, or nothing left to do with it
-  head(featureIcon(t), t.kind === 'pile' ? 'Items' : cap(t.name), condChips(t));
+  head(featureIcon(t), featureName(v, t), condChips(t));
   setHtml(
     $('sideBody'),
     `<div class="menu">${t.menu
@@ -1198,12 +1198,11 @@ function renderFeature(d, v) {
 }
 
 function renderCamp(_d, v) {
-  head('shelter', v.place.camp ? 'Camp' : cap(campFeatures(v)[0]?.name ?? 'Camp'), '');
+  const camp = campMenu(v);
+  head(camp.icon, camp.name, '');
   setHtml(
     $('sideBody'),
-    `${campFeatures(v)
-      .map((t) => section(cap(t.name), campSection(t), '', FEATURE_ICON[t.kind]))
-      .join('')}`,
+    `${camp.features.map((t) => section(cap(t.name), campSection(t), '', featureIcon(t))).join('')}`,
   );
 }
 

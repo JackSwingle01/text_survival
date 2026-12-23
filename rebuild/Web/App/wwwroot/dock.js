@@ -1,6 +1,15 @@
 // The dock's buttons, read off the view: what can be done here.
 
-import { CAMP_KINDS, campFeatures, featureIcon, fireFeature, fireLit, isForage, lightVerb } from './features.js';
+import {
+  CAMP_KINDS,
+  campMenu,
+  featureIcon,
+  featureName,
+  fireFeature,
+  fireLit,
+  isForage,
+  lightVerb,
+} from './features.js';
 import { cap, dockOrder, dur, durRange, esc, featureSlot, img, pct, px, tip, verbIcon, verbTime } from './util.js';
 
 /** The tile's verbs that are the Body drawer's, not the dock's. */
@@ -22,7 +31,7 @@ export function dockVerbs(v) {
   const put = (slot, button) => out.push({ slot, html: button });
   const fire = fireFeature(v),
     light = lightVerb(v),
-    camp = campFeatures(v),
+    camp = campMenu(v),
     makeCamp = v.make.find((x) => x.make?.recipe === MAKE_CAMP);
   if (fire || light)
     put(
@@ -45,14 +54,14 @@ export function dockVerbs(v) {
         },
       ),
     );
-  if (camp.length)
+  if (camp.features.length)
     put(
       'camp',
       verbButton(
-        { id: 'camp', kind: 'improve', label: 'Camp' },
+        { icon: camp.icon },
         {
-          name: v.place.camp ? 'Camp' : cap(camp[0].name),
-          sub: `${camp.reduce((n, t) => n + t.menu.length, 0)} things to do`,
+          name: camp.name,
+          sub: `${camp.features.reduce((n, t) => n + t.menu.length, 0)} things to do`,
           open: 'camp',
         },
       ),
@@ -64,12 +73,15 @@ export function dockVerbs(v) {
     if (isForage(v, t)) {
       put(
         slot,
-        verbButton(t.menu[0], {
-          name: 'Forage',
-          sub: v.forage.quality ? `${v.forage.quality} ground` : 'unsearched',
-          key: 'G',
-          open: 'forage',
-        }),
+        verbButton(
+          { icon: featureIcon(t), refused: t.menu[0].refused },
+          {
+            name: featureName(v, t),
+            sub: v.forage.quality ? `${v.forage.quality} ground` : 'unsearched',
+            key: 'G',
+            open: 'forage',
+          },
+        ),
       );
       continue;
     }
@@ -83,23 +95,14 @@ export function dockVerbs(v) {
         }),
       );
     } else if (t.interact) {
-      // A feature with a menu opens a drawer of its own; the pile's is its Items. A person shows as themself, not as the first thing to do with them.
-      const can = t.menu.filter((x) => !x.refused).length,
-        pile = t.kind === 'pile',
-        name = pile ? 'Items' : cap(t.name);
+      const can = t.menu.filter((x) => !x.refused).length;
       put(
         slot,
         verbButton(
+          { icon: featureIcon(t), refused: can ? null : t.menu[0].refused },
           {
-            ...t.menu[0],
-            kind: pile ? 'take' : t.menu[0].kind,
-            label: name,
-            refused: can ? null : t.menu[0].refused,
-            ...(t.kind === 'agent' && { icon: featureIcon(t) }),
-          },
-          {
-            name,
-            sub: pile ? `${can} to take` : `${can} things to do`,
+            name: featureName(v, t),
+            sub: t.kind === 'pile' ? `${can} to take` : `${can} things to do`,
             open: `feature:${v.locationFeatures.indexOf(t)}`,
           },
         ),
