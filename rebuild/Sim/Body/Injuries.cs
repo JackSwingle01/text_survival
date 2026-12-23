@@ -44,13 +44,7 @@ public static partial class Body
         (InjurySite Site, double Weight)[]? sites = region.IsArm ? ArmSites : region.IsLeg ? LegSites : null;
         if (sites == null) return InjurySite.Whole;
         ulong mix = (ulong)body.Regions.IndexOf(region) * 0x9E3779B97F4A7C15 ^ (ulong)region.Injuries.Count * 0xBF58476D1CE4E5B9;
-        double roll = new Rng { State = rng.State ^ SiteStreamKey ^ mix }.NextDouble();
-        foreach (var (site, weight) in sites)
-        {
-            roll -= weight;
-            if (roll < 0) return site;
-        }
-        return sites[^1].Site;
+        return new Rng { State = rng.State ^ SiteStreamKey ^ mix }.Pick(sites, s => s.Weight).Site;
     }
 
     const ulong SiteStreamKey = 0x51735173_51735173;

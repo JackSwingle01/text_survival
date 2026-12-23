@@ -307,9 +307,7 @@ public static class Pools
             else
             {
                 int count = (int)Math.Ceiling(Between(rng, r.Pick![0], r.Pick[1] + 1) * scale);
-                var of = r.Of!.ToList();
-                for (int i = of.Count - 1; i > 0; i--) { int j = rng.NextInt(i + 1); (of[i], of[j]) = (of[j], of[i]); }
-                foreach (var pick in of.Take(count)) Take(pick);
+                foreach (var pick in rng.Shuffled(r.Of!).Take(count)) Take(pick);
             }
         }
         foreach (var r in table) Take(r);
@@ -353,9 +351,7 @@ public static class Pools
         var pool = Finds.DetailDraws.GetValueOrDefault(terrain) ?? [];
         if (pool.Count == 0) yield break;
         int count = rng.NextDouble() < 0.5 ? 1 : 2;
-        var shuffled = pool.ToList();
-        for (int i = shuffled.Count - 1; i > 0; i--) { int j = rng.NextInt(i + 1); (shuffled[i], shuffled[j]) = (shuffled[j], shuffled[i]); }
-        foreach (var name in shuffled.Take(count))
+        foreach (var name in rng.Shuffled(pool).Take(count))
         {
             double reveal = RevealAt(rng, 0.25 + rng.NextDouble() * 0.25);
             if (Finds.Details.TryGetValue(name, out var detail)) yield return Make(detail, rng, reveal);
@@ -405,9 +401,7 @@ public static class Pools
             var animals = c.SmallGame
                 ? smallGameAnimals?.Select(a => new AnimalWeight(a.Animal, a.Weight)).ToList() ?? throw new InvalidOperationException($"{d.Name}: no small game here to draw from")
                 : c.Animals!;
-            double pick = rng.NextDouble() * animals.Sum(a => a.Weight);
-            var animal = animals[^1].Animal;
-            foreach (var a in animals) { if ((pick -= a.Weight) < 0) { animal = a.Animal; break; } }
+            var animal = rng.Pick(animals, a => a.Weight).Animal;
             return new CarcassFind(d.Name, animal, Uniform(rng, c.EatenPct[0], c.EatenPct[1]), revealAtHours, d.Found, Frozen: c.Frozen);
         }
         if (d.Outcomes != null)
@@ -436,8 +430,7 @@ public static class Pools
             if (i.Gear != null) { gear.Add(Items.Make(i.Gear)); return; }
             if (i.Shuffle != null)
             {
-                var of = i.Shuffle.ToList();
-                for (int k = of.Count - 1; k > 0; k--) { int j = rng.NextInt(k + 1); (of[k], of[j]) = (of[j], of[k]); }
+                var of = rng.Shuffled(i.Shuffle);
                 int take = i.TakeMax is int most ? Between(rng, i.Take, most + 1) : i.Take;
                 foreach (var x in of.Take(take)) Take(x);
                 return;
@@ -460,10 +453,7 @@ public static class Pools
     /// One of a find's outcomes, by weight, with its loot tables rolled and merged, and its line after each found line.
     static (List<StockItem> Items, List<Gear> Gear, IReadOnlyList<string> Found) RollOutcome(FindDef d, Rng rng)
     {
-        var outcomes = d.Outcomes!;
-        double pick = rng.NextDouble() * outcomes.Sum(o => o.Weight);
-        var outcome = outcomes[^1];
-        foreach (var o in outcomes) { if ((pick -= o.Weight) < 0) { outcome = o; break; } }
+        var outcome = rng.Pick(d.Outcomes!, o => o.Weight);
         var kg = new SortedDictionary<Resource, List<double>>();
         var gear = new List<Gear>();
         foreach (var table in outcome.Loot)
