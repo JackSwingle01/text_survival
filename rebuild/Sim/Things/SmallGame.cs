@@ -31,7 +31,7 @@ public static class SmallGame
         {
             Refuse = Refusal,
             Minute = Minute,
-            Holds = Hold.Walking,
+            Holds = Hold.Hunting,
             Chunking = Chunking.InChunks,
             Page = _ => "huntsmallgame",
             Offer = (world, agent, _, v) => v with

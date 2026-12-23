@@ -79,6 +79,10 @@
  // both (Body.ProcessSore, Body.ProcessStiff). People only. Starting values, tuned in the balance pass.
  "Sore": { "severityPerHour": 0, "treatmentAboveSeverity": null, "bodyFunctions": { "Moving": -0.3, "Manipulation": -0.1 }, "holders": ["Body"] },
  "Stiff": { "severityPerHour": 0, "treatmentAboveSeverity": null, "bodyFunctions": { "Moving": -0.3 }, "holders": ["Body"] },
+ // Severity IS how numb the hands or feet are; the survival tick reads it from their skin (Body.ProcessSkin), and it goes as
+ // they warm. Numb hands still grip: with shivering and hypothermia at their worst too, a tenth is left. Starting values.
+ "NumbHands": { "severityPerHour": 0, "treatmentAboveSeverity": null, "bodyFunctions": { "Manipulation": -0.4 }, "holders": ["Body"] },
+ "NumbFeet": { "severityPerHour": 0, "treatmentAboveSeverity": null, "bodyFunctions": { "Moving": -0.15 }, "holders": ["Body"] },
  // Severity IS the cough; the survival tick builds it from hypothermia, as Bloody follows bleeding, and owns its slow
  // fade (Body.ProcessCough). It spoils sleep (Body.CoughSleepPct) and costs a little breath. Pine needles soothe it.
  "Cough": { "severityPerHour": 0, "treatmentAboveSeverity": null, "bodyFunctions": { "Breath": -0.1 }, "holders": ["Body"] },
