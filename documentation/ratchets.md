@@ -1,4 +1,4 @@
-Last modified: 2026-12-22
+Last modified: 2026-12-23
 
 # Ratchets
 
@@ -151,8 +151,11 @@ as plain prose. Never move an aside out of its parentheses into a colon, a dash 
 that keeps it as it was, and the review turns it down. Keep every fact a reader needs that has no
 other home. Then run `./run lint --fix`, which drops the file's entry from the allowance list once it
 holds none. `./run lint` passes, the file's `show` prints nothing, and for code
-`python3 .github/scripts/cleanup_proof.py --base origin/main --out /tmp/proof` proves the change alters
-no behaviour.
+`python3 .github/scripts/cleanup_proof.py --base origin/main --out /tmp/proof --allow
+.github/parentheticals-allowed.txt --acorn /tmp/acorn/node_modules` proves the change alters no
+behaviour. Commit first, since the proof reads commits, and install acorn for it with
+`npm install --prefix /tmp/acorn --no-save acorn`. When the proof asks for `--chrome`, pass it as
+AGENTS.md's "Verify steps" say.
 
 When empty: nothing to delete, since a doc with no entry already may hold none. If `parentheticals-code`
 has already retired, delete `.github/parentheticals-allowed.txt` and its reading in `parentheticals.py`.
@@ -179,8 +182,11 @@ as plain prose. Never move an aside out of its parentheses into a colon, a dash 
 that keeps it as it was, and the review turns it down. Keep every fact a reader needs that has no
 other home. Then run `./run lint --fix`, which drops the file's entry from the allowance list once it
 holds none. `./run lint` passes, the file's `show` prints nothing, and for code
-`python3 .github/scripts/cleanup_proof.py --base origin/main --out /tmp/proof` proves the change alters
-no behaviour.
+`python3 .github/scripts/cleanup_proof.py --base origin/main --out /tmp/proof --allow
+.github/parentheticals-allowed.txt --acorn /tmp/acorn/node_modules` proves the change alters no
+behaviour. Commit first, since the proof reads commits, and install acorn for it with
+`npm install --prefix /tmp/acorn --no-save acorn`. When the proof asks for `--chrome`, pass it as
+AGENTS.md's "Verify steps" say.
 
 When empty: nothing to delete, since a file with no entry already may hold none. If
 `parentheticals-docs` has already retired, delete `.github/parentheticals-allowed.txt` and its reading in
