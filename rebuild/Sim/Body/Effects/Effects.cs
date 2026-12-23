@@ -12,6 +12,7 @@ public enum EffectKind
     Cough, Soothed,
     Spoiling, Frozen,
     Stagnant,
+    NumbHands, NumbFeet,
 }
 
 public enum EffectHolder { Body, Item }
