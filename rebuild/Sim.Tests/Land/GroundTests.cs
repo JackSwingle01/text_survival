@@ -15,8 +15,7 @@ public class GroundTests
     static SurfaceWeather Snowing(double temperatureF = 15, double weMPerMinute = 5e-3 / 60) => TestKit.GroundSky(temperatureF, 0.2, 0, weMPerMinute, 0);
     static SurfaceWeather Raining(double temperatureF = 40, double mPerMinute = 10e-3 / 60) => TestKit.GroundSky(temperatureF, 0.1, 0, 0, mPerMinute);
 
-    /// Water in equals water held plus water gone, to a micrometre rather than exactly, since displaced
-    /// water under the negligible threshold is dropped, as in the old game.
+    /// Water in equals water held plus water gone, to a micrometre.
     static void AssertConserved(GroundState s, SubstrateProfile sub)
     {
         double accounted = Ground.StoredWaterM(s, sub) + s.WaterDrainedM + s.WaterEvaporatedM + s.WaterOverflowedM;
