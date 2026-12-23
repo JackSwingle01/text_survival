@@ -12,3 +12,4 @@ Revised (test `BodySurvivalPropertyTests.EveryInput_ChangesSomething`): one minu
 Revised (test `ShelterTests.SnowShelter_IsDugWithAShovel_InTheCold`): the hands go numb while digging → 71 minutes, was 69
 Follow-up: a trip is judged by the core it ends with, never by the hands
 Follow-up: bare hands and feet feel no wind, though the spec says they do; NPCs that ignore their hands do not live through it
+Revised (review): leaving the wind off bare skin read as settled, on a bench result → the comment and the decision call it provisional and name #899, which holds the change

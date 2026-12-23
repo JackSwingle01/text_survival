@@ -1,7 +1,7 @@
 namespace Survival;
 
 /// GLOSSARY, Numb and Frostbite: both are read from the skin of a hand or a foot, which cools and warms over minutes.
-/// Skin freezes first, then muscle, never bone. The wind reaches a hand only through what it wears: a bare one is in still air.
+/// Skin freezes first, then muscle, never bone. Provisional: a bare one cools as in still air, the wind reaching it only through what it wears.
 public static partial class Body
 {
     public const double WarmSkinC = 33;

@@ -1,4 +1,4 @@
-Last modified: 2026-12-22
+Last modified: 2026-12-23
 
 # Hands and feet have a skin temperature
 
@@ -15,4 +15,5 @@ a timer before frostbite starts, since it would know nothing of gloves, wind or 
 faster or slower rate per activity, since what warms a tucked hand is what is worn.
 
 It costs two more stored numbers a body. Feet have nowhere to be tucked. The blood's heat to a hand stays
-the same however cold the core is, and bare skin does not yet feel the wind, only what is worn does.
+the same however cold the core is, and bare skin does not yet feel the wind, only what is worn does. That is provisional, not a
+choice about how skin works: the wind waits on people weighing their hands when they judge a trip, and is issue #899.
