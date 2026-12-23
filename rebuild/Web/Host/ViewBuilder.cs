@@ -45,7 +45,8 @@ sealed class ViewBuilder(World world, int gen, AgentId? who = null)
             string? icon = f.Kind == LocationFeatureKind.Agent ? Words.SpeciesIcon(world.Agent(new AgentId(f.Index)).Species)
                 : f.Kind == LocationFeatureKind.Pool ? Words.PoolIcon(Pools.Def(world, new PoolId(f.Tile, f.Index)))
                 : null;
-            return new LocationFeatureDto(Words.Code(f.Kind), t.Name, [.. t.Conditions.Select(c => new ConditionDto(c.Name, c.Blocking))], action, t.Interact, menu, icon);
+            return new LocationFeatureDto(Words.Code(f.Kind), t.Name, [.. t.Conditions.Select(c => new ConditionDto(c.Name, c.Blocking))], action, t.Interact, menu, icon,
+                f.Kind == LocationFeatureKind.Pile ? Making.UnfinishedOnPile(world, f.Tile) : null);
         }).ToList();
         var walk = here.Walk.Select(Dto).ToList();
         var tile = here.Tile.Where(v => v.Refused?.Never != true).Select(Dto).ToList();

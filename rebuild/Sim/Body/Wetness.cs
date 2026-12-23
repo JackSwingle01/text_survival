@@ -78,13 +78,6 @@ public static class Wetness
     public static IEnumerable<Piece> DriestFirst(IEnumerable<Piece> pieces) =>
         pieces.OrderBy(p => WaterOf(p).Stiff).ThenBy(p => WaterOf(p).WetLevel).ThenBy(p => WaterOf(p).FrozenLevel).ThenBy(p => p.Kg);
 
-    public static bool TooWetToLight(double wet) => wet >= Def.TinderLightsBelowLevel;
-
-    public static bool TakesASpark(ItemWater water) => !water.Stiff && !TooWetToLight(water.WetLevel);
-
-    public static bool TooWetToWork(double wet) => wet >= Def.WorkedBelowLevel;
-
-    /// How wet it goes on a fire, its ice counted as the more water its melting is worth.
     public static double FuelLevel(ItemWater water) => Math.Min(1, water.WetLevel * (1 + ItemEffects.Freezing.MeltHeatPct * water.FrozenLevel));
 
     public static double HeatFactor(double wet) => 1 - Def.FuelHeatLostSoakedPct * wet;

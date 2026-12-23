@@ -57,6 +57,7 @@ const feature = (kind, menu, more = {}) => ({
   interact: true,
   menu,
   icon: null,
+  unfinished: kind === 'pile' ? [] : null,
   ...more,
 });
 /** The view of a tile off camp, or the camp's own, as far as the dock and the Here drawer read it. */
@@ -110,6 +111,11 @@ test('a picture the host sends is the one both show, a forage ground’s and a d
     assert.equal(iconIn(opens(v, 'feature:0')), glyph);
     assert.equal(iconIn(hereFeature(v, pool)), glyph);
   }
+});
+
+test('a pile’s Here row names its unfinished work, which no take in its menu does', () => {
+  const pile = feature('pile', [], { unfinished: ['unfinished: stone club'] });
+  assert.match(hereFeature(viewOf([pile]), pile), /unfinished: stone club/);
 });
 
 test('a one-press button opens no menu, so it shows what the press does', () => {

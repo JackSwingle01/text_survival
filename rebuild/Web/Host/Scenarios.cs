@@ -6,7 +6,7 @@ namespace Survival.Web;
 /// of the boundary a player's client uses; the page calls it only for ?scenario=.
 public static class Scenarios
 {
-    public static readonly IReadOnlyList<string> Names = ["supplied", "fight", "dead", "won", "winter", "trails", "bleeding", "wounds", "frostbite", "fall", "nauseous", "teas", "sore", "cough", "cuts", "wet", "carcass", "frozen", "dusk", "nightfire", "freezing", "torchlight", "warming", "lowfire", "buried", "frozenin", "occupied", "dead-body", "fed", "sheet", "remains", "found", "used", "used-winter", "opinion", "asked", "cold", "spent", "deprived", "working", "prowler", "body", "den", "melted", "lonely", "rack", "cache"];
+    public static readonly IReadOnlyList<string> Names = ["supplied", "fight", "dead", "won", "winter", "trails", "bleeding", "wounds", "frostbite", "fall", "nauseous", "teas", "sore", "cough", "cuts", "wet", "carcass", "frozen", "dusk", "nightfire", "freezing", "torchlight", "warming", "lowfire", "buried", "frozenin", "occupied", "dead-body", "unfinished", "fed", "sheet", "remains", "found", "used", "used-winter", "opinion", "asked", "cold", "spent", "deprived", "working", "prowler", "body", "den", "melted", "lonely", "rack", "cache"];
 
     /// Prints laid for a scenario lie this near the player, where a few animals' fresh prints are noticed.
     const double PrintsNoticedTiles = 2;
@@ -211,6 +211,20 @@ public static class Scenarios
                     var dead = w.Agent(Npc.Spawn(w, p.Tile));
                     Items.PackOf(dead)!.Gear.Add(Items.Make("wooden_spear"));
                     dead.Body.Worn.Add(Items.Make("bear_hide_chest"));
+                    dead.Body.BloodPct = 0;
+                    Body.MarkDead(dead.Body, w.Minute, Body.TheCold);
+                    break;
+                }
+            // A person dead of the cold on the player's tile with only a half-made club, and no one else about to put anything
+            // down: searched, the pile holds only that.
+            case "unfinished":
+                {
+                    foreach (var other in w.Agents.Values.Where(a => Remains.IsPerson(a) && a.Id != p.Id).Select(a => a.Id).ToList()) Agents.Remove(w, other);
+                    var dead = w.Agent(Npc.Spawn(w, p.Tile));
+                    var pack = Items.PackOf(dead)!;
+                    Items.TakeEverything(pack);
+                    pack.Projects = [new MakeProject { Recipe = "stone_club", MinutesDone = 5 }];
+                    dead.Body.Worn.Clear();
                     dead.Body.BloodPct = 0;
                     Body.MarkDead(dead.Body, w.Minute, Body.TheCold);
                     break;

@@ -457,7 +457,7 @@ _Avoid_: result, status
 
 **Project**:
 Work on a recipe that is not finished yet, keeping its progress: on the tile for something placed, as
-an unfinished item in the pack for something carried.
+an unfinished item in the pack for something carried, or on a pile once a dead person's kit is laid there.
 _Avoid_: task, build in progress
 
 **Transformation**:

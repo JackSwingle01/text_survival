@@ -1,7 +1,7 @@
 // Headless checks of the web UI: drives the published page in Chrome over the DevTools protocol,
 // screenshots each step into rebuild/Web/shots/, and fails on any console error, uncaught exception, or icon showing its name.
 //
-//   node shots.mjs <wwwroot> --run                 the scripted run: walk, fire, forage, make a staff, save, load
+//   node shots.mjs <wwwroot> --run                 the scripted run: walk, fire, forage, make a staff, save, load, die
 //   node shots.mjs <wwwroot> --shot fire [--shot make ...] [--phone]   one state each, named in STATES
 //   node shots.mjs <wwwroot> --all [--phone]        every state
 //   node shots.mjs <wwwroot> --all --shard 2/4      every fourth state from the second: the nightly run splits --all --phone
@@ -31,6 +31,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { DOUBLE_MS } from '../App/wwwroot/util.js';
 import { serve } from './serve.mjs';
 import { RECORDER, SNAPSHOT, keyName, measure, unpressed, reportHtml, twiceDiff, layoutShiftScore } from './steady.mjs';
 
@@ -612,6 +613,20 @@ const STATES = {
   carcass: { scenario: 'carcass', steps: [page.open('here')] },
   // A person dead on the player's tile: "Search the body" and no "Eat".
   'here-body': { scenario: 'body', steps: [page.open('here')] },
+  // A person dead with only a half-made club, searched: Items in Here reads "unfinished: stone club", with no button in the dock.
+  'here-unfinished': {
+    scenario: 'unfinished',
+    steps: [page.run(`v.label === 'Search the body'`), page.idle, page.open('here')],
+  },
+  // The same pile on the sheet of the player's own tile.
+  'sheet-unfinished': {
+    scenario: 'unfinished',
+    steps: [
+      page.run(`v.label === 'Search the body'`),
+      page.idle,
+      `(() => { const { x, y } = window.ui.S.view.place; return window.ui.openSheet(x, y).then(() => true); })()`,
+    ],
+  },
   // Mid-January: the hare's line reads "60% frozen", and the pack's meat "30–100% frozen", with Eat taking longer.
   'frozen-here': { scenario: 'frozen', steps: [page.open('here')] },
   'frozen-pack': { scenario: 'frozen', steps: [MEAT_OPEN] },
@@ -1131,10 +1146,61 @@ async function minutesOver(cdp, ms) {
   await sleep(ms);
   return (await cdp.evaluate(minuteNow)) - m0;
 }
+/** What Chrome needs beside the name to move the focus on Tab and press a button on Enter. */
+const NATIVE_KEYS = { Tab: { windowsVirtualKeyCode: 9 }, Enter: { windowsVirtualKeyCode: 13, text: '\r' } };
 /** A real key press, as a player's. */
 async function keyPress(cdp, key, code) {
-  await cdp.send('Input.dispatchKeyEvent', { type: 'keyDown', key, code, text: key.length === 1 ? key : undefined });
+  const text = key.length === 1 ? key : undefined;
+  await cdp.send('Input.dispatchKeyEvent', { type: 'keyDown', key, code, text, ...NATIVE_KEYS[key] });
   await cdp.send('Input.dispatchKeyEvent', { type: 'keyUp', key, code });
+}
+
+/** What has the focus: null for nothing, a veil button's words, or the start of anything else. */
+const FOCUSED = `(() => { const e = document.activeElement;
+  return e === document.body ? null : e.closest('#veil') ? e.textContent.trim() : e.outerHTML.slice(0, 80); })()`;
+/** Tab, late enough after the last one that the page does not take the two for one press doubled. */
+async function tab(cdp) {
+  await sleep(DOUBLE_MS + 50);
+  await keyPress(cdp, 'Tab', 'Tab');
+}
+/** Everything Tab reaches in a few presses, enough to go round the end plate. */
+async function tabbed(cdp) {
+  const reached = new Set();
+  for (let i = 0; i < 6; i++) {
+    await tab(cdp);
+    const at = await cdp.evaluate(FOCUSED);
+    if (at) reached.add(at);
+  }
+  return [...reached];
+}
+
+/** A death's veil holds the keyboard as it holds the pointer: Tab reaches nothing during the hold and only the end
+ *  plate's buttons after it, and the game started from there takes Tab again. */
+async function deadKeysCheck(cdp) {
+  await goto(cdp, `${url}?seed=${seed}&scenario=dead`);
+  const held = [];
+  for (let i = 0; i < 12; i++) {
+    await keyPress(cdp, 'Tab', 'Tab');
+    held.push(await cdp.evaluate(FOCUSED));
+    await keyPress(cdp, 'Enter', 'Enter');
+  }
+  const [plate, drawer] = await cdp.evaluate(
+    `[!!document.querySelector('#veil .plate'), window.ui.S.drawer?.kind ?? null]`,
+  );
+  if (plate) throw new Error('the hold was over before Tab had been tried through it');
+  const reached = held.filter(Boolean);
+  if (reached.length || drawer)
+    throw new Error(`during the hold Tab reached ${JSON.stringify(reached)}, drawer ${drawer}`);
+  await cdp.evaluate(ENDED);
+  const buttons = await tabbed(cdp);
+  if (buttons.join() !== 'New game,Continue from your last save')
+    throw new Error(`on the end plate Tab reached ${JSON.stringify(buttons)}`);
+  for (let i = 0; i < 6 && (await cdp.evaluate(FOCUSED)) !== 'New game'; i++) await tab(cdp);
+  await keyPress(cdp, 'Enter', 'Enter');
+  await cdp.evaluate(`new Promise(r => { const t = setInterval(() => {
+    if (window.ui.S.view.outcome === 'surviving' && document.getElementById('veil').hidden) { clearInterval(t); r(true); } }, 100); })`);
+  if (!(await tabbed(cdp)).length) throw new Error('in the game started from the end plate Tab reached nothing');
+  console.log('  a death: Tab and Enter reached nothing in the hold, then only the end plate');
 }
 
 /** Installed once the page is ready: each walk the page starts and lands, and each save it asks for, when. */
@@ -2200,6 +2266,7 @@ try {
       if (again !== end) throw new Error(`the replay of ${n} logged entries did not reach the same world`);
       console.log(`  replayed ${n} logged entries (${Math.round(record.length / 1024)} KB): the same world`);
     }
+    await deadKeysCheck(cdp);
   }
   if (args.includes('--observe')) {
     // Observer mode: no player, the whole map, time at a rate, spawn and inspect.

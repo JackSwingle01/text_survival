@@ -28,13 +28,7 @@ public static class Verbs
             foreach (var t in LocationFeatures.At(world, agent.Tile))
                 if (Seen(world, who, t))
                     features.Add(new LocationFeatureVerbs(t, () => NameOf(world, t),
-                        // Buried is cleared by digging out, Frozen in by breaking it free.
-                        () => [.. Conditions.Of(world, who, t).Select(c => c.Kind switch
-                        {
-                            ConditionKind.Buried => c with { Clear = Ready(("Dig it out", new DigOut(who), Work.DigMinutes(world, t.Tile))) },
-                            ConditionKind.FrozenIn => c with { Clear = Ready(("Break it free", new BreakFree(who, t.Index), Work.BreakFreeMinutes(world, t.Tile, t.Index))) },
-                            _ => c,
-                        })],
+                        () => [.. Conditions.Of(world, who, t).Select(c => Conditions.Clearing(world, who, t, c.Kind) is { } clear ? c with { Clear = Ready(clear) } : c)],
                         () => new Offers(world, agent, Describe(world, agent, t, pack))));
             return features;
         }
