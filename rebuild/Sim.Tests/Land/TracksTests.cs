@@ -279,6 +279,50 @@ public class TracksTests
         Assert.Equal(12, TrafficOf(w, A, Species.Caribou));
     }
 
+    /// Nobody walks there again. At the chosen minute still cold has worn twelve walkers' prints to the depth of five's:
+    /// from then on the two tracks are the same track.
+    [Fact]
+    public void AHerdsPassage_DaysLater_IsAsDeepAndLastsAsLongAsTheTrafficItReads()
+    {
+        const int later = 2829;
+        World herd = Ground(), five = Ground();
+        Cross(herd, A, B, Species.Human, 12);
+        herd.Minute = five.Minute = later;
+        Cross(five, A, B, Species.Human, 5);
+        foreach (int minute in new[] { later, later + 1440, later + 4320 })
+        {
+            herd.Minute = five.Minute = minute;
+            TrackSign faded = Sign(herd, A)!.Value, stamped = Sign(five, A)!.Value;
+            Assert.Equal(stamped.Traffic, faded.Traffic);
+            Assert.Equal(stamped.NorthSouthTraffic + stamped.EastWestTraffic, faded.NorthSouthTraffic + faded.EastWestTraffic);
+            Assert.Equal(stamped.Depth, faded.Depth, 1e-3);
+        }
+        Assert.InRange(LastReadableMinute(herd) - LastReadableMinute(five), -2, 2);
+    }
+
+    /// Mammoths' prints are as deep as prints get, however many pass, so the herd's depth is worn from there.
+    [Fact]
+    public void AMammothHerdsPrints_HalfwayThroughTheirLife_AreHalfAsDeep()
+    {
+        var w = Ground();
+        Cross(w, A, B, Species.Mammoth, 12, Tracks.IndividualDepth(Species.Mammoth));
+        Assert.Equal(3.0, Sign(w, A, Species.Mammoth)!.Value.Depth);
+        long goneAt = (long)(Tracks.BaseLifespanUnits * 3.0 / 0.5);
+        w.Minute = goneAt / 2;
+        Assert.Equal(1.5, Sign(w, A, Species.Mammoth)!.Value.Depth, 9);
+        Assert.InRange(TrafficOf(w, A, Species.Mammoth), 1, 11);
+        w.Minute = goneAt - 1;
+        Assert.NotNull(Sign(w, A, Species.Mammoth));
+        w.Minute = goneAt;
+        Assert.Null(Sign(w, A, Species.Mammoth));
+    }
+
+    static long LastReadableMinute(World w)
+    {
+        while (Sign(w, A) != null) w.Minute++;
+        return w.Minute - 1;
+    }
+
     [Fact]
     public void Traffic_AccumulatesAcrossPassages()
     {
@@ -628,8 +672,7 @@ public class TracksTests
     }
 }
 
-/// Exact outputs of the old TrackRegistry and TrailWear, fed minute by minute the same sky the
-/// rebuild derives.
+/// Exact readings of scripted passages and skies, so any change to how a track fades shows here.
 public class TracksGoldenTests
 {
     const int Digits = 6;
@@ -677,16 +720,17 @@ public class TracksGoldenTests
         ["8N 2S over 2 days"] = ([.. Enumerable.Range(0, 8).Select(i => (i * 300, 0, -1, 1)), (2500, 0, 1, 1), (2800, 0, 1, 1)], 2900),
     };
 
-    // Old TrafficOf and LocationInspector.DirectionSummary, calm cold, every move out of one tile.
+    // Calm cold, every move out of one tile. Worked apart from the code, from the rule that wear takes depth and traffic is
+    // what would tread the depth left.
     [Theory]
-    [InlineData("6E 4W", 10, TrafficPattern.EastWest, Direction.East, 0.9999068906629283, 1.8645939985303577)]
+    [InlineData("6E 4W", 10, TrafficPattern.EastWest, Direction.East, 0.9999068557588461, 1.8637216652924897)]
     [InlineData("herd 12 north", 12, TrafficPattern.Heading, Direction.North, 1, 1.985640646055102)]
-    [InlineData("herd 12 north, 3000 later", 9, TrafficPattern.Heading, Direction.North, 0.737700104816005, 1.985640646055102)]
-    [InlineData("5N 5S", 10, TrafficPattern.NorthSouth, Direction.South, 0.9989757972922109, 1.8645939985303577)]
-    [InlineData("3N 3E", 6, TrafficPattern.Mixed, Direction.East, 0.9972523567674932, 1.5796365868861404)]
-    [InlineData("10E then 1 later", 7, TrafficPattern.Heading, Direction.East, 1, 1.6786324792909282)]
-    [InlineData("8N 2S over 2 days", 8, TrafficPattern.Heading, Direction.North, 0.9901775000282217, 1.7674839563239981)]
-    public void ScriptedPassages_ReadAsOld(string script, int traffic, TrafficPattern pattern, Direction heading, double freshness, double depth)
+    [InlineData("herd 12 north, 3000 later", 5, TrafficPattern.Heading, Direction.North, 0.737700104816005, 1.4648073127217685)]
+    [InlineData("5N 5S", 10, TrafficPattern.NorthSouth, Direction.South, 0.9989754133473062, 1.8619855541813786)]
+    [InlineData("3N 3E", 6, TrafficPattern.Mixed, Direction.East, 0.9972516990655912, 1.57491828282497)]
+    [InlineData("10E then 1 later", 3, TrafficPattern.Heading, Direction.East, 1, 1.295756102507534)]
+    [InlineData("8N 2S over 2 days", 6, TrafficPattern.Heading, Direction.North, 0.9889186093231158, 1.5493295342540478)]
+    public void ScriptedPassages_ReadAsTheWeatherLeftThem(string script, int traffic, TrafficPattern pattern, Direction heading, double freshness, double depth)
     {
         var (moves, readAt) = Scripts[script];
         var w = Ground(CalmCold);
