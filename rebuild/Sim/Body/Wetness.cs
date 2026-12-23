@@ -56,7 +56,7 @@ public static class Wetness
         return ItemWater.Of(r, wet, water.FrozenLevel + ItemEffects.FreezingPerMinute(r, kg, water.WetLevel, e) * minutes);
     }
 
-    public static HeldEffect[]? Effects(ItemWater water) => ItemEffects.EffectsOrNull(
+    public static HeldEffect[]? HeldEffectsOf(ItemWater water) => ItemEffects.EffectsOrNull(
         new HeldEffect[] { new(EffectKind.Wet, water.WetLevel, false), new(EffectKind.Frozen, water.FrozenLevel, false) }.Where(e => e.Severity > 0));
 
     public static double Of(Inventory inv, Resource r) => WaterOf(inv, r).WetLevel;
@@ -70,7 +70,7 @@ public static class Wetness
             return WaterOf(named, r);
         }
         var effects = Items.MixedEffects(inv, r);
-        return new(Survival.Effects.Severity(effects, EffectKind.Wet), Survival.Effects.Severity(effects, EffectKind.Frozen));
+        return new(Effects.Severity(effects, EffectKind.Wet), Effects.Severity(effects, EffectKind.Frozen));
     }
 
     public static ItemWater WaterOf(Piece p) => new(p.Severity(EffectKind.Wet), p.Severity(EffectKind.Frozen));

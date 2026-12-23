@@ -206,7 +206,7 @@ public class WoodTests(ITestOutputHelper output)
             Fire.AddFuel(f, Resource.Stick, 0.5);
             Fire.AddFuel(f, r, 2.0);
             Fire.IgniteAll(f);
-            return (Fire.MinutesItWillBurn(f) / 60.0);
+            return (Fire.MinutesItWillBurn(f, windLevel: 0) / 60.0);
         }
         Assert.Equal(Fire.Props[branch], Fire.Props[firewood]);
         Assert.Equal(Burns(branch), Burns(firewood), 9);
