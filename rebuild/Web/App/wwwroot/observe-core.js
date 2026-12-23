@@ -1,14 +1,14 @@
-// Observer mode's camera, pacing and flat colours: pure, so node can test them (tools/observe.test.mjs).
+// Observer mode's camera, pacing and flat colours: pure, so node can test them.
 //
-// The camera is the cell at the centre of the screen (x, y, fractional) and a scale in screen pixels
+// The camera is the fractional cell at the centre of the screen and a scale in screen pixels
 // per cell. It zooms about the pointer and pans with it, from the whole valley on screen to a few
 // cells filling it, and its centre never leaves the map.
 
-/** Pixels per cell all the way out (the whole valley fits) and all the way in (four times the art). */
+/** Pixels per cell, from a zoom where the whole valley fits to one at four times the art. */
 export const MIN_SCALE = 2,
   MAX_SCALE = 192;
 
-/** The zoomed-out map's colour for each terrain name (terrain.js TERRAIN), one pixel a tile. */
+/** The zoomed-out map's colour for each terrain name, one pixel a tile. */
 export const FLAT = {
   forest: [47, 74, 44],
   clearing: [111, 122, 69],
@@ -32,20 +32,20 @@ export function createCamera(map, view) {
   return { x: map.width / 2, y: map.height / 2, scale };
 }
 
-/** The cell (fractional) under screen point (sx, sy). */
+/** The fractional cell under screen point sx, sy. */
 export const cellAt = (cam, sx, sy, view) => ({
   x: cam.x + (sx - view.w / 2) / cam.scale,
   y: cam.y + (sy - view.h / 2) / cam.scale,
 });
 
-/** Zooms by factor about (sx, sy): the cell under that point stays under it. */
+/** Zooms by factor about sx, sy: the cell under that point stays under it. */
 export function zoomAt(cam, factor, sx, sy, view, map) {
   const c = cellAt(cam, sx, sy, view),
     scale = clamp(cam.scale * factor, MIN_SCALE, MAX_SCALE);
   return onMap({ x: c.x - (sx - view.w / 2) / scale, y: c.y - (sy - view.h / 2) / scale, scale }, map);
 }
 
-/** The map follows a drag of (dx, dy) screen pixels. */
+/** The map follows a drag of dx, dy screen pixels. */
 export const panBy = (cam, dx, dy, map) => onMap({ ...cam, x: cam.x - dx / cam.scale, y: cam.y - dy / cam.scale }, map);
 
 /** ui-rules.md's lazy camera: the camera moved only as far as it must for cell x, y to sit margin pixels inside the view's
@@ -72,9 +72,9 @@ export function glideStep(cam, goal, share = 0.15) {
 }
 
 /**
- * Turns a rate in game minutes per real second into whole minutes to ask the world for. Time that
- * could not be run (the world was slower than the rate) is banked for at most a second, so a slow
- * world falls behind rather than spiralling; and each call is sized from what recent calls cost, so
+ * Turns a rate in game minutes per real second into whole minutes to ask the world for. Time the
+ * world was too slow to run is banked for at most a second, so a slow world falls behind rather than
+ * spiralling; and each call is sized from what recent calls cost, so
  * a call stays near targetMs and pause or a click is never stuck behind a long one.
  */
 export function createPacer({ targetMs = 100, windowMs = 3000 } = {}) {
@@ -91,7 +91,7 @@ export function createPacer({ targetMs = 100, windowMs = 3000 } = {}) {
       debt -= n;
       return n;
     },
-    /** A call that advanced minutes took ms, finishing at now (ms). */
+    /** A call that advanced minutes took ms, finishing at now. */
     ran(minutes, ms, now = performance.now()) {
       const sample = minutes / Math.max(ms, 0.5);
       minutesPerMs = minutesPerMs == null ? sample : (minutesPerMs + sample) / 2;
@@ -105,7 +105,7 @@ export function createPacer({ targetMs = 100, windowMs = 3000 } = {}) {
       if (span <= 0) return 0;
       return history.filter((h) => h.t > now - windowMs).reduce((s, h) => s + h.minutes, 0) / (span / 1000);
     },
-    /** Forgets banked time and the achieved rate (on play, pause, or a new rate); keeps what calls cost. */
+    /** Forgets banked time and the achieved rate; keeps what calls cost. */
     reset() {
       debt = 0;
       start = null;

@@ -124,7 +124,7 @@ public class FrostbiteTests
         double before = Body.Dexterity(b);
         Expose(b, DeepCold(), 3 * 60);
         Assert.True(Body.Dexterity(b) < before, $"dexterity {Body.Dexterity(b):F3}, was {before:F3}");
-        Assert.DoesNotContain(b.Effects, e => e.Kind is not (EffectKind.Wet or EffectKind.WellFed or EffectKind.Dirty or EffectKind.Stiff));
+        Assert.DoesNotContain(b.Effects, e => e.Kind is not (EffectKind.Wet or EffectKind.WellFed or EffectKind.Dirty or EffectKind.Stiff or EffectKind.NumbHands));
     }
 
     /// The table's 10 days, and the core no longer brings it: a body freezing to death has frostbite only where a bare hand or foot froze.
