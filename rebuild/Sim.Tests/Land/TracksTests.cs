@@ -279,8 +279,8 @@ public class TracksTests
         Assert.Equal(12, TrafficOf(w, A, Species.Caribou));
     }
 
-    /// Twelve cross, and nobody walks there again. By minute 2829 of still cold, 0.491 of the twelve's depth of 1.986
-    /// is worn away, and five walkers' prints are 1.494 deep: from then on the two tracks are the same track.
+    /// Nobody walks there again. At the chosen minute still cold has worn twelve walkers' prints to the depth of five's:
+    /// from then on the two tracks are the same track.
     [Fact]
     public void AHerdsPassage_DaysLater_IsAsDeepAndLastsAsLongAsTheTrafficItReads()
     {
@@ -298,6 +298,23 @@ public class TracksTests
             Assert.Equal(stamped.Depth, faded.Depth, 1e-3);
         }
         Assert.InRange(LastReadableMinute(herd) - LastReadableMinute(five), -2, 2);
+    }
+
+    /// Mammoths' prints are as deep as prints get, however many pass, so the herd's depth is worn from there.
+    [Fact]
+    public void AMammothHerdsPrints_HalfwayThroughTheirLife_AreHalfAsDeep()
+    {
+        var w = Ground();
+        Cross(w, A, B, Species.Mammoth, 12, Tracks.IndividualDepth(Species.Mammoth));
+        Assert.Equal(3.0, Sign(w, A, Species.Mammoth)!.Value.Depth);
+        long goneAt = (long)(Tracks.BaseLifespanUnits * 3.0 / 0.5);
+        w.Minute = goneAt / 2;
+        Assert.Equal(1.5, Sign(w, A, Species.Mammoth)!.Value.Depth, 9);
+        Assert.InRange(TrafficOf(w, A, Species.Mammoth), 1, 11);
+        w.Minute = goneAt - 1;
+        Assert.NotNull(Sign(w, A, Species.Mammoth));
+        w.Minute = goneAt;
+        Assert.Null(Sign(w, A, Species.Mammoth));
     }
 
     static long LastReadableMinute(World w)
@@ -703,8 +720,8 @@ public class TracksGoldenTests
         ["8N 2S over 2 days"] = ([.. Enumerable.Range(0, 8).Select(i => (i * 300, 0, -1, 1)), (2500, 0, 1, 1), (2800, 0, 1, 1)], 2900),
     };
 
-    // Calm cold, every move out of one tile. The old game's scripts, patterns and headings; traffic, freshness and depth
-    // were worked apart from the code, from the rule that wear takes depth and traffic is what would tread the depth left.
+    // Calm cold, every move out of one tile. Worked apart from the code, from the rule that wear takes depth and traffic is
+    // what would tread the depth left.
     [Theory]
     [InlineData("6E 4W", 10, TrafficPattern.EastWest, Direction.East, 0.9999068557588461, 1.8637216652924897)]
     [InlineData("herd 12 north", 12, TrafficPattern.Heading, Direction.North, 1, 1.985640646055102)]

@@ -154,14 +154,16 @@ public static class Tracks
         return signs;
     }
 
-    /// How much deeper a crowd treads than one walker.
-    static double CrowdFactor(double traffic) => traffic < 1 ? traffic : 0.6 + 0.4 * Math.Sqrt(traffic);
+    const double CrowdRootFactor = 0.4;
 
-    static double TrafficOf(double crowdFactor) => crowdFactor < 1 ? crowdFactor : Math.Pow((crowdFactor - 0.6) / 0.4, 2);
+    /// The depth traffic leaves, against one walker's.
+    static double DepthFactorOf(double traffic) => traffic < 1 ? traffic : 1 + CrowdRootFactor * (Math.Sqrt(traffic) - 1);
+
+    static double TrafficAt(double depthFactor) => depthFactor < 1 ? depthFactor : Math.Pow(1 + (depthFactor - 1) / CrowdRootFactor, 2);
 
     /// No shallower than one walker, however short its stay; a bird's unfloored.
     static double StampedDepth(Track t) =>
-        Math.Clamp(t.HeaviestIndividual * Math.Max(1, CrowdFactor(t.Traffic)), t.HeaviestIndividual < LightestWalkerDepth ? t.HeaviestIndividual : 0.5, 3.0);
+        Math.Clamp(t.HeaviestIndividual * Math.Max(1, DepthFactorOf(t.Traffic)), t.HeaviestIndividual < LightestWalkerDepth ? t.HeaviestIndividual : 0.5, 3.0);
 
     /// The track as the weather has left it, or null once gone. Wear takes depth, so the depth left is the life left, and
     /// the traffic left is what would tread that deep. Snow is floored at none: a test seam can reset a class's ground.
@@ -170,11 +172,12 @@ public static class Tracks
         double stampedDepth = StampedDepth(t);
         double wornDepth = Math.Max(0, snowFallenNowM - t.SnowFallenM) / PrintDepthPerUnitM
             + (WeatheringAt(world, tile, now) - WeatheringAt(world, tile, t.Minute)) / BaseLifespanUnits;
+        // The traffic curve and its inverse do not cancel to the last bit.
         if (wornDepth <= 0) return (t, stampedDepth, 1);
         double depth = stampedDepth - wornDepth;
         if (depth <= 0) return null;
         double freshnessPct = depth / stampedDepth;
-        double trafficPct = TrafficOf(CrowdFactor(t.Traffic) * freshnessPct) / t.Traffic;
+        double trafficPct = TrafficAt(DepthFactorOf(t.Traffic) * freshnessPct) / t.Traffic;
         var faded = t with
         {
             Traffic = t.Traffic * trafficPct,
