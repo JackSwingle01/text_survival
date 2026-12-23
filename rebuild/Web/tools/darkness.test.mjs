@@ -15,17 +15,21 @@ test('the night multiplies by nothing in full light, and by a deeper blue the da
   }
 });
 
-const place = (x, y, fireBurns) => ({ x, y, fireBurns });
-const sighting = (x, y, holdsLitTorch) => ({ x, y, holdsLitTorch });
-const seen = ({ places = [], sightings = [], holdsLitTorch = false }) =>
-  flamesSeen({ holdsLitTorch, map: { places, sightings } }, { x: 5.5, y: 5 }, (x) => x < 10);
+const place = (x, y, fireLightTiles) => ({ x, y, fireLightTiles });
+const sighting = (x, y, torchLightTiles) => ({ x, y, torchLightTiles });
+const seen = ({ places = [], sightings = [], torchLightTiles = 0 }) =>
+  flamesSeen({ torchLightTiles, map: { places, sightings } }, { x: 5.5, y: 5 });
 
-test('each burning fire in sight lights its tile; one not burning, or only remembered, lights nothing', () => {
-  assert.deepEqual(seen({ places: [place(1, 1, true), place(2, 1, false), place(12, 1, true)] }), [{ x: 1, y: 1 }]);
+test('each burning fire lights as far as the Sim says; one that gives no light, or is only remembered, lights nothing', () => {
+  assert.deepEqual(seen({ places: [place(1, 1, 3.5), place(2, 1, 0), place(3, 1, 6)] }), [
+    { x: 1, y: 1, tiles: 3.5 },
+    { x: 3, y: 1, tiles: 6 },
+  ]);
 });
 
 test('a lit torch lights where its carrier is: the player as drawn mid-step, another where they are seen', () => {
   assert.deepEqual(seen({}), []);
-  assert.deepEqual(seen({ holdsLitTorch: true }), [{ x: 5.5, y: 5 }]);
-  assert.deepEqual(seen({ sightings: [sighting(3, 3, true), sighting(4, 4, false)] }), [{ x: 3, y: 3 }]);
+  assert.deepEqual(seen({ torchLightTiles: 2 }), [{ x: 5.5, y: 5, tiles: 2 }]);
+  // A sighting with no torch leaves the field out.
+  assert.deepEqual(seen({ sightings: [sighting(3, 3, 2), sighting(4, 4, undefined)] }), [{ x: 3, y: 3, tiles: 2 }]);
 });

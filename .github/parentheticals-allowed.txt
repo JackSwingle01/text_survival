@@ -304,7 +304,7 @@
 9 rebuild/Web/App/wwwroot/body-sound.js
 4 rebuild/Web/App/wwwroot/client.js
 1 rebuild/Web/App/wwwroot/combat.js
-7 rebuild/Web/App/wwwroot/fire-fx.js
+6 rebuild/Web/App/wwwroot/fire-fx.js
 4 rebuild/Web/App/wwwroot/fire-sound.js
 7 rebuild/Web/App/wwwroot/ground-state.js
 4 rebuild/Web/App/wwwroot/noise.js

@@ -57,12 +57,12 @@ static class MapView
                 Bones: mem.Carcasses?.Any(c => c.Bones) == true, Body: mem.Bodies != null, Rack: mem.Rack, Cache: mem.Cache, Discovery: discovery, Bedding: bedding,
                 SmallGame: mem.SmallGame is { } game ? Pools.QualityWord(game.Density) : null, SmallGameMinute: mem.SmallGame?.Minute, Snare: mem.Snare != null,
                 StationWhat: station is { } sw ? Names.Title(sw.What) : null, StationIcon: station is { } si ? Words.ResourceIcon(si.What) : null, Grave: grave,
-                FireBurns: Fire.Burns(fire)));
+                FireLightTiles: inSight.Contains(t) && Fire.CurrentPitAt(world, t) is { } pit ? Fire.LightTiles(pit) : 0));
         }
         var camp = Memories.CampOf(world, person);
         // Only of someone in sight now: a sighting out of sight says where they were, and never what they hold since.
-        bool TorchSeen(AgentId id, Sighting s) => s.Minute == world.Minute && inSight.Contains(s.Tile)
-            && world.Agents.TryGetValue(id, out var a) && a.Tile == s.Tile && Fire.HoldsLitTorch(world, id);
+        double TorchSeen(AgentId id, Sighting s) => s.Minute == world.Minute && inSight.Contains(s.Tile)
+            && world.Agents.TryGetValue(id, out var a) && a.Tile == s.Tile ? Fire.TorchLightTiles(world, id) : 0;
         var sightings = Memories.Seen(world, person)
             .Select(s => new SightingDto(s.Value.Tile.X, s.Value.Tile.Y, Words.SpeciesIcon(s.Value.Species), s.Value.Count, s.Value.Minute,
                 PersonSeen(world, s.Key, s.Value), Names.Doing(s.Value), Words.ActivityIcon(s.Value), TorchSeen(s.Key, s.Value))).ToList();

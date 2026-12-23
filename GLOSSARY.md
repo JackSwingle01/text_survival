@@ -275,8 +275,9 @@ _Avoid_: daytime, and a season's sunrise or sunset hour kept anywhere else
 
 **Light**:
 How much there is to see and work by at a place, from full dark to full day. It follows the sun's height
-for the season and rises and falls smoothly through dusk and dawn; a flame raises it where it burns. Dim
-light makes work slower and riskier; only dark, with no flame, stops it.
+for the season and rises and falls smoothly through dusk and dawn; a flame raises it where it burns and around it,
+less the farther off, and a hotter fire farther. Dim light makes work slower and riskier and shortens sight to what
+stands in it; only dark, with no flame near, stops work, and even then a person sees the tiles next to them.
 _Avoid_: daylight or night as a yes or no, work hours
 
 **Light phase**:

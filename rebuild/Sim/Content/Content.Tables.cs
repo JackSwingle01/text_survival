@@ -74,7 +74,7 @@ public static partial class Content
         int MoveAllowanceM, double ReachM, string Temperament, SpeciesBehavior Behavior, Diet Diet,
         double TopSpeedMps, double EnduranceSpeedMps, double SprintSeconds, double RunCostJPerKgM, double BurstPct, double GrazeKcalPerMinute,
         double StrikeBackResolve, double ChaseLimitSeconds, double SleepHoursPerDay, double TiredOnsetHours, double TiredFullHours, ActivityPattern Activity,
-        double SmellFactor, double BaseScent,
+        double SmellFactor, double BaseScent, double DarkSightPct,
         FatRange? AutumnFatPct = null, PersonBuild? Female = null, int? FlightMinutesPerTile = null, double PerceptionFactor = 1,
         double StealthFactor = 1, double HealDays = Fauna.DefaultHealDays,
         IReadOnlyList<Ability>? Abilities = null, IReadOnlyList<Fodder>? Grazes = null, IReadOnlyDictionary<Resource, double>? SpecialYieldsKg = null);
@@ -479,7 +479,7 @@ public static partial class Content
     static SpeciesStats ToStats(SpeciesRow r, Temperament t) =>
         new(r.Body, r.WeightKg, r.FatPct, r.MusclePct, r.Role, r.AttackDamage, r.AttackType,
             r.Threat, r.Boldness, r.Cohesion, r.CompanyLine, r.MoveAllowanceM, r.ReachM, t, r.Behavior, r.Diet, r.Grazes ?? NoGrazing,
-            new Motion(r.TopSpeedMps, r.EnduranceSpeedMps, r.SprintSeconds, r.RunCostJPerKgM, r.BurstPct), r.GrazeKcalPerMinute, r.StrikeBackResolve, r.ChaseLimitSeconds, r.SleepHoursPerDay, r.TiredOnsetHours, r.TiredFullHours, r.Activity, r.AutumnFatPct, r.Female, r.SmellFactor, r.BaseScent, InjuryHealing.Flat(r.HealDays), r.FlightMinutesPerTile, r.PerceptionFactor, r.StealthFactor,
+            new Motion(r.TopSpeedMps, r.EnduranceSpeedMps, r.SprintSeconds, r.RunCostJPerKgM, r.BurstPct), r.GrazeKcalPerMinute, r.StrikeBackResolve, r.ChaseLimitSeconds, r.SleepHoursPerDay, r.TiredOnsetHours, r.TiredFullHours, r.Activity, r.AutumnFatPct, r.Female, r.SmellFactor, r.BaseScent, r.DarkSightPct, InjuryHealing.Flat(r.HealDays), r.FlightMinutesPerTile, r.PerceptionFactor, r.StealthFactor,
             r.Abilities?.Aggregate(Ability.None, (all, a) => all | a) ?? Ability.None, r.SpecialYieldsKg is { } special ? new ReadOnlyDictionary<Resource, double>(special.ToDictionary()) : null);
 
     // ---- checks, one family at a time ----
@@ -891,6 +891,7 @@ public static partial class Content
                 yield return $"{at}: sleepHoursPerDay in 0-24, and tiredFullHours past tiredOnsetHours and the waking day (SleepDebt's ramps)";
             if (r.HealDays <= 0) yield return $"{at}: healDays above 0";
             if (r.SmellFactor <= 0 || r.BaseScent <= 0) yield return $"{at}: smellFactor and baseScent above 0";
+            if (r.DarkSightPct is < 0 or > 1) yield return $"{at}: darkSightPct in 0-1";
             if (r.SprintSeconds <= 0 || r.RunCostJPerKgM <= 0 || r.BurstPct is <= 0 or > 1 || r.GrazeKcalPerMinute < 0)
                 yield return $"{at}: sprintSeconds and runCostJPerKgM above 0, burstPct in 0-1, grazeKcalPerMinute not below 0";
             bool grazes = r.Grazes is { Count: > 0 };

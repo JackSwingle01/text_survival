@@ -20,7 +20,7 @@ import {
   packFill,
 } from './body-fx.js';
 import { createSky } from './sky.js';
-import { createDarkness, flamesSeen, POOL_RADIUS_TILES } from './darkness.js';
+import { createDarkness, flamesSeen } from './darkness.js';
 import { deathAt, beatsIn, washOf } from './death.js';
 /** How fast a held arrow pans, in CSS px a second whatever the zoom, as a drag's px are. */
 const PAN_PX_S = 600;
@@ -236,8 +236,8 @@ export function createMap(canvas, state, { onHover, onClick, onBody = () => {} }
     // the light, eased across the minutes a verb plays
     const light = sky.at(v.clock, v.minute, S.displayMinute);
     darkness.begin(ctx, light.night);
-    for (const { x, y } of flamesSeen(v, pos, inSight))
-      darkness.pool(ox + (x + 0.5) * TS, oy + (y + 0.5) * TS, POOL_RADIUS_TILES * TS);
+    for (const { x, y, tiles } of flamesSeen(v, pos))
+      darkness.pool(ox + (x + 0.5) * TS, oy + (y + 0.5) * TS, tiles * TS);
 
     // ground: only what is known is drawn at all
     ground.see(m);

@@ -31,15 +31,15 @@ export function fireRGB(t) {
   return FIRE_RAMP.at(-1)[1];
 }
 /** How far a fire's glow on the map may reach, in tiles from its tile's centre: the tile and a half-tile around
- *  it, the Sim's light being the fire's own tile (Weather.LightLevel) until it has a lit radius (#659). */
+ *  it. It is the look of the fire itself; the ground it lights is the darkness's pool (darkness.js). */
 export const GLOW_REACH = 1;
 /** A fire's glow on the map for its heat (heatK) and the dimness (Weather.DimLevel): radius in tiles, never past
- *  reach, and alpha, both growing with the heat; the darker it is, the more the fire lights. None for a cold fire. */
-export function fireGlow(heat, dim, reach = GLOW_REACH) {
+ *  GLOW_REACH, and alpha, both growing with the heat; the darker it is, the more the fire lights. None for a cold fire. */
+export function fireGlow(heat, dim) {
   if (!(heat > 0)) return { radius: 0, alpha: 0 };
   const k = Math.min(1, heat),
     d = Math.max(0, Math.min(1, dim));
-  return { radius: reach * (0.45 + 0.55 * k), alpha: (0.3 + 0.7 * k) * (0.3 + 0.6 * d) };
+  return { radius: GLOW_REACH * (0.45 + 0.55 * k), alpha: (0.3 + 0.7 * k) * (0.3 + 0.6 * d) };
 }
 /** A remembered fire's heat (heatK) from its phase, all the map knows of a fire not at the player's feet. */
 const PHASE_HEAT = { Igniting: 0.2, Building: 0.45, Roaring: 0.9, Steady: 0.7, Low: 0.4, Embers: 0.15 };

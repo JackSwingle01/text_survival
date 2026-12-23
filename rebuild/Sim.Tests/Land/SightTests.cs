@@ -163,7 +163,8 @@ public class SightTests
         Assert.Empty(Sight.Visible(w, Centre, vision: 0)); // blind or out cold: not even the tile underfoot
     }
 
-    /// From outside, a cave's floor is hidden; inside, sight has six tiles of budget along its own floor.
+    /// From outside, a cave's floor is hidden; inside, sight has six tiles of budget along its own floor, and the floor is
+    /// dark at noon, so past the next tile it takes a flame to show it.
     [Fact]
     public void ACaveFloor_IsHiddenFromOutside_AndSightInsideIsShort()
     {
@@ -175,6 +176,10 @@ public class SightTests
         Assert.False(Sees(w, Centre, 2, 0)); // the floor beyond it
         var inside = new TileId(18, 15);
         Assert.Equal(6, Sight.RangeTiles(Map.Of(w), inside));
+        Assert.True(Sees(w, inside, 1, 0));
+        Assert.False(Sees(w, inside, 2, 0));
+        foreach (int x in new[] { 21, 22 })
+            w.Fires[new FireId(w.NextFireId++)] = new FireState { Tile = new(x, 15), BurningKg = { [Resource.BirchBranch] = 5 } };
         // A cave floor's visibility is 0.7: about two tiles of budget a tile, so six reach three tiles on.
         Assert.True(Sees(w, inside, 3, 0));
         Assert.False(Sees(w, inside, 4, 0));
