@@ -173,7 +173,7 @@ public sealed class BandHost
         foreach (var e in events)
         {
             var line = e is GoalMet { Goal.Asked: true } c ? new LogDto(c.Minute, $"{Names.Person(W, c.Who)}: {BandWords.Job(W, c.Goal)}: done.", "good", "")
-                : Journal.Files(e) && near.Exists(t => Math.Abs(t.X - e.Tile.X) + Math.Abs(t.Y - e.Tile.Y) <= 1) && Narration.Of(W, e) is { } told ? Words.Log(told) : null;
+                : Journal.Files(e) && near.Exists(t => MapGen.Manhattan(t, e.Tile) <= 1) && Narration.Of(W, e) is { } told ? Words.Log(told) : null;
             if (line != null) _log.Add(new ObserverLogDto(e.Tile.X, e.Tile.Y, line, (e as GoalMet)?.Who.Value));
         }
         if (_log.Count > Observer.LogShown) _log.RemoveRange(0, _log.Count - Observer.LogShown);

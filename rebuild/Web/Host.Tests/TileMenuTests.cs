@@ -77,7 +77,7 @@ public class TileMenuTests
         var m = Map.Of(w);
         var stealthiest = Enum.GetValues<Species>().Where(s => s != Species.Human).MaxBy(s => SpeciesTable.Of(s).StealthFactor);
         var hidden = Sight.InView(w, p).Where(t => m.TerrainAt(t).IsPassable() && !w.Agents.Values.Any(a => a.Tile == t))
-            .OrderByDescending(t => Math.Abs(t.X - p.Tile.X) + Math.Abs(t.Y - p.Tile.Y))
+            .OrderByDescending(t => MapGen.Manhattan(t, p.Tile))
             .Select(t => w.Agent(Agents.SpawnGroup(w, stealthiest, t, 1)[0]))
             .First(a => !Noticing.Of(w, p).Notices(a));
         Assert.True(Sight.InSight(w, p, hidden.Tile));

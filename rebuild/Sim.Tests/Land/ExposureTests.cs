@@ -1,8 +1,8 @@
 namespace Survival.Tests;
 
-/// One exposure calculation (emergent-world-design §3.4, decision 2026-11-21): the wind at a body is
-/// regional x tile x (1 - pit walls) x (1 - shelter), and convection, clothing and drying read that
-/// one value. Old game: the tile's wind factor reached the wind chill and nothing else. Rebuild (#444): no wind chill.
+/// One exposure calculation, by the decision 2026-11-21-effects-for-bodies-and-things and
+/// emergent-world-design §3.4: the wind at a body is regional x tile x (1 - pit walls) x (1 - shelter),
+/// and convection, clothing and drying read that one value. Old game: the tile's wind factor reached the wind chill and nothing else. Rebuild (#444): no wind chill.
 public class ExposureTests
 {
     static readonly AgentId P = AgentId.Player;

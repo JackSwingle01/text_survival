@@ -18,7 +18,7 @@ public sealed record PopulationInfo(string Id, string Search, int Size, IReadOnl
 
 public sealed record BandInfo(string Name, string Kind, string Metric, double? Min, double? Max, double Scale, double Weight, bool Scored);
 
-public sealed record ScenarioInfo(string Matchup, string Weapon, string Cond, string Policy, bool Watchable, IReadOnlyList<BandInfo> Bands);
+public sealed record ScenarioInfo(string Matchup, string Weapon, string Cond, string Policy, IReadOnlyList<BandInfo> Bands);
 
 public sealed record OrderInfo(string Name, string Metric, IReadOnlyList<string> Scenarios, bool Scored);
 
@@ -99,7 +99,7 @@ public sealed class ProgressLog(string path)
             var c = spec.Scenarios[s];
             var bands = spec.Bands.Select(b => (b, "band")).Concat(spec.Penalties.Select(b => (b, "penalty"))).Where(x => x.b.Scenario == s)
                 .Select(x => new BandInfo(x.b.Name, x.Item2, x.b.Metric, x.b.Min, x.b.Max, x.b.Scale, x.b.Weight, x.b.Scored)).ToList();
-            return new ScenarioInfo(c.Matchup, c.Weapon, c.Cond, c.Policy, Fights.Watchable(c), bands);
+            return new ScenarioInfo(c.Matchup, c.Weapon, c.Cond, c.Policy, bands);
         });
         return new RunHeader("header", Schema, DateTime.Now.ToString("O"), command, provenance,
             new SeedRule(opt.Seed.ToString(), "Seeds.Mix(runSeed, generation)",

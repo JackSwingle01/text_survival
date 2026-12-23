@@ -66,10 +66,19 @@ public static class Priorities
     public static Priority FoodPriority(Agent agent, bool seeingTo) =>
         FoodPriority(agent.Body, agent.Species, agent.Mind.FatUsedToKg(agent.Body, agent.Species), seeingTo);
 
+    /// The sleep debt rest turns to this priority at, for anyone not already seeing to it.
+    public static double RestLineMinutes(SpeciesStats species, Priority priority) => priority switch
+    {
+        Priority.None => 0,
+        Priority.Want => SleepDebt.WakingDayMinutes(species),
+        Priority.Need => SleepDebt.OnsetMinutes(species),
+        Priority.Critical => SleepDebt.CollapseOnsetMinutes(species),
+    };
+
     public static Priority RestPriority(SpeciesStats species, double debtMinutes, bool seeingTo) =>
-        debtMinutes >= SleepDebt.CollapseOnsetMinutes(species) ? Priority.Critical
-        : debtMinutes >= SleepDebt.OnsetMinutes(species) || seeingTo && debtMinutes > SleepDebt.SeenToFloorMinutes(species) ? Priority.Need
-        : debtMinutes >= SleepDebt.WakingDayMinutes(species) || seeingTo && debtMinutes > 0 ? Priority.Want : Priority.None;
+        debtMinutes >= RestLineMinutes(species, Priority.Critical) ? Priority.Critical
+        : debtMinutes >= RestLineMinutes(species, Priority.Need) || seeingTo && debtMinutes > SleepDebt.SeenToFloorMinutes(species) ? Priority.Need
+        : debtMinutes >= RestLineMinutes(species, Priority.Want) || seeingTo && debtMinutes > 0 ? Priority.Want : Priority.None;
 
     public const double StockWantedPct = 0.5;
 

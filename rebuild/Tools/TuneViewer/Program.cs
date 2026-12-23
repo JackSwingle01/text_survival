@@ -70,7 +70,7 @@ app.MapGet("/icons/{**path}", (string path) =>
 });
 
 // One fight again. candidate is an index, or "mean". Answers NDJSON: one replay line, then one
-// line per round when the fight could be watched.
+// line per round.
 app.MapGet("/api/replay", async (int gen, string candidate, string scenario, int fight, HttpResponse res) =>
 {
     if (!File.Exists(progressPath)) return Results.Problem("This run has no progress.jsonl, so its fights cannot be found again.", statusCode: 404);
@@ -98,10 +98,9 @@ app.MapGet("/api/replay", async (int gen, string candidate, string scenario, int
         recorded,
         matchesRecord = recorded == null ? (bool?)null : recorded == r.Outcome,
         gridSize = r.GridSize,
-        traceNote = r.TraceNote,
         mean = cand == null,
     }, json) + "\n");
-    foreach (var frame in r.Frames ?? []) await res.WriteAsync(JsonSerializer.Serialize(frame, json) + "\n");
+    foreach (var frame in r.Frames) await res.WriteAsync(JsonSerializer.Serialize(frame, json) + "\n");
     return Results.Empty;
 });
 

@@ -489,7 +489,7 @@ public static class Scenarios
                     var open = Sight.InView(w, p)
                         .Where(t => t != c && Near(t, c)
                             && m.TerrainAt(t).IsPassable() && m.TerrainAt(t) is not (Terrain.Water or Terrain.DeepWater))
-                        .OrderBy(t => m.TerrainAt(t) == Terrain.Forest).ThenBy(t => Math.Abs(t.X - c.X) + Math.Abs(t.Y - c.Y)).ThenBy(t => t)
+                        .OrderBy(t => m.TerrainAt(t) == Terrain.Forest).ThenBy(t => MapGen.Manhattan(t, c)).ThenBy(t => t)
                         .Take(3).ToList();
                     if (open.Count < 3) throw new InvalidOperationException($"The trails scenario needs three tiles of ground in sight near camp; seed {w.Seed} has {open.Count}");
                     // One walker a crossing: a person and a hare, four wolves, three caribou each way.
@@ -510,7 +510,7 @@ public static class Scenarios
                     ToWinter(w);
                     var m = Map.Of(w);
                     var c = p.Tile;
-                    int Steps(TileId t) => Math.Abs(t.X - c.X) + Math.Abs(t.Y - c.Y);
+                    int Steps(TileId t) => MapGen.Manhattan(t, c);
                     Sim.Step(w, new Wait(AgentId.Player), 1);
                     var open = Sight.InView(w, p)
                         .Where(t => t != c && m.TerrainAt(t).IsPassable() && m.TerrainAt(t) is not (Terrain.Water or Terrain.DeepWater)
@@ -666,7 +666,7 @@ public static class Scenarios
             .Any(n => m.InBounds(n) && m.TerrainAt(n) == terrain && PoolFor(n, SignKind.Picked) != null && (terrain != Terrain.Forest || PoolFor(n, SignKind.Felled) != null)));
         var c = Enumerable.Range(0, m.Width).SelectMany(x => Enumerable.Range(0, m.Height).Select(y => new TileId(x, y)))
             .Where(t => m.TerrainAt(t).IsPassable() && m.TerrainAt(t) is not (Terrain.Water or Terrain.DeepWater) && m.CaveAt(t) == Cave.None)
-            .OrderBy(t => Math.Abs(t.X - p.Tile.X) + Math.Abs(t.Y - p.Tile.Y)).ThenBy(t => t).Cast<TileId?>().FirstOrDefault(t => AllNear(t!.Value))
+            .OrderBy(t => MapGen.Manhattan(t, p.Tile)).ThenBy(t => t).Cast<TileId?>().FirstOrDefault(t => AllNear(t!.Value))
             ?? throw new InvalidOperationException($"The used scenario needs forest, plain, marsh and hills together; seed {w.Seed} has none");
         (p.Tile, p.Crossing) = (c, null);
         Sim.Step(w, new Wait(AgentId.Player), 1);
@@ -675,7 +675,7 @@ public static class Scenarios
         foreach (var terrain in terrains)
         {
             var tiles = view.Where(t => t != c && m.TerrainAt(t) == terrain && m.CaveAt(t) == Cave.None)
-                .OrderBy(t => Math.Abs(t.X - c.X) + Math.Abs(t.Y - c.Y)).ThenBy(t => t).ToList();
+                .OrderBy(t => MapGen.Manhattan(t, c)).ThenBy(t => t).ToList();
             // Each column on the nearest tile left that has the ground for all of it.
             foreach (var column in columns)
                 if (tiles.Cast<TileId?>().FirstOrDefault(t => !used.Contains(t!.Value) && column.All(k => PoolFor(t!.Value, k) != null)) is TileId t)

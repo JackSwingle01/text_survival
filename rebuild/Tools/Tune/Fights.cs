@@ -114,9 +114,6 @@ public sealed class Fights
         return new OneFight(w, tile, s, watch).Go();
     }
 
-    /// Whether Run can show this scenario's rounds: every fight, now that Sim reports its rounds.
-    public static bool Watchable(Scenario s) => true;
-
     /// One fight in its world. Drivers and policies follow the probe line for line.
     sealed class OneFight(World w, TileId tile, Scenario c, Action<TraceFrame>? watch)
     {

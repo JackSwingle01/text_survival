@@ -1,6 +1,6 @@
 namespace Survival.Tests;
 
-/// Regressions from the phase-1 review: what a Step may and may not do, and how fire reaches a body.
+/// What a Step may and may not do, and how fire reaches a body.
 public class StepRulesTests
 {
     static readonly AgentId P = AgentId.Player;
