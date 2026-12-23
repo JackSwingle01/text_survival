@@ -5,45 +5,6 @@ public enum StationKind { Fire, Rack }
 
 public enum StationDriver { Heat, Drying }
 
-/// GLOSSARY: Transformation. Keeps the very pieces or amount put on, so taking them back returns them as they were.
-public sealed class Transformation
-{
-    public required string Recipe { get; init; }
-    public required Resource Input { get; init; }
-    /// Only of Input. Its effects step each minute while it is worked, and what it makes keeps them: heat does not undo rot.
-    public required Inventory Put { get; init; }
-    [System.Text.Json.Serialization.JsonIgnore] public double InputKg => Items.Have(Put, Input);
-    /// Times the recipe's time, set when it is put on: a frozen piece cooks slower. Null is 1.
-    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
-    public double? WorkFactor { get; init; }
-    public required AgentId SetBy { get; init; }
-    public double DonePct { get; set; }
-}
-
-/// GLOSSARY: Transformation, one with no input held: each full share of the work takes the tile's snow and adds its result.
-public sealed class Ongoing
-{
-    public required string Recipe { get; init; }
-    public required AgentId SetBy { get; init; }
-    public double DonePct { get; set; }
-}
-
-public sealed class StationState
-{
-    public List<Transformation> Working { get; init; } = [];
-    public List<Ongoing> Ongoing { get; init; } = [];
-    public Inventory Ready { get; set; } = new();
-    /// The places finished amounts hold: amounts merge in Ready, and each still takes its place. Finished pieces are counted.
-    public int ReadyAmounts { get; set; }
-}
-
-/// Never wears, never removed.
-public sealed class RackState
-{
-    public required TileId Tile { get; init; }
-    public StationState Work { get; init; } = new();
-}
-
 public sealed record TransformationFinished(long Minute, TileId Tile, LocationFeature Station, AgentId SetBy, string Recipe, Resource Made, double Kg)
     : WorldEvent(Minute, Tile);
 
