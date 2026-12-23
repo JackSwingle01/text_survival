@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Proves a cleanup branch changes no behaviour, for the cleanup agent (.github/workflows/cleanup.yml).
 
-  cleanup_proof.py --base <ref> --out <dir> [--acorn <node_modules dir>] [--chrome <path>]
+  cleanup_proof.py --base <ref> --out <dir> [--acorn <node_modules dir>] [--chrome <path>] [--allow <file>]...
 
 Compares HEAD with <ref> (built in a temporary worktree) and sorts the change into the first class
 whose proof holds:
@@ -15,6 +15,8 @@ whose proof holds:
             it changed are listed for the reviewer. CI's fast suite runs on the PR as for any other.
 
 A change that touches a path a cleanup may never touch, or fails its class's proof, is `rejected`.
+--allow names an allowance file a ratchet run shrinks alongside its change: it is left out of the check
+and the proof, which judge the rest. The cleanup agent's workflow never passes it.
 Writes <out>/result.json ({"class", "passed", "reasons"}) and <out>/proof.md, the PR's evidence.
 Exits 0 when the proof holds, 1 when it does not, 2 on a usage or setup error.
 """
@@ -242,13 +244,16 @@ def main():
     ap.add_argument("--out", required=True)
     ap.add_argument("--acorn")
     ap.add_argument("--chrome")
+    ap.add_argument("--allow", action="append", default=[], metavar="FILE")
     args = ap.parse_args()
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
 
-    files = changed_files(args.base)
+    changed = changed_files(args.base)
+    files = [(s, p) for s, p in changed if p not in args.allow]
+    allowed = [p for s, p in changed if p in args.allow]
     reasons = []
-    if not files:
+    if not changed:
         cls, passed, reasons = "rejected", False, ["no change against the base"]
     elif bad := [p for s, p in files if forbidden(p)]:
         cls, passed, reasons = "rejected", False, ["touches paths a cleanup never changes: " + ", ".join(bad)]
@@ -272,6 +277,8 @@ def main():
             shutil.rmtree(work, ignore_errors=True)
         if not passed:
             cls = "rejected"
+    if allowed:
+        reasons.append("allowance file(s) changed, left to the reviewer: " + ", ".join(allowed))
 
     (out / "result.json").write_text(json.dumps({"class": cls, "passed": passed, "reasons": reasons}, indent=2))
     lines = [f"**No-behaviour proof: {cls}, {'passed' if passed else 'failed'}** (against `{args.base}`)", ""]
