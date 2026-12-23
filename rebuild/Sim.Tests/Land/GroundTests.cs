@@ -4,7 +4,7 @@ using System.Globalization;
 namespace Survival.Tests;
 
 /// Ground surface. The state-level tests are the old GroundSurfaceTests; the goldens are the old
-/// GroundSurface driven through scripted weather (harness referencing text_survival.csproj).
+/// GroundSurface driven through scripted weather.
 public class GroundTests
 {
     static readonly AgentId P = AgentId.Player;
@@ -15,8 +15,7 @@ public class GroundTests
     static SurfaceWeather Snowing(double temperatureF = 15, double weMPerMinute = 5e-3 / 60) => TestKit.GroundSky(temperatureF, 0.2, 0, weMPerMinute, 0);
     static SurfaceWeather Raining(double temperatureF = 40, double mPerMinute = 10e-3 / 60) => TestKit.GroundSky(temperatureF, 0.1, 0, 0, mPerMinute);
 
-    /// Water in equals water held plus water gone, to a micrometre. (Not exact: displaced water
-    /// under the 1e-9 m negligible threshold is dropped, as in the old game; ~1e-9 m a step at worst.)
+    /// Water in equals water held plus water gone, to a micrometre.
     static void AssertConserved(GroundState s, SubstrateProfile sub)
     {
         double accounted = Ground.StoredWaterM(s, sub) + s.WaterDrainedM + s.WaterEvaporatedM + s.WaterOverflowedM;
@@ -332,7 +331,7 @@ public class GroundTests
 
     static string R(double d) => d.ToString("R", CultureInfo.InvariantCulture);
 
-    /// The substrates the golden script runs, by the names its labels carry (the old harness's profile names).
+    /// The substrates the golden script runs, by the old harness's profile names, which its labels carry.
     static readonly (string Name, SubstrateProfile Sub)[] GoldenSubstrates =
     [
         ("loam", TestKit.Loam), ("forestFloor", TestKit.ForestFloor), ("slope", TestKit.Slope),
@@ -552,7 +551,7 @@ public class GroundTests
         Assert.Equal(Json(Ground.At(once, tile)), Json(Ground.At(often, tile)));
     }
 
-    /// Lazy 15-minute sub-steps against minute-by-minute stepping (the old foreground tile), on
+    /// Lazy 15-minute sub-steps against minute-by-minute stepping, on
     /// the seed's real weather. Measured: see the report; bounds here have ~2x headroom.
     [Theory]
     [InlineData(Terrain.Plain)]
@@ -584,10 +583,10 @@ public class GroundTests
         string report = $"{terrain}: peak snow {peakSnowM:F3} m; max |d| snow {maxSnowM:E2} m, water {maxWaterM:E2} m, tf {maxTf:E2}, hd {maxHd:E4}, wet {maxWet:E2}/min";
         Console.WriteLine(report);
         // Snow and water track to a few millimetres over two months. The derived queries carry
-        // threshold effects (a crust forming a sub-step earlier flips hazard by its whole 0.1), so
+        // threshold effects, so
         // they are bounded by what a threshold flip costs, not by the integration error.
         Assert.True(maxSnowM < 0.03 && maxWaterM < 0.01, report);
-        // Hazard: at SnowFootingDepthM the footing flips between pond ice (up to 0.35) and snow with its crust (0.15).
+        // Hazard: at SnowFootingDepthM the footing flips between pond ice and snow with its crust.
         Assert.True(maxTf < 0.6 && maxHd <= 0.35 + 1e-9 && maxWet < 0.07, report);
     }
 
@@ -610,8 +609,7 @@ public class GroundTests
         Assert.InRange(snowMinutes - unfloored, expected - 1, expected + 1);
     }
 
-    /// old game: TravelRunner walked GetTraversalMinutes, which left the surface excess out, so snow
-    /// slowed the preview but not the walk (bug, fixed). The walk lasts what the crossing costs.
+    /// The walk lasts what the crossing costs.
     [Fact]
     public void ACrossingOverSnow_TakesItsCrossingMinutes_SurfaceIncluded()
     {
@@ -698,7 +696,7 @@ public class GroundTests
     }
 
     /// A class first read on day 30 simulates 30 days from its baseline. Must stay cheap, and
-    /// reading a few hundred tiles must keep the save small (plan decision 1).
+    /// reading a few hundred tiles must keep the save small.
     [Fact]
     public void FirstReadOnDay30_IsCheap_AndThreeHundredTilesKeepTheSaveSmall()
     {
@@ -729,8 +727,8 @@ public class GroundTests
         Assert.DoesNotContain("\"Layers\"", Save.ToJson(world));
     }
 
-    /// Output of the old-code harness (golden-ground/Program.cs), but for hd on the frozen ponds
-    /// (batch-frz-peat, pm-frz-peat, glazed): pond ice is slick by its thickness, not its frozen share,
+    /// Output of the old-code harness, but for hd on the frozen ponds:
+    /// pond ice is slick by its thickness, not its frozen share,
     /// and every one of them holds more than FullSlickIceM of ice.
     const string Golden = """
 batch-seq-snow|Ground:0.3:0:0.3:1;Snow:0.3200368347101229:0.4711664154410838:0:0;Snow:0.3050954837537424:0.2960713170588954:0:0;Snow:0.4605999227064618:0.10912443340817318:0:0|add=0.27599999999999963|drn=0|evp=0.0002833326320667676|ovf=0|tf=6|hd=0.05|sf=0.09999999999999998|cww=0
