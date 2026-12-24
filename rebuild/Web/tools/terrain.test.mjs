@@ -1,6 +1,5 @@
 // The map's ground follows the Sim's ground, not the calendar: run with
 //   node --test tools/terrain.test.mjs
-// Oracles are the brief's (0 snow never draws snow, deep snow never draws bare) and the art on disk.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -96,7 +95,7 @@ function openLand(terrain) {
   return out;
 }
 
-/** Per pixel of cell (cx, cy) baked from `m`: whether it is any snow layer, the bare ground, or neither. */
+/** How many pixels of a cell baked from `m` show only a snow layer, and how many only bare ground. */
 function layers(m, cx, cy, world) {
   const ground = createGround((c) => TERRAIN[c]);
   ground.see(m);
@@ -131,7 +130,7 @@ function layers(m, cx, cy, world) {
   return { snow, bare, pixels: CELL * CELL };
 }
 
-/** Of the pixels of cell (cx, cy) where `paint(n, px, py)` gives a colour that differs from the bare ground, the share baked in it. */
+/** Of the pixels of a cell where `paint(n, px, py)` gives a colour that differs from the bare ground, the share baked in it. */
 function shownShare(m, cx, cy, world, paint) {
   const ground = createGround((c) => TERRAIN[c]);
   ground.see(m);
@@ -224,7 +223,7 @@ function snowArt(terrain, width, height, snowCmAt, world = WINTER_WORLD) {
     for (let py = 0; py < height * CELL; py++) {
       const n = variant(Math.floor(px / SRC), Math.floor(py / SRC), VARIANTS) + 1,
         i = (py * PW + px) * 4;
-      // Colours packed to one number (-1 where clear): the loop runs per pixel of the whole map.
+      // Colours packed to one number, since the loop runs per pixel of the whole map.
       const got = (out[i] << 16) | (out[i + 1] << 8) | out[i + 2],
         at = (name) => {
           const v = sampleOf(name, px, py);
@@ -422,7 +421,7 @@ test('saturated mud under a thin frozen film draws mostly mud, not a sheet of ic
 
 test('ice is painted pixel for pixel as the reference painter paints it', () => {
   // fixtures/ice-<level>.png: dev/prototypes/art/seasons/world.py's ice() on worktree-short-loop-plan, over
-  // world pixels (2000, 1100) to (2128, 1228); clear where open water shows.
+  // the world pixels read below; clear where open water shows.
   for (const level of ['thin', 'thick']) {
     const ref = decodePng(path.join(here, `fixtures/ice-${level}.png`));
     for (let y = 0; y < ref.h; y++)
@@ -760,7 +759,7 @@ const ROCKS = ['#b6b8b5', '#8a8d8d', '#646a6e', '#454b52', '#2b3037'].map(hexRgb
 const same = (a, b) => a[0] === b[0] && a[1] === b[1] && a[2] === b[2];
 const BARE_STATE = { dust: 0, patches: 0, snow: 0, laden: false, mud: 0, water: 0, ice: 'none' };
 
-/** Bakes a small map (rows of terrain names) with edges; returns pixel(x, y) -> [r, g, b]. */
+/** Bakes a small map from rows of terrain names, with edges; returns a reader of its pixels by x and y, each [r, g, b]. */
 function bake(rows, edges = [], trails = []) {
   const H = rows.length,
     W = rows[0].length;
@@ -880,7 +879,7 @@ test('a cave cuts a dark passage through the mountain, out of its mouth', () => 
 });
 
 // ---------------------------------------------------------------- routes and prints
-/** Pixels of cell (cx, cy) that classify as a route line. */
+/** Pixels of a cell that classify as a route line. */
 const routePixels = (px, cx, cy) => {
   let n = 0;
   for (let y = cy * CELL; y < (cy + 1) * CELL; y++)
@@ -970,8 +969,8 @@ test('a cell rebakes when a trail it can reach changes, and not for one beyond i
   assert.equal(sig(far), sig([]), 'a trail four cells off does not');
 });
 
-// CI runs these beside the .NET suites, which can more than double a test's time, so each cell-baking test
-// checks a share of the cells (every PARTS-th of them), and bakes only those cells of the whole map.
+// CI runs these beside the .NET suites, which can more than double a test's time, so a test that
+// compares lone cells with the whole map is split in PARTS, each baking only its share of the cells.
 const PARTS = 4;
 const share = (cells, part) => cells.filter((_, i) => i % PARTS === part);
 
@@ -1202,7 +1201,7 @@ test("a cell's pixels do not depend on ground state beyond its reach", () => {
 // ---------------------------------------------------------------- used ground
 /** A surface's used ground from { worked: 1, ... }: SurfaceDto's workedLevel and the rest. */
 const usedSurface = (used) => Object.fromEntries(Object.entries(used).map(([k, v]) => [`${k}Level`, v]));
-/** A 3x3 field of one terrain, the middle cell used as `used` says ({ worked: 1, ... }), in a world; pixel(x, y) -> [r, g, b]. */
+/** A 3x3 field of one terrain in a world, the middle cell used as `used` says, in usedSurface's form; returns a reader of its pixels by x and y, each [r, g, b]. */
 function bakeUsed(terrain, used, world, snowCm = 0) {
   const ground = cellState({ snowCm }, terrain),
     middle = cellState({ snowCm, ...usedSurface(used) }, terrain);

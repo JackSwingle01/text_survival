@@ -1,12 +1,9 @@
 using Survival;
 using Xunit.Abstractions;
 
-/// Small game (#700; spec 2026-12-04-small-game-and-snares, "Testing Decisions"), over seeds, to tune its targets by eye:
-/// catch rates (a fresh snare overnight, an hour's hunt at dawn and at midday, with and without a spear), kcal a day by
-/// approach (one snare, a line, active hunting, both), and the valley's small-game kills by species and by taker.
-/// SMALL_GAME_SEEDS (default 17,23,42), SMALL_GAME_TRIALS (catch trials a seed and cell, 20), SMALL_GAME_DAYS (days an
-/// approach lives, 7) and SMALL_GAME_VALLEY_DAYS (days the whole valley lives, 14) change its size. It reports and
-/// never gates; it runs only with SMALL_GAME_REPORT set:
+/// Small game over seeds, to tune by eye toward the targets in documentation/specs/2026-12-04-small-game-and-snares.md:
+/// catch rates, kcal a day by approach, and the valley's small-game kills by species and by taker. Print reads the
+/// variables that change its size. It reports and never gates; it runs only with SMALL_GAME_REPORT set:
 /// SMALL_GAME_REPORT=1 dotnet test rebuild/Sim.Tests -c Release --filter SmallGameReport --logger "console;verbosity=detailed"
 public class SmallGameReport(ITestOutputHelper output)
 {
@@ -143,7 +140,7 @@ public class SmallGameReport(ITestOutputHelper output)
             .OrderBy(t => MapGen.Chebyshev(t, centre)).Take(LineLength)];
     }
 
-    /// The days' meat kcal, a day at a time: snares checked each dawn (a catch collected, a worn one replaced), then hunts
+    /// The days' meat kcal, a day at a time: snares checked each dawn, then hunts
     /// through the windows, each catch followed by another hunt until its window ends. Dusk windows end at dark.
     static double[] Live(int seed, int days, int snares, bool hunt)
     {
@@ -263,11 +260,11 @@ public class SmallGameReport(ITestOutputHelper output)
     static string PerWeek(int kills, double takerDays) => takerDays > 0 ? (7 * kills / takerDays).ToString("F2") : "-";
 
     /// Who a kill is counted under: the player, an NPC person, or an animal's kind. A taker removed from the world since the
-    /// last snapshot (it died, or left) keeps the kind it had in it.
+    /// last snapshot keeps the kind it had in it.
     static string TakerOf(World w, AgentId id, Dictionary<AgentId, string> kinds) =>
         id == P ? "player" : w.Agents.TryGetValue(id, out var a) ? (a.Species == Species.Human ? "NPC" : a.Species.ToString()) : kinds.TryGetValue(id, out var was) ? was : "gone";
 
-    /// Counts each small-game kill under who took it: the player, an NPC person, a snare (the player's), or an animal's kind.
+    /// Counts each small-game kill under who took it. A snare's are its own column, whoever set it.
     static void Tally(World w, SortedDictionary<(Species, string), int> kills, IEnumerable<WorldEvent> events, Dictionary<AgentId, string> kinds)
     {
         foreach (var e in events)

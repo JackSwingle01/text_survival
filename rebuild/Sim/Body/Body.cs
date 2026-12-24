@@ -27,15 +27,14 @@ public enum BodyTarget
     Heart, Brain, Lungs, Liver, Stomach, LeftKidney, RightKidney, LeftEye, RightEye, LeftEar, RightEar,
 }
 
-/// By: what this damage is, as the death it causes would be named ("the cold", "the player's wooden
-/// spear"). Null names nothing in particular: "its injuries".
-/// Amount is in units of tissue condition (GLOSSARY.md, Damage); blood loss is in ml.
+/// By: what this damage is, as the death it causes would be named. Null names nothing in particular, and
+/// the death is put down to UnnamedInjuries. Amount is in units of tissue condition; blood loss is in ml.
 public sealed record DamageInfo(
     double Amount, DamageType Type = DamageType.Blunt, BodyTarget Target = BodyTarget.Random, Cause? By = null, WoundMaker? Maker = null);
 
 public static partial class Body
 {
-    /// The man the 2,000 kcal store and six-minute reserve scale from (documentation/rebuild/2026-11-21-species-stats-research.md §2.1).
+    /// The man of documentation/rebuild/2026-11-21-species-stats-research.md §2.1, the reference body where a rule scales by weight or build.
     public const double BaselineWeightKg = 68, BaselineFatPct = 0.12, BaselineMusclePct = 0.38;
     public const double BloodMlPerKg = 70;
     public static double BloodVolumeMl(BodyState body) => BloodMlPerKg * body.WeightKg;
@@ -125,7 +124,7 @@ public static partial class Body
 
     public static bool BledOut(BodyState body) => body.BloodPct <= BloodAndBreath.CirculationFailsBloodPct;
 
-    /// The cause counts only if no damage already named one (Body.Damage).
+    /// The cause counts only if no damage already named one.
     public static void MarkDead(BodyState body, long minute, Cause cause)
     {
         if (body.DiedMinute != null) return;
@@ -171,7 +170,7 @@ public static partial class Body
         return Math.Clamp(insulation, 0, 0.95);
     }
 
-    /// The one way anything hurts or kills a body (IsAlive), so the damage over the line names its death.
+    /// Every hit on a body lands through here, so the one that kills it names its death.
     public static DamageResult Damage(BodyState body, DamageInfo hit, Rng rng)
     {
         var result = Wound(body, hit, rng);
@@ -372,7 +371,7 @@ public static partial class Body
 
     const double ExternalOrganPct = 0.3;
 
-    /// Internal harm (hunger, thirst, cold) takes condition directly, so its rates are what they say.
+    /// Internal harm takes condition directly, so its rates are what they say.
     static double DamageTissue(Blow blow, Tissue tissue, double amount, DamageType type)
     {
         if (type != DamageType.Internal) throw new ArgumentException("Only internal harm reaches a tissue directly", nameof(type));
@@ -440,7 +439,7 @@ public static partial class Body
         return name == null ? null : organs.FirstOrDefault(o => o.Name == name);
     }
 
-    /// Null when the target names nothing on this body (an arm on a wolf): the hit lands by coverage.
+    /// Null when the target names no region this body has: the hit lands by coverage.
     static Region? TargetRegion(BodyState body, BodyTarget target, Rng rng)
     {
         Region? Pick(string contains)
@@ -481,13 +480,13 @@ public static partial class Body
         return alive[^1];
     }
 
-    /// Normal days (NormalDayHealingHours) on every injury at its kind's pace (injuries.json); a destroyed organ stays so.
-    public static void Heal(BodyState body, double days)
+    /// Every injury heals at its kind's pace; a destroyed organ stays so.
+    public static void Heal(BodyState body, double normalDays)
     {
-        foreach (var r in body.Regions) r.Heal(days, Healing);
+        foreach (var r in body.Regions) r.Heal(normalDays, Healing);
     }
 
-    /// The same on a body healing at its own pace (a species' Healing).
+    /// The same on a body healing at its own pace.
     public static void Heal(BodyState body, double days, InjuryHealing healing)
     {
         foreach (var r in body.Regions) r.Heal(days, healing);

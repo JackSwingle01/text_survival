@@ -1,9 +1,8 @@
 using Survival;
 using Xunit;
 
-/// Animals find food through the shared planner and starve from their bodies (spec 2026-11-22-animal-life,
-/// "Grazing", "Cohesion and crowding", "Bodies"): driven through the world on PlannerTests' strip, read from
-/// where animals went, what their bodies did and who died of what.
+/// Animals find food through the shared planner and starve from their bodies: driven through the world on
+/// PlannerTests' strip, read from where animals went, what their bodies did and who died of what.
 public class FoodTests
 {
     static TileId T(int x, int y = 1) => new(x, y);
@@ -174,7 +173,7 @@ public class FoodTests
     }
 
     /// A pair of caribou grazing while food is only a Want, never planning for it: grazed down, the planner's weighing
-    /// takes them onto fresh ground beside it; fresh, or thinned by less than the stay bias (Planner.StayFactor), it keeps them where they are (#397).
+    /// takes them onto fresh ground beside it; fresh, or thinned by less than Planner.StayFactor makes up for, it keeps them where they are.
     [Theory]
     [InlineData(0.9, true)]
     [InlineData(0.1, false)]
@@ -242,8 +241,8 @@ public class FoodTests
         Assert.Equal(["starvation", "starvation"], causes);
     }
 
-    /// A hungry wolf goes to a carcass it can see; parched at it (Critical cuts into the meal), it goes to drink and comes back
-    /// to its kill.
+    /// A hungry wolf goes to a carcass it can see; thirst turned Critical there cuts into the meal, and it goes to drink and
+    /// comes back to its kill.
     [Fact]
     public void AWolf_GoesToACarcassItSees_AndComesBackToItAfterDrinking()
     {
@@ -288,7 +287,7 @@ public class FoodTests
     }
 
     /// Four mammoths and a caribou on one fresh tile: together they load it past its twenty caribou, and each loses the same
-    /// share of its own rate, so a mammoth still eats about seven times what the caribou does (by intake, not by head).
+    /// share of its own rate, so the tile is split by intake and not by head.
     [Fact]
     public void MammothsAndACaribou_ShareATile_ByIntake_NotByHead()
     {
@@ -306,7 +305,7 @@ public class FoodTests
     }
 
     /// A mammoth and a caribou, each alone on fresh pasture: each kcal eaten grazes its tile down by the same amount, so the
-    /// mammoth thins its tile by what it eats (about seven caribou's), not by its mass (about forty-five) (#83, 2026-11-24).
+    /// mammoth thins its tile by what it eats, not by its mass.
     [Fact]
     public void ATile_IsGrazedDown_ByWhatIsEaten_NotByTheEatersMass()
     {
@@ -318,11 +317,12 @@ public class FoodTests
         Assert.Equal((T(30), T(5)), (mammoth.Tile, caribou.Tile));
         double Grazed(Agent a) => Fauna.Grazes(a.Species).Sum(r => Pools.GrazedLevel(w, new PoolId(a.Tile, 0), r));
         Assert.Equal(Grazed(mammoth) / mKcal, Grazed(caribou) / cKcal, 9);
+        // Under ten lies between a mammoth's intake and its mass, each counted in caribou.
         Assert.True(Grazed(mammoth) / Grazed(caribou) < 10, "the mammoth grazed its tile down by its mass");
     }
 
     /// A bear and a caribou, each alone on fresh pasture: an omnivore grazes its tile down by what it eats, as a herbivore
-    /// does, with no faster stripping of its own (the old game's 5x diet multiplier, dropped).
+    /// does, with no faster stripping of its own.
     [Fact]
     public void AnOmnivore_GrazesATileDown_ByWhatItEats_AsAHerbivoreDoes()
     {
@@ -338,7 +338,7 @@ public class FoodTests
     }
 
     /// A hungry caribou on bare ground between a near pasture with no kin and a farther one with kin on the tile beside it:
-    /// kin within one tile spare it the cohesion cost, so it goes to the farther one (decision on #83, 2026-11-24).
+    /// kin within one tile spare it the cohesion cost, so it goes to the farther one.
     [Fact]
     public void ACaribou_NextToATileWithKin_PaysNoCohesionCostThere()
     {

@@ -4,14 +4,13 @@ using System.Text;
 namespace Survival.Web;
 
 /// Builds one view from the player's side of the world: what Verbs.At offers, what the player
-/// remembers (Memory: explored tiles, remembered places, sightings), what they can see now, their
-/// body by its priorities, the sky. The map never reads the truth about a place out of sight: a fire is
-/// drawn as it was last seen (clean-room decision 7).
+/// remembers, what they can see now, their body by its priorities, the sky. The map never reads the
+/// truth about a place out of sight: a fire is drawn as it was last seen.
 sealed class ViewBuilder(World world, int gen, AgentId? who = null)
 {
     /// Every verb this view lists, by id, for the host to start.
     public readonly List<(string Id, Verb Verb)> Verbs = [];
-    /// Every fight move this view lists (Here.Fight), by id.
+    /// Every fight move this view lists, by id.
     public readonly List<(string Id, Verb Verb)> CombatVerbs = [];
 
     /// Predators seen within this many tiles in the last few hours make an alert.
@@ -31,7 +30,7 @@ sealed class ViewBuilder(World world, int gen, AgentId? who = null)
         var here = Survival.Verbs.At(world, AgentId.Player);
         var priorities = Priorities.Of(world, AgentId.Player);
         var sky = Weather.At(world, world.Minute);
-        // What the player feels doing what they are doing, sheltered as it keeps them (Sim.Feels); idle, waiting.
+        // What the player feels doing what they are doing, sheltered as it keeps them; idle, waiting.
         var feeling = Sim.Feels(world, AgentId.Player, underway is { Finished: false } ? underway.Activity : new Wait(AgentId.Player));
         var exposure = feeling.Exposure;
 
@@ -134,7 +133,7 @@ sealed class ViewBuilder(World world, int gen, AgentId? who = null)
     /// The activity's family, for the page's icons and keys. Not a vocabulary: the page acts by id.
     public static string KindOf(Activity a) => Activities.Of(a).PageKind(a);
 
-    /// Sim's odds names their base and factors in the player's words (Names): passed on as they are.
+    /// Sim's odds already name their base and factors in the player's words, so they pass on as they are.
     static OddsDto OddsOf(Odds o)
     {
         var deltas = o.Contributions;
@@ -204,8 +203,8 @@ sealed class ViewBuilder(World world, int gen, AgentId? who = null)
 
     static VitalDto[] Vitals(BodyState b, Exposure e)
     {
-        // Warmth's bar spans the core from the hypothermia line's far side (90F) to normal.
-        double warmth = Math.Clamp((b.CoreTempF - 90.0) / (Body.BaseCoreTempF - 90.0), 0, 1);
+        const double emptyWarmthCoreF = 90.0;
+        double warmth = Math.Clamp((b.CoreTempF - emptyWarmthCoreF) / (Body.BaseCoreTempF - emptyWarmthCoreF), 0, 1);
         bool warming = e.Warmth.PitHeatF + e.Warmth.AirHeatF > 1;
         return
         [
@@ -226,7 +225,7 @@ sealed class ViewBuilder(World world, int gen, AgentId? who = null)
         return Deprivations.Has(b, Deprivation.Thirsty) ? [held, "Thirst thins the blood"] : [held];
     }
 
-    /// Only what is past a line, by danger (ui-design §Alerts). Mild stages are the bar's colour, not a chip.
+    /// Only what is past a line, by danger. Mild stages are the bar's colour, not a chip.
     List<AlertDto> Alerts(BodyState b, StatPriorities priorities, WeatherSample sky)
     {
         var list = new List<AlertDto>();
@@ -349,8 +348,8 @@ sealed class ViewBuilder(World world, int gen, AgentId? who = null)
         ];
     }
 
-    /// A fight's wounds answer for the blood they let (BodySurvival's bleed), so a cause with an attacker is either the
-    /// blood they cost (Body.BledOut: too little left to stay conscious, whatever struck last) or the wounds themselves. Deprivations stay out of the effects: the needs say them, with values.
+    /// A fight's wounds answer for the blood they let: whatever struck last, a cause with an attacker is blood loss once
+    /// too little is left to stay conscious, and the wounds themselves otherwise. Deprivations stay out of the effects: the needs say them, with values.
     DeathDto DeathOf(BodyState b, StatPriorities priorities)
     {
         var cause = b.DeathCause ?? Body.UnnamedInjuries;
@@ -374,7 +373,7 @@ sealed class ViewBuilder(World world, int gen, AgentId? who = null)
 
     // ---- the fight ----
 
-    /// The fight's moves are the verbs' (Here.Fight): facing an enemy goes with that enemy, Move with the grid.
+    /// The fight's moves are Here.Fight's verbs: facing an enemy goes with that enemy, Move with the grid.
     CombatDto? CombatOf(Here here, IReadOnlyList<LogDto> lines)
     {
         if (Combat.EncounterOf(world, AgentId.Player) is not { } enc) return null;
@@ -448,7 +447,7 @@ sealed class ViewBuilder(World world, int gen, AgentId? who = null)
         } + ice;
     }
 
-    /// The forage ground's screen, read off the forage feature's verbs (Verbs.At) and the player's memory.
+    /// The forage ground's screen, read off the forage feature's verbs and the player's memory.
     ForageDto? ForageOf(Here here, List<LocationFeatureDto> features)
     {
         for (int i = 0; i < here.LocationFeatures.Count; i++)
