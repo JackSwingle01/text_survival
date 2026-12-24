@@ -8,18 +8,6 @@ public enum CacheKind { BuriedInSnow, IceCrevasse, RockCleft, TreeHung, StonePit
 
 public sealed record CacheRow(double CapacityKg, Ability LetsIn, int BreakInMinutes, double ScentPct, ShelterCover Cover, double? BuryDepthM, bool OnGround);
 
-public sealed class CacheState
-{
-    public required TileId Tile { get; init; }
-    public required CacheKind Kind { get; init; }
-    public Inventory Contents { get; init; } = new();
-    /// Broken into by an animal: it lets everyone in until a person repairs it. Damage, so stored.
-    public bool TornOpen { get; set; }
-    public int BreakInMinutesSpent { get; set; }
-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public Cause? Cause { get; init; }
-}
-
 /// Caches on tiles: the found ones placed with the world, food buried in snow, and the ones built through Make.
 public static class Caches
 {

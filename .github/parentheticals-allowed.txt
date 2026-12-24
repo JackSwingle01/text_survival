@@ -227,9 +227,10 @@
 2 rebuild/Sim/Core/StopReason.cs
 7 rebuild/Sim/Core/World.cs
 1 rebuild/Sim/Fire/FireForecastCache.cs
-1 rebuild/Sim/Land/Caches.cs
+1 rebuild/Sim/Land/Caches/Caches.cs
 3 rebuild/Sim/Land/Conditions.cs
-5 rebuild/Sim/Land/Exposure.cs
+1 rebuild/Sim/Land/Exposure/Cover.cs
+4 rebuild/Sim/Land/Exposure/Exposure.cs
 4 rebuild/Sim/Land/GroundMemory.cs
 5 rebuild/Sim/Land/LocationFeatures.cs
 9 rebuild/Sim/Land/Map.cs
