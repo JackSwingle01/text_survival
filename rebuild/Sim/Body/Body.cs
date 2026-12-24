@@ -487,9 +487,9 @@ public static partial class Body
     }
 
     /// The same on a body healing at its own pace.
-    public static void Heal(BodyState body, double normalDays, InjuryHealing healing)
+    public static void Heal(BodyState body, double days, InjuryHealing healing)
     {
-        foreach (var r in body.Regions) r.Heal(normalDays, healing);
+        foreach (var r in body.Regions) r.Heal(days, healing);
     }
 
     static readonly InjuryHealing Healing = Content.Tables.InjuryHealing;

@@ -52,11 +52,11 @@ public static class Priorities
 
     public const double FedPct = 0.8;
 
-    /// Against the fat this body is used to, on a person's lines scaled to its weight. Under the floor is a Need, not Critical, by decision 2026-11-21-stat-tiers.
-    public static Priority FoodPriority(BodyState body, Species species, double targetFatKg, bool seeingTo)
+    /// On a person's lines, scaled to its weight. Under the floor is a Need, not Critical, by decision 2026-11-21-stat-tiers.
+    public static Priority FoodPriority(BodyState body, Species species, double fatUsedToKg, bool seeingTo)
     {
         if (Starving(body, species)) return Priority.Critical;
-        double scale = body.WeightKg / Body.BaselineWeightKg, shortfallKg = targetFatKg - body.FatKg;
+        double scale = body.WeightKg / Body.BaselineWeightKg, shortfallKg = fatUsedToKg - body.FatKg;
         if (body.FatKg < FatFloorKg(body, species) || shortfallKg >= WantedShortfallKcal / Body.KcalPerKgFat * scale || body.CaloriesPct < Deprivations.HungerOnsetPct)
             return Priority.Need;
         if (seeingTo && (shortfallKg > SatisfiedShortfallKcal / Body.KcalPerKgFat * scale || body.CaloriesPct < FedPct)) return Priority.Need;
@@ -126,13 +126,13 @@ public static class Priorities
         || goal.Asked && !plan.Goal.Asked && priority == Priority.Want && plan.Priority == Priority.Want;
 
     /// Every agent's stat priorities. Warmth is judged by the core alone here; WarmthPriority adds tonight's fire.
-    public static StatPriorities OfBody(BodyState body, Species kind, double targetFatKg, World world, Func<Stat, bool>? seeingTo = null)
+    public static StatPriorities OfBody(BodyState body, Species kind, double fatUsedToKg, World world, Func<Stat, bool>? seeingTo = null)
     {
         bool seeing(Stat s) => seeingTo?.Invoke(s) ?? false;
         return new StatPriorities(
             CorePriority(body.CoreTempF, seeing(Stat.Warmth)),
             WaterPriority(body.HydrationPct, seeing(Stat.Water), Weather.MinutesUntilDark(world, world.Minute) / 60.0),
-            FoodPriority(body, kind, targetFatKg, seeing(Stat.Food)),
+            FoodPriority(body, kind, fatUsedToKg, seeing(Stat.Food)),
             RestPriority(SpeciesTable.Of(kind), body.SleepDebtMinutes, seeing(Stat.Rest)),
             DirtyPriority(Effects.Severity(body, EffectKind.Dirty)),
             HealthPriority(body),
