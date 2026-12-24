@@ -5,7 +5,7 @@ using System.Text.RegularExpressions;
 
 namespace Survival.Tests;
 
-/// The rules in "Where things go" (documentation/clean-room-architecture.md), checked by source scans and
+/// The rules in "Where things go", checked by source scans and
 /// reflection. Where today's code breaks a rule, the breaches are listed by name with a reason: a ratchet.
 /// A new breach fails, and so does a listed one that has been fixed, so each list only shrinks.
 public class WhereThingsGoTests
@@ -74,10 +74,10 @@ public class WhereThingsGoTests
     [Fact]
     public void EveryActivity_HasEveryFacet()
     {
+        // Agents share one set of verbs, so no activity is an animal's own and each needs every facet.
         var types = ActivityTypes().Select(t => t.Name).ToList();
         Assert.True(types.Count >= 25);
         var problems = new List<string>();
-        // Every activity is every agent's (one set of verbs): none is an animal's own, so each has every facet.
         var person = types;
 
         var declared = Activities.All.ToDictionary(d => d.Type.Name);
@@ -121,7 +121,7 @@ public class WhereThingsGoTests
         }
     }
 
-    /// A polymorphic type's derived types as the save registers them: by attribute, or from declarations (Activity's).
+    /// A polymorphic type's derived types as the save registers them, by attribute or by declaration.
     static IEnumerable<Type> RegisteredDerived(Type type) =>
         type.GetCustomAttribute<JsonPolymorphicAttribute>() == null ? []
             : Save.Options.GetTypeInfo(type).PolymorphismOptions?.DerivedTypes.Select(d => d.DerivedType) ?? [];
@@ -208,7 +208,7 @@ public class WhereThingsGoTests
     // ---- NoSpeciesNamedInCode ----
 
     /// Every number that varies per species is a species.json field, and behaviour comes from what the species is
-    /// built from through general rules (decision "Behaviour comes from what an animal is built from"). Human is left out: a person's body is made as one, and people are told apart by their mind.
+    /// built from through general rules. Human is left out: a person's body is made as one, and people are told apart by their mind.
     static readonly Dictionary<string, (int Count, string Why)> SpeciesNamedInCode = new()
     {
         ["Combat.cs"] = (2, "SelectFormation picks a formation per species"),
@@ -229,8 +229,8 @@ public class WhereThingsGoTests
 
     // ---- NoWeatherConditionNumbersInCode ----
 
-    /// Per-condition numbers belong in content data, read by condition. A condition (or several joined by `or`, with a `when` clause) that yields a number: a switch arm, a ternary or
-    /// a table entry.
+    /// Per-condition numbers belong in content data, read by condition. Matches a condition that yields a number in a
+    /// switch arm, a ternary or a table entry.
     static readonly Regex ConditionNumber = new(
         @"WeatherCondition\.\w+(?:\s+or\s+WeatherCondition\.\w+)*(?:\s+when\b[^=;]*)?\s*=>\s*\(?\s*[-+]?(?<![\w.])\d" +
         @"|WeatherCondition\.\w+(?:\s+or\s+WeatherCondition\.\w+)*\s*\?[^:;]*?(?<![\w.])\d" +
@@ -261,7 +261,7 @@ public class WhereThingsGoTests
             $"(Weather.LightLevel or DaylightLevel, dark by Weather.IsDark), not a clock hour ({Guide}, Rule inside a system)")]);
     }
 
-    /// Night and day as a yes or no, and the fixed work hours, are gone (#466): light is a level (GLOSSARY.md, Light).
+    /// Light is a level, so nothing may ask night or day as a yes or no, or fix the hours it falls at.
     static readonly Regex YesOrNoNight = new(
         @"\b(?:IsNight|IsDaytime|IsDay|LightFromHour|DarkFromHour|LightLeftMinutes|lightFromMinute|darkFromMinute|LightFromMinute|DarkFromMinute|SunriseHour|SunsetHour|DarkBelowLevel)\b");
 
@@ -341,7 +341,7 @@ public class WhereThingsGoTests
         return owned;
     }
 
-    /// Writes to world.<member>: assignment (compound and ??= included), ++ or --, a collection's mutators,
+    /// Writes to world.<member>: any assignment, ++ or --, a collection's mutators,
     /// and writes into one of its elements.
     static Regex WriteTo(string member)
     {
@@ -406,7 +406,7 @@ public class WhereThingsGoTests
 
     static Type OuterMost(Type t) => t.DeclaringType is { } d ? OuterMost(d) : t;
 
-    /// The one decide, the NPC's spawning and the planner: none may be handed the true world (spec "What animals know").
+    /// The one decide, the NPC's spawning and the planner: none may be handed the true world.
     static IEnumerable<string> PublicInterfaceOnly() =>
         ArchitectureTests.DecidingFiles().Concat([ArchitectureTests.SimFile("Npc.cs"), ArchitectureTests.SimFile("Planner.cs")]);
 
@@ -473,7 +473,7 @@ public class WhereThingsGoTests
     // ---- RefusalsAreData ----
 
     /// Every refusal in the Sim, by member name: methods named for a refusal, and the fields and properties
-    /// that carry one (Verb.Refused, ActionResult.Refused, CombatTarget.TurnRefusal).
+    /// that carry one.
     static IEnumerable<(string Member, Type Type)> RefusalMembers()
     {
         const BindingFlags all = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static | BindingFlags.Instance | BindingFlags.DeclaredOnly;

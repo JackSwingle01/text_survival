@@ -14,7 +14,6 @@
 5 rebuild/Sim.Tests/Animals/AnimalBudgetTests.cs
 5 rebuild/Sim.Tests/Animals/AnimalGoldenTests.cs
 2 rebuild/Sim.Tests/Animals/AnimalPlanTests.cs
-10 rebuild/Sim.Tests/Animals/FoodTests.cs
 7 rebuild/Sim.Tests/Animals/HuntGateTests.cs
 1 rebuild/Sim.Tests/Animals/OccupiedTests.cs
 3 rebuild/Sim.Tests/Animals/OneSetOfVerbsTests.cs
@@ -31,13 +30,11 @@
 2 rebuild/Sim.Tests/Architecture/OneMemoryArchitectureTests.cs
 1 rebuild/Sim.Tests/Architecture/PlayerTextTests.cs
 2 rebuild/Sim.Tests/Architecture/RetiredWordsTests.cs
-10 rebuild/Sim.Tests/Architecture/WhereThingsGoTests.cs
 1 rebuild/Sim.Tests/Body/BleedingTests.cs
 8 rebuild/Sim.Tests/Body/BodyTests.cs
 1 rebuild/Sim.Tests/Body/CoughTests.cs
 4 rebuild/Sim.Tests/Body/CrippledVerbsTests.cs
 2 rebuild/Sim.Tests/Body/DamageUnitTests.cs
-9 rebuild/Sim.Tests/Body/DeprivationTests.cs
 2 rebuild/Sim.Tests/Body/DraughtTests.cs
 6 rebuild/Sim.Tests/Body/FacultiesTests.cs
 6 rebuild/Sim.Tests/Body/FeelsTests.cs
@@ -60,7 +57,6 @@
 1 rebuild/Sim.Tests/Content/ContentOverrideTests.cs
 5 rebuild/Sim.Tests/Content/ContentTests.cs
 3 rebuild/Sim.Tests/Content/NamesTests.cs
-9 rebuild/Sim.Tests/Content/NarrationTests.cs
 2 rebuild/Sim.Tests/Core/CoreTests.cs
 4 rebuild/Sim.Tests/Core/DirtyTests.cs
 5 rebuild/Sim.Tests/Core/OddsTests.cs
@@ -77,7 +73,6 @@
 5 rebuild/Sim.Tests/Fire/PileFeedingTests.cs
 5 rebuild/Sim.Tests/Fire/RackTests.cs
 7 rebuild/Sim.Tests/Fire/StationFeedingTests.cs
-9 rebuild/Sim.Tests/Fire/StationTests.cs
 3 rebuild/Sim.Tests/Fire/WoodTests.cs
 2 rebuild/Sim.Tests/Kit/CarcassRot.cs
 1 rebuild/Sim.Tests/Kit/KillOdds.cs
@@ -137,7 +132,6 @@
 3 rebuild/Sim.Tests/Reports/NpcBenchReport.cs
 6 rebuild/Sim.Tests/Reports/SettlingReplayRecorder.cs
 6 rebuild/Sim.Tests/Reports/SimReplayRecorder.cs
-10 rebuild/Sim.Tests/Reports/SmallGameReport.cs
 1 rebuild/Sim.Tests/Things/BladeWearTests.cs
 6 rebuild/Sim.Tests/Things/BuiltCacheTests.cs
 6 rebuild/Sim.Tests/Things/CampBuildsTests.cs
@@ -172,7 +166,6 @@
 2 rebuild/Sim/Animals/Species/SpeciesStats.cs
 1 rebuild/Sim/Animals/Species/SpeciesTable.cs
 1 rebuild/Sim/Body/Bleeding.cs
-10 rebuild/Sim/Body/Body.cs
 1 rebuild/Sim/Body/BodyMotion.cs
 1 rebuild/Sim/Body/BodyState.cs
 1 rebuild/Sim/Body/BodyTiers/Alive.cs
@@ -271,7 +264,6 @@
 2 rebuild/Sim/Minds/Plan.cs
 7 rebuild/Sim/Minds/PlanRunner.cs
 8 rebuild/Sim/Minds/Planner.cs
-11 rebuild/Sim/Minds/Priorities.cs
 3 rebuild/Sim/Minds/Proposals.cs
 2 rebuild/Sim/Minds/SeenFood.cs
 4 rebuild/Sim/Minds/StepWork.cs
@@ -324,7 +316,6 @@
 7 rebuild/Web/Host/MapView.cs
 4 rebuild/Web/Host/Observer.cs
 7 rebuild/Web/Host/TileSheet.cs
-11 rebuild/Web/Host/ViewBuilder.cs
 6 rebuild/Web/Host/Words.cs
 1 rebuild/Web/tools/ambience.test.mjs
 1 rebuild/Web/tools/body.test.mjs
@@ -335,4 +326,3 @@
 1 rebuild/Web/tools/steady-report.mjs
 8 rebuild/Web/tools/steady.mjs
 4 rebuild/Web/tools/terrain-preview.mjs
-10 rebuild/Web/tools/terrain.test.mjs

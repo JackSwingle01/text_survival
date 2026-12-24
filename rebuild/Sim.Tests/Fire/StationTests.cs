@@ -1,6 +1,6 @@
 namespace Survival.Tests;
 
-/// The fire as a station (spec 2026-11-24 fire-and-rack-as-stations): a piece put on through the verbs,
+/// The fire as a station: a piece put on through the verbs,
 /// the world advanced, and what a person could see read back: the fire's menu, the pack, the pile and
 /// the events with their minutes.
 public class StationTests
@@ -262,7 +262,7 @@ public class StationTests
         Assert.Equal([0.7], Items.Pack(w, P).Pieces[Resource.RawMeat]);
     }
 
-    // ---- Melt snow (#186): no input, a litre every ten minutes at full rate, until 4 L waits ----
+    // ---- Melt snow: no input, a litre every ten minutes at full rate, until 4 L waits ----
 
     static Verb MeltVerb(World w) => Offer(w, a => a is PutOn { Recipe: "melt_snow" });
 
@@ -349,7 +349,7 @@ public class StationTests
         Assert.True(MeltVerb(w).Allowed);
     }
 
-    // ---- melting takes the tile's snow (#664) ----
+    // ---- melting takes the tile's snow ----
 
     [Fact]
     public void Melting_OnATileWithNoSnow_IsNotOffered_AndIsRefused()
@@ -374,7 +374,7 @@ public class StationTests
         Sim.Advance(w, 30);
         Assert.Equal(3, WaterAt(w, id), 9);
 
-        // The class's snow (Underfoot) is every tile like this one's; the camp's is short by the 3 L, over its whole 100 m.
+        // Underfoot leaves out what was melted from this tile; the camp's snow is short of it by that water, spread over the whole tile.
         var whole = Ground.Underfoot(w, camp);
         double waterM = 3.0 / 1000 / (Map.MetresPerTile * Map.MetresPerTile);
         double taken = whole.SnowDepthM - Ground.Within(w, camp).SnowDepthM;
@@ -468,7 +468,7 @@ public class StationTests
         }
     }
 
-    // ---- how it is going (#185) ----
+    // ---- how it is going ----
 
     static Verb TakeBackOffer(World w) => Offer(w, a => a is TakeBack);
 
@@ -579,7 +579,7 @@ public class StationTests
         Assert.Single(Sim.Advance(w, 30).OfType<TransformationStopped>());
     }
 
-    // ---- the fire is the only way to cook and melt (#188) ----
+    // ---- the fire is the only way to cook and melt ----
 
     /// Cooking and melting are only put on: the fire's menu offers no hand work for them.
     [Fact]
@@ -595,8 +595,7 @@ public class StationTests
         Assert.DoesNotContain(menu, v => v.Activity is not PutOn && (v.Label.StartsWith("Cook") || v.Label.Contains("by hand")));
     }
 
-    /// A hand recipe that needs a fire (the rebuild has no tea yet; fire-hardening is the one) is still offered and
-    /// made by hand at the fire, and refused with none.
+    /// A hand recipe that needs a fire is still offered and made by hand at the fire, and refused with none.
     [Fact]
     public void AHandRecipeThatNeedsAFire_IsStillMadeByHand_AtAFire()
     {
@@ -614,7 +613,7 @@ public class StationTests
         Assert.Equal(Recipes.Get("wooden_spear").Minutes, step.MinutesElapsed);
     }
 
-    // ---- rendering fat (#189) ----
+    // ---- rendering fat ----
 
     static double TallowKgAt(World w, FireId id) => Items.Have(Stations.At(w, id).Ready, Resource.Tallow);
 
@@ -648,7 +647,7 @@ public class StationTests
     [Fact]
     public void NoHandRecipe_RendersFat_AndTheFireOffersIt()
     {
-        // Raw fat goes into a cleanser by hand (#348), but only the fire renders it.
+        // Raw fat goes into a cleanser by hand, but only the fire renders it.
         Assert.DoesNotContain(Recipes.ByHand, r => r.Result.Resource == Resource.Tallow);
         Assert.Equal(StationKind.Fire, Recipes.Get("render_fat").Station);
         var w = Camp(out _);

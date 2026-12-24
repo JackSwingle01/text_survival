@@ -2,7 +2,7 @@ using static TestKit;
 
 namespace Survival.Tests;
 
-/// Hungry, thirsty and tired are read from the body's stores each minute, never stored (#332).
+/// Hungry, thirsty and tired are read from the body's stores each minute, never stored.
 public class DeprivationTests
 {
 
@@ -41,8 +41,7 @@ public class DeprivationTests
         Assert.Equal(0, Deprivations.Severity(b, d));
     }
 
-    /// Each store's line (spec "Thirst", "Hunger and wasting"): thirst from half the water store, the pang from
-    /// 30% of the calorie store, tiredness from 30% of the energy store, each rising in a straight line to full at empty.
+    /// Below its store's line a deprivation rises in a straight line, to full at empty.
     [Theory]
     [InlineData(Deprivation.Thirsty, 1.0, 0)]
     [InlineData(Deprivation.Thirsty, 0.5, 0)]
@@ -94,7 +93,7 @@ public class DeprivationTests
     }
 
     /// Tiredness alone, at any severity, dulls the mind: strength and speed are a rested body's, dexterity and
-    /// perception fall, perception (which is consciousness on a whole body) by half at full.
+    /// perception fall, perception by half at full.
     [Theory]
     [InlineData(0.2)]
     [InlineData(0.7)]
@@ -153,7 +152,7 @@ public class DeprivationTests
         Assert.Equal(lives, Body.Vitality(thirsty) > 0);
     }
 
-    /// Animals live outside the person's survival model (Fauna): they have stores, and no deprivation yet.
+    /// Animals have stores, and no deprivation yet.
     [Fact]
     public void AnAnimal_WithEmptyStores_ReadsNoDeprivation()
     {
@@ -195,9 +194,8 @@ public class DeprivationTests
         }
     }
 
-    /// The factors multiply (spec "The three routes"): on a whole body, perception is consciousness, which is
-    /// tired's (1 - 0.5 s) times thirst's (1 - 0.3 t) times hunger's (1 - 0.1 h), times thirst's lost-blood scale
-    /// (1 - 0.3 t). Sight and hearing lose nothing.
+    /// The factors multiply: on a whole body, perception is consciousness, which each deprivation lowers, thirst twice
+    /// over, once of its own and once by the blood it reads as lost. Sight and hearing lose nothing.
     [Theory]
     [InlineData(0.2, 0.2, 0.2)]
     [InlineData(0.6, 0.9, 0.0)]

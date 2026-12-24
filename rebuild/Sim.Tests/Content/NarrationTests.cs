@@ -13,7 +13,7 @@ public class NarrationTests
     {
         var w = Camp(out var camp);
         Assert.Equal("You light a fire.", Narration.ForPlayer(w, new FireLit(0, new FireId(0), camp, P))!.Text);
-        // A discrete resource by its count, a continuous one by its amount (#142).
+        // A discrete resource by its count, a continuous one by its amount.
         Assert.Equal("You add 2 birch branches to the fire.", Narration.ForPlayer(w, new FuelAdded(0, new FireId(0), camp, P, Resource.BirchBranch, 4, 2))!.Text);
         Assert.Equal("You eat 0.5 kg honey.", Narration.ForPlayer(w, new Ate(0, P, camp, Resource.Honey, 0.5, 1500))!.Text);
         Assert.Equal("You eat 120 g honey.", Narration.ForPlayer(w, new Ate(0, P, camp, Resource.Honey, 0.12, 360))!.Text);
@@ -35,7 +35,7 @@ public class NarrationTests
         Assert.Null(Narration.ForPlayer(w, new Ate(0, npc, camp, Resource.Berries, 0.5, 250)));
         Assert.Null(Narration.ForPlayer(w, new FireDied(0, new FireId(0), far)));
         Assert.Null(Narration.ForPlayer(w, new PlanRefused(0, npc, camp, "Eat", "no food")));
-        // Told at camp (a receipt), another's doing reads in the third person.
+        // Narration.Of, which receipts read, tells another's doing in the third person.
         Assert.Equal($"{Names.Person(w, npc)} lights a fire.", Narration.Of(w, new FireLit(0, new FireId(0), camp, npc))!.Text);
     }
 
@@ -52,20 +52,20 @@ public class NarrationTests
         for (int i = 0; i < 20 && !(Fire.PitAt(w, camp) is FireId f && Fire.IsActive(w.Fires[f])); i++) events.AddRange(Sim.Step(w, light.Activity, 1).Events);
         events.AddRange(Sim.Step(w, new AddFuel(P, Resource.BirchBranch, 1), 1).Events);
         events.AddRange(Sim.Step(w, new Eat(P, Resource.Berries, 0.5), 10).Events);
-        // TestKit.Supply packs twice what the body can carry: set most of it down to make room for finds and to walk (speed is at zero under it).
+        // TestKit.Supply packs twice what the body can carry, under which it cannot walk or take up finds: set most of it down.
         foreach (var r in new[] { Resource.Stick, Resource.BirchBranch, Resource.PineBranch, Resource.Bone }) Items.Move(Items.Pack(w, P), new Inventory(), r, 100);
         // A search at camp can come up empty, so search until something turns up.
         for (int i = 0; i < 6 && !events.OfType<Gathered>().Any(g => g.What.Length > 0); i++) events.AddRange(Sim.Step(w, new Gather(P, 0), 60).Events);
         var walk = Verbs.At(w, P).Walk.First(v => v.Allowed);
         events.AddRange(Sim.Step(w, walk.Activity, walk.Minutes).Events);
         var lines = events.Select(e => Narration.ForPlayer(w, e)).OfType<Narrated>().ToList();
-        Assert.DoesNotContain(lines, l => l.Text.StartsWith("You reach ", StringComparison.Ordinal)); // a step onto ordinary ground is not told (#769)
+        Assert.DoesNotContain(lines, l => l.Text.StartsWith("You reach ", StringComparison.Ordinal)); // a step onto ordinary ground is not told
         Assert.Contains(lines, l => l.Text.StartsWith("You gather ", StringComparison.Ordinal));
         Assert.All(lines, l => Assert.Matches(@"^[A-Z].*[.!]$", l.Text));
         Assert.All(lines, l => Assert.DoesNotMatch("[a-z][A-Z]", l.Text));
     }
 
-    /// The map shows where the player is: a step is not told, and a named place only the first time they reach it (#769).
+    /// The map shows where the player is: a step is not told, and a named place only the first time they reach it.
     [Fact]
     public void Walking_IsToldOnlyOnTheFirstArrivalAtANamedPlace()
     {
@@ -111,7 +111,7 @@ public class NarrationTests
         Assert.Equal("heading north, fresh", Narration.Reading(sign));
     }
 
-    /// Water reads in litres wherever an amount of it is worded: gathered, put down, taken, waiting at the fire (#290).
+    /// Water reads in litres wherever an amount of it is worded: gathered, put down, taken, waiting at the fire.
     [Fact]
     public void WaterLines_ReadInLitres()
     {
@@ -124,7 +124,7 @@ public class NarrationTests
         Assert.Equal("You pick up 0.5 L water.", Narration.ForPlayer(w, new PickedUp(0, P, camp, Resource.Water, 0.5, false))!.Text);
     }
 
-    /// A kill an animal makes on the player's tile is told while they are awake; asleep or elsewhere it is not (#611).
+    /// A kill an animal makes on the player's tile is told while they are awake; asleep or elsewhere it is not.
     [Fact]
     public void AKillOnThePlayersTile_IsToldOnlyWhileTheyWatch()
     {
@@ -136,7 +136,7 @@ public class NarrationTests
         Effects.Set(w.Agent(P).Body, EffectKind.Asleep, 40 / 90.0);
         Assert.Null(Narration.ForPlayer(w, kill));
     }
-    /// What another person does on the player's tile is told as it happens, in the third person; on another tile it is not (#677).
+    /// What another person does on the player's tile is told as it happens, in the third person; on another tile it is not.
     [Fact]
     public void AnothersTakingFromThePileWhereYouStand_IsToldLive_AndNotFromAnotherTile()
     {
@@ -213,7 +213,7 @@ public class NarrationTests
     }
 
     /// The camp with sticks and tinder in its pile, the player having taken it in, and a chilled companion who
-    /// takes the sticks the next minute and the tinder the one after (seed 17's bare world).
+    /// takes the sticks the next minute and the tinder the one after.
     static (World W, TileId Camp, AgentId Npc) CampWithACompanion(Func<TileId, TileId>? playerAt = null)
     {
         var w = Camp(out var camp);
