@@ -317,6 +317,7 @@ public class FoodTests
         Assert.Equal((T(30), T(5)), (mammoth.Tile, caribou.Tile));
         double Grazed(Agent a) => Fauna.Grazes(a.Species).Sum(r => Pools.GrazedLevel(w, new PoolId(a.Tile, 0), r));
         Assert.Equal(Grazed(mammoth) / mKcal, Grazed(caribou) / cKcal, 9);
+        // Under ten lies between a mammoth's intake and its mass, each counted in caribou.
         Assert.True(Grazed(mammoth) / Grazed(caribou) < 10, "the mammoth grazed its tile down by its mass");
     }
 

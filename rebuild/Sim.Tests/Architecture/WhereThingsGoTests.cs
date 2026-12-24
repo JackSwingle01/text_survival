@@ -260,7 +260,7 @@ public class WhereThingsGoTests
             $"(Weather.LightLevel or DaylightLevel, dark by Weather.IsDark), not a clock hour ({Guide}, Rule inside a system)")]);
     }
 
-    /// Light is a level, so nothing may ask night or day as a yes or no, or fix the hours it falls at.
+    /// Light is a level, so nothing may ask night or day as a yes or no, or fix the hours of light and dark.
     static readonly Regex YesOrNoNight = new(
         @"\b(?:IsNight|IsDaytime|IsDay|LightFromHour|DarkFromHour|LightLeftMinutes|lightFromMinute|darkFromMinute|LightFromMinute|DarkFromMinute|SunriseHour|SunsetHour|DarkBelowLevel)\b");
 

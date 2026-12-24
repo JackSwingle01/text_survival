@@ -1,6 +1,5 @@
 // The map's ground follows the Sim's ground, not the calendar: run with
 //   node --test tools/terrain.test.mjs
-// Oracles are the art on disk and the rule each test's name states.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -96,7 +95,7 @@ function openLand(terrain) {
   return out;
 }
 
-/** Per pixel of a cell baked from `m`: whether it is any snow layer, the bare ground, or neither. */
+/** How many pixels of a cell baked from `m` show only a snow layer, and how many only bare ground. */
 function layers(m, cx, cy, world) {
   const ground = createGround((c) => TERRAIN[c]);
   ground.see(m);
@@ -970,8 +969,8 @@ test('a cell rebakes when a trail it can reach changes, and not for one beyond i
   assert.equal(sig(far), sig([]), 'a trail four cells off does not');
 });
 
-// CI runs these beside the .NET suites, which can more than double a test's time, so each cell-baking test
-// is split in PARTS, each checking its share of the cells and baking only those cells of the whole map.
+// CI runs these beside the .NET suites, which can more than double a test's time, so a test that
+// compares lone cells with the whole map is split in PARTS, each baking only its share of the cells.
 const PARTS = 4;
 const share = (cells, part) => cells.filter((_, i) => i % PARTS === part);
 
@@ -1202,7 +1201,7 @@ test("a cell's pixels do not depend on ground state beyond its reach", () => {
 // ---------------------------------------------------------------- used ground
 /** A surface's used ground from { worked: 1, ... }: SurfaceDto's workedLevel and the rest. */
 const usedSurface = (used) => Object.fromEntries(Object.entries(used).map(([k, v]) => [`${k}Level`, v]));
-/** A 3x3 field of one terrain in a world, the middle cell with usedSurface's ground; returns a reader of its pixels by x and y, each [r, g, b]. */
+/** A 3x3 field of one terrain in a world, the middle cell used as `used` says, in usedSurface's form; returns a reader of its pixels by x and y, each [r, g, b]. */
 function bakeUsed(terrain, used, world, snowCm = 0) {
   const ground = cellState({ snowCm }, terrain),
     middle = cellState({ snowCm, ...usedSurface(used) }, terrain);

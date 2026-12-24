@@ -262,7 +262,7 @@ public class StationTests
         Assert.Equal([0.7], Items.Pack(w, P).Pieces[Resource.RawMeat]);
     }
 
-    // ---- Melt snow: no input, a litre every ten minutes at full rate, until 4 L waits ----
+    // ---- Melt snow ----
 
     static Verb MeltVerb(World w) => Offer(w, a => a is PutOn { Recipe: "melt_snow" });
 
@@ -374,7 +374,7 @@ public class StationTests
         Sim.Advance(w, 30);
         Assert.Equal(3, WaterAt(w, id), 9);
 
-        // Underfoot leaves out what was melted from this tile; the camp's snow is short of it by that water, spread over the whole tile.
+        // Underfoot is the snow of the tile's whole ground class; the camp's own is short by the melted water, spread over the tile.
         var whole = Ground.Underfoot(w, camp);
         double waterM = 3.0 / 1000 / (Map.MetresPerTile * Map.MetresPerTile);
         double taken = whole.SnowDepthM - Ground.Within(w, camp).SnowDepthM;

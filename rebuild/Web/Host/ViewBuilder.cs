@@ -203,8 +203,8 @@ sealed class ViewBuilder(World world, int gen, AgentId? who = null)
 
     static VitalDto[] Vitals(BodyState b, Exposure e)
     {
-        // Warmth's bar spans the core from well below the hypothermia line to normal.
-        double warmth = Math.Clamp((b.CoreTempF - 90.0) / (Body.BaseCoreTempF - 90.0), 0, 1);
+        const double emptyWarmthCoreF = 90.0;
+        double warmth = Math.Clamp((b.CoreTempF - emptyWarmthCoreF) / (Body.BaseCoreTempF - emptyWarmthCoreF), 0, 1);
         bool warming = e.Warmth.PitHeatF + e.Warmth.AirHeatF > 1;
         return
         [

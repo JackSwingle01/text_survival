@@ -34,7 +34,7 @@ public sealed record DamageInfo(
 
 public static partial class Body
 {
-    /// The man of documentation/rebuild/2026-11-21-species-stats-research.md §2.1, whose stores and rates every body's scale from.
+    /// The man of documentation/rebuild/2026-11-21-species-stats-research.md §2.1, the reference body where a rule scales by weight or build.
     public const double BaselineWeightKg = 68, BaselineFatPct = 0.12, BaselineMusclePct = 0.38;
     public const double BloodMlPerKg = 70;
     public static double BloodVolumeMl(BodyState body) => BloodMlPerKg * body.WeightKg;

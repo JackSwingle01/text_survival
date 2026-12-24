@@ -125,7 +125,7 @@ public static class Priorities
     public static bool Displaces(Goal goal, Priority priority, Plan plan) => priority > plan.Priority && (goal != plan.Goal || plan.Priority == Priority.None)
         || goal.Asked && !plan.Goal.Asked && priority == Priority.Want && plan.Priority == Priority.Want;
 
-    /// The priorities players and NPCs share, off the body alone: warmth is the core's, and whether the fire lasts the night is no part of it.
+    /// Every agent's stat priorities. Warmth is judged by the core alone here; WarmthPriority adds tonight's fire.
     public static StatPriorities OfBody(BodyState body, Species kind, double targetFatKg, World world, Func<Stat, bool>? seeingTo = null)
     {
         bool seeing(Stat s) => seeingTo?.Invoke(s) ?? false;
