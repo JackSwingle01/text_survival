@@ -1,4 +1,4 @@
-NPC bench: main at f0dddd34c73b882abb750286013e5a8891ae0f6b, 2026-12-24, 60 days, Release
+NPC bench: main at f0dddd34c73b882abb750286013e5a8891ae0f6b, 2026-12-25, 60 days, Release
 seeds asked: 1,3,5,7,11,17,42,777,2024,101,202,303,404,505,606,707,808,909,1111,1212; finished: 20
 seed       1: dead  day  46.7 (starvation)      fat  1.4 kg, lowest core 89.0F,  3126 kcal/day, forage 3.5 h/day, gathering off forest 2%, small game 19 in 1.2 h/day, fires 72, felled 7, fights 0, injuries 5, nights without a flame 3, camp moves 4, reversals 28, decisions 3561, refused 0, stuck 0, dropped 186 (a threat close by 0, nowhere to look 0), flees 1, kills 0, washes 12, dirty 1.00, farthest camp 16 tiles
 seed       3: alive day  60.0                   fat  1.9 kg, lowest core 92.5F,  3313 kcal/day, forage 3.9 h/day, gathering off forest 1%, small game 30 in 1.3 h/day, fires 113, felled 8, fights 0, injuries 12, nights without a flame 3, camp moves 0, reversals 40, decisions 5234, refused 0, stuck 0, dropped 249 (a threat close by 0, nowhere to look 0), flees 0, kills 0, washes 16, dirty 1.00, farthest camp 0 tiles
