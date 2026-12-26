@@ -1,4 +1,4 @@
-Cohesion gate: main at f0dddd34c73b882abb750286013e5a8891ae0f6b, 2026-12-25, Release
+Cohesion gate: main at f0dddd34c73b882abb750286013e5a8891ae0f6b, 2026-12-26, Release
 CohesionGateSeed123Tests.SixtyDays_PassesTheCohesionGate: Passed
 seed 123: 565 MB a day allocated
 seed 123 Wolf: 5.3 living on average; alone 3.7 %; biggest herd 0 % (day 0, 0 tiles, water False; over 60 % at 0.0 % of looks); regroups 0.48/animal-day; moves 1.98/animal-day; busiest water tile 59.8 %; hunger and thirst deaths 0 (0.00 a head); herds at the end [4 4]
@@ -23,7 +23,7 @@ seed 123 outside its band: CaveBear moved 0.1 tiles an animal-day
 seed 123 outside its band: Megaloceros regrouped 0.36 times an animal-day
 seed 123 outside its band: Fox moved 0.2 tiles an animal-day
 CohesionGateSeed17Tests.SixtyDays_PassesTheCohesionGate: Passed
-seed 17: 536 MB a day allocated
+seed 17: 535 MB a day allocated
 seed 17 Wolf: 7.4 living on average; alone 0.9 %; biggest herd 0 % (day 0, 0 tiles, water False; over 60 % at 0.0 % of looks); regroups 2.13/animal-day; moves 3.48/animal-day; busiest water tile 27.8 %; hunger and thirst deaths 0 (0.00 a head); herds at the end [3 2]
 seed 17 Bear: 3.5 living on average; alone 55.2 %; biggest herd 0 % (day 0, 0 tiles, water False; over 60 % at 0.0 % of looks); regroups 0.76/animal-day; moves 2.66/animal-day; busiest water tile 39.1 %; hunger and thirst deaths 0 (0.00 a head); herds at the end [2 1 1]
 seed 17 CaveBear: 3.0 living on average; alone 57.3 %; biggest herd 0 % (day 0, 0 tiles, water False; over 60 % at 0.0 % of looks); regroups 0.62/animal-day; moves 2.95/animal-day; busiest water tile 35.8 %; hunger and thirst deaths 0 (0.00 a head); herds at the end [2 1]
@@ -45,7 +45,7 @@ seed 17 outside its band: SaberTooth 50.7 % on its busiest water tile
 seed 17 outside its band: Megaloceros regrouped 0.48 times an animal-day
 seed 17 outside its band: Fox lost 2 to hunger and thirst, 4.0 living on average
 CohesionGateSeed23Tests.SixtyDays_PassesTheCohesionGate: Passed
-seed 23: 526 MB a day allocated
+seed 23: 525 MB a day allocated
 seed 23 Wolf: 10.8 living on average; alone 2.3 %; biggest herd 0 % (day 0, 0 tiles, water False; over 60 % at 0.0 % of looks); regroups 1.76/animal-day; moves 7.28/animal-day; busiest water tile 26.1 %; hunger and thirst deaths 0 (0.00 a head); herds at the end [6 4 3]
 seed 23 Bear: 4.0 living on average; alone 70.3 %; biggest herd 0 % (day 0, 0 tiles, water False; over 60 % at 0.0 % of looks); regroups 0.27/animal-day; moves 1.25/animal-day; busiest water tile 29.2 %; hunger and thirst deaths 0 (0.00 a head); herds at the end [2 1 1]
 seed 23 CaveBear: 2.0 living on average; alone 100.0 %; biggest herd 0 % (day 0, 0 tiles, water False; over 60 % at 0.0 % of looks); regroups 0.00/animal-day; moves 1.89/animal-day; busiest water tile 26.5 %; hunger and thirst deaths 0 (0.00 a head); herds at the end [1 1]
@@ -66,7 +66,7 @@ seed 23 Hyena: packs 1 at first, 1-2 over the run; rival packs within a tile at 
 seed 23 outside its band: Megaloceros regrouped 0.35 times an animal-day
 seed 23 outside its band: Fox moved 0.3 tiles an animal-day
 CohesionGateSeed42Tests.SixtyDays_PassesTheCohesionGate: Passed
-seed 42: 703 MB a day allocated
+seed 42: 702 MB a day allocated
 seed 42 Wolf: 7.0 living on average; alone 1.2 %; biggest herd 0 % (day 0, 0 tiles, water False; over 60 % at 0.0 % of looks); regroups 0.78/animal-day; moves 3.96/animal-day; busiest water tile 42.4 %; hunger and thirst deaths 0 (0.00 a head); herds at the end [4 3]
 seed 42 Bear: 3.5 living on average; alone 100.0 %; biggest herd 0 % (day 0, 0 tiles, water False; over 60 % at 0.0 % of looks); regroups 0.00/animal-day; moves 0.46/animal-day; busiest water tile 21.6 %; hunger and thirst deaths 0 (0.00 a head); herds at the end [1 1 1 1]
 seed 42 CaveBear: 6.0 living on average; alone 73.3 %; biggest herd 0 % (day 0, 0 tiles, water False; over 60 % at 0.0 % of looks); regroups 0.21/animal-day; moves 0.87/animal-day; busiest water tile 11.8 %; hunger and thirst deaths 0 (0.00 a head); herds at the end [2 1 1 1 1]

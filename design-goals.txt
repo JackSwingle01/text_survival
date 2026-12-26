@@ -1,4 +1,4 @@
-Design goals: main at f0dddd34c73b882abb750286013e5a8891ae0f6b, 2026-12-25, Release
+Design goals: main at f0dddd34c73b882abb750286013e5a8891ae0f6b, 2026-12-26, Release
 MET: A day of doing nothing alone costs vitality
   seed    1: holds, vitality 77.5 %, core 96.0F, water 12 %, 0 kcal
   seed    3: holds, vitality 77.5 %, core 95.6F, water 12 %, 0 kcal
