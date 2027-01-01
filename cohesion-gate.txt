@@ -1,6 +1,6 @@
-Cohesion gate: main at f0dddd34c73b882abb750286013e5a8891ae0f6b, 2026-12-31, Release
+Cohesion gate: main at f0dddd34c73b882abb750286013e5a8891ae0f6b, 2027-01-01, Release
 CohesionGateSeed123Tests.SixtyDays_PassesTheCohesionGate: Passed
-seed 123: 567 MB a day allocated
+seed 123: 566 MB a day allocated
 seed 123 Wolf: 5.3 living on average; alone 3.7 %; biggest herd 0 % (day 0, 0 tiles, water False; over 60 % at 0.0 % of looks); regroups 0.48/animal-day; moves 1.98/animal-day; busiest water tile 59.8 %; hunger and thirst deaths 0 (0.00 a head); herds at the end [4 4]
 seed 123 Bear: 3.4 living on average; alone 100.0 %; biggest herd 0 % (day 0, 0 tiles, water False; over 60 % at 0.0 % of looks); regroups 0.00/animal-day; moves 0.51/animal-day; busiest water tile 31.7 %; hunger and thirst deaths 0 (0.00 a head); herds at the end [1 1 1 1]
 seed 123 CaveBear: 5.0 living on average; alone 100.0 %; biggest herd 0 % (day 0, 0 tiles, water False; over 60 % at 0.0 % of looks); regroups 0.00/animal-day; moves 0.11/animal-day; busiest water tile 11.1 %; hunger and thirst deaths 0 (0.00 a head); herds at the end [1 1 1 1 1]
