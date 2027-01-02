@@ -1,4 +1,4 @@
-Cohesion gate: main at f0dddd34c73b882abb750286013e5a8891ae0f6b, 2027-01-01, Release
+Cohesion gate: main at f0dddd34c73b882abb750286013e5a8891ae0f6b, 2027-01-02, Release
 CohesionGateSeed123Tests.SixtyDays_PassesTheCohesionGate: Passed
 seed 123: 566 MB a day allocated
 seed 123 Wolf: 5.3 living on average; alone 3.7 %; biggest herd 0 % (day 0, 0 tiles, water False; over 60 % at 0.0 % of looks); regroups 0.48/animal-day; moves 1.98/animal-day; busiest water tile 59.8 %; hunger and thirst deaths 0 (0.00 a head); herds at the end [4 4]
@@ -66,7 +66,7 @@ seed 23 Hyena: packs 1 at first, 1-2 over the run; rival packs within a tile at 
 seed 23 outside its band: Megaloceros regrouped 0.35 times an animal-day
 seed 23 outside its band: Fox moved 0.3 tiles an animal-day
 CohesionGateSeed42Tests.SixtyDays_PassesTheCohesionGate: Passed
-seed 42: 704 MB a day allocated
+seed 42: 705 MB a day allocated
 seed 42 Wolf: 7.0 living on average; alone 1.2 %; biggest herd 0 % (day 0, 0 tiles, water False; over 60 % at 0.0 % of looks); regroups 0.78/animal-day; moves 3.96/animal-day; busiest water tile 42.4 %; hunger and thirst deaths 0 (0.00 a head); herds at the end [4 3]
 seed 42 Bear: 3.5 living on average; alone 100.0 %; biggest herd 0 % (day 0, 0 tiles, water False; over 60 % at 0.0 % of looks); regroups 0.00/animal-day; moves 0.46/animal-day; busiest water tile 21.6 %; hunger and thirst deaths 0 (0.00 a head); herds at the end [1 1 1 1]
 seed 42 CaveBear: 6.0 living on average; alone 73.3 %; biggest herd 0 % (day 0, 0 tiles, water False; over 60 % at 0.0 % of looks); regroups 0.21/animal-day; moves 0.87/animal-day; busiest water tile 11.8 %; hunger and thirst deaths 0 (0.00 a head); herds at the end [2 1 1 1 1]
